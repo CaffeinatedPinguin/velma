@@ -75,6 +75,11 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event.inputs.pr && format('refs/pull/{0}/head', github.event.inputs.pr) || '' }}
 
+      # The database password exists only for this run; it is never a repository secret. It is set
+      # first so the log and cleanup steps can read compose.yaml even when an early step fails.
+      - name: Generate a throwaway database password
+        run: echo "VELMA_DB_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
@@ -102,10 +107,6 @@ jobs:
 
       - name: Package server jar
         run: ./mvnw -B -ntp -DskipTests package
-
-      # The database password exists only for this run; it is never a repository secret.
-      - name: Generate a throwaway database password
-        run: echo "VELMA_DB_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
 
       - name: Build and start the stack
         run: docker compose up -d --build
