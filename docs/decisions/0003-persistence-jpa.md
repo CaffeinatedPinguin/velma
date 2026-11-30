@@ -48,6 +48,13 @@ zapadły w grill-me 2026-11-30.
   blokada wiersza rodzica: `@Lock(LockModeType.PESSIMISTIC_WRITE)` na metodzie repozytorium, która
   czyta wiersz usługi (`SELECT … FOR UPDATE`), oraz unikalne klucze (np.
   `(service_id, expected_date)`). Każdy taki wyścig ma test współbieżności na PostgreSQL.
+- Ta sama blokada wiersza rodzica zamyka wyścigi, w których „ostatni zapis wygrywa” zgubiłby dane
+  albo zepsuł pozycje:
+  - równoległe dopisywanie do notatki: blokada wiersza notatki przed odczytem treści, więc oba
+    fragmenty trafiają do notatki po kolei;
+  - zmiana kolejności zadań na liście i przeniesienia w kanbanie: blokada wiersza listy (kolejność
+    na liście) albo kolumny (przeniesienie w kanbanie; między kolumnami obie), więc pozycje
+    zostają gęste 1..N.
 - **Roszczenia zadań w tle:** `@Lock(PESSIMISTIC_WRITE)` +
   `@QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "-2"))`. Hibernate
   generuje wtedy `FOR UPDATE SKIP LOCKED` na PostgreSQL. **Przed użyciem sprawdź to w dokumentacji

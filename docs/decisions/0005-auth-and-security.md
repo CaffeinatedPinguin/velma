@@ -22,16 +22,20 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
   nie ma wartości dostawcy. Bez dostawcy aplikacja wstaje z samymi kontami lokalnymi. Jak włączyć
   PKCE w zainstalowanej wersji Spring Security, sprawdź w jej dokumentacji (w wakey: customizer
   rejestracji z `requireProofKey(true)`).
-- **Konta lokalne z konfiguracji:** lista `velma.security.local-accounts[*]` z loginem i hashem
-  bcrypt (koszt ≥ 10) podanym w zmiennych środowiska. Bez rejestracji, zmiany i resetu hasła w UI.
-  Konto lokalne ma issuer `local`. Opcjonalny wpis w konfiguracji łączy konto lokalne z tożsamością
-  OIDC (ta sama osoba).
+- **Konta lokalne z konfiguracji:** lista `velma.security.local-accounts[*]`; każdy wpis ma
+  `username`, `password-hash` (bcrypt, koszt ≥ 10, podany w zmiennych środowiska) i opcjonalnie
+  parę `linked-issuer` + `linked-subject` (obie albo żadna), która łączy konto lokalne z tożsamością
+  OIDC (ta sama osoba). Bez rejestracji, zmiany i resetu hasła w UI. Konto lokalne ma issuer
+  `local`.
 - Hasła lokalne: hasło dłuższe niż 72 bajty w UTF-8 jest odrzucane; dla nieznanego loginu serwer
   i tak porównuje hasło z atrapą hasha (stały czas, bez wycieku istnienia loginu).
 - **Tożsamość:** osoba (`Person`) jest powiązana z parą `(issuer, wartość claimu)`. Claim jest
   konfigurowalny (`velma.security.identity-claim`), domyślnie `preferred_username`. Pierwsze
-  logowanie zakłada osobę, jej Skrzynkę i ustawienia w jednej transakcji; wyścig dwóch pierwszych
-  logowań kończy się jedną osobą (unikalny klucz + ponowny odczyt).
+  logowanie zakłada osobę i w tej samej transakcji woła wszystkie implementacje portu
+  `PersonProvisioning` (dziś `tasks` zakłada Skrzynkę): powstaje całość albo nic
+  ([0002](0002-server-architecture.md)). Ustawień płatności nie zakładamy; brak wiersza oznacza
+  ustawienia domyślne. Wyścig dwóch pierwszych logowań kończy się jedną osobą (unikalny klucz +
+  ponowny odczyt).
 - Żadnych tokenów w przeglądarce: przeglądarka dostaje tylko ciasteczko sesji, a frontend nic nie
   wie o OIDC.
 - Po logowaniu serwer przekierowuje wyłącznie na ścieżkę względną tego samego originu: zaczyna się
@@ -75,6 +79,10 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
 ### Tokeny API i MCP (D17)
 - Tokeny API to ostatni etap (6a): `vl_` + 32 losowe bajty, w bazie tylko SHA-256, zakres odczyt
   albo zapis, lista i unieważnianie, audyt użycia. MCP to osobna decyzja po tokenach (6b).
+- Łańcuch tokenów jest w `security` i sprawdza token przez publiczną operację modułu `tokens`
+  (krawędź `security → tokens`, [0002](0002-server-architecture.md)).
+- „Limit użyć” tokenu to limit żądań na token przez port `RateLimiter` (klucz: id tokenu);
+  przekroczenie = 429 z `Retry-After`.
 
 ### Nagłówki
 - Na wszystkich odpowiedziach: domyślne Springa plus
@@ -88,8 +96,9 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
 - `LoginRateLimitFilter` za portem `RateLimiter` (adapter Bucket4j + Caffeine) na logowanie lokalne
   i start OIDC. Klucz: adres klienta, dla IPv6 prefiks /64.
 - IP klienta tylko zza jawnie zaufanego proxy (obsługa nagłówków przekazywanych przez serwer WWW,
-  lista zaufanych proxy w konfiguracji). Nazwy właściwości sprawdź w dokumentacji zainstalowanej
-  wersji Spring Boota.
+  lista zaufanych proxy w konfiguracji). Domyślnie zaufany jest tylko loopback; inne adresy proxy
+  trzeba wpisać jawnie. Nazwy właściwości sprawdź w dokumentacji zainstalowanej wersji Spring
+  Boota.
 - 429 zawsze z `Retry-After`.
 
 ### Zagrożenia i testy, które je zamykają

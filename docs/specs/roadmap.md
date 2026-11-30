@@ -96,7 +96,7 @@ nadrzędne na tablicy GitHub Projects, każda fala to jego sub-issue.
 | 5a | Decyzja właściciela (ADR): które kanały i gdzie osoba konfiguruje adres lub klucz; sekrety tylko do zapisu | |
 | 5b | Pierwszy kanał `NotificationChannel`, ekran konfiguracji, test kanału | |
 | 5c | Drugi kanał `NotificationChannel`, ekran konfiguracji, test kanału | |
-| 6a | Tokeny API: `vl_` + 32 bajty, SHA-256 w bazie, `Bearer`, bezstanowy łańcuch, zakres, lista i unieważnianie, limit użyć, audyt; `OwnerIsolationContractTest` z tokenami | |
+| 6a | Tokeny API: `vl_` + 32 bajty, SHA-256 w bazie, `Bearer`, bezstanowy łańcuch, zakres, lista i unieważnianie, limit żądań na token (`RateLimiter`), audyt; `OwnerIsolationContractTest` z tokenami | |
 | 6b | Research + ADR: czy i jak wystawić MCP na tych samych serwisach modułów | |
 
 ## Linki

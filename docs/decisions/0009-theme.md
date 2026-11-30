@@ -28,7 +28,9 @@ velma przejmuje to podejście, bez rozszerzeń domenowych wakey (stany uptime).
   - stan (przeterminowane, rozliczone, pominięte, czeka na fakturę, priorytet) to zawsze kolor
     + ikona + tekst, nigdy sam kolor;
   - kolor błędu nie zalewa ekranu: przeterminowanie jest wyraźne, ale nie dominuje listy;
-  - kolor `danger` tylko dla akcji destrukcyjnych.
+  - kolor `danger` tylko dla akcji destrukcyjnych;
+  - kolor tagu jest opcjonalny i pochodzi ze stałej palety tokenów motywu (zamknięty zbiór, enum
+    w API), nigdy z dowolnego hex.
 - **Jasny i ciemny mają tę samą geometrię**; różnią się tylko kolorami.
 - **Kontrast:** test `every text and control pair meets WCAG AA in light and dark` w `pnpm test`
   sprawdza wszystkie pary tekst/tło i kontrolka/tło w obu motywach.

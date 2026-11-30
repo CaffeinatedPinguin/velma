@@ -28,17 +28,17 @@ w grill-me 2026-11-30.
 | `web` | błędy RFC 9457, `PageQuery`/`PageResponse`, `CurrentUser`, argument resolvery aktora, konfiguracja OpenAPI | — |
 | `ratelimit` | port `RateLimiter` + adapter Bucket4j | — |
 | `audit` | zdarzenia bezpieczeństwa (zapis, odczyt dla „Moje sesje”) | web |
-| `identity` | `Person`, powiązania tożsamości (issuer + wartość claimu), strefa czasowa i język osoby, provisioning przy pierwszym logowaniu | web |
-| `security` | łańcuchy filtrów, OIDC, konta lokalne, sesje, CSRF, nagłówki, limity logowania | web, identity, audit, ratelimit |
+| `identity` | `Person`, powiązania tożsamości (issuer + wartość claimu), strefa czasowa i język osoby, provisioning przy pierwszym logowaniu (port `PersonProvisioning`) | web |
+| `security` | łańcuchy filtrów, OIDC, konta lokalne, sesje, CSRF, nagłówki, limity logowania, łańcuch tokenów API (etap 6) | web, identity, audit, ratelimit, tokens |
 | `background` | `BackgroundRunner` (jedyne miejsce z wątkami), interfejs `BackgroundTask`, wspólny kod roszczeń | config |
-| `notifications` | port `NotificationChannel`, `LogNotificationChannel`, tabela dostaw z roszczeniem | web, identity, background |
+| `notifications` | port `NotificationChannel`, `LogNotificationChannel`, tabela dostaw z roszczeniem, anulowanie oczekujących dostaw po prefiksie klucza | web, identity, background |
 | `files` | port `FileStorage` + `LocalDiskFileStorage`, metadane plików, wzorzec załącznika | web |
-| `tags` | katalog tagów osoby | web |
-| `notes` | notatki, dopisywanie, flagi, załączniki notatek | web, tags, files |
-| `tasks` | listy (Skrzynka), zadania, harmonogram, powtarzanie, wystąpienia, kolumny kanban, kolejność, przypomnienia, załączniki zadań | web, identity, tags, files, notifications, background |
-| `payments` | metody, usługi, wystąpienia, materializacja, auto-rozliczenie, dashboard, prognoza, przypomnienia, ustawienia, załączniki | web, identity, tags, files, notifications, background |
+| `tags` | katalog tagów osoby, port `TagUsage` i suma liczników użycia | web |
+| `notes` | notatki, dopisywanie, flagi, załączniki notatek, `TagUsage` dla notatek | web, tags, files |
+| `tasks` | listy (Skrzynka zakładana przez `PersonProvisioning`), zadania, harmonogram, powtarzanie, wystąpienia, kolumny kanban, kolejność, przypomnienia, załączniki zadań, `TagUsage` dla zadań | web, identity, tags, files, notifications, background |
+| `payments` | metody, usługi, wystąpienia, materializacja, auto-rozliczenie, dashboard, prognoza, przypomnienia, ustawienia, załączniki, `TagUsage` dla płatności | web, identity, tags, files, notifications, background |
 | `search` | wyszukiwanie złożone z publicznych operacji modułów | web, notes, tasks, tags |
-| `tokens` (etap 6) | tokeny API | web, identity, audit |
+| `tokens` (etap 6) | tokeny API: wydawanie, lista, unieważnianie, sprawdzenie tokenu dla `security` | web, identity, audit |
 
 ### Wzorzec modułu
 
@@ -66,6 +66,12 @@ notes/
 - Inny moduł woła tylko publiczny serwis i dostaje publiczne rekordy. Encja nigdy nie wychodzi
   poza `internal` ([0003](0003-persistence-jpa.md)).
 - Mapowanie encja ↔ rekord ↔ DTO piszemy ręcznie, bez MapStruct.
+- Tabela nie ma cykli: `identity` nie zależy od `tasks`, a `tags` od `notes`, `tasks`
+  i `payments`; wołają je wyłącznie przez własne porty (`PersonProvisioning`, `TagUsage`), które
+  te moduły implementują po istniejących krawędziach `tasks → identity` i `notes`/`tasks`/
+  `payments → tags`. `security → tokens` nie tworzy cyklu, bo `tokens` nie zależy od `security`.
+  `notifications` nie zależy od `payments`: płatności same anulują swoje dostawy
+  ([0010](0010-background-and-notifications.md)).
 
 ### Pilnowanie granic (D19)
 - **ArchUnit** (`ArchitectureTest`), bez Spring Modulith. Mapa dozwolonych zależności to stała
@@ -78,13 +84,24 @@ notes/
 
 ### Porty (interfejsy)
 - Interfejs jest dozwolony tylko jako:
-  - port z listy: `RateLimiter`, `NotificationChannel`, `FileStorage`, `BackgroundTask`;
+  - port z listy: `RateLimiter`, `NotificationChannel`, `FileStorage`, `BackgroundTask`,
+    `PersonProvisioning`, `TagUsage`;
   - repozytorium Spring Data;
   - typ z co najmniej dwiema implementacjami już teraz.
 - Zegar: `java.time.Clock` z JDK jako bean, bez własnego interfejsu. Czas tylko ze wstrzykniętego
   `Clock` (zakaz `Instant.now()`, `LocalDate.now()` itd.).
 - Bez portów nad bazą. Spring Data JPA pełni tę rolę.
 - Nowy port to zmiana tego ADR i listy w `ServerConventionsTest`.
+- **`PersonProvisioning`** (pakiet główny `identity`): krok pierwszego logowania wykonywany przez
+  inne moduły. `identity` woła wszystkie implementacje w tej samej transakcji, w której zakłada
+  osobę: powstaje osoba i wszystko, co zakładają implementacje, albo nic. Jedyną implementacją jest
+  `tasks` (zakłada Skrzynkę). Płatności nic nie zakładają: brak wiersza ustawień osoby oznacza
+  ustawienia domyślne.
+- Wymagany krok to jawny kontrakt, nie słuchacz zdarzeń. Synchroniczny słuchacz ukrywa wymagany
+  krok, a jego usunięcie nadal się kompiluje; port z implementacją widać w kodzie i w teście.
+- **`TagUsage`** (pakiet główny `tags`): licznik użyć tagów w jednym module. Implementują go
+  `notes`, `tasks` i `payments`, każdy jednym zapytaniem zwracającym liczbę użyć na id tagu dla
+  osoby; `tags` sumuje wyniki wszystkich implementacji.
 
 ### Zadania w tle
 - Wątki ma wyłącznie `background.BackgroundRunner`: jeden `ScheduledExecutorService`. ArchUnit

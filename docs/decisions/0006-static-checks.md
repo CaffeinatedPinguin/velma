@@ -76,8 +76,9 @@ z wakey, zmieniając `dev.wakey` na `dev.velma`.
   i `@RequestHeader`.
 - Klasy wyjątków tylko w `dev.velma.web`; implementacje `ErrorCode` to enumy; nazwa „problem”
   zakazana w nazwach typów (używamy `ApiException`, `ErrorCode`).
-- Interfejs = port z listy (`RateLimiter`, `NotificationChannel`, `FileStorage`, `BackgroundTask`)
-  albo repozytorium Spring Data albo co najmniej dwie implementacje.
+- Interfejs = port z listy (`RateLimiter`, `NotificationChannel`, `FileStorage`, `BackgroundTask`,
+  `PersonProvisioning`, `TagUsage`) albo repozytorium Spring Data albo co najmniej dwie
+  implementacje.
 - Bean Springa dostaje zależności z `@RequiredArgsConstructor`; ręczny konstruktor tylko z
   `@Qualifier` albo `@Value`.
 - `@ConfigurationProperties` nie zależy od `org.springframework.http`, `org.springframework.web`
