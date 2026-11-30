@@ -1,0 +1,271 @@
+package dev.velma;
+
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.library.modules.syntax.AllowedModuleDependencies.allow;
+import static com.tngtech.archunit.library.modules.syntax.ModuleDependencyScope.consideringOnlyDependenciesBetweenModules;
+import static com.tngtech.archunit.library.modules.syntax.ModuleRuleDefinition.modules;
+
+import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.AccessTarget;
+import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaConstructorCall;
+import com.tngtech.archunit.core.domain.JavaMethodCall;
+import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.junit.AnalyzeClasses;
+import com.tngtech.archunit.junit.ArchTest;
+import com.tngtech.archunit.lang.ArchCondition;
+import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
+import com.tngtech.archunit.library.GeneralCodingRules;
+import com.tngtech.archunit.library.modules.syntax.AllowedModuleDependencies;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+@AnalyzeClasses(packages = "dev.velma", importOptions = ImportOption.DoNotIncludeTests.class)
+class ArchitectureTest {
+
+    private static final String ROOT_PACKAGE = "dev.velma";
+
+    /** A module is the first package segment; its name is the value captured by {@code (*)}. */
+    private static final String MODULE_PACKAGE_PATTERN = ROOT_PACKAGE + ".(*)..";
+
+    /** Every module lists the modules it may depend on; a new module or edge is a deliberate change. */
+    private static final Map<String, Set<String>> MODULE_DEPENDENCIES = Map.ofEntries(dependencyEntry("config"));
+
+    /** A module is visible to the others only through its main package. */
+    private static final DescribedPredicate<JavaClass> PUBLIC_MODULE_CLASSES = resideInAPackage("dev.velma.*");
+
+    private static final String[] DECLARED_MODULE_PACKAGES = MODULE_DEPENDENCIES.keySet().stream()
+            .map(module -> ROOT_PACKAGE + "." + module + "..")
+            .toArray(String[]::new);
+
+    private static final AllowedModuleDependencies ALLOWED_MODULE_DEPENDENCIES = allowedModuleDependencies();
+
+    private static final Set<String> WALL_CLOCK_TYPES = Set.of(
+            "java.time.Instant",
+            "java.time.LocalDate",
+            "java.time.LocalDateTime",
+            "java.time.LocalTime",
+            "java.time.OffsetDateTime",
+            "java.time.ZonedDateTime",
+            "java.time.Year",
+            "java.time.YearMonth");
+
+    private static final DescribedPredicate<JavaMethodCall> CALLS_WALL_CLOCK =
+            new DescribedPredicate<>("call a wall-clock method") {
+                @Override
+                public boolean test(JavaMethodCall call) {
+                    AccessTarget.MethodCallTarget target = call.getTarget();
+                    String owner = target.getOwner().getName();
+                    boolean noArgumentNow = target.getName().equals("now")
+                            && target.getRawParameterTypes().isEmpty()
+                            && WALL_CLOCK_TYPES.contains(owner);
+                    boolean fixedClock = owner.equals("java.time.Clock")
+                            && (target.getName().equals("systemUTC")
+                                    || target.getName().equals("systemDefaultZone"));
+                    return noArgumentNow || fixedClock;
+                }
+            };
+
+    private static final String SMART_LIFECYCLE = "org.springframework.context.SmartLifecycle";
+
+    private static final String[] BACKGROUND_PACKAGES = {"dev.velma.background", "dev.velma.background.."};
+
+    private static final Set<String> THREAD_FACTORY_METHODS = Set.of("ofVirtual", "ofPlatform", "startVirtualThread");
+
+    private static final DescribedPredicate<JavaMethodCall> CALLS_A_THREAD_OR_EXECUTOR_FACTORY =
+            new DescribedPredicate<>("call a thread or executor factory") {
+                @Override
+                public boolean test(JavaMethodCall call) {
+                    AccessTarget.MethodCallTarget target = call.getTarget();
+                    String owner = target.getOwner().getName();
+                    String name = target.getName();
+                    boolean threadFactory = owner.equals("java.lang.Thread") && THREAD_FACTORY_METHODS.contains(name);
+                    return owner.equals("java.util.concurrent.Executors") || threadFactory;
+                }
+            };
+
+    private static final ArchCondition<JavaClass> CREATE_THREADS_ONLY_IN_BACKGROUND =
+            new ArchCondition<>("create threads, executors or lifecycles only in the background module") {
+                @Override
+                public void check(JavaClass javaClass, ConditionEvents events) {
+                    if (javaClass.isAssignableTo(SMART_LIFECYCLE)) {
+                        String message = javaClass.getName()
+                                + " implements SmartLifecycle; only the background module manages lifecycles.";
+                        events.add(SimpleConditionEvent.violated(javaClass, message));
+                    }
+                    for (JavaMethodCall call : javaClass.getMethodCallsFromSelf()) {
+                        if (CALLS_A_THREAD_OR_EXECUTOR_FACTORY.test(call)) {
+                            String target = call.getTarget().getOwner().getName() + "."
+                                    + call.getTarget().getName();
+                            String message = javaClass.getName() + " calls " + target
+                                    + "; threads live in the background module.";
+                            events.add(SimpleConditionEvent.violated(javaClass, message));
+                        }
+                    }
+                    for (JavaConstructorCall call : javaClass.getConstructorCallsFromSelf()) {
+                        if (call.getTarget().getOwner().getName().equals("java.lang.Thread")) {
+                            String message =
+                                    javaClass.getName() + " creates a Thread; threads live in the background module.";
+                            events.add(SimpleConditionEvent.violated(javaClass, message));
+                        }
+                    }
+                }
+            };
+
+    private static final String[] NOTIFICATION_PACKAGES = {"dev.velma.notifications", "dev.velma.notifications.."};
+
+    private static final Set<String> HTTP_CLIENT_TYPES = Set.of(
+            "org.springframework.web.client.RestClient",
+            "org.springframework.web.client.RestTemplate",
+            "org.springframework.web.reactive.function.client.WebClient");
+
+    private static final DescribedPredicate<JavaClass> IS_HTTP_CLIENT = new DescribedPredicate<>("an HTTP client") {
+        @Override
+        public boolean test(JavaClass type) {
+            return HTTP_CLIENT_TYPES.contains(type.getName());
+        }
+    };
+
+    private static final ArchCondition<JavaClass> OPEN_CONNECTIONS_ONLY_IN_NOTIFICATIONS =
+            new ArchCondition<>("open URL connections only in the notifications module") {
+                @Override
+                public void check(JavaClass javaClass, ConditionEvents events) {
+                    for (JavaMethodCall call : javaClass.getMethodCallsFromSelf()) {
+                        boolean opensConnection =
+                                call.getTarget().getOwner().getName().equals("java.net.URL")
+                                        && call.getTarget().getName().equals("openConnection");
+                        if (opensConnection) {
+                            String message = javaClass.getName()
+                                    + " calls URL.openConnection; HTTP clients live in the notifications module.";
+                            events.add(SimpleConditionEvent.violated(javaClass, message));
+                        }
+                    }
+                }
+            };
+
+    @ArchTest
+    static final ArchRule doesNotAccessStandardStreams = GeneralCodingRules.NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS;
+
+    @ArchTest
+    static final ArchRule doesNotThrowGenericExceptions = GeneralCodingRules.NO_CLASSES_SHOULD_THROW_GENERIC_EXCEPTIONS;
+
+    @ArchTest
+    static final ArchRule doesNotUseJavaUtilLogging = GeneralCodingRules.NO_CLASSES_SHOULD_USE_JAVA_UTIL_LOGGING;
+
+    @ArchTest
+    static final ArchRule doesNotUseFieldInjection =
+            GeneralCodingRules.NO_CLASSES_SHOULD_USE_FIELD_INJECTION.allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule doesNotUseDeprecatedApi = GeneralCodingRules.DEPRECATED_API_SHOULD_NOT_BE_USED;
+
+    @ArchTest
+    static final ArchRule httpCallsOnlyInNotifications = noClasses()
+            .that()
+            .resideInAPackage("dev.velma..")
+            .and()
+            .resideOutsideOfPackages(NOTIFICATION_PACKAGES)
+            .should()
+            .dependOnClassesThat()
+            .resideInAPackage("java.net.http..")
+            .because("outbound HTTP is an SSRF surface and lives only in notification adapters (ADR 0006)");
+
+    @ArchTest
+    static final ArchRule httpClientsOnlyInNotifications = noClasses()
+            .that()
+            .resideInAPackage("dev.velma..")
+            .and()
+            .resideOutsideOfPackages(NOTIFICATION_PACKAGES)
+            .should()
+            .dependOnClassesThat(IS_HTTP_CLIENT)
+            .because("outbound HTTP is an SSRF surface and lives only in notification adapters (ADR 0006)");
+
+    @ArchTest
+    static final ArchRule urlConnectionsOnlyInNotifications = classes()
+            .that()
+            .resideInAPackage("dev.velma..")
+            .and()
+            .resideOutsideOfPackages(NOTIFICATION_PACKAGES)
+            .should(OPEN_CONNECTIONS_ONLY_IN_NOTIFICATIONS);
+
+    @ArchTest
+    static final ArchRule threadsLiveOnlyInBackground = classes()
+            .that()
+            .resideInAPackage("dev.velma..")
+            .and()
+            .resideOutsideOfPackages(BACKGROUND_PACKAGES)
+            .should(CREATE_THREADS_ONLY_IN_BACKGROUND)
+            .because("the background module owns the only thread pool (ADR 0002, ADR 0006)");
+
+    @ArchTest
+    static final ArchRule doesNotReadTheWallClockOutsideTheClockConfiguration = noClasses()
+            .that()
+            .resideInAPackage("dev.velma..")
+            .and()
+            .doNotHaveSimpleName("ClockConfiguration")
+            .should()
+            .callMethodWhere(CALLS_WALL_CLOCK)
+            .because("time comes only from the injected Clock (ADR 0003, ADR 0006)");
+
+    @ArchTest
+    static final ArchRule domainDoesNotDependOnSpring = noClasses()
+            .that()
+            .resideInAPackage("..domain..")
+            .should()
+            .dependOnClassesThat()
+            .resideInAPackage("org.springframework..")
+            .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule domainDoesNotDependOnJpa = noClasses()
+            .that()
+            .resideInAPackage("..domain..")
+            .should()
+            .dependOnClassesThat()
+            .resideInAPackage("jakarta.persistence..")
+            .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule modulesFollowTheirAllowedDependencies = modules()
+            .definedByPackages(MODULE_PACKAGE_PATTERN)
+            .should()
+            .respectTheirAllowedDependencies(ALLOWED_MODULE_DEPENDENCIES, consideringOnlyDependenciesBetweenModules())
+            .andShould()
+            .onlyDependOnEachOtherThroughClassesThat(PUBLIC_MODULE_CLASSES)
+            .andShould()
+            .beFreeOfCycles();
+
+    @ArchTest
+    static final ArchRule everyModuleIsDeclaredInTheDependencyMap = classes()
+            .that()
+            .resideInAPackage(ROOT_PACKAGE + "..")
+            .and()
+            .resideOutsideOfPackage(ROOT_PACKAGE)
+            .should()
+            .resideInAnyPackage(DECLARED_MODULE_PACKAGES)
+            .because("a new module is a deliberate change to MODULE_DEPENDENCIES (ADR 0002)");
+
+    private static Map.Entry<String, Set<String>> dependencyEntry(String module, String... dependencies) {
+        return Map.entry(module, Set.of(dependencies));
+    }
+
+    private static AllowedModuleDependencies allowedModuleDependencies() {
+        List<Map.Entry<String, Set<String>>> modules = List.copyOf(MODULE_DEPENDENCIES.entrySet());
+        Map.Entry<String, Set<String>> first = modules.getFirst();
+        AllowedModuleDependencies dependencies =
+                allow().fromModule(first.getKey()).toModules(targetsOf(first));
+        for (Map.Entry<String, Set<String>> module : modules.subList(1, modules.size())) {
+            dependencies = dependencies.fromModule(module.getKey()).toModules(targetsOf(module));
+        }
+        return dependencies;
+    }
+
+    private static String[] targetsOf(Map.Entry<String, Set<String>> module) {
+        return module.getValue().toArray(String[]::new);
+    }
+}
