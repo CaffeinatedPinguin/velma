@@ -23,7 +23,7 @@ nadrzędne na tablicy GitHub Projects, każda fala to jego sub-issue.
 | **0. Fundament techniczny** | Repo i baseline, ADR, szkielet serwera i frontendu ze wszystkimi regułami statycznymi, CI, obraz Dockera i compose. Bez funkcji. | `./mvnw verify` i `pnpm format:check lint typecheck test build` zielone w CI; obraz startuje z compose i odpowiada na `/healthz`. |
 | **1. Fundament platformy** | Kontrakt API, logowanie OIDC i lokalne, sesje, audyt bezpieczeństwa, profil (strefa, język), motyw, i18n, szkielet UI, zadania w tle i powiadomienia, pliki. | Zalogowany użytkownik (OIDC i lokalny) widzi szkielet, zmienia strefę, język i motyw, widzi i kończy swoje sesje; wszystkie testy bezpieczeństwa zielone. |
 | **2. Notatki, tagi, wyszukiwanie** | Katalog tagów, notatki z dopisywaniem i flagami, załączniki notatek, wyszukiwanie. | Notatki zastępują obecną wersję aplikacji w codziennym użyciu. |
-| **3. Zadania, listy, kanban** | Listy ze Skrzynką, zadania z harmonogramem i strefą, powtarzanie i wystąpienia, przypomnienia, kanban, kolejność, załączniki i wyszukiwanie zadań. | Zadania zastępują obecną wersję aplikacji. |
+| **3. Zadania, listy, kanban** | Listy i wirtualna Skrzynka, zadania z harmonogramem i strefą, powtarzanie i wystąpienia, przypomnienia, kanban, kolejność, załączniki i wyszukiwanie zadań. | Zadania zastępują obecną wersję aplikacji. |
 | **4. Płatności** | Metody, ustawienia, usługi z harmonogramem, materializacja, wystąpienia i rozliczanie, dashboard i prognoza, sesja rozliczania, przypomnienia płatności. | Przełączenie: obraz wdrożony, obecna wersja aplikacji tylko do odczytu, potem archiwum (bez migracji danych). |
 | **5. Kanały powiadomień** | Decyzja właściciela o kanałach, implementacje `NotificationChannel`, ekran konfiguracji kanału. | Przypomnienia trafiają poza log. |
 | **6. Tokeny API (i decyzja o MCP)** | Tokeny `vl_` z zakresem, research i ADR o MCP. | Skrypty mają dostęp do API bez sesji przeglądarki. |
@@ -79,7 +79,7 @@ nadrzędne na tablicy GitHub Projects, każda fala to jego sub-issue.
 | 2d | Załączniki notatek i wspólny komponent załączników | |
 | 2e | Wyszukiwanie: `GET /api/v1/search`, `LikePattern`, indeksy `pg_trgm`, filtry `#tag` | |
 | 3a | Makiety etapu 3: Dziś, Nadchodzące, lista (lista / kanban), edytor zadania, arkusz „Ustaw termin”, listy i kolumny | |
-| 3b | Listy: `/api/v1/task-lists`, Skrzynka, kolejność list | |
+| 3b | Listy: `/api/v1/task-lists`, kolejność list, Skrzynka jako stała pierwsza pozycja i filtr pustego `listId` | |
 | 3c | Zadania: rdzeń i harmonogram (kształty, strefy, DST, przeterminowanie), ukończenie, archiwizacja, ekrany Dziś i Nadchodzące | |
 | 3d | Powtarzanie i wystąpienia | |
 | 3e | Przypomnienia zadań | |

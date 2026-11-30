@@ -59,7 +59,7 @@ zamiast kursora (D12) i brak wersjonowania rekordów (D11). Decyzje zapadły w g
 | 401 | brak uwierzytelnienia |
 | 403 | odrzucony CSRF, odmowa w filtrze bezpieczeństwa |
 | 404 | brak zasobu, **także rekord innej osoby** |
-| 409 | tylko konflikt biznesowy (duplikat nazwy tagu, ten sam `requestId` z inną treścią, archiwalna notatka, zmiana Skrzynki, podwójne odnowienie, ręczne rozliczenie już rozliczonego wystąpienia — `OCCURRENCE_ALREADY_SETTLED`) |
+| 409 | tylko konflikt biznesowy (duplikat nazwy tagu, ten sam `requestId` z inną treścią, archiwalna notatka, podwójne odnowienie, ręczne rozliczenie już rozliczonego wystąpienia — `OCCURRENCE_ALREADY_SETTLED`) |
 | 413 | za duży plik |
 | 429 | limit; zawsze z nagłówkiem `Retry-After` |
 

@@ -41,8 +41,8 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
   bieżącej); unieważnienie jednej albo wszystkich poza bieżącą. Sesja wygasa po 30 min
   bezczynności i po 12 h od zalogowania.
 - **Logowanie:** przez dostawcę OIDC albo kontem lokalnym z konfiguracji. Bez rejestracji i resetu
-  hasła w UI. Pierwsze logowanie zakłada osobę ze Skrzynką w jednej transakcji (obie albo żadna);
-  ustawienia płatności nie powstają, brak ich wiersza oznacza wartości domyślne.
+  hasła w UI. Pierwsze logowanie zakłada tylko osobę: Skrzynka jest listą wirtualną, a ustawienia
+  płatności nie powstają (brak ich wiersza oznacza wartości domyślne).
 
 ## 3. Tagi
 
@@ -95,18 +95,23 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 
 ## 6. Listy zadań
 
-- Każda osoba ma **Skrzynkę** (lista domyślna), zakładaną przy pierwszym logowaniu, zawsze na
-  pozycji 0. Skrzynki nie można przemianować, zarchiwizować, skasować ani przesunąć (409).
+- Każda osoba ma **Skrzynkę**: listę wirtualną bez wiersza w bazie. Zadanie bez listy
+  (`listId` puste) leży w Skrzynce ([0002](../decisions/0002-server-architecture.md)).
+- Skrzynki nie ma w `/api/v1/task-lists`, więc nie można jej przemianować, zarchiwizować, skasować
+  ani przesunąć. Frontend pokazuje ją jako stałą pierwszą pozycję przed listami osoby.
+- Skrzynka nie ma kolumn kanban (kolumna zawsze należy do prawdziwej listy), więc jej widok to
+  tylko lista.
+- Filtr listy zadań ma wartość „Skrzynka”, która oznacza zadania z pustym `listId`.
 - Nazwa listy: 1–120 znaków. Skasowanie listy z zadaniami = 409.
-- Zmiana kolejności list zostawia Skrzynkę na pozycji 0.
-- Widok listy: przełącznik „Lista | Kanban” zapamiętany osobno dla każdej listy (w przeglądarce).
+- Widok listy: przełącznik „Lista | Kanban” zapamiętany osobno dla każdej listy (w przeglądarce);
+  Skrzynka go nie ma.
 
 ## 7. Zadania
 
 ### Pola
 - Tytuł przycinany, 1–255 znaków; opis czystym tekstem do 1 000 000 znaków; priorytet `NONE`,
-  `LOW`, `MEDIUM`, `HIGH`; lista (domyślnie Skrzynka); kolumna kanban (opcjonalna); tagi;
-  harmonogram; powtarzanie; przypomnienie.
+  `LOW`, `MEDIUM`, `HIGH`; lista (puste = Skrzynka); kolumna kanban (opcjonalna, nie w Skrzynce);
+  tagi; harmonogram; powtarzanie; przypomnienie.
 
 ### Kształty harmonogramu
 | Kształt | Dane |
@@ -202,8 +207,8 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 ### Kolejność zadań na liście
 - `PUT /api/v1/tasks/{id}/position {targetPosition}`: pozycje gęste 1..N wśród otwartych,
   niezarchiwizowanych zadań listy; cel spoza zakresu jest przycinany; odpowiedź to lista po zmianie.
-- Równoległe zmiany kolejności na tej samej liście czekają na blokadę wiersza listy, więc pozycje
-  zostają gęste.
+- Równoległe zmiany kolejności na tej samej liście czekają na blokadę wiersza listy (w Skrzynce,
+  która nie ma wiersza, na blokadę wiersza osoby), więc pozycje zostają gęste.
 - Desktop z precyzyjnym wskaźnikiem: przeciąganie z optymistyczną aktualizacją i wycofaniem przy
   błędzie. Zawsze dostępne menu „Przenieś wyżej / niżej”.
 - Zmiana kolejności nigdy nie zmienia stanu zadania.
