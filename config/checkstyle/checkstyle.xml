@@ -1,0 +1,93 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC
+    "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+    "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<module name="Checker">
+  <property name="charset" value="UTF-8"/>
+
+  <module name="SuppressionFilter">
+    <property name="file" value="${checkstyle.suppressions.file}"/>
+    <property name="optional" value="false"/>
+  </module>
+
+  <module name="FileLength">
+    <property name="max" value="400"/>
+  </module>
+
+  <module name="TreeWalker">
+    <module name="NeedBraces">
+      <property name="allowSingleLineStatement" value="false"/>
+    </module>
+    <module name="NestedIfDepth">
+      <property name="max" value="1"/>
+    </module>
+    <module name="NestedForDepth">
+      <property name="max" value="1"/>
+    </module>
+    <module name="NestedTryDepth">
+      <property name="max" value="1"/>
+    </module>
+    <module name="ParameterNumber">
+      <property name="max" value="4"/>
+    </module>
+    <module name="MethodLength">
+      <property name="max" value="40"/>
+      <property name="countEmpty" value="false"/>
+    </module>
+    <module name="CyclomaticComplexity">
+      <property name="max" value="10"/>
+    </module>
+    <module name="BooleanExpressionComplexity">
+      <property name="max" value="3"/>
+    </module>
+    <module name="AvoidStarImport"/>
+    <module name="EmptyCatchBlock"/>
+    <module name="MatchXpath">
+      <!-- A non-empty catch block must rethrow, wrap with the original cause, or pass the caught exception anywhere in the arguments of a call. -->
+      <property name="query" value="//LITERAL_CATCH[SLIST/*[not(self::RCURLY or self::SINGLE_LINE_COMMENT or self::BLOCK_COMMENT_BEGIN)]][not(.//LITERAL_THROW)][not(.//METHOD_CALL/ELIST//IDENT/@text = ./PARAMETER_DEF/IDENT/@text)]"/>
+      <message key="matchxpath.match" value="A catch block must rethrow the exception, wrap it with the original cause, or pass the caught exception to a call (for example a logger), otherwise the stack trace is lost."/>
+    </module>
+    <module name="MatchXpath">
+      <!-- A single call argument may hold at most one method call; chains on an object and lambda bodies do not count. -->
+      <property name="query" value="//ELIST/EXPR[count(descendant::METHOD_CALL except (descendant::LAMBDA//METHOD_CALL | descendant::OBJBLOCK//METHOD_CALL)) &gt; 1]"/>
+      <message key="matchxpath.match" value="A call argument may contain at most one method call; extract the longer expression into a named variable."/>
+    </module>
+    <module name="InnerAssignment"/>
+    <module name="IllegalCatch"/>
+    <module name="IllegalThrows"/>
+    <module name="NPathComplexity">
+      <property name="max" value="200"/>
+    </module>
+    <module name="ClassFanOutComplexity">
+      <property name="max" value="20"/>
+    </module>
+    <module name="ReturnCount">
+      <property name="max" value="2"/>
+      <property name="maxForVoid" value="1"/>
+    </module>
+    <module name="ParameterAssignment"/>
+    <module name="ModifiedControlVariable"/>
+    <module name="MissingSwitchDefault"/>
+    <module name="FallThrough"/>
+    <module name="EqualsHashCode"/>
+    <module name="FinalClass"/>
+    <module name="HideUtilityClassConstructor">
+      <property name="ignoreAnnotatedBy" value="SpringBootApplication, NoArgsConstructor"/>
+    </module>
+    <module name="VisibilityModifier"/>
+    <module name="MutableException"/>
+    <!-- ADR 0005, "Reguły z review warstwy przestrzeni": media types and header names come from Spring constants. -->
+    <module name="RegexpSinglelineJava">
+      <property name="id" value="mediaTypeLiteral"/>
+      <property name="format" value="&quot;(application|text)/[a-z0-9.+-]+&quot;"/>
+      <property name="message" value="Use MediaType constants instead of a media type literal."/>
+      <property name="ignoreComments" value="true"/>
+    </module>
+    <module name="RegexpSinglelineJava">
+      <property name="id" value="headerNameLiteral"/>
+      <property name="format" value="&quot;(Accept|Authorization|Cache-Control|Content-Type|ETag|If-Match|If-None-Match|Location|Retry-After|WWW-Authenticate)&quot;"/>
+      <property name="message" value="Use HttpHeaders constants instead of a header name literal."/>
+      <property name="ignoreComments" value="true"/>
+    </module>
+  </module>
+</module>
