@@ -41,16 +41,19 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
   bieżącej); unieważnienie jednej albo wszystkich poza bieżącą. Sesja wygasa po 30 min
   bezczynności i po 12 h od zalogowania.
 - **Logowanie:** przez dostawcę OIDC albo kontem lokalnym z konfiguracji. Bez rejestracji i resetu
-  hasła w UI. Pierwsze logowanie zakłada osobę ze Skrzynką.
+  hasła w UI. Pierwsze logowanie zakłada osobę ze Skrzynką w jednej transakcji (obie albo żadna);
+  ustawienia płatności nie powstają, brak ich wiersza oznacza wartości domyślne.
 
 ## 3. Tagi
 
 - Katalog tagów osoby, wspólny dla notatek, zadań i płatności.
 - Nazwa: przycinana z obu stron, bez znaku `#`, 1–60 znaków. Unikalność po nazwie znormalizowanej
   (`lower(trim(nazwa))`) w obrębie osoby; duplikat = 409.
-- Kolor w formacie `#RRGGBB`.
+- Kolor opcjonalny, wyłącznie ze stałej palety tokenów motywu (zamknięty zbiór, enum w API); bez
+  dowolnego hex ([0009](../decisions/0009-theme.md)).
 - Lista sortowana po nazwie bez rozróżniania wielkości liter; każdy tag ma licznik użyć (notatki,
-  zadania, płatności), liczony jednym zapytaniem.
+  zadania, płatności): każdy z tych modułów liczy swoje użycia jednym zapytaniem (liczba na id
+  tagu), a katalog tagów je sumuje.
 - Przypisanie tagu innej osoby = 404. Skasowanie tagu kasuje jego przypisania; rekordy zostają.
 
 ## 4. Notatki
@@ -73,6 +76,8 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
     drugi raz; ten sam `requestId` z inną treścią = 409.
   - UI generuje `requestId` raz na szkic dopisania, więc ponowienie po błędzie sieci nie dubluje
     tekstu.
+  - Równoległe dopisania do tej samej notatki nie gubią się: każde czeka na blokadę wiersza
+    notatki i dopisuje się do treści po poprzednim.
 - Dopisywanie, edycja i nowa notatka to trzy osobne akcje; UI zawsze jasno mówi, która jest
   wykonywana.
 
@@ -147,7 +152,8 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 
 ## 8. Powtarzanie i wystąpienia
 
-- Reguły: `DAILY`, `WEEKDAYS` (pn–pt), `WEEKLY`, `MONTHLY`, `YEARLY`.
+- Reguły: `DAILY`, `WEEKDAYS` (pn–pt), `WEEKLY`, `MONTHLY`, `YEARLY`. Powtarzanie to tylko typ
+  reguły: interwał jest zawsze 1 i API nie ma pola interwału.
 - Każde wystąpienie liczone od **kotwicy** (data startu), nigdy od poprzedniego wystąpienia: 31.
   dnia miesiąca w krótszym miesiącu daje ostatni dzień miesiąca, a następny miesiąc wraca na 31
   (bez dryfu); 29 lutego w roku nieprzestępnym daje 28 lutego.
@@ -185,7 +191,8 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - Kolumna zadania musi należeć do listy zadania (inaczej 400); przeniesienie zadania do innej listy
   zdejmuje je z kolumny.
 - Pozycje w kolumnie są gęste 1..N. Ukończenie zdejmuje kartę z kolumny i zagęszcza pozostałe;
-  wznowienie wraca do kolumny na koniec.
+  wznowienie wraca do kolumny na koniec. Przeniesienie karty blokuje wiersz kolumny (przy
+  przeniesieniu między kolumnami obie), więc równoległe przeniesienia nie psują pozycji.
 - Ukończone zadania są w zwiniętej sekcji „Ukończone” pod tablicą.
 - Karta: pole ukończenia, priorytet, tytuł w dwóch liniach, termin, znacznik powtarzania, najwyżej
   dwa tagi i `+N`, menu („Przenieś do kolumny”, „Usuń”).
@@ -195,6 +202,8 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 ### Kolejność zadań na liście
 - `PUT /api/v1/tasks/{id}/position {targetPosition}`: pozycje gęste 1..N wśród otwartych,
   niezarchiwizowanych zadań listy; cel spoza zakresu jest przycinany; odpowiedź to lista po zmianie.
+- Równoległe zmiany kolejności na tej samej liście czekają na blokadę wiersza listy, więc pozycje
+  zostają gęste.
 - Desktop z precyzyjnym wskaźnikiem: przeciąganie z optymistyczną aktualizacją i wycofaniem przy
   błędzie. Zawsze dostępne menu „Przenieś wyżej / niżej”.
 - Zmiana kolejności nigdy nie zmienia stanu zadania.
@@ -212,6 +221,8 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
   faktury), `SERVICE_END` (N dni przed końcem usługi), `CARD_EXPIRY` (N dni przed końcem ważności
   karty). Każdy domyślnie wyłączony; N w zakresie 0–365.
 - Usługa może nadpisać ustawienia osoby dla swoich przypomnień.
+- Ustawienia osoby nie są zakładane przy pierwszym logowaniu; brak zapisanych ustawień oznacza
+  wartości domyślne, a wiersz powstaje przy pierwszym zapisie.
 
 ### Usługi
 - Typ `SUBSCRIPTION` albo `BILL`; tytuł, opis, tagi, metoda domyślna.
@@ -256,7 +267,8 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - **Przeterminowane** to `EXPECTED` z terminem przed dziś; liczone, nie zapisywane.
   `AWAITING_INVOICE` nigdy nie jest przeterminowane.
 - **Rozliczenie ręczne:** `PAID_MANUAL` z kwotą (≥ 0) i walutą (z wystąpienia albo usługi, inaczej
-  wymagana) albo `SKIPPED`.
+  wymagana) albo `SKIPPED`. Ręczne rozliczenie wystąpienia już rozliczonego (`PAID_MANUAL`,
+  `AUTO_SETTLED` albo `SKIPPED`) = 409 `OCCURRENCE_ALREADY_SETTLED`; najpierw trzeba je wznowić.
 - **Auto-rozliczenie:** tylko zadanie w tle, tylko `EXPECTED` z terminem ≤ dziś w usługach `AUTO`.
   Wyścig z ręcznym rozliczeniem zamyka blokada wiersza; wygrywa pierwszy zapis.
 - **Wznowienie:** z `PAID_MANUAL`, `AUTO_SETTLED` albo `SKIPPED` wraca do `EXPECTED` (gdy ma termin)
@@ -297,6 +309,9 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - Moment wysyłki: północ w strefie osoby w dniu wyliczonym z ustawień. Horyzont generowania 30 dni.
 - Przed wysyłką serwer sprawdza ponownie, czy przypomnienie jest nadal potrzebne (np. wystąpienie
   już zapłacone, usługa przedłużona); jeśli nie, przypomnienie jest kasowane.
+- Gdy przypomnienie przekazane już do wysyłki przestaje być potrzebne, moduł płatności sam anuluje
+  swoje oczekujące dostawy operacją modułu powiadomień po prefiksie klucza deduplikacji
+  ([0010](../decisions/0010-background-and-notifications.md)).
 - Zadanie dzienne: materializacja, auto-rozliczenie, uzupełnienie horyzontu przypomnień.
 
 ## 12. Załączniki

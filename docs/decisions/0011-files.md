@@ -26,6 +26,8 @@ bez przepisywania modułów (D9).
 - Limit rozmiaru konfigurowalny (`velma.files.max-size`), domyślnie 20 MB; przekroczenie = 413.
   `spring.servlet.multipart.max-file-size` i `max-request-size` ustawione jawnie zgodnie z limitem.
 - Biała lista typów, sprawdzana po zawartości i rozszerzeniu, nie tylko po nagłówku klienta.
+  Zawartość sprawdzamy po sygnaturze pliku (magic bytes) we własnym, małym kodzie modułu `files`,
+  bez nowej biblioteki.
   Zestaw typów ustala fala 1g; załączniki płatności akceptują PDF, JPEG, PNG i WEBP.
 - Nazwa pliku przycinana do długości z kontraktu; znaki sterujące odrzucane.
 

@@ -69,6 +69,8 @@ frontend/src/
   originu, inaczej `/` ([0005](0005-auth-and-security.md)).
 - `useBusinessDate` w `shared`: data „dziś” w strefie osoby z profilu; zmienia się o północy i przy
   powrocie do karty. Ekrany Dziś, Nadchodzące i dashboard płatności biorą „dziś” tylko stąd.
+  Odświeżanie robi TanStack Query: `refetchInterval` równy czasowi do najbliższej lokalnej północy
+  w strefie osoby oraz odświeżenie przy powrocie fokusu. Bez `setTimeout` i `setInterval`.
 
 ### i18n (D10)
 - **PL + EN od pierwszego ekranu** przez i18next + react-i18next. Język wybiera osoba w

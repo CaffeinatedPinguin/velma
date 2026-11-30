@@ -54,6 +54,10 @@ w module `background`, test równoległych roszczeń na PostgreSQL.
 - Moduł `notifications` ma tabelę dostaw (wzorzec roszczenia wyżej). Moduły `tasks` i `payments`
   nie wołają kanału bezpośrednio: zapisują przypomnienie, a ich zadanie w tle w chwili `fire_at`
   sprawdza, czy przypomnienie jest nadal potrzebne, i przekazuje wiadomość do `notifications`.
+- `notifications` ma publiczną operację, która anuluje oczekujące (`PENDING`) dostawy osoby po
+  prefiksie klucza deduplikacji. `payments` sam anuluje nią swoje oczekujące dostawy, gdy
+  przypomnienie przestaje być potrzebne. `notifications` nigdy nie pyta `payments` (brak krawędzi
+  `notifications → payments`, [0002](0002-server-architecture.md)).
 - E-mail, Pushover i inne kanały to nowe implementacje portu w etapie 5, po osobnej decyzji
   właściciela (ADR). Sekrety kanałów są w API tylko do zapisu.
 - Klienci HTTP są dozwoleni wyłącznie w adapterach kanałów ([0005](0005-auth-and-security.md)).
