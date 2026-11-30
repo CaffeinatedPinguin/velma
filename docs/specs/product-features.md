@@ -207,8 +207,8 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 ### Kolejność zadań na liście
 - `PUT /api/v1/tasks/{id}/position {targetPosition}`: pozycje gęste 1..N wśród otwartych,
   niezarchiwizowanych zadań listy; cel spoza zakresu jest przycinany; odpowiedź to lista po zmianie.
-- Równoległe zmiany kolejności na tej samej liście czekają na blokadę wiersza listy (w Skrzynce,
-  która nie ma wiersza, na blokadę wiersza osoby), więc pozycje zostają gęste.
+- Równoległe zmiany kolejności na tej samej liście czekają na blokadę wiersza listy, więc pozycje
+  zostają gęste. Sposób blokady w Skrzynce, która nie ma wiersza, to otwarta decyzja (ADR 0002).
 - Desktop z precyzyjnym wskaźnikiem: przeciąganie z optymistyczną aktualizacją i wycofaniem przy
   błędzie. Zawsze dostępne menu „Przenieś wyżej / niżej”.
 - Zmiana kolejności nigdy nie zmienia stanu zadania.

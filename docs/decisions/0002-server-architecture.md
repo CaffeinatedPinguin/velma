@@ -107,8 +107,8 @@ notes/
 - Skutek: Skrzynka nie ma kolumn kanban, bo kolumna zawsze należy do prawdziwej listy (jak
   w obecnej wersji aplikacji). Frontend pokazuje Skrzynkę jako stałą pierwszą pozycję, a filtr listy
   zadań ma wartość „Skrzynka”, która oznacza puste `listId`.
-- Kolejność zadań w Skrzynce nie ma wiersza listy do zablokowania, więc blokuje wiersz osoby
-  (publiczna operacja `identity`, po istniejącej krawędzi `tasks → identity`).
+- **Otwarta decyzja:** jak blokować równoległe zmiany kolejności zadań w Skrzynce, która nie ma
+  wiersza listy do zablokowania. Rozstrzyga ją właściciel przed falą 3g i zapisuje w tym ADR.
 
 ### Zadania w tle
 - Wątki ma wyłącznie `background.BackgroundRunner`: jeden `ScheduledExecutorService`. ArchUnit

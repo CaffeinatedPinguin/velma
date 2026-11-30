@@ -53,7 +53,7 @@ zapadły w grill-me 2026-11-30.
   - równoległe dopisywanie do notatki: blokada wiersza notatki przed odczytem treści, więc oba
     fragmenty trafiają do notatki po kolei;
   - zmiana kolejności zadań na liście i przeniesienia w kanbanie: blokada wiersza listy (kolejność
-    na liście; w Skrzynce, która nie ma wiersza, wiersza osoby) albo kolumny (przeniesienie
+    na liście; sposób blokady w Skrzynce, która nie ma wiersza, to otwarta decyzja z ADR 0002) albo kolumny (przeniesienie
     w kanbanie; między kolumnami obie), więc pozycje zostają gęste 1..N.
 - **Roszczenia zadań w tle:** `@Lock(PESSIMISTIC_WRITE)` +
   `@QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "-2"))`. Hibernate
