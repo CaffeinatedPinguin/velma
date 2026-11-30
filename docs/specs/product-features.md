@@ -1,0 +1,328 @@
+# Funkcje produktu
+
+Ten dokument mówi, **co robi** velma: zachowania, reguły walidacji i przypadki brzegowe. Kolejność
+powstawania: [roadmap.md](roadmap.md). Kontrakt błędów i statusy HTTP:
+[0004](../decisions/0004-api-contract.md). Reguły opisują zachowanie, a nie implementację; nazwy
+pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
+
+## Spis treści
+
+- [Zasady ogólne](#1-zasady-ogólne)
+- [Profil, język i sesje](#2-profil-język-i-sesje)
+- [Tagi](#3-tagi)
+- [Notatki](#4-notatki)
+- [Wyszukiwanie](#5-wyszukiwanie)
+- [Listy zadań](#6-listy-zadań)
+- [Zadania](#7-zadania)
+- [Powtarzanie i wystąpienia](#8-powtarzanie-i-wystąpienia)
+- [Przypomnienia zadań](#9-przypomnienia-zadań)
+- [Kanban i kolejność](#10-kanban-i-kolejność)
+- [Płatności](#11-płatności)
+- [Załączniki](#12-załączniki)
+- [Nawigacja i szybkie dodawanie](#13-nawigacja-i-szybkie-dodawanie)
+
+## 1. Zasady ogólne
+
+- Każdy rekord należy do jednej osoby. Rekord innej osoby zachowuje się jak nieistniejący (404).
+  Bez współdzielenia, przestrzeni i ról ([0005](../decisions/0005-auth-and-security.md)).
+- Ostatni zapis wygrywa; nie ma konfliktów wersji przy edycji.
+- „Dziś” i „teraz” zawsze w efektywnej strefie czasowej osoby.
+- Teksty w PL i EN; serwer zwraca kody błędów, nie zdania.
+- Kalendarz jest poza zakresem.
+
+## 2. Profil, język i sesje
+
+- **Strefa czasowa:** osoba może ustawić strefę IANA (`PUT /api/v1/profile/timezone`) albo ją
+  usunąć (`DELETE`); bez ustawienia obowiązuje strefa domyślna instancji `velma.time.zone`. Nieznana
+  strefa = 400. `GET` zwraca strefę ustawioną i efektywną.
+- **Język:** PL albo EN, zapisany w profilu; używany w UI i w treści powiadomień.
+- **Motyw:** auto, jasny albo ciemny ([0009](../decisions/0009-theme.md)).
+- **Moje sesje:** lista własnych sesji (utworzenie, ostatnia aktywność, przeglądarka, oznaczenie
+  bieżącej); unieważnienie jednej albo wszystkich poza bieżącą. Sesja wygasa po 30 min
+  bezczynności i po 12 h od zalogowania.
+- **Logowanie:** przez dostawcę OIDC albo kontem lokalnym z konfiguracji. Bez rejestracji i resetu
+  hasła w UI. Pierwsze logowanie zakłada osobę ze Skrzynką.
+
+## 3. Tagi
+
+- Katalog tagów osoby, wspólny dla notatek, zadań i płatności.
+- Nazwa: przycinana z obu stron, bez znaku `#`, 1–60 znaków. Unikalność po nazwie znormalizowanej
+  (`lower(trim(nazwa))`) w obrębie osoby; duplikat = 409.
+- Kolor w formacie `#RRGGBB`.
+- Lista sortowana po nazwie bez rozróżniania wielkości liter; każdy tag ma licznik użyć (notatki,
+  zadania, płatności), liczony jednym zapytaniem.
+- Przypisanie tagu innej osoby = 404. Skasowanie tagu kasuje jego przypisania; rekordy zostają.
+
+## 4. Notatki
+
+- Notatka to ciągły dokument w **czystym tekście**. Treści nie interpretujemy jako Markdown ani
+  HTML.
+- **Pola:** tytuł opcjonalny (pusty albo z samych spacji = brak; najwyżej 180 znaków), treść 1–10 000
+  znaków **bez przycinania**, tagi, flagi `pinned` i `archived`, czasy utworzenia i zmiany.
+- **Akcje:** otwarcie (tylko odczyt), edycja, dopisanie, przypięcie, archiwizacja, skasowanie.
+- **Flagi:** `PATCH` przyjmuje dokładnie jedno z `{pinned}` albo `{archived}`; oba albo żadne = 400.
+- **Archiwum:** archiwalna notatka nie pozwala na edycję, dopisywanie ani dodanie załącznika (409);
+  można ją przywrócić i skasować.
+- **Lista:** filtr aktywne / archiwalne; przypięte zawsze na górze; domyślne sortowanie po czasie
+  zmiany malejąco. Filtry w UI: wszystkie, przypięte, zmienione w ostatnich 7 dniach. Sortowania
+  w UI: ostatnio zmienione, najstarsze utworzenie, tytuł rosnąco.
+- **Dopisywanie (idempotentne):** `POST /api/v1/notes/{id}/append` z `{content, requestId}`.
+  - Nowa treść = stara + pusta linia (dwa znaki nowej linii) + fragment; wynik najwyżej 10 000 znaków, inaczej 400.
+  - Serwer zapamiętuje `(notatka, requestId, SHA-256 fragmentu, początek dopisanego fragmentu)`.
+  - Ten sam `requestId` z tą samą treścią zwraca pierwotny `appendedContentStart` i nie dopisuje
+    drugi raz; ten sam `requestId` z inną treścią = 409.
+  - UI generuje `requestId` raz na szkic dopisania, więc ponowienie po błędzie sieci nie dubluje
+    tekstu.
+- Dopisywanie, edycja i nowa notatka to trzy osobne akcje; UI zawsze jasno mówi, która jest
+  wykonywana.
+
+## 5. Wyszukiwanie
+
+- `GET /api/v1/search?q=` z `q` o długości 1–200 znaków; pusty `q` zwraca puste sekcje.
+- Wynik ma sekcje: notatki (tytuł, treść), tagi (nazwa), od etapu 3 także zadania (tytuł, opis,
+  znacznik przeterminowania) i listy (nazwa).
+- Dopasowanie bez rozróżniania wielkości liter, „zawiera”. Znaki `%`, `_`, ukośnik wsteczny i apostrof w zapytaniu są
+  zwykłymi znakami.
+- Tokeny `#nazwa` w zapytaniu to filtry tagów łączone AND; reszta tekstu to dopasowanie treści.
+- Kontekst w UI: w module zadań szukamy zadań, list i tagów (na stronie listy tylko zadań tej
+  listy); w module notatek tytułów, treści i tagów notatek. Adres strony wyników zapisuje zakres,
+  więc odświeżenie i „Wstecz” zachowują kontekst.
+
+## 6. Listy zadań
+
+- Każda osoba ma **Skrzynkę** (lista domyślna), zakładaną przy pierwszym logowaniu, zawsze na
+  pozycji 0. Skrzynki nie można przemianować, zarchiwizować, skasować ani przesunąć (409).
+- Nazwa listy: 1–120 znaków. Skasowanie listy z zadaniami = 409.
+- Zmiana kolejności list zostawia Skrzynkę na pozycji 0.
+- Widok listy: przełącznik „Lista | Kanban” zapamiętany osobno dla każdej listy (w przeglądarce).
+
+## 7. Zadania
+
+### Pola
+- Tytuł przycinany, 1–255 znaków; opis czystym tekstem do 1 000 000 znaków; priorytet `NONE`,
+  `LOW`, `MEDIUM`, `HIGH`; lista (domyślnie Skrzynka); kolumna kanban (opcjonalna); tagi;
+  harmonogram; powtarzanie; przypomnienie.
+
+### Kształty harmonogramu
+| Kształt | Dane |
+|---|---|
+| brak | bez dat i godzin |
+| cały dzień, jeden dzień | data startu; koniec pusty albo dzień po starcie |
+| cały dzień, zakres | data startu i data końca **wyłącznego** (pierwszy dzień po ostatnim dniu zakresu) |
+| punkt czasowy | lokalna data i godzina startu |
+| zakres w jednym dniu | lokalny start i koniec tego samego dnia |
+| zakres wielodniowy | lokalny start i koniec w różnych dniach |
+
+- Harmonogram całodniowy nie ma godzin; czasowy nie ma samych dat.
+- Koniec musi być po początku: lokalnie i po przeliczeniu na instant w strefie zadania.
+- Kształt sprawdza też ograniczenie CHECK w bazie.
+
+### Strefa czasowa
+- Harmonogram zapisuje lokalne wartości i strefę IANA.
+- Nowe zadanie dostaje efektywną strefę osoby. Edycja istniejącego harmonogramu zachowuje jego
+  strefę, chyba że żądanie podaje nową.
+- Lokalny czas w luce zmiany czasu (DST) przy zapisie = 400. Czas w nakładce (godzina występuje
+  dwa razy) oznacza wcześniejszy offset.
+
+### Przeterminowanie
+- Liczone na serwerze w chwili odczytu, nigdy zapisywane.
+- Przeterminowane może być tylko zadanie otwarte, niezarchiwizowane, niepowtarzalne i z terminem.
+- Termin: cały dzień → północ dnia po ostatnim dniu (dla zakresu: koniec wyłączny); punkt → start;
+  zakres czasowy → koniec. Zadanie jest przeterminowane, gdy „teraz” jest w terminie albo po nim.
+- Zadanie powtarzalne nie jest przeterminowane; przeterminowane mogą być jego wystąpienia.
+
+### Stan
+- **Ukończenie i wznowienie:** idempotentne (ponowne ukończenie nic nie zmienia). Zadanie
+  powtarzalne nie jest kończone w całości (400) — kończy się jego wystąpienia. Zadanie
+  zarchiwizowane = 409.
+- **Archiwizacja:** idempotentna; zadanie znika z widoków roboczych.
+- **Kasowanie:** fizyczne, razem z wystąpieniami, przypomnieniami i plikami.
+
+### Ekrany
+- **Dziś:** zadania z terminem dziś i przeterminowane, z szybkim dodawaniem (tytuł → Enter →
+  zadanie utworzone, pole wyczyszczone) i akcją „Przełóż na dziś”.
+- **Nadchodzące:** zadania i wystąpienia z przyszłymi terminami, pogrupowane po dniach.
+- Wiersz zadania jest zwarty: stan ukończenia, tytuł, termin i najwyżej 1–2 dodatkowe informacje.
+  Przeterminowanie jest wyraźne, ale nie zalewa ekranu czerwienią.
+
+## 8. Powtarzanie i wystąpienia
+
+- Reguły: `DAILY`, `WEEKDAYS` (pn–pt), `WEEKLY`, `MONTHLY`, `YEARLY`.
+- Każde wystąpienie liczone od **kotwicy** (data startu), nigdy od poprzedniego wystąpienia: 31.
+  dnia miesiąca w krótszym miesiącu daje ostatni dzień miesiąca, a następny miesiąc wraca na 31
+  (bez dryfu); 29 lutego w roku nieprzestępnym daje 28 lutego.
+- Powtarzanie wymaga harmonogramu; jest zakazane dla zakresu wielodniowego. `WEEKDAYS` wymaga
+  kotwicy od poniedziałku do piątku.
+- `GET /api/v1/tasks/occurrences?from&to`: wystąpienia w oknie najwyżej 93 dni, liczonym w strefie
+  widza.
+- Status wystąpienia: `COMPLETED` albo `SKIPPED`, ustawiany `PUT` i usuwany `DELETE` na
+  `/api/v1/tasks/{id}/occurrences/{date}/status`. Data musi należeć do serii (inaczej 400).
+- Zmiana harmonogramu, strefy albo reguły powtarzania kasuje zapisane statusy wystąpień
+  i oczekujące przypomnienia.
+
+## 9. Przypomnienia zadań
+
+- Przypomnienie: 1–10 080 minut (7 dni) przed momentem odniesienia; tylko dla zadania
+  z harmonogramem; zakazane dla zakresów.
+- Moment odniesienia: start; dla całego dnia 09:00 czasu lokalnego zadania.
+- Jedno przypomnienie na wystąpienie; wystąpienia ze statusem są pomijane.
+- Generowane w oknie od godziny wstecz do 30 dni naprzód; klucz deduplikacji
+  `(zadanie, data wystąpienia, minuty)`.
+- Ukończenie, archiwizacja albo zmiana harmonogramu kasuje oczekujące przypomnienia.
+- Wysyłka przez wspólny wzorzec roszczeń i kanał powiadomień
+  ([0010](../decisions/0010-background-and-notifications.md)); treść w języku osoby, z linkiem do
+  zadania.
+
+## 10. Kanban i kolejność
+
+### Kolumny
+- Kolumny należą do listy, nie do globalnej tablicy. Kolumna to organizacja, nie stan: ukończenie
+  zostaje stanem zadania.
+- Akcje: dodaj, zmień nazwę, zmień kolejność, skasuj. Skasowanie kolumny przenosi jej zadania do
+  „Bez kolumny”.
+- „Bez kolumny” to wirtualna kolumna zadań bez przypisania: zawsze ostatnia, bez zmiany nazwy,
+  kolejności i kasowania.
+- Kolumna zadania musi należeć do listy zadania (inaczej 400); przeniesienie zadania do innej listy
+  zdejmuje je z kolumny.
+- Pozycje w kolumnie są gęste 1..N. Ukończenie zdejmuje kartę z kolumny i zagęszcza pozostałe;
+  wznowienie wraca do kolumny na koniec.
+- Ukończone zadania są w zwiniętej sekcji „Ukończone” pod tablicą.
+- Karta: pole ukończenia, priorytet, tytuł w dwóch liniach, termin, znacznik powtarzania, najwyżej
+  dwa tagi i `+N`, menu („Przenieś do kolumny”, „Usuń”).
+- Desktop: przeciąganie między kolumnami i w kolumnie. Dotyk: kolumny przewijane poziomo
+  z przyciąganiem i dialog „Przenieś do kolumny”.
+
+### Kolejność zadań na liście
+- `PUT /api/v1/tasks/{id}/position {targetPosition}`: pozycje gęste 1..N wśród otwartych,
+  niezarchiwizowanych zadań listy; cel spoza zakresu jest przycinany; odpowiedź to lista po zmianie.
+- Desktop z precyzyjnym wskaźnikiem: przeciąganie z optymistyczną aktualizacją i wycofaniem przy
+  błędzie. Zawsze dostępne menu „Przenieś wyżej / niżej”.
+- Zmiana kolejności nigdy nie zmienia stanu zadania.
+
+## 11. Płatności
+
+### Metody płatności
+- Rodzaje `CARD`, `BANK_ACCOUNT`, `PAYPAL`, `CASH`, `OTHER`. Nazwa 1–120 znaków; dla karty cztery
+  ostatnie cyfry (dokładnie cztery cyfry) i data ważności; dla PayPala e-mail; dla konta nazwa banku.
+- Metoda użyta w historii rozliczeń nie pozwala zmienić czterech cyfr ani daty ważności (409).
+- Skasowanie używanej metody oznacza wycofanie (znika z wyboru, historia zostaje).
+
+### Ustawienia przypomnień
+- Rodzaje: `DUE_SOON` (N dni przed terminem), `MISSING_INVOICE` (N dni od początku okresu bez
+  faktury), `SERVICE_END` (N dni przed końcem usługi), `CARD_EXPIRY` (N dni przed końcem ważności
+  karty). Każdy domyślnie wyłączony; N w zakresie 0–365.
+- Usługa może nadpisać ustawienia osoby dla swoich przypomnień.
+
+### Usługi
+- Typ `SUBSCRIPTION` albo `BILL`; tytuł, opis, tagi, metoda domyślna.
+- Rytm: jednostka `DAYS`, `WEEKS`, `MONTHS`, `YEARS` × interwał, liczony od kotwicy (jak w zadaniach:
+  bez dryfu). Usługa bez rytmu jest jednorazowa.
+- Wariant:
+  - `FIXED_DAY`: wystąpienie ma termin i kwotę domyślną, startuje w stanie `EXPECTED`;
+  - `UNTIL_INVOICE`: bez terminu i kwoty, startuje w stanie `AWAITING_INVOICE`.
+- Kwota ≥ 0 z dwoma miejscami po przecinku; pusta kwota to „nieznana”, nigdy zero. Waluta: trzy
+  wielkie litery.
+- Tryb rozliczenia: `MANUAL` albo `AUTO` (velma sama oznacza zapłatę w dniu terminu). To coś innego
+  niż automatyczne odnowienie u dostawcy, które jest tylko informacją.
+- Dane dostawcy i przelewu (adres strony tylko `http`/`https`, numer konta, tytuł przelewu).
+
+### Materializacja wystąpień
+- Wystąpienia powstają **just-in-time**, tylko dla okresów już osiągniętych: dla `DAYS`/`WEEKS`
+  data okresu ≤ dziś, dla `MONTHS`/`YEARS` miesiąc okresu ≤ bieżący miesiąc.
+- Zakres od `effectiveFrom` rytmu do daty końca usługi.
+- Unikalność `(usługa, data oczekiwana)`; każde wstawienie pod blokadą wiersza usługi, więc
+  równoległe materializacje nie dublują wystąpień.
+- Materializacja i auto-rozliczenie działają przed każdym odczytem dashboardu i w zadaniu dziennym.
+
+### Zmiana rytmu
+- Nowy rytm obowiązuje od **pierwszego niewygenerowanego okresu w przyszłości**; inna data, data
+  w przeszłości albo usługa jednorazowa = 409.
+- Przed zmianą historia jest dogenerowana według starego rytmu.
+
+### Koniec i odnowienie
+- Data końca ucina generowanie. Anulowanie odnowienia wymaga daty końca dostępu.
+- Odnowienie tworzy nową usługę; stara kończy się w dniu kotwicy nowej. Drugie odnowienie tej
+  samej usługi = 409. Usługi, która ma nowsze odnowienie, nie można skasować (409).
+
+### Wystąpienia
+| Stan | Znaczenie |
+|---|---|
+| `EXPECTED` | czeka na zapłatę, ma termin |
+| `AWAITING_INVOICE` | czeka na fakturę, bez terminu |
+| `PAID_MANUAL` | zapłacone ręcznie, z kwotą (także 0) i walutą |
+| `AUTO_SETTLED` | rozliczone automatycznie przez velmę |
+| `SKIPPED` | pominięte (to nie jest „zapłacone 0”) |
+
+- **Przeterminowane** to `EXPECTED` z terminem przed dziś; liczone, nie zapisywane.
+  `AWAITING_INVOICE` nigdy nie jest przeterminowane.
+- **Rozliczenie ręczne:** `PAID_MANUAL` z kwotą (≥ 0) i walutą (z wystąpienia albo usługi, inaczej
+  wymagana) albo `SKIPPED`.
+- **Auto-rozliczenie:** tylko zadanie w tle, tylko `EXPECTED` z terminem ≤ dziś w usługach `AUTO`.
+  Wyścig z ręcznym rozliczeniem zamyka blokada wiersza; wygrywa pierwszy zapis.
+- **Wznowienie:** z `PAID_MANUAL`, `AUTO_SETTLED` albo `SKIPPED` wraca do `EXPECTED` (gdy ma termin)
+  albo `AWAITING_INVOICE` (bez terminu).
+- **Korekta:** zmiana kwoty, terminu i notatki. Ustawienie terminu przenosi `AWAITING_INVOICE` →
+  `EXPECTED`, usunięcie terminu odwrotnie. Termin wystąpienia nigdy nie zmienia rytmu usługi.
+- **Jednorazowe:** bez usługi, z własnym tytułem i tagami. **Dodatkowe:** w ramach usługi, poza
+  rytmem; dziedziczy tagi usługi.
+
+### Dashboard
+- Wybrany miesiąc, filtry tagów, metody i trybu; stan w adresie (odświeżenie i „Wstecz” go
+  zachowują).
+- Miesiąc wystąpienia: miesiąc terminu, a bez terminu miesiąc okresu.
+- Kubełki: rozliczone, pominięte, czekające na fakturę (także `EXPECTED` bez terminu),
+  przeterminowane, należne.
+- Sumy osobno dla każdej waluty; nieznane kwoty liczone osobno i oznaczone jako niepełna suma,
+  nigdy jako 0.
+- „Do zapłaty teraz” obejmuje należne i przeterminowane, także zaległości z wcześniejszych
+  miesięcy. Postęp miesiąca: rozliczone wśród wszystkich wystąpień miesiąca (z pominiętymi).
+- Średni koszt miesięczny: aktywne usługi z rytmem i znaną kwotą domyślną, przeliczone na miesiąc
+  (dni i tygodnie przez średni rok 365,2425 dnia).
+
+### Prognoza
+- Horyzont 1, 3, 6 albo 12 miesięcy od bieżącego miesiąca.
+- Okresy niewygenerowane rzutowane z kwotą domyślną usługi (bez zapisu w bazie); wystąpienia już
+  zapisane liczone z ich kwotą; okres zapisany nie jest liczony drugi raz.
+- Usługi zakończone pomijane. Nieznane kwoty jako osobny licznik, nigdy szacowane.
+
+### Sesja rozliczania
+- Kolejka należnych i przeterminowanych wystąpień, przechodzona krok po kroku: „Zapłacone”,
+  „Pomiń”, „Odłóż w tej sesji”, „Przypomnij później” (data nie w przeszłości).
+- Krok pokazuje dane przelewu i link do dostawcy.
+
+### Przypomnienia płatności
+- Rodzaje z ustawień oraz „przypomnij później” z sesji rozliczania.
+- Klucz deduplikacji ma postać `RODZAJ:` + obiekt + data (np. usługa i termin), stały niezależnie
+  od tego, czy wystąpienie już istnieje.
+- Moment wysyłki: północ w strefie osoby w dniu wyliczonym z ustawień. Horyzont generowania 30 dni.
+- Przed wysyłką serwer sprawdza ponownie, czy przypomnienie jest nadal potrzebne (np. wystąpienie
+  już zapłacone, usługa przedłużona); jeśli nie, przypomnienie jest kasowane.
+- Zadanie dzienne: materializacja, auto-rozliczenie, uzupełnienie horyzontu przypomnień.
+
+## 12. Załączniki
+
+- Notatki, zadania, usługi i wystąpienia płatności mają załączniki: dodaj, pobierz, odłącz.
+- Pobranie tylko dla właściciela; plik zawsze jako załącznik do pobrania, nigdy renderowany
+  w aplikacji. Limit rozmiaru domyślnie 20 MB; płatności przyjmują PDF, JPEG, PNG i WEBP.
+- Jeden wspólny komponent UI. Szczegóły: [0011](../decisions/0011-files.md).
+
+## 13. Nawigacja i szybkie dodawanie
+
+- Desktop: pełnej wysokości pasek boczny z przełącznikiem modułu (Zadania, Notatki, Płatności)
+  i celami aktywnego modułu; Zadania mają Dziś, Nadchodzące i sekcję „Moje listy” z zarządzaniem
+  listami. „Tagi” i „Ustawienia” są globalne. Górny pasek obszaru roboczego ma jedno pole
+  wyszukiwania. Panel inspektora nie przesuwa paska bocznego ani górnego.
+- Mobile: dolny pasek ma dokładnie „Dziś”, „Dodaj” i „Więcej”. „Więcej” zawiera przełącznik
+  modułu, cele modułu, „Tagi” i „Ustawienia”.
+- „Dodaj” ma dokładnie trzy akcje: Zadanie, Notatka, Dopisz do notatki. Desktop: zakotwiczony
+  popover; mobile: arkusz nad dolnym paskiem.
+- Ostatni moduł i bezpieczne miejsce są zapamiętane; gdy zapamiętana lista nie istnieje, nawigacja
+  wraca do „Dziś”.
+- Odrzucone pomysły, których nie wprowadzamy: pulpity aktywności, wyniki produktywności, wykresy
+  bez potrzeby, model notatki jako dziennika wpisów, osobny typ „notatka-log”, pełny formularz
+  zadania w szybkim dodawaniu, dodatkowe cele w dolnym pasku mobile.
+
+## Linki
+
+- [roadmap.md](roadmap.md)
+- [0004-api-contract.md](../decisions/0004-api-contract.md), [0005-auth-and-security.md](../decisions/0005-auth-and-security.md), [0010-background-and-notifications.md](../decisions/0010-background-and-notifications.md), [0011-files.md](../decisions/0011-files.md)

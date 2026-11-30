@@ -1,0 +1,122 @@
+# 0002 — Architektura serwera: moduły, granice i porty
+
+- Status: accepted
+- Date: 2026-11-30
+- Superseded-by: none
+
+## Context
+
+Serwer to jedna aplikacja Spring Boot ([0001](0001-stack.md)). Kod w dużej części pisze AI, a AI
+zapomina o zasadach, więc granice i konwencje mają pilnować testy, nie review. Wzorem jest ADR 0005
+wakey: moduły według funkcji, publiczny tylko pakiet główny, porty tylko tam, gdzie się opłacają.
+Velma nie ma ról ani podziału na procesy, więc mapa ról z wakey znika (D19). Decyzje zapadły
+w grill-me 2026-11-30.
+
+## Decision
+
+### Moduły
+- Kod dzielimy według funkcji: `dev.velma.<moduł>`. Bez globalnych `controller/`, `service/`,
+  `repository/` i bez worków `common`/`shared`/`util`.
+- **Publiczny jest tylko pakiet główny modułu; każdy podpakiet jest prywatny** (`internal`, `web`,
+  `domain`).
+- `domain/` powstaje tylko przy realnej, czystej logice (np. kalkulator powtarzania). CRUD zostaje
+  płaski.
+
+| Moduł | Zawartość | Może zależeć od |
+|---|---|---|
+| `config` | `ClockConfiguration` (jedyne miejsce z `Clock.systemUTC()`) | — |
+| `web` | błędy RFC 9457, `PageQuery`/`PageResponse`, `CurrentUser`, argument resolvery aktora, konfiguracja OpenAPI | — |
+| `ratelimit` | port `RateLimiter` + adapter Bucket4j | — |
+| `audit` | zdarzenia bezpieczeństwa (zapis, odczyt dla „Moje sesje”) | web |
+| `identity` | `Person`, powiązania tożsamości (issuer + wartość claimu), strefa czasowa i język osoby, provisioning przy pierwszym logowaniu | web |
+| `security` | łańcuchy filtrów, OIDC, konta lokalne, sesje, CSRF, nagłówki, limity logowania | web, identity, audit, ratelimit |
+| `background` | `BackgroundRunner` (jedyne miejsce z wątkami), interfejs `BackgroundTask`, wspólny kod roszczeń | config |
+| `notifications` | port `NotificationChannel`, `LogNotificationChannel`, tabela dostaw z roszczeniem | web, identity, background |
+| `files` | port `FileStorage` + `LocalDiskFileStorage`, metadane plików, wzorzec załącznika | web |
+| `tags` | katalog tagów osoby | web |
+| `notes` | notatki, dopisywanie, flagi, załączniki notatek | web, tags, files |
+| `tasks` | listy (Skrzynka), zadania, harmonogram, powtarzanie, wystąpienia, kolumny kanban, kolejność, przypomnienia, załączniki zadań | web, identity, tags, files, notifications, background |
+| `payments` | metody, usługi, wystąpienia, materializacja, auto-rozliczenie, dashboard, prognoza, przypomnienia, ustawienia, załączniki | web, identity, tags, files, notifications, background |
+| `search` | wyszukiwanie złożone z publicznych operacji modułów | web, notes, tasks, tags |
+| `tokens` (etap 6) | tokeny API | web, identity, audit |
+
+### Wzorzec modułu
+
+Na przykładzie `notes`:
+
+```text
+notes/
+  NoteService.java          # publiczny serwis: @Service, @Transactional, operacje modułu
+  Note.java                 # publiczny rekord zwracany na zewnątrz (nigdy encja)
+  NoteDraft.java            # publiczny rekord wejścia
+  NoteError.java            # enum implements ErrorCode
+  internal/
+    NoteEntity.java         # @Entity, tylko tutaj
+    NoteRepository.java     # Spring Data JPA
+    NoteStore.java          # konkretna klasa nad repozytorium, bez interfejsu
+    NoteMapper.java         # encja <-> rekord, ręcznie
+  web/
+    NotesController.java    # @RestController
+    NoteRequest.java  NoteResponse.java   # osobne rekordy API
+    CreateNoteOperation.java              # meta-adnotacja OpenAPI na endpoint
+    NotePaths.java                        # ścieżki modułu pod /api/v1
+  domain/…                  # tylko gdy jest czysta polityka (np. tasks/domain/RecurrenceCalculator)
+```
+
+- Inny moduł woła tylko publiczny serwis i dostaje publiczne rekordy. Encja nigdy nie wychodzi
+  poza `internal` ([0003](0003-persistence-jpa.md)).
+- Mapowanie encja ↔ rekord ↔ DTO piszemy ręcznie, bez MapStruct.
+
+### Pilnowanie granic (D19)
+- **ArchUnit** (`ArchitectureTest`), bez Spring Modulith. Mapa dozwolonych zależności to stała
+  `MODULE_DEPENDENCIES` w `ArchitectureTest`, odpowiadająca tabeli wyżej. Mapy ról nie ma
+  (jedna rola).
+- ArchUnit pilnuje: braku cykli, dostępu do innego modułu tylko przez jego pakiet główny i tylko
+  po krawędzi z mapy. Nowy moduł albo nowa krawędź to świadomy wpis w `MODULE_DEPENDENCIES`,
+  widoczny w diffie testu, oraz wiersz w tabeli tego ADR w tym samym pull requeście.
+- Pozostałe reguły kodu: [0006-static-checks.md](0006-static-checks.md).
+
+### Porty (interfejsy)
+- Interfejs jest dozwolony tylko jako:
+  - port z listy: `RateLimiter`, `NotificationChannel`, `FileStorage`, `BackgroundTask`;
+  - repozytorium Spring Data;
+  - typ z co najmniej dwiema implementacjami już teraz.
+- Zegar: `java.time.Clock` z JDK jako bean, bez własnego interfejsu. Czas tylko ze wstrzykniętego
+  `Clock` (zakaz `Instant.now()`, `LocalDate.now()` itd.).
+- Bez portów nad bazą. Spring Data JPA pełni tę rolę.
+- Nowy port to zmiana tego ADR i listy w `ServerConventionsTest`.
+
+### Zadania w tle
+- Wątki ma wyłącznie `background.BackgroundRunner`: jeden `ScheduledExecutorService`. ArchUnit
+  zabrania `Executors`, `Thread.of*`, `new Thread` i `SmartLifecycle` poza modułem `background`.
+- Moduły dostarczają beany `BackgroundTask` (nazwa, okres, `run()`). Szczegóły i wzorzec roszczeń:
+  [0010](0010-background-and-notifications.md).
+
+### Logowanie
+- SLF4J przez `@Slf4j`, placeholdery `{}`, wyjątek jako ostatni argument. Nigdy nie logujemy
+  sekretów, haseł, tokenów, ciasteczek ani treści notatek.
+- Poziomy: INFO dla zmian stanu (start, logowanie, wysłane powiadomienie), DEBUG dla rutynowych
+  kroków (przebieg zadania w tle), WARN dla sytuacji nieoczekiwanych, ale obsłużonych, ERROR dla
+  błędów wymagających uwagi.
+- Zmiany danych użytkownika trafiają tylko do logów aplikacji (bez audytu w bazie,
+  [0005](0005-auth-and-security.md)).
+- Format jak w wakey: lokalnie tekst ze wzorcem, w którym treść wiadomości przechodzi przez
+  `%replace` Logbacka zamieniający znaki sterujące i znaki kierunkowe Unicode; w obrazie
+  `LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs` (jedna linia JSON). Bez własnego sanitizera.
+
+### Limity połączeń z bazą
+- `spring.datasource.hikari.connection-init-sql` ustawia przy każdym połączeniu
+  `idle_in_transaction_session_timeout` (60 s) i `lock_timeout` (5 s) przez `set_config`, jak
+  w wakey. To miejsce `postgres-only` ([0007](0007-postgresql-only.md)).
+
+## Consequences
+
+- Bez Spring Modulith tracimy diagramy i `@ApplicationModuleTest`; regułę modułów piszemy sami
+  w ArchUnit (kilkadziesiąt linii testu).
+- Każdy moduł ma tę samą budowę, więc słabszy model znajduje kod bez szukania.
+- Jeden runner wątków oznacza, że zadanie w tle nie może blokować na długo; długie prace dzielimy
+  na partie ([0010](0010-background-and-notifications.md)).
+
+## Links
+
+- [0001-stack.md](0001-stack.md), [0003-persistence-jpa.md](0003-persistence-jpa.md), [0006-static-checks.md](0006-static-checks.md), [0010-background-and-notifications.md](0010-background-and-notifications.md)

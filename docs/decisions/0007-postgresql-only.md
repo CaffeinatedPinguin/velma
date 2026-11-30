@@ -1,0 +1,65 @@
+# 0007 — Tylko PostgreSQL
+
+- Status: accepted
+- Date: 2026-11-30
+- Superseded-by: none
+
+## Context
+
+Velma działa na jednej bazie. Utrzymywanie drugiej (H2, plikowej bazy dla trybu desktop) kosztuje
+podwójne testy i blokuje funkcje potrzebne produktowi: indeksy trigramowe do wyszukiwania,
+`FOR UPDATE SKIP LOCKED` dla zadań w tle, natywne `UUID` i `TIMESTAMPTZ`. Wakey podjął tę samą
+decyzję w swoim ADR 0008 z warunkiem: każde miejsce zależne od PostgreSQL ma jawny znacznik
+i wiersz w rejestrze, a migracja na inną bazę ma opisaną ścieżkę. Velma przyjmuje ten mechanizm
+bez zmian (D3, D20).
+
+## Decision
+
+- PostgreSQL jest jedyną obsługiwaną bazą: lokalnie, w testach i w obrazie (`compose.yaml`
+  z usługą PostgreSQL). Bez H2, HSQLDB i profilu desktop.
+- Testy integracyjne korzystają z jednego wspólnego kontenera PostgreSQL na przebieg
+  (`dev.velma.testsupport`, [0006](0006-static-checks.md)).
+- Każde miejsce, które działa tylko na PostgreSQL, ma w źródle komentarz zawierający
+  `postgres-only: <krótko co i dlaczego>`. W Javie `// postgres-only: ...`, w XML
+  `<!-- postgres-only: ... -->`, w SQL `-- postgres-only: ...`, w YAML `# postgres-only: ...`.
+- Nowe miejsce `postgres-only` wymaga nowego wiersza w tabeli „Funkcje tylko PostgreSQL”
+  w tym samym pull requeście. `PostgresOnlyRegistryTest` szuka znaczników w `server/` i sprawdza,
+  że każdy plik ze znacznikiem ma wiersz w tabeli, a każdy plik z tabeli istnieje i ma znacznik.
+- **Wyszukiwanie (D20):** szukanie tekstu to `lower(pole) LIKE lower(:wzorzec)` z klauzulą `ESCAPE` (znak ucieczki: ukośnik
+  wsteczny) w JPQL
+  (wzorzec z `LikePattern.contains`, [0003](0003-persistence-jpa.md)). Przyspiesza je rozszerzenie
+  `pg_trgm` i indeksy GIN `gin_trgm_ops` na `lower(title)`, `lower(content)` i `lower(name)`,
+  zakładane w changesetach Liquibase. Rozszerzenie i indeksy to miejsca `postgres-only`.
+- Spodziewane miejsca (wiersze dopisuje fala, która je wprowadza): natywne `UUID` i `TIMESTAMPTZ`
+  w każdej tabeli, `set_config` w `connection-init-sql` (`application.yml`), typ `BYTEA` w tabelach
+  Spring Session, `pg_trgm` i indeksy trigramowe, roszczenia `FOR UPDATE SKIP LOCKED` w
+  repozytoriach zadań w tle ([0010](0010-background-and-notifications.md)).
+
+## Funkcje tylko PostgreSQL
+
+| Funkcja | Plik | Co zmienić przy migracji |
+|---|---|---|
+
+## Migracja na inną bazę
+
+1. Znajdź wszystkie miejsca ze znacznikiem: `grep -rn "postgres-only" server docs`.
+2. Przejdź tabelę „Funkcje tylko PostgreSQL” i dla każdego wiersza przygotuj odpowiednik w nowej
+   bazie. Znacznik usuwaj dopiero razem z wierszem tabeli.
+3. Sprawdź changesety Liquibase pod kątem typów i funkcji, których nowa baza nie ma. Każde takie
+   miejsce dostaje znacznik i wiersz w tabeli.
+4. Zastąp roszczenia `SKIP LOCKED` mechanizmem nowej bazy i uruchom test równoległych roszczeń.
+5. Uruchom cały zestaw testów i build na nowej bazie.
+6. Zaktualizuj ten ADR: opisz nową bazę, zmień tabelę i dopisz, które funkcje PostgreSQL zniknęły.
+
+## Consequences
+
+- Self-host wymaga PostgreSQL, najprościej przez `docker compose`.
+- CI i testy mają jedną ścieżkę bazy.
+- Wolno używać funkcji PostgreSQL, ale każde użycie jest widoczne w rejestrze i w diffie.
+- Zakaz natywnego SQL w kodzie ([0003](0003-persistence-jpa.md)) ogranicza miejsca `postgres-only`
+  głównie do Liquibase, konfiguracji i podpowiedzi blokad.
+
+## Links
+
+- [0001-stack.md](0001-stack.md), [0003-persistence-jpa.md](0003-persistence-jpa.md), [0006-static-checks.md](0006-static-checks.md), [0010-background-and-notifications.md](0010-background-and-notifications.md)
+- [roadmap.md](../specs/roadmap.md)
