@@ -1,0 +1,19 @@
+# These exact versions were approved on 2026-11-22, so they are exempt from
+# pnpm's minimum release age policy. Keep the list short and version-pinned.
+minimumReleaseAgeExclude:
+  - '@mantine/core@9.8.2'
+  - '@mantine/hooks@9.8.2'
+  - '@tanstack/query-core@5.108.3'
+  - '@tanstack/react-query@5.108.3'
+  - 'i18next@27.2.4'
+
+# The brace-expansion override was approved on 2026-11-26: brace-expansion 2.x below 2.1.8 has
+# published advisories, and minimatch 5 (through openapi-typescript) accepts any 2.x.
+# The js-yaml override was approved on 2026-11-27: js-yaml 4.x below 4.3.2 has three
+# high-severity advisories, and @redocly/openapi-core (through openapi-typescript) pins 4.1.0.
+# The minimatch override was approved on 2026-11-27: minimatch 5.x below 5.1.8 has three
+# high-severity ReDoS advisories, and @redocly/openapi-core pins 5.1.6.
+overrides:
+  'brace-expansion@>=2.0.0 <2.1.8': '2.1.8'
+  'js-yaml@>=4.0.0 <4.3.2': '4.3.2'
+  'minimatch@>=5.0.0 <5.1.8': '5.1.9'

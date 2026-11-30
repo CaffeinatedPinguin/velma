@@ -1,0 +1,34 @@
+import react from '@vitejs/plugin-react'
+import { loadEnv } from 'vite'
+import { defineConfig } from 'vitest/config'
+
+declare const process: { cwd(): string }
+
+const backend = 'http://localhost:8080'
+const defaultApiBasePath = '/api'
+
+function apiProxyPrefix(url: string): string {
+  const segment = url.split('/').find((part) => part !== '') ?? 'api'
+  return `/${segment}`
+}
+
+export default defineConfig(({ mode }) => {
+  const env: Record<string, string | undefined> = loadEnv(mode, process.cwd(), '')
+  const apiBasePath = env.VITE_API_BASE_PATH ?? defaultApiBasePath
+
+  return {
+    plugins: [react()],
+    server: {
+      proxy: {
+        [apiProxyPrefix(apiBasePath)]: backend,
+      },
+    },
+    test: {
+      environment: 'jsdom',
+      setupFiles: ['./src/test/setup.ts'],
+      env: {
+        VITE_API_BASE_PATH: defaultApiBasePath,
+      },
+    },
+  }
+})
