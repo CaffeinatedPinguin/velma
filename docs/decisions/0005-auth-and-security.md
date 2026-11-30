@@ -1,0 +1,124 @@
+# 0005 — Logowanie, dostęp i bezpieczeństwo
+
+- Status: accepted
+- Date: 2026-11-30
+- Superseded-by: none
+
+## Context
+
+Velma przechowuje prywatne notatki, zadania i dane płatności, a repozytorium jest publiczne.
+Bezpieczeństwo ma działać od pierwszego żądania i być udowodnione testami, nie konfiguracją.
+Model logowania pochodzi z ADR 0006 wakey (OIDC po stronie serwera, sesja w bazie, żadnych tokenów
+w przeglądarce); velma dokłada konta lokalne z konfiguracji, bo część instalacji nie ma dostawcy
+OIDC. Velma nie ma ról ani współdzielenia: każdy rekord należy do jednej osoby. Decyzje zapadły
+w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
+
+## Decision
+
+### Logowanie (D4)
+- **OIDC po stronie serwera:** Spring Security `oauth2-client` z PKCE. Rejestracja ma identyfikator
+  `oidc` (`/oauth2/authorization/oidc`) i jest konfigurowana wyłącznie właściwościami Springa
+  (`spring.security.oauth2.client.registration.oidc.*`, `...provider.oidc.*`); w `application.yml`
+  nie ma wartości dostawcy. Bez dostawcy aplikacja wstaje z samymi kontami lokalnymi. Jak włączyć
+  PKCE w zainstalowanej wersji Spring Security, sprawdź w jej dokumentacji (w wakey: customizer
+  rejestracji z `requireProofKey(true)`).
+- **Konta lokalne z konfiguracji:** lista `velma.security.local-accounts[*]` z loginem i hashem
+  bcrypt (koszt ≥ 10) podanym w zmiennych środowiska. Bez rejestracji, zmiany i resetu hasła w UI.
+  Konto lokalne ma issuer `local`. Opcjonalny wpis w konfiguracji łączy konto lokalne z tożsamością
+  OIDC (ta sama osoba).
+- Hasła lokalne: hasło dłuższe niż 72 bajty w UTF-8 jest odrzucane; dla nieznanego loginu serwer
+  i tak porównuje hasło z atrapą hasha (stały czas, bez wycieku istnienia loginu).
+- **Tożsamość:** osoba (`Person`) jest powiązana z parą `(issuer, wartość claimu)`. Claim jest
+  konfigurowalny (`velma.security.identity-claim`), domyślnie `preferred_username`. Pierwsze
+  logowanie zakłada osobę, jej Skrzynkę i ustawienia w jednej transakcji; wyścig dwóch pierwszych
+  logowań kończy się jedną osobą (unikalny klucz + ponowny odczyt).
+- Żadnych tokenów w przeglądarce: przeglądarka dostaje tylko ciasteczko sesji, a frontend nic nie
+  wie o OIDC.
+- Po logowaniu serwer przekierowuje wyłącznie na ścieżkę względną tego samego originu: zaczyna się
+  od jednego `/`, nie zawiera `//`, ukośnika wstecznego, schematu ani hosta; inaczej na `/`. Frontend robi to samo
+  (`sanitizeInternalRedirect`). Błąd logowania: przekierowanie na `/login?error` bez szczegółów.
+
+### Sesje
+- **Spring Session JDBC** w PostgreSQL; tabele tworzy Liquibase. Ciasteczko `SESSION` ma
+  `HttpOnly; Secure; SameSite=Lax`. Id sesji zmienia się przy logowaniu (`changeSessionId`).
+- Limity: 30 min bezczynności (`spring.session.timeout`) i 12 h całkowicie
+  (`velma.security.session-max-age`, filtr `SessionMaxAgeFilter` jak w wakey, bo Spring Session nie
+  ma bezwzględnego wieku).
+- „Moje sesje”: osoba widzi listę własnych sesji (utworzenie, ostatnia aktywność, przeglądarka,
+  bieżąca) i może unieważnić dowolną z nich albo wszystkie poza bieżącą.
+- Wylogowanie: tylko `POST /logout` z tokenem CSRF; odpowiedź 200 z `Clear-Site-Data: "cookies"`,
+  bez przekierowania. `GET /logout` nie istnieje.
+
+### Łańcuchy filtrów
+- `@Order(1)` — miejsce na **bezstanowy łańcuch tokenów API** (`Authorization: Bearer vl_…`), pusty
+  do etapu 6 (D17). Nigdy nie tworzy sesji i nie używa CSRF.
+- `@Order(2)` — **użytkownik**: `/api/v1/**`, `/oauth2/**`, `/login/**`, `/logout`. `csrf.spa()`
+  (ciasteczko `XSRF-TOKEN`, nagłówek `X-XSRF-TOKEN`); `/api/v1/**` bez sesji dostaje 401 zamiast
+  przekierowania.
+- `@Order(3)` — **domyślny**: `/healthz` i zasoby SPA publiczne, reszta `denyAll`.
+- Request cache wyłączony.
+
+### Dostęp tylko właściciela (D5)
+- Każdy rekord ma `person_id`. Każde zapytanie zawęża `person_id` aktora (`CurrentUser`); cudzy
+  rekord = **404**, tak samo jak nieistniejący. Bez przestrzeni, ról i współdzielenia.
+- `OwnerIsolationContractTest` przechodzi wszystkie operacje z `api/openapi/public.json` mające
+  `{id}` i sprawdza: 401 bez sesji, 404 dla zasobu innej osoby. Nowa operacja wchodzi do testu
+  automatycznie.
+
+### Audyt (D16)
+- W bazie zapisujemy **tylko zdarzenia bezpieczeństwa**: logowanie udane i nieudane, wylogowanie,
+  unieważnienie sesji, odmowa dostępu (403, odrzucony CSRF). Wpis ma czas, osobę (gdy znana),
+  rodzaj, powód z zamkniętej listy i adres klienta.
+- Zmiany danych użytkownika idą tylko do logów aplikacji.
+- Błąd zapisu audytu nie zmienia odpowiedzi 401/403.
+
+### Tokeny API i MCP (D17)
+- Tokeny API to ostatni etap (6a): `vl_` + 32 losowe bajty, w bazie tylko SHA-256, zakres odczyt
+  albo zapis, lista i unieważnianie, audyt użycia. MCP to osobna decyzja po tokenach (6b).
+
+### Nagłówki
+- Na wszystkich odpowiedziach: domyślne Springa plus
+  `Content-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'`,
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
+  `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
+- Bez `unsafe-inline` dla skryptów. Jeśli zbudowany frontend wymaga stylów inline, fala 1c dodaje
+  `style-src 'self' 'unsafe-inline'` i zapisuje to w tym ADR; skryptów to nigdy nie dotyczy.
+
+### Limity żądań
+- `LoginRateLimitFilter` za portem `RateLimiter` (adapter Bucket4j + Caffeine) na logowanie lokalne
+  i start OIDC. Klucz: adres klienta, dla IPv6 prefiks /64.
+- IP klienta tylko zza jawnie zaufanego proxy (obsługa nagłówków przekazywanych przez serwer WWW,
+  lista zaufanych proxy w konfiguracji). Nazwy właściwości sprawdź w dokumentacji zainstalowanej
+  wersji Spring Boota.
+- 429 zawsze z `Retry-After`.
+
+### Zagrożenia i testy, które je zamykają
+
+| Zagrożenie | Wymaganie | Dowód |
+|---|---|---|
+| SQL injection | Brak natywnego SQL i konkatenacji w zapytaniach; tylko parametry JPQL / Spring Data; `LIKE` przez `LikePattern.contains(text)` escapujący ukośnik wsteczny, `%` i `_` (klauzula `ESCAPE` z ukośnikiem wstecznym) | ArchUnit „brak natywnego SQL”; `LikePatternTest` + test integracyjny szukania `%`, `_`, ukośnika wstecznego i apostrofu |
+| XSS (stored, reflected, DOM) | React escapuje; ESLint zakazuje `dangerouslySetInnerHTML`, `innerHTML`/`outerHTML`, `eval`, `new Function`, `javascript:`; linki zewnętrzne (np. adres dostawcy płatności) tylko `http`/`https`, sprawdzane na serwerze i renderowane z `rel="noopener noreferrer"`; CSP jak wyżej, `nosniff`, `Referrer-Policy: no-referrer` | test nagłówków w `SecurityFilterChainTest`; test walidacji schematu URL; reguły ESLint |
+| XSS przez pliki | Pobranie zawsze `Content-Disposition: attachment` (Springowy `ContentDisposition`, nazwa UTF-8), `Content-Type` z białej listy albo `application/octet-stream`, `nosniff`, CSP `sandbox` ([0011](0011-files.md)) | test pobrania pliku HTML i SVG: nagłówki attachment + sandbox |
+| Path traversal | Klucz pliku na dysku = UUID nadany przez serwer; nazwa od użytkownika tylko w metadanych; ścieżka normalizowana i sprawdzana `startsWith(root)` | test z nazwą `../../etc/passwd` |
+| Wstrzyknięcie nagłówka lub logu | Żadnych ręcznych nagłówków z danych użytkownika; logi przez wzorzec `%replace` ([0002](0002-server-architecture.md)) | test logowania danych zawierających znak nowej linii |
+| CSRF | `csrf.spa()` (`XSRF-TOKEN` / `X-XSRF-TOKEN`); wylogowanie tylko `POST` z `Clear-Site-Data` | `SecurityFilterChainTest` |
+| Open redirect | Po logowaniu tylko ścieżki względne tego samego originu (serwer i `sanitizeInternalRedirect`) | test z `//evil`, `https://evil`, ukośnik z ukośnikiem wstecznym przed `evil` |
+| Dostęp do cudzych danych (IDOR) | Każde zapytanie zawęża `person_id`; cudzy rekord = 404 | `OwnerIsolationContractTest`: 401 bez sesji, 404 dla innej osoby, dla każdej operacji z `{id}` |
+| Mass assignment | Osobne rekordy żądań, `fail-on-unknown-properties` | test żądania z nieznanym polem = 400 |
+| Brute force | `LoginRateLimitFilter` (Bucket4j) na logowanie lokalne i start OIDC; IPv6 po /64; IP tylko zza zaufanego proxy | `RateLimitIntegrationTest` (429 + `Retry-After`) |
+| Sesje | `HttpOnly; Secure; SameSite=Lax`, rotacja id przy logowaniu, 30 min / 12 h, lista i unieważnianie własnych sesji | `MySessionsIntegrationTest`, test flag ciasteczka |
+| Hasła lokalne | bcrypt ≥ 10 z env, porównanie z atrapą dla nieznanego loginu, odrzucenie > 72 bajtów | test jednostkowy logowania lokalnego |
+| SSRF | Serwer nigdy nie pobiera adresów podanych przez użytkownika | ArchUnit: brak klientów HTTP poza adapterami kanałów powiadomień |
+| Zależności | Dependabot + `dependency-review` w CI (błąd przy poziomie high) | CI |
+
+## Consequences
+
+- Konta lokalne oznaczają przechowywanie hashy haseł w konfiguracji; zmiana hasła to zmiana
+  zmiennej środowiska i restart.
+- 404 zamiast 403 dla cudzych rekordów nie zdradza, że rekord istnieje.
+- Bez audytu zmian danych nie ma historii edycji w aplikacji; zostają logi.
+- CSP bez `unsafe-inline` dla skryptów wyklucza biblioteki wstrzykujące skrypty inline.
+
+## Links
+
+- [0002-server-architecture.md](0002-server-architecture.md), [0003-persistence-jpa.md](0003-persistence-jpa.md), [0004-api-contract.md](0004-api-contract.md), [0006-static-checks.md](0006-static-checks.md), [0011-files.md](0011-files.md)

@@ -1,0 +1,86 @@
+# 0003 — Persystencja: JPA, Liquibase i czas
+
+- Status: accepted
+- Date: 2026-11-30
+- Superseded-by: none
+
+## Context
+
+Wakey używa Spring Data JDBC i `JdbcClient`. Velma ma więcej relacji wewnątrz modułów (zadanie →
+tagi, wystąpienia, kolumny; usługa → wystąpienia, przypomnienia), a obecna wersja aplikacji działa
+na JPA. Właściciel świadomie wybrał JPA (D6). Edycje w aplikacji jednej osoby rzadko się ścigają,
+więc bez wersjonowania rekordów; wyścigi procesów tła zamykają blokady w bazie (D11). Decyzje
+zapadły w grill-me 2026-11-30.
+
+## Decision
+
+### Encje i repozytoria
+- **Hibernate + Spring Data JPA.** `spring.jpa.open-in-view=false`,
+  `spring.jpa.hibernate.ddl-auto=validate`; schemat tworzy wyłącznie Liquibase.
+- Encje (`@Entity`) tylko w `dev.velma.<moduł>.internal`. Publiczne sygnatury (pakiet główny
+  modułu, `web`) nigdy nie zawierają encji — pilnuje ArchUnit.
+- Relacje JPA (`@OneToMany`, `@ManyToOne`, `@ManyToMany`) tylko między encjami jednego modułu.
+  Między modułami wyłącznie skalarne id (`person_id`, `tag_id`, `file_id`). Klucze obce w bazie
+  mogą łączyć tabele różnych modułów; kasowanie relacji robi `ON DELETE CASCADE`.
+- Encje mają `@NoArgsConstructor(access = PROTECTED)` (wymóg JPA, świadomy wyjątek w
+  `lombok.config`, [0006](0006-static-checks.md)).
+- Każde zapytanie o dane użytkownika zawęża `person_id` ([0005](0005-auth-and-security.md)).
+
+### Zapytania
+- Dozwolone: metody pochodne Spring Data, `@Query` w JPQL z parametrami nazwanymi,
+  `Specification`.
+- **Zakaz natywnego SQL w kodzie:** `@Query(nativeQuery = true)`,
+  `EntityManager.createNativeQuery`, `JdbcTemplate`, `JdbcClient`, `NamedParameterJdbcTemplate`.
+  ArchUnit z pustą listą wyjątków (odpowiednik reguły wakey „`JdbcClient` tylko w …”).
+- Bez konkatenacji napisów w JPQL. `LIKE` tylko przez helper `LikePattern.contains(text)`, który
+  escapuje ukośnik wsteczny, `%` i `_`, a zapytanie deklaruje ukośnik wsteczny jako znak
+  ucieczki (`ESCAPE`) ([0005](0005-auth-and-security.md)).
+- Funkcje PostgreSQL (np. `pg_trgm`, indeksy częściowe) tylko w changesetach Liquibase, z
+  markerem `postgres-only` ([0007](0007-postgresql-only.md)).
+- **Stała liczba zapytań (bez N+1).** Powiązania dociągamy jednym zapytaniem na odczyt listy (np.
+  tagi wszystkich notatek strony jednym `IN`). Każda lista ma test licznika zapytań
+  (`QueryCountingDataSource` z `testsupport`, jak w wakey).
+
+### Konflikty edycji i blokady (D11)
+- **Bez pola `version` i `@Version` nigdzie.** Ostatni zapis wygrywa; użytkownik nie dostaje 409
+  za równoległą edycję.
+- Wyścigi procesów (auto-rozliczenie vs ręczne rozliczenie, materializacja vs zmiana rytmu) zamyka
+  blokada wiersza rodzica: `@Lock(LockModeType.PESSIMISTIC_WRITE)` na metodzie repozytorium, która
+  czyta wiersz usługi (`SELECT … FOR UPDATE`), oraz unikalne klucze (np.
+  `(service_id, expected_date)`). Każdy taki wyścig ma test współbieżności na PostgreSQL.
+- **Roszczenia zadań w tle:** `@Lock(PESSIMISTIC_WRITE)` +
+  `@QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "-2"))`. Hibernate
+  generuje wtedy `FOR UPDATE SKIP LOCKED` na PostgreSQL. **Przed użyciem sprawdź to w dokumentacji
+  wersji Hibernate z BOM Spring Boota** i potwierdź testem, że dwa równoległe roszczenia nie
+  dostają tych samych wierszy. Metoda nosi marker `postgres-only`. Przebieg:
+  [0010](0010-background-and-notifications.md).
+
+### Liquibase
+- Format XML. `db/changelog/db.changelog-master.xml` z jawnymi `<include>` w kolejności, bez
+  `includeAll`.
+- Jeden changeset na plik: `db/changelog/changes/NNNN-<opis>.xml` (numer czterocyfrowy, rosnący).
+- Tylko do przodu: zmiana schematu to nowy changeset; nie edytujemy wgranych.
+- Tabele Spring Session JDBC tworzy changeset (`spring.session.jdbc.initialize-schema: never`).
+
+### Czas i typy
+- `Instant` ↔ `TIMESTAMPTZ`. Identyfikatory: `UUID` nadawany przez aplikację (jak w wakey),
+  natywny typ `UUID` w PostgreSQL. Oba typy natywne to miejsca `postgres-only`: każdy changeset,
+  który ich używa, ma marker i wiersz w [0007](0007-postgresql-only.md).
+- Harmonogram zadania: `LocalDate` / `LocalDateTime` plus strefa IANA w osobnej kolumnie; instant
+  liczymy przy odczycie ze strefy zapisanej w wierszu, nigdy ze strefy JVM ani kontenera.
+- Daty płatności: `LocalDate` w strefie osoby. Kwoty: `DECIMAL(12,2)` ↔ `BigDecimal`. Waluta:
+  trzy wielkie litery (ISO 4217).
+- „Dziś” liczymy zawsze z `Clock` i strefy osoby.
+
+## Consequences
+
+- JPA ukrywa SQL; ryzyko N+1 i niekontrolowanych zapytań zamykają testy licznika zapytań i zakaz
+  relacji między modułami.
+- Bez `version` utrata równoległej edycji tej samej notatki w dwóch kartach jest możliwa i
+  akceptowana (jedna osoba).
+- Zakaz natywnego SQL oznacza, że zapytania wymagające funkcji PostgreSQL muszą dać się wyrazić
+  w JPQL (np. `lower(...) LIKE`) i korzystać z indeksów założonych w Liquibase.
+
+## Links
+
+- [0002-server-architecture.md](0002-server-architecture.md), [0005-auth-and-security.md](0005-auth-and-security.md), [0007-postgresql-only.md](0007-postgresql-only.md), [0010-background-and-notifications.md](0010-background-and-notifications.md)
