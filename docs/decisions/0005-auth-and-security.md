@@ -31,8 +31,7 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
   i tak porównuje hasło z atrapą hasha (stały czas, bez wycieku istnienia loginu).
 - **Tożsamość:** osoba (`Person`) jest powiązana z parą `(issuer, wartość claimu)`. Claim jest
   konfigurowalny (`velma.security.identity-claim`), domyślnie `preferred_username`. Pierwsze
-  logowanie zakłada osobę i w tej samej transakcji woła wszystkie implementacje portu
-  `PersonProvisioning` (dziś `tasks` zakłada Skrzynkę): powstaje całość albo nic
+  logowanie zakłada tylko osobę. Skrzynka jest listą wirtualną, więc nie powstaje
   ([0002](0002-server-architecture.md)). Ustawień płatności nie zakładamy; brak wiersza oznacza
   ustawienia domyślne. Wyścig dwóch pierwszych logowań kończy się jedną osobą (unikalny klucz +
   ponowny odczyt).
