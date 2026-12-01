@@ -38,7 +38,9 @@ class ServerConventionsTest {
             "dev.velma.notifications.NotificationChannel",
             "dev.velma.files.FileStorage",
             "dev.velma.background.BackgroundTask",
-            "dev.velma.tags.TagUsage");
+            "dev.velma.tags.TagUsage",
+            // Closed set of wire codes, implemented only by enums (ADR 0004).
+            "dev.velma.web.ErrorCode");
 
     private static final String REST_CONTROLLER = "org.springframework.web.bind.annotation.RestController";
 
