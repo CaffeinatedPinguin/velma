@@ -16,6 +16,7 @@ export const resources = {
         redirectNotice: 'Zostaniesz przekierowany do dostawcy SSO.',
         unavailable: 'Logowanie jest chwilowo niedostępne.',
         invalidCredentials: 'Nieprawidłowy login lub hasło.',
+        loginError: 'Nie udało się zalogować. Spróbuj ponownie.',
         providerError:
           'Nie udało się połączyć z dostawcą logowania. Spróbuj ponownie albo zaloguj się kontem lokalnym.',
         sessionExpired: {
@@ -30,6 +31,11 @@ export const resources = {
         otherDevice:
           'Ta sesja została zakończona z innego urządzenia. Zaloguj się ponownie, aby kontynuować.',
         submit: 'Zaloguj ponownie',
+      },
+      home: {
+        heading: 'Witaj, {{name}}',
+        sessions: 'Moje sesje',
+        logout: 'Wyloguj',
       },
     },
   },
@@ -50,6 +56,7 @@ export const resources = {
         redirectNotice: 'You will be redirected to the SSO provider.',
         unavailable: 'Sign-in is currently unavailable.',
         invalidCredentials: 'Incorrect username or password.',
+        loginError: 'Could not sign in. Try again.',
         providerError:
           'Could not connect to the sign-in provider. Try again or sign in with a local account.',
         sessionExpired: {
@@ -63,6 +70,11 @@ export const resources = {
         thisDevice: 'The session on this device has ended.',
         otherDevice: 'This session was ended from another device. Sign in again to continue.',
         submit: 'Sign in again',
+      },
+      home: {
+        heading: 'Welcome, {{name}}',
+        sessions: 'My sessions',
+        logout: 'Sign out',
       },
     },
   },

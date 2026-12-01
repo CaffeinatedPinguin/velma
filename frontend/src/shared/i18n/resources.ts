@@ -4,7 +4,7 @@ export const commonResources = {
       appName: 'Velma',
       tagline: 'Twoje centrum pracy, zadań i notatek.',
       loading: 'Ładowanie…',
-      retry: 'Spróbuj ponownie',
+      tryAgain: 'Spróbuj ponownie',
     },
   },
   en: {
@@ -12,7 +12,7 @@ export const commonResources = {
       appName: 'Velma',
       tagline: 'Your hub for work, tasks and notes.',
       loading: 'Loading…',
-      retry: 'Try again',
+      tryAgain: 'Try again',
     },
   },
 } as const

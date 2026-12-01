@@ -21,6 +21,9 @@ export default defineConfig(({ mode }) => {
     server: {
       proxy: {
         [apiProxyPrefix(apiBasePath)]: backend,
+        '/oauth2': backend,
+        '/login/oauth2': backend,
+        '/logout': backend,
       },
     },
     test: {

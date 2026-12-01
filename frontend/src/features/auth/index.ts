@@ -1,4 +1,17 @@
+export { getLoginOptions, getMe, logInLocally, logout } from './api/auth.api'
+export {
+  loginOptionsQueryKey,
+  meQueryKey,
+  meQueryOptions,
+  useLocalLogin,
+  useLoginOptions,
+  useLogout,
+  useMe,
+} from './api/auth.queries'
+export { LoginScreen } from './components/LoginScreen'
+export type { LoginScreenProps } from './components/LoginScreen'
 export { LoggedOutView } from './components/LoggedOutView'
 export { LoginView } from './components/LoginView'
-export { LoggedOutReason, LoginStatus } from './model'
+export { LoggedOutReason, LoginStatus, TOUCH_TARGET_REM } from './model'
 export type { LoginCredentials, LoginViewProps, LoggedOutViewProps } from './model'
+export { LOGOUT_PATH, OIDC_AUTHORIZATION_PATH } from './paths'

@@ -49,6 +49,13 @@ function LoginAlerts({ status, redirectTo }: AlertsProps): ReactElement | null {
       </Alert>
     )
   }
+  if (status === LoginStatus.LOGIN_ERROR) {
+    return (
+      <Alert color="red" role="alert">
+        {t('auth.login.loginError')}
+      </Alert>
+    )
+  }
   if (status === LoginStatus.OIDC_ERROR) {
     return (
       <Alert color="red" role="alert">

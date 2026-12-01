@@ -2,6 +2,7 @@ export const LoginStatus = {
   IDLE: 'idle',
   SUBMITTING: 'submitting',
   INVALID_CREDENTIALS: 'invalid_credentials',
+  LOGIN_ERROR: 'login_error',
   OIDC_ERROR: 'oidc_error',
   SESSION_EXPIRED: 'session_expired',
 } as const

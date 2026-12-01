@@ -83,7 +83,7 @@ describe('LoginView submit and error states', () => {
     expect(screen.getByLabelText('Hasło').getAttribute('aria-invalid')).toBe('true')
   })
 
-  it('shows the provider error and offers a retry', () => {
+  it('shows the provider error and offers another attempt', () => {
     renderLogin({ status: LoginStatus.OIDC_ERROR })
 
     expect(screen.getByText(PROVIDER_ERROR)).toBeTruthy()

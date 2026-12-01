@@ -130,7 +130,7 @@ function ErrorState({ onRetry }: ErrorStateProps): ReactElement {
         }}
         style={{ minHeight: TOUCH_TARGET_REM }}
       >
-        {t('common.retry')}
+        {t('common.tryAgain')}
       </Button>
     </Alert>
   )

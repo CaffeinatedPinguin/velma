@@ -1,0 +1,177 @@
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import i18n from '../../app/i18n'
+import { Language } from '../../shared/i18n/language'
+import { apiKey, clearXsrfCookie, mockApi, restoreApi, setXsrfCookie } from '../../test/apiAdapter'
+import type { ApiReply, ApiResponder } from '../../test/apiAdapter'
+import { renderApp } from '../../test/renderApp'
+
+const OPTIONS_PATH = ['', 'api', 'v1', 'auth', 'options'].join('/')
+const ME_PATH = ['', 'api', 'v1', 'me'].join('/')
+const LOGIN_PATH = ['', 'api', 'v1', 'auth', 'login'].join('/')
+const LOGOUT_PATH = '/logout'
+const OIDC_URL = '/oauth2/authorization/oidc?redirectTo=%2Fnotes'
+
+const PERSON = {
+  id: '3f1d1c4e-0000-4000-8000-000000000001',
+  displayName: 'Anna',
+  loginMethod: 'LOCAL',
+}
+
+function respondWith(replies: Readonly<Record<string, ApiReply>> = {}): ApiResponder {
+  return (request) => {
+    const key = apiKey(request.method, request.url)
+    const reply = replies[key]
+    if (reply !== undefined) {
+      return reply
+    }
+    if (key === apiKey('GET', OPTIONS_PATH)) {
+      return { status: 200, data: { local: true, oidc: true } }
+    }
+    if (key === apiKey('GET', ME_PATH)) {
+      return { status: 200, data: PERSON }
+    }
+    return { status: 204 }
+  }
+}
+
+async function submitLocalLogin(): Promise<void> {
+  fireEvent.change(await screen.findByLabelText('Login'), { target: { value: 'anna' } })
+  fireEvent.change(screen.getByLabelText('Hasło'), { target: { value: 'tajne-haslo' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Zaloguj' }))
+}
+
+async function expectFallbackRedirect(redirect: string): Promise<void> {
+  mockApi(respondWith())
+  const { router } = renderApp(`/login?redirectTo=${encodeURIComponent(redirect)}`)
+
+  await submitLocalLogin()
+
+  await waitFor(() => {
+    expect(router.state.location.pathname).toBe('/')
+  })
+}
+
+beforeEach(async () => {
+  await i18n.changeLanguage(Language.PL)
+  clearXsrfCookie()
+})
+
+afterEach(() => {
+  cleanup()
+  restoreApi()
+  clearXsrfCookie()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+describe('local sign-in redirect', () => {
+  it('navigates to the sanitized redirect target after success', async () => {
+    const requests = mockApi(respondWith())
+    const { router } = renderApp('/login?redirectTo=%2Fnotes')
+
+    await submitLocalLogin()
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/notes')
+    })
+    const login = requests.find((request) => request.url === LOGIN_PATH)
+    expect(login?.method).toBe('POST')
+    expect(login?.data).toBe(JSON.stringify({ username: 'anna', password: 'tajne-haslo' }))
+  })
+
+  it('falls back to / for a protocol-relative redirect', async () => {
+    await expectFallbackRedirect('//evil.example')
+  })
+
+  it('falls back to / for an absolute redirect', async () => {
+    await expectFallbackRedirect('https://evil.example')
+  })
+})
+
+describe('local sign-in failure', () => {
+  it('shows the invalid credentials message without leaving the login route', async () => {
+    const failure: Record<string, ApiReply> = {
+      [apiKey('POST', LOGIN_PATH)]: { status: 401, data: { status: 401 } },
+    }
+    mockApi(respondWith(failure))
+    const { router } = renderApp('/login')
+
+    await submitLocalLogin()
+
+    expect(await screen.findByText('Nieprawidłowy login lub hasło.')).toBeTruthy()
+    expect(router.state.location.pathname).toBe('/login')
+  })
+
+  it('shows the generic server error for a non-401 failure', async () => {
+    const failure: Record<string, ApiReply> = {
+      [apiKey('POST', LOGIN_PATH)]: { status: 500, data: { status: 500 } },
+    }
+    mockApi(respondWith(failure))
+    const { router } = renderApp('/login')
+
+    await submitLocalLogin()
+
+    expect(await screen.findByText('Nie udało się zalogować. Spróbuj ponownie.')).toBeTruthy()
+    expect(router.state.location.pathname).toBe('/login')
+  })
+})
+
+describe('SSO entry point', () => {
+  it('sets the OIDC address with the encoded sanitized redirect', async () => {
+    const assign = vi.fn()
+    vi.stubGlobal('location', { assign })
+    mockApi(respondWith())
+    renderApp('/login?redirectTo=%2Fnotes')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Zaloguj przez SSO' }))
+
+    expect(assign).toHaveBeenCalledWith(OIDC_URL)
+  })
+})
+
+describe('session guard', () => {
+  it('redirects an unauthenticated visitor to the login screen', async () => {
+    const unauthenticated: Record<string, ApiReply> = {
+      [apiKey('GET', ME_PATH)]: { status: 401, data: { status: 401 } },
+    }
+    mockApi(respondWith(unauthenticated))
+    const { router } = renderApp('/')
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/login')
+    })
+    expect(router.state.location.search).toEqual({ redirectTo: '/', expired: '1' })
+  })
+})
+
+describe('sign-out', () => {
+  it('sends the CSRF header and lands on the logged-out screen', async () => {
+    const requests = mockApi(respondWith())
+    setXsrfCookie('token-123')
+    const { router } = renderApp('/')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Wyloguj' }))
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/logged-out')
+    })
+    const logoutRequest = requests.find(
+      (request) => request.method === 'POST' && request.url === LOGOUT_PATH,
+    )
+    expect(logoutRequest?.xsrf).toBe('token-123')
+  })
+})
+
+describe('login options', () => {
+  it('hides the local form when the server reports only OIDC', async () => {
+    const oidcOnly: Record<string, ApiReply> = {
+      [apiKey('GET', OPTIONS_PATH)]: { status: 200, data: { local: false, oidc: true } },
+    }
+    mockApi(respondWith(oidcOnly))
+    renderApp('/login')
+
+    expect(await screen.findByRole('button', { name: 'Zaloguj przez SSO' })).toBeTruthy()
+    expect(screen.queryByLabelText('Login')).toBeNull()
+  })
+})
