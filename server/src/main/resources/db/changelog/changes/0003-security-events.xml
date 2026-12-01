@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="security-event" author="velma">
+    <createTable tableName="security_event">
+      <!-- postgres-only: identifiers use the native PostgreSQL UUID type. -->
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="security_event_pk" nullable="false"/>
+      </column>
+      <!-- postgres-only: occurrence time uses the native PostgreSQL TIMESTAMPTZ type. -->
+      <column name="occurred_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+      <column name="person_id" type="uuid"/>
+      <column name="kind" type="VARCHAR(32)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="reason" type="VARCHAR(32)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="client_address" type="VARCHAR(45)"/>
+    </createTable>
+
+    <sql>
+      CREATE INDEX ix_security_event_person
+        ON security_event (person_id, occurred_at DESC);
+    </sql>
+  </changeSet>
+</databaseChangeLog>

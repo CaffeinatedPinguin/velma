@@ -1,5 +1,7 @@
 package dev.velma.security;
 
+import dev.velma.audit.SecurityEventKind;
+import dev.velma.audit.SecurityEventReason;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -13,10 +15,19 @@ import org.springframework.security.web.authentication.AuthenticationSuccessHand
 /** Redirects a successful login to the stored relative path or to the application root. */
 final class LoginSuccessRedirect implements AuthenticationSuccessHandler {
 
+    private final SecurityEventRecorder events;
+
+    LoginSuccessRedirect(SecurityEventRecorder events) {
+        this.events = events;
+    }
+
     @Override
     public void onAuthenticationSuccess(
             HttpServletRequest request, HttpServletResponse response, Authentication authentication)
             throws IOException {
+        SessionMetadata.capture(request);
+        events.record(
+                SecurityEventKind.LOGIN_SUCCEEDED, SecurityEventReason.OIDC, authentication, request.getRemoteAddr());
         String target = LoginRedirect.fromSession(request);
         removeStoredTarget(request);
         redirect(response, target);

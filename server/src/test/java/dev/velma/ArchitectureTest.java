@@ -37,8 +37,9 @@ class ArchitectureTest {
     private static final Map<String, Set<String>> MODULE_DEPENDENCIES = Map.ofEntries(
             dependencyEntry("config"),
             dependencyEntry("web"),
+            dependencyEntry("audit", "web"),
             dependencyEntry("identity", "web"),
-            dependencyEntry("security", "web", "identity"));
+            dependencyEntry("security", "web", "identity", "audit"));
 
     /** A module is visible to the others only through its main package. */
     private static final DescribedPredicate<JavaClass> PUBLIC_MODULE_CLASSES = resideInAPackage("dev.velma.*");
