@@ -3,6 +3,7 @@ package dev.velma.testsupport;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 
 import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaAnnotation;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.junit.AnalyzeClasses;
@@ -11,7 +12,10 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import java.util.Collection;
+import java.util.Optional;
 import java.util.Set;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertySource;
@@ -29,7 +33,12 @@ import org.springframework.test.context.TestPropertySource;
 @AnalyzeClasses(packages = "dev.velma")
 class IntegrationContextGuardTest {
 
-    private static final Set<String> ALLOWED_CONTEXT_CLASSES = Set.of();
+    /**
+     * The contract test generates the docs with springdoc enabled, while the shared test profile
+     * keeps them off (OpenApiDisabledTest). One documented exception keeps that need out of the
+     * shared context without masking a second context elsewhere.
+     */
+    private static final Set<String> ALLOWED_CONTEXT_CLASSES = Set.of("dev.velma.web.OpenApiContractTest");
 
     private static final DescribedPredicate<JavaClass> GUARDED_CLASS = DescribedPredicate.describe(
             "is a concrete integration test or a class allowed to customise the context",
@@ -72,7 +81,35 @@ class IntegrationContextGuardTest {
         return javaClass.isAnnotatedWith(TestPropertySource.class.getName())
                 || javaClass.isAnnotatedWith(Import.class.getName())
                 || javaClass.isAnnotatedWith(ActiveProfiles.class.getName())
+                || hasSpringBootTestOverrides(javaClass)
                 || javaClass.getMethods().stream()
                         .anyMatch(method -> method.isAnnotatedWith(DynamicPropertySource.class.getName()));
+    }
+
+    private static boolean hasSpringBootTestOverrides(JavaClass javaClass) {
+        Optional<JavaAnnotation<JavaClass>> annotation =
+                javaClass.tryGetAnnotationOfType(SpringBootTest.class.getName());
+        if (annotation.isEmpty()) {
+            return false;
+        }
+        JavaAnnotation<JavaClass> springBootTest = annotation.get();
+        return hasValues(springBootTest, "properties")
+                || hasValues(springBootTest, "classes")
+                || hasValues(springBootTest, "args");
+    }
+
+    private static boolean hasValues(JavaAnnotation<?> annotation, String property) {
+        Optional<Object> value = annotation.get(property);
+        if (value.isEmpty()) {
+            return false;
+        }
+        Object raw = value.get();
+        if (raw instanceof Object[] array) {
+            return array.length > 0;
+        }
+        if (raw instanceof Collection<?> collection) {
+            return !collection.isEmpty();
+        }
+        return !(raw instanceof String text) || !text.isEmpty();
     }
 }

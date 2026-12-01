@@ -122,8 +122,32 @@ const errorCodeRestrictions = [
     message: errorCodeMessage,
   },
   {
+    selector:
+      "BinaryExpression[operator=/^[!=]==$/]:has(> Identifier[name='code']):has(> Literal[value=/^/])",
+    message: errorCodeMessage,
+  },
+  {
     selector: "SwitchStatement[discriminant.property.name='code'] > SwitchCase[test.value=/^/]",
     message: errorCodeMessage,
+  },
+  {
+    selector: "SwitchStatement[discriminant.name='code'] > SwitchCase[test.value=/^/]",
+    message: errorCodeMessage,
+  },
+]
+
+const retryMessage = 'The frontend never retries mutations on its own (ADR 0004).'
+
+const retryRestrictions = [
+  {
+    selector:
+      "CallExpression[callee.name='useMutation'] > ObjectExpression > Property[key.name='retry']:not([value.value=0]):not([value.value=false])",
+    message: retryMessage,
+  },
+  {
+    selector:
+      "Property[key.name='mutations'] > ObjectExpression > Property[key.name='retry']:not([value.value=0]):not([value.value=false])",
+    message: retryMessage,
   },
 ]
 
@@ -186,7 +210,12 @@ const configRestrictions = [
   ...propsRestrictions,
 ]
 
-const commonRestrictions = [...configRestrictions, ...apiPathRestrictions, importMetaEnvRestriction]
+const commonRestrictions = [
+  ...configRestrictions,
+  ...apiPathRestrictions,
+  importMetaEnvRestriction,
+  ...retryRestrictions,
+]
 
 const tokenMessage =
   'Use theme tokens (var(--app-*)) or Mantine theme values instead of hex colours and px'
@@ -260,7 +289,7 @@ const xssRestrictions = [
 const syntaxRules = (restrictions) => ['error', ...restrictions]
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'src/shared/api/generated/**']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
@@ -276,7 +305,7 @@ export default defineConfig([
         projectService: {
           // The XSS test lints fixture text through the ESLint API, so that
           // virtual file has no declaration on disk for the project service.
-          allowDefaultProject: ['src/test/xss-fixture.tsx'],
+          allowDefaultProject: ['src/test/xss-fixture.tsx', 'src/app/eslint-fixture.ts'],
         },
         tsconfigRootDir: import.meta.dirname,
       },

@@ -1,0 +1,83 @@
+{
+  "components" : {
+    "schemas" : {
+      "ApiException" : {
+        "properties" : {
+          "code" : {
+            "enum" : [ "bad_request", "validation_failed", "invalid_body", "unknown_field", "invalid_sort", "unauthenticated", "forbidden", "not_found", "method_not_allowed", "not_acceptable", "unsupported_media_type", "payload_too_large", "too_many_requests", "internal_error" ],
+            "type" : "string"
+          },
+          "detail" : {
+            "type" : "string"
+          },
+          "errors" : {
+            "items" : {
+              "properties" : {
+                "code" : {
+                  "type" : "string"
+                },
+                "params" : {
+                  "additionalProperties" : true,
+                  "type" : "object"
+                },
+                "pointer" : {
+                  "type" : "string"
+                }
+              },
+              "required" : [ "code", "params", "pointer" ],
+              "type" : "object"
+            },
+            "type" : "array"
+          },
+          "instance" : {
+            "format" : "uri",
+            "type" : "string"
+          },
+          "params" : {
+            "additionalProperties" : true,
+            "type" : "object"
+          },
+          "status" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "format" : "uri",
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "detail", "errors", "status", "title", "type" ],
+        "type" : "object"
+      },
+      "ApiFieldError" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "params" : {
+            "additionalProperties" : true,
+            "type" : "object"
+          },
+          "pointer" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "params", "pointer" ],
+        "type" : "object"
+      }
+    }
+  },
+  "info" : {
+    "title" : "velma API",
+    "version" : "v1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : { },
+  "servers" : [ {
+    "description" : "Generated server url",
+    "url" : "http://localhost"
+  } ]
+}

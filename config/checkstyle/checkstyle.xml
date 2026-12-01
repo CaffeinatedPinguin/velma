@@ -41,6 +41,12 @@
       <property name="max" value="3"/>
     </module>
     <module name="AvoidStarImport"/>
+    <module name="OuterTypeFilename"/>
+    <module name="MagicNumber">
+      <property name="ignoreAnnotation" value="false"/>
+      <property name="ignoreHashCodeMethod" value="true"/>
+      <property name="ignoreNumbers" value="-1, 0, 1, 2"/>
+    </module>
     <module name="EmptyCatchBlock"/>
     <module name="MatchXpath">
       <!-- A non-empty catch block must rethrow, wrap with the original cause, or pass the caught exception anywhere in the arguments of a call. -->

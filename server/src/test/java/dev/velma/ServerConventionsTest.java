@@ -5,6 +5,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.Dependency;
 import com.tngtech.archunit.core.domain.JavaAnnotation;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaConstructor;
@@ -38,7 +39,9 @@ class ServerConventionsTest {
             "dev.velma.notifications.NotificationChannel",
             "dev.velma.files.FileStorage",
             "dev.velma.background.BackgroundTask",
-            "dev.velma.tags.TagUsage");
+            "dev.velma.tags.TagUsage",
+            // Closed set of wire codes, implemented only by enums (ADR 0004).
+            "dev.velma.web.ErrorCode");
 
     private static final String REST_CONTROLLER = "org.springframework.web.bind.annotation.RestController";
 
@@ -61,6 +64,48 @@ class ServerConventionsTest {
     private static final String SPRING_DATA_REPOSITORY = "org.springframework.data.repository.Repository";
 
     private static final String PAGE_QUERY = "dev.velma.web.PageQuery";
+
+    private static final String PAGEABLE = "org.springframework.data.domain.Pageable";
+
+    private static final String SORT = "org.springframework.data.domain.Sort";
+
+    private static final String JAVA_LANG_CLASS = "java.lang.Class";
+
+    private static final String GET_NAME = "getName";
+
+    private static final String GET_SIMPLE_NAME = "getSimpleName";
+
+    private static final String PACKAGE_INFO = "package-info";
+
+    private static final String SPRING_BOOT_APPLICATION =
+            "org.springframework.boot.autoconfigure.SpringBootApplication";
+
+    private static final Set<String> TYPE_NAME_METHODS = Set.of(GET_NAME, GET_SIMPLE_NAME);
+
+    /**
+     * The wire code of a field error is deliberately the snake_case of the constraint annotation type
+     * name (ADR 0004). This is the single place that reads a type name to build a value, not to pick
+     * behaviour; every other class name lookup must use instanceof.
+     */
+    private static final Set<String> ALLOWED_TYPE_NAME_CALLS =
+            Set.of("dev.velma.web.ApiFieldErrors#codeOf#" + GET_NAME);
+
+    /**
+     * The paging contract is accepted in ADR 0004 and exercised by PageQueryTest; the first list
+     * endpoint that consumes it arrives later, so these two public DTOs have no production caller yet.
+     * ApiPaths holds compile-time constants that javac inlines, so its production callers leave no
+     * bytecode dependency even though OpenApiConfiguration and the tests use it.
+     */
+    private static final Set<String> ALLOWED_UNUSED_PRODUCTION_CLASSES =
+            Set.of("dev.velma.web.PageQuery", "dev.velma.web.PageResponse", "dev.velma.web.ApiPaths");
+
+    private static final Set<String> SPRING_BEAN_ANNOTATIONS = Set.of(
+            "org.springframework.stereotype.Component",
+            "org.springframework.stereotype.Service",
+            "org.springframework.context.annotation.Configuration",
+            "org.springframework.web.bind.annotation.RestController",
+            "org.springframework.web.bind.annotation.RestControllerAdvice",
+            "org.springframework.boot.context.properties.ConfigurationProperties");
 
     private static final String VALID = "jakarta.validation.Valid";
 
@@ -198,6 +243,52 @@ class ServerConventionsTest {
         }
     };
 
+    private static final ArchCondition<JavaMethod> TAKE_NO_PAGEABLE_OR_SORT =
+            new ArchCondition<>("take no Pageable or Sort") {
+                @Override
+                public void check(JavaMethod method, ConditionEvents events) {
+                    for (JavaParameter parameter : method.getParameters()) {
+                        String type = parameter.getRawType().getName();
+                        if (PAGEABLE.equals(type) || SORT.equals(type)) {
+                            String message = method.getFullName() + " takes " + type
+                                    + "; paging and sorting enter through PageQuery and its whitelist (ADR 0004).";
+                            events.add(SimpleConditionEvent.violated(parameter, message));
+                        }
+                    }
+                }
+            };
+
+    private static final ArchCondition<JavaClass> USE_INSTANCEOF_INSTEAD_OF_CLASS_NAMES =
+            new ArchCondition<>("use instanceof instead of a class name") {
+                @Override
+                public void check(JavaClass javaClass, ConditionEvents events) {
+                    for (JavaMethodCall call : javaClass.getMethodCallsFromSelf()) {
+                        String targetName = call.getTarget().getName();
+                        boolean readsTypeName =
+                                call.getTarget().getOwner().getName().equals(JAVA_LANG_CLASS)
+                                        && TYPE_NAME_METHODS.contains(targetName);
+                        String origin =
+                                javaClass.getName() + "#" + call.getOrigin().getName() + "#" + targetName;
+                        if (readsTypeName && !ALLOWED_TYPE_NAME_CALLS.contains(origin)) {
+                            String message = javaClass.getName() + " calls Class." + targetName
+                                    + "; decide by instanceof instead of a class name.";
+                            events.add(SimpleConditionEvent.violated(call, message));
+                        }
+                    }
+                }
+            };
+
+    private static final ArchCondition<JavaClass> HAVE_A_CURRENT_USE = new ArchCondition<>("have a current use") {
+        @Override
+        public void check(JavaClass javaClass, ConditionEvents events) {
+            if (!isExemptFromTheCurrentUseRule(javaClass) && !hasProductionUser(javaClass)) {
+                String message = javaClass.getName()
+                        + " has no current use; kod bez bieżącego użycia nie wchodzi do repo (YAGNI).";
+                events.add(SimpleConditionEvent.violated(javaClass, message));
+            }
+        }
+    };
+
     @ArchTest
     static final ArchRule controllersLiveInAWebSubpackage = classes()
             .that()
@@ -291,6 +382,31 @@ class ServerConventionsTest {
             .allowEmptyShould(true);
 
     @ArchTest
+    static final ArchRule controllersTakeNoPageableOrSort = methods()
+            .that()
+            .areDeclaredInClassesThat()
+            .areAnnotatedWith(REST_CONTROLLER)
+            .should(TAKE_NO_PAGEABLE_OR_SORT)
+            .because("PageQuery and its sort whitelist are the only paging input (ADR 0004)")
+            .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule noTypeChecksByClassName = classes()
+            .that()
+            .resideInAPackage("dev.velma..")
+            .should(USE_INSTANCEOF_INSTEAD_OF_CLASS_NAMES)
+            .because("a type check by class name breaks on rename and proxying; use instanceof")
+            .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule noDeadProductionClasses = classes()
+            .that()
+            .resideInAPackage("dev.velma..")
+            .should(HAVE_A_CURRENT_USE)
+            .because("kod bez bieżącego użycia nie wchodzi do repo (YAGNI)")
+            .allowEmptyShould(true);
+
+    @ArchTest
     static final ArchRule noDefaultValueInPropertyClasses = noClasses()
             .that()
             .resideInAPackage("dev.velma..")
@@ -358,6 +474,39 @@ class ServerConventionsTest {
             .dependOnClassesThat()
             .haveFullyQualifiedName(JDBC_CLIENT)
             .because("JPA is the only persistence access (ADR 0003)");
+
+    private static boolean isExemptFromTheCurrentUseRule(JavaClass javaClass) {
+        return !javaClass.isTopLevelClass()
+                || PACKAGE_INFO.equals(javaClass.getSimpleName())
+                || ALLOWED_UNUSED_PRODUCTION_CLASSES.contains(javaClass.getName())
+                || isSpringBeanOrMain(javaClass);
+    }
+
+    private static boolean hasProductionUser(JavaClass javaClass) {
+        for (Dependency dependency : javaClass.getDirectDependenciesToSelf()) {
+            if (!topLevel(dependency.getOriginClass()).equals(javaClass)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static JavaClass topLevel(JavaClass javaClass) {
+        JavaClass current = javaClass;
+        while (current.getEnclosingClass().isPresent()) {
+            current = current.getEnclosingClass().get();
+        }
+        return current;
+    }
+
+    private static boolean isSpringBeanOrMain(JavaClass javaClass) {
+        for (String annotation : SPRING_BEAN_ANNOTATIONS) {
+            if (javaClass.isAnnotatedWith(annotation)) {
+                return true;
+            }
+        }
+        return javaClass.isAnnotatedWith(SPRING_BOOT_APPLICATION);
+    }
 
     private static boolean hasQualifiedParameter(JavaConstructor constructor) {
         for (JavaParameter parameter : constructor.getParameters()) {

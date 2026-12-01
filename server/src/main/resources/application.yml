@@ -21,6 +21,12 @@ spring:
       # connection, so every pooled session has the limits even if the server sets them differently.
       connection-init-sql: "SELECT set_config('idle_in_transaction_session_timeout', '60s', false), set_config('lock_timeout', '5s', false)"
 
+# The published contract lives in api/openapi/public.json; the runtime endpoint only exists in tests.
+springdoc:
+  api-docs:
+    enabled: false
+  override-with-generic-response: false
+
 logging:
   pattern:
     # Local text output: the Boot default format with the message passed through Logback's
