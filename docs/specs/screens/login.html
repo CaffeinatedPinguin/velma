@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makieta: logowanie (etap 1b, szkic)</title>
+<style>
+/* Tokeny: docs/specs/theme.md (te same co w shell.html, settings.html). Ciemny motyw jest głównym odniesieniem. */
+.t-dark{--page:#121316;--surface:#18191D;--raised:#1E1F24;--subtle:#1F2026;--heading:#EDEDF1;--body:#C6C6CE;--muted:#93939F;--soft:#2D2D34;--control:#74747F;--selected:rgba(115,103,240,.16);--accent:#7367F0;--accent-text:#8E84F5;--primary:#665AD8;--on-primary:#FFFFFF;--danger:#FF8586;--danger-bg:rgba(244,63,94,.16);--warn:#F59E0B;--warn-bg:rgba(245,158,11,.16);--info-bg:rgba(115,103,240,.14);--focus:#8E84F5;--dot:#1E1F25}
+.t-light{--page:#F6F6F8;--surface:#FFFFFF;--raised:#FFFFFF;--subtle:#F1F1F4;--heading:#1C1C23;--body:#3D3D48;--muted:#62626F;--soft:#E3E3E9;--control:#8A8A97;--selected:rgba(115,103,240,.10);--accent:#7367F0;--accent-text:#5B4FD3;--primary:#665AD8;--on-primary:#FFFFFF;--danger:#B22F31;--danger-bg:#FEE2E2;--warn:#854D0E;--warn-bg:#FEF3C7;--info-bg:rgba(115,103,240,.08);--focus:#5B4FD3;--dot:#E4E4EA}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#E9E9EE;font:14px/20px Geist,Inter,"Segoe UI",sans-serif;color:#1C1C23}
+h1{font-size:20px;margin:0 0 4px}
+.note{color:#444;margin:0 0 20px;max-width:960px}
+.lbl{font-weight:600;margin:0 0 8px;color:#333}
+.frame{border:1px solid #C9C9D1;border-radius:10px;overflow:hidden;background:var(--page);color:var(--body);position:relative;margin-bottom:24px}
+.t-dark.frame,.t-dark.phone{border-color:#000}
+.desk{height:760px}
+.phones{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+.phone{width:390px;height:780px;position:relative;overflow:hidden;background:var(--page);color:var(--body);border:1px solid #C9C9D1;border-radius:24px}
+.t-dark.phone{border-color:#000}
+/* Tło z siatką kropek */
+.bgdots{background-color:var(--page);background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:18px 18px}
+.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.i.s{width:16px;height:16px}
+button,input,label{font:inherit;color:inherit;margin:0}
+button{background:none;border:0;padding:0;cursor:pointer}
+.focus:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.stage{height:100%;display:flex;align-items:center;justify-content:center;padding:24px}
+.phone .stage{align-items:flex-start;padding:40px 20px 24px}
+.card{width:100%;max-width:460px;padding:8px}
+.phone .card{max-width:none;padding:0}
+.logo{width:32px;height:32px;border-radius:8px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;flex:none}
+.brand{display:flex;align-items:center;gap:12px;color:var(--heading);font-weight:600;font-size:20px;line-height:24px}
+.tagline{margin:10px 0 0;color:var(--muted);font-size:13px;line-height:18px}
+.modules{margin:6px 0 0;display:flex;flex-wrap:wrap;gap:2px 8px;color:var(--muted);font-size:12px;line-height:16px}
+.modules span+span::before{content:"•";margin-right:8px;color:var(--control)}
+.head{margin:24px 0 14px}
+h2{margin:0;font-size:20px;line-height:26px;color:var(--heading);font-weight:600}
+.sub{margin:2px 0 0;color:var(--muted);font-size:13px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field label{font-weight:500;color:var(--heading);font-size:13px}
+.input{height:44px;border:1px solid var(--control);border-radius:8px;background:var(--surface);color:var(--heading);padding:0 12px;font-size:15px;width:100%;display:flex;align-items:center;gap:10px}
+.input input{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:15px;color:var(--heading)}
+.input input::placeholder{color:var(--muted)}
+.input.err{border-color:var(--danger)}
+.input[aria-disabled=true]{opacity:.6}
+.input .i{color:var(--muted)}
+.btn{height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--control);background:transparent;color:var(--heading);font-weight:500;font-size:15px;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;white-space:nowrap}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.btn.soft{background:var(--raised);border-color:var(--soft)}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.btn.primary:hover{background:#5A4FC0;border-color:#5A4FC0}
+.btn.soft:hover{border-color:var(--control);background:var(--subtle)}
+.input:focus-within{border-color:var(--focus);box-shadow:0 0 0 1px var(--focus)}
+.divider{display:flex;align-items:center;gap:12px;margin:20px 0;color:var(--muted);font-size:12px}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--soft)}
+.redir{margin:12px 0 0;text-align:center;font-size:12px;color:var(--muted)}
+.alert{display:flex;gap:10px;align-items:flex-start;border-radius:8px;padding:10px 12px;font-size:13px;line-height:18px;margin:0 0 16px;background:var(--danger-bg);color:var(--danger)}
+.alert.warn{background:var(--warn-bg);color:var(--warn)}
+.alert.info{background:var(--info-bg);color:var(--body);border:1px solid var(--soft)}
+.alert .i{margin-top:1px}
+.spin{width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;display:inline-block}
+.cap{margin:14px 0 0;text-align:center;font-size:12px;color:var(--muted)}
+.count{font-variant-numeric:tabular-nums;font-weight:600}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+</svg>
+
+<h1>Makieta: logowanie (etap 1b, szkic)</h1>
+<p class="note">Najpierw formularz konta lokalnego, potem „lub” i logowanie przez SSO z informacją o przekierowaniu. Komunikat o błędzie danych jest jeden i ogólny. Stan 429 podaje czas do ponowienia i odblokowuje przyciski po jego upływie. Na telefonie przyciski mają co najmniej 44 px.</p>
+
+<!-- 1. Desktop ciemny: pusty formularz -->
+<p class="lbl">1. Desktop, ciemny (główny): pusty formularz</p>
+<div class="frame desk t-dark bgdots">
+  <div class="stage">
+    <form class="card" aria-labelledby="t1">
+      <div class="brand"><span class="logo">V</span>Velma</div>
+      <p class="tagline">Twoje centrum pracy, zadań i notatek.</p>
+      <div class="head"><h2 id="t1">Zaloguj się</h2><p class="sub">Wybierz sposób logowania.</p></div>
+      <div class="field"><label for="l1">Login</label><div class="input"><svg class="i s"><use href="#i-user"/></svg><input id="l1" name="login" autocomplete="username" placeholder="np. jan.kowalski"></div></div>
+      <div class="field"><label for="p1">Hasło</label><div class="input"><svg class="i s"><use href="#i-lock"/></svg><input id="p1" type="password" name="password" autocomplete="current-password" placeholder="Hasło"></div></div>
+      <button class="btn primary" type="submit">Zaloguj</button>
+      <div class="divider">lub</div>
+      <button class="btn soft" type="button"><svg class="i s"><use href="#i-shield"/></svg>Zaloguj przez SSO</button>
+      <p class="redir">Zostaniesz przekierowany do dostawcy SSO.</p>
+    </form>
+  </div>
+</div>
+
+<!-- 2. Desktop jasny: wysyłanie -->
+<p class="lbl">2. Desktop, jasny: wysyłanie (pola zablokowane, przycisk w toku)</p>
+<div class="frame desk t-light bgdots">
+  <div class="stage">
+    <form class="card" aria-busy="true">
+      <div class="brand"><span class="logo">V</span>Velma</div>
+      <p class="tagline">Twoje centrum pracy, zadań i notatek.</p>
+      <div class="head"><h2>Zaloguj się</h2><p class="sub">Wybierz sposób logowania.</p></div>
+      <div class="field"><label>Login</label><div class="input" aria-disabled="true"><svg class="i s"><use href="#i-user"/></svg><input value="jan.kowalski" disabled></div></div>
+      <div class="field"><label>Hasło</label><div class="input" aria-disabled="true"><svg class="i s"><use href="#i-lock"/></svg><input type="password" value="password" disabled></div></div>
+      <button class="btn primary" disabled><span class="spin"></span>Logowanie…</button>
+      <div class="divider">lub</div>
+      <button class="btn soft" disabled><svg class="i s"><use href="#i-shield"/></svg>Zaloguj przez SSO</button>
+      <p class="redir">Zostaniesz przekierowany do dostawcy SSO.</p>
+    </form>
+  </div>
+</div>
+
+<!-- 3. Desktop ciemny: błędne dane -->
+<p class="lbl">3. Desktop, ciemny: błędne dane (jeden ogólny komunikat, pola oznaczone bez wskazania, które są złe)</p>
+<div class="frame desk t-dark bgdots">
+  <div class="stage">
+    <form class="card">
+      <div class="brand"><span class="logo">V</span>Velma</div>
+      <p class="tagline">Twoje centrum pracy, zadań i notatek.</p>
+      <div class="head"><h2>Zaloguj się</h2><p class="sub">Wybierz sposób logowania.</p></div>
+      <div class="alert" role="alert"><svg class="i s"><use href="#i-alert"/></svg><span>Nieprawidłowy login lub hasło.</span></div>
+      <div class="field"><label for="l3">Login</label><div class="input err"><svg class="i s"><use href="#i-user"/></svg><input id="l3" value="jan.kowalski" aria-invalid="true"></div></div>
+      <div class="field"><label for="p3">Hasło</label><div class="input err"><svg class="i s"><use href="#i-lock"/></svg><input id="p3" type="password" value="password" aria-invalid="true"></div></div>
+      <button class="btn primary" type="submit">Zaloguj</button>
+      <div class="divider">lub</div>
+      <button class="btn soft" type="button"><svg class="i s"><use href="#i-shield"/></svg>Zaloguj przez SSO</button>
+      <p class="redir">Zostaniesz przekierowany do dostawcy SSO.</p>
+    </form>
+  </div>
+</div>
+
+<!-- 4-5. Telefon: 429 (ciemny), błąd SSO (jasny) -->
+<p class="lbl">4. Telefon, ciemny: zbyt wiele prób (429) z czasem do ponowienia. 5. Telefon, jasny: błąd dostawcy SSO</p>
+<div class="phones">
+  <div class="phone t-dark bgdots">
+    <div class="stage">
+      <form class="card">
+        <div class="brand"><span class="logo">V</span>Velma</div>
+        <p class="tagline">Twoje centrum pracy, zadań i notatek.</p>
+        <div class="head" style="margin-top:20px"><h2>Zaloguj się</h2></div>
+        <div class="alert warn" role="alert"><svg class="i s"><use href="#i-clock"/></svg><span>Zbyt wiele prób logowania. Spróbuj ponownie za <span class="count">4 min</span>.</span></div>
+        <div class="field"><label>Login</label><div class="input" aria-disabled="true"><svg class="i s"><use href="#i-user"/></svg><input value="jan.kowalski" disabled></div></div>
+        <div class="field"><label>Hasło</label><div class="input" aria-disabled="true"><svg class="i s"><use href="#i-lock"/></svg><input type="password" value="password" disabled></div></div>
+        <button class="btn primary" disabled>Zaloguj</button>
+        <div class="divider">lub</div>
+        <button class="btn soft" disabled><svg class="i s"><use href="#i-shield"/></svg>Zaloguj przez SSO</button>
+        <p class="redir">Przyciski odblokują się po upływie czasu.</p>
+      </form>
+    </div>
+  </div>
+  <div class="phone t-light bgdots">
+    <div class="stage">
+      <form class="card">
+        <div class="brand"><span class="logo">V</span>Velma</div>
+        <p class="tagline">Twoje centrum pracy, zadań i notatek.</p>
+        <div class="head" style="margin-top:20px"><h2>Zaloguj się</h2></div>
+        <div class="alert" role="alert"><svg class="i s"><use href="#i-alert"/></svg><span>Nie udało się połączyć z dostawcą logowania. Spróbuj ponownie albo zaloguj się kontem lokalnym.</span></div>
+        <div class="field"><label for="l5">Login</label><div class="input"><svg class="i s"><use href="#i-user"/></svg><input id="l5" placeholder="np. jan.kowalski"></div></div>
+        <div class="field"><label for="p5">Hasło</label><div class="input"><svg class="i s"><use href="#i-lock"/></svg><input id="p5" type="password" placeholder="Hasło"></div></div>
+        <button class="btn primary" type="submit">Zaloguj</button>
+        <div class="divider">lub</div>
+        <button class="btn soft" type="button"><svg class="i s"><use href="#i-refresh"/></svg>Spróbuj ponownie przez SSO</button>
+        <p class="redir">Zostaniesz przekierowany do dostawcy SSO.</p>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- 6. Desktop ciemny: sesja wygasła -->
+<p class="lbl">6. Desktop, ciemny: sesja wygasła, po zalogowaniu wrócisz do zapisanej strony</p>
+<div class="frame desk t-dark bgdots">
+  <div class="stage">
+    <form class="card">
+      <div class="brand"><span class="logo">V</span>Velma</div>
+      <p class="tagline">Twoje centrum pracy, zadań i notatek.</p>
+      <div class="head"><h2>Sesja wygasła</h2></div>
+      <div class="alert info" role="status"><svg class="i s"><use href="#i-info"/></svg><span>Zaloguj się ponownie. Wrócisz do miejsca, w którym byłeś: Kanban, lista Praca.</span></div>
+      <div class="field"><label for="l6">Login</label><div class="input"><svg class="i s"><use href="#i-user"/></svg><input id="l6" value="jan.kowalski"></div></div>
+      <div class="field"><label for="p6">Hasło</label><div class="input"><svg class="i s"><use href="#i-lock"/></svg><input id="p6" type="password" placeholder="Hasło"></div></div>
+      <button class="btn primary" type="submit">Zaloguj</button>
+      <div class="divider">lub</div>
+      <button class="btn soft" type="button"><svg class="i s"><use href="#i-shield"/></svg>Zaloguj przez SSO</button>
+      <p class="redir">Zostaniesz przekierowany do dostawcy SSO.</p>
+    </form>
+  </div>
+</div>
+</body>
+</html>

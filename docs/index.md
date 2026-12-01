@@ -6,6 +6,9 @@ One line per document: `file — what it owns — read when`. Documents are in P
 |---|---|---|
 | [specs/product-features.md](specs/product-features.md) | What the product does: notes, tags, search, task lists, tasks, kanban, payments, profile, sessions | Any product or feature work |
 | [specs/roadmap.md](specs/roadmap.md) | Stages 0–6 and their waves: order, scope, stage rules | Planning a stage or deciding when a feature lands |
+| [specs/ui-ux.md](specs/ui-ux.md) | UI rules: layout, touch targets, editor buttons, forms, states, accessibility | Designing or changing any screen |
+| [specs/theme.md](specs/theme.md) | Theme tokens, deviations from wakey, contrast results | Changing colours, sizes, radius or fonts |
+| [specs/screens/](specs/screens/) | Static HTML mockups of stage 1 screens (desktop and phone, light and dark) | Before building or changing a stage 1 screen |
 | [decisions/0001-stack.md](decisions/0001-stack.md) | Repository, names, license, server and frontend stack, approved dependencies, deployment | Choosing a library, tool or deployment option |
 | [decisions/0002-server-architecture.md](decisions/0002-server-architecture.md) | Server modules, module pattern, ports, ArchUnit map, background runner, logging | Adding a module, an interface or a module edge |
 | [decisions/0003-persistence-jpa.md](decisions/0003-persistence-jpa.md) | JPA entities, queries, native SQL ban, row locks and claims, Liquibase, time types | Writing an entity, repository, query or changeset |

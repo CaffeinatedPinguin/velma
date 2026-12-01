@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makieta: wylogowano (etap 1b, szkic)</title>
+<style>
+/* Tokeny: docs/specs/theme.md (te same co w logowaniu). Ciemny motyw jest głównym odniesieniem. */
+.t-dark{--page:#121316;--surface:#18191D;--raised:#1E1F24;--subtle:#1F2026;--heading:#EDEDF1;--body:#C6C6CE;--muted:#93939F;--soft:#2D2D34;--control:#74747F;--accent:#7367F0;--accent-text:#8E84F5;--primary:#665AD8;--on-primary:#FFFFFF;--focus:#8E84F5;--dot:#1E1F25}
+.t-light{--page:#F6F6F8;--surface:#FFFFFF;--raised:#FFFFFF;--subtle:#F1F1F4;--heading:#1C1C23;--body:#3D3D48;--muted:#62626F;--soft:#E3E3E9;--control:#8A8A97;--accent:#7367F0;--accent-text:#5B4FD3;--primary:#665AD8;--on-primary:#FFFFFF;--focus:#5B4FD3;--dot:#E4E4EA}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#E9E9EE;font:14px/20px Geist,Inter,"Segoe UI",sans-serif;color:#1C1C23}
+h1{font-size:20px;margin:0 0 4px}
+.note{color:#444;margin:0 0 20px;max-width:960px}
+.lbl{font-weight:600;margin:0 0 8px;color:#333}
+.frame{border:1px solid #C9C9D1;border-radius:10px;overflow:hidden;background:var(--page);color:var(--body);position:relative;margin-bottom:24px}
+.t-dark.frame,.t-dark.phone{border-color:#000}
+.desk{height:460px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.phones{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+.phone{width:390px;height:620px;position:relative;overflow:hidden;background:var(--page);color:var(--body);border:1px solid #C9C9D1;border-radius:24px}
+.t-dark.phone{border-color:#000}
+.bgdots{background-color:var(--page);background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:18px 18px}
+.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.i.s{width:16px;height:16px}
+button,a{font:inherit;color:inherit;margin:0}
+button{background:none;border:0;padding:0;cursor:pointer}
+.focus:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.stage{height:100%;display:flex;align-items:center;justify-content:center;padding:24px}
+.phone .stage{align-items:flex-start;padding:40px 20px 24px}
+.card{width:100%;max-width:460px;padding:8px}
+.phone .card{max-width:none;padding:0}
+.logo{width:32px;height:32px;border-radius:8px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;flex:none}
+.brand{display:flex;align-items:center;gap:12px;color:var(--heading);font-weight:600;font-size:20px;line-height:24px}
+.tagline{margin:10px 0 0;color:var(--muted);font-size:13px;line-height:18px}
+.head{margin:24px 0 14px}
+h2{margin:0;font-size:20px;line-height:26px;color:var(--heading);font-weight:600}
+.sub{margin:2px 0 0;color:var(--muted);font-size:13px}
+.btn{height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--control);background:transparent;color:var(--heading);font-weight:500;font-size:15px;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;white-space:nowrap;text-decoration:none}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.btn.primary:hover{background:#5A4FC0;border-color:#5A4FC0}
+.btn.soft{background:var(--raised);border-color:var(--soft)}
+.btn.soft:hover{border-color:var(--control);background:var(--subtle)}
+.alert{display:flex;gap:10px;align-items:flex-start;border-radius:8px;padding:10px 12px;font-size:13px;line-height:18px;margin:0 0 16px;background:var(--subtle);color:var(--body);border:1px solid var(--soft)}
+.alert .i{margin-top:1px}
+.cap{margin:12px 0 0;text-align:center;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-login" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></symbol>
+</svg>
+
+<h1>Makieta: wylogowano (etap 1b, szkic)</h1>
+<p class="note">Ekran po zakończeniu sesji. Jeden główny przycisk prowadzi do logowania. Jeśli sesja została zakończona z innego urządzenia, komunikat to mówi, bez szczegółów o innym urządzeniu. Na telefonie przycisk ma co najmniej 44 px.</p>
+
+<!-- 1. Desktop ciemny: sesja zakończona na tym urządzeniu -->
+<p class="lbl">1. Desktop, ciemny (główny): sesja zakończona na tym urządzeniu</p>
+<div class="frame desk t-dark bgdots">
+  <div class="stage">
+    <div class="card">
+      <div class="brand"><span class="logo">V</span>Velma</div>
+      <p class="tagline">Twoje centrum pracy, zadań i notatek.</p>
+      <div class="head"><h2>Wylogowano</h2><p class="sub">Sesja na tym urządzeniu została zakończona.</p></div>
+      <a class="btn primary" href="#"><svg class="i s"><use href="#i-login"/></svg>Zaloguj ponownie</a>
+    </div>
+  </div>
+</div>
+
+<!-- 2. Desktop jasny: zakończona z innego urządzenia -->
+<p class="lbl">2. Desktop, jasny: sesja zakończona z innego urządzenia (z listy Moje sesje)</p>
+<div class="frame desk t-light bgdots">
+  <div class="stage">
+    <div class="card">
+      <div class="brand"><span class="logo">V</span>Velma</div>
+      <p class="tagline">Twoje centrum pracy, zadań i notatek.</p>
+      <div class="head"><h2>Wylogowano</h2></div>
+      <div class="alert" role="status"><svg class="i s"><use href="#i-info"/></svg><span>Ta sesja została zakończona z innego urządzenia. Zaloguj się ponownie, aby kontynuować.</span></div>
+      <a class="btn primary" href="#"><svg class="i s"><use href="#i-login"/></svg>Zaloguj ponownie</a>
+    </div>
+  </div>
+</div>
+
+<!-- 3-4. Telefon: ciemny i jasny -->
+<p class="lbl">3. Telefon, ciemny i jasny: wylogowano (przycisk 44 px)</p>
+<div class="phones">
+  <div class="phone t-dark bgdots">
+    <div class="stage">
+      <div class="card">
+        <div class="brand"><span class="logo">V</span>Velma</div>
+        <p class="tagline">Twoje centrum pracy, zadań i notatek.</p>
+        <div class="head" style="margin-top:28px"><h2>Wylogowano</h2><p class="sub">Sesja na tym urządzeniu została zakończona.</p></div>
+        <a class="btn primary" href="#"><svg class="i s"><use href="#i-login"/></svg>Zaloguj ponownie</a>
+      </div>
+    </div>
+  </div>
+  <div class="phone t-light bgdots">
+    <div class="stage">
+      <div class="card">
+        <div class="brand"><span class="logo">V</span>Velma</div>
+        <p class="tagline">Twoje centrum pracy, zadań i notatek.</p>
+        <div class="head" style="margin-top:28px"><h2>Wylogowano</h2><p class="sub">Ta sesja została zakończona z innego urządzenia.</p></div>
+        <a class="btn primary" href="#"><svg class="i s"><use href="#i-login"/></svg>Zaloguj ponownie</a>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
