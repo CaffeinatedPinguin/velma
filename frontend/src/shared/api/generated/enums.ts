@@ -16,7 +16,6 @@ export const ErrorCode = {
   UNKNOWN_FIELD: 'unknown_field',
   UNSUPPORTED_MEDIA_TYPE: 'unsupported_media_type',
   VALIDATION_FAILED: 'validation_failed',
-  VERSION_CONFLICT: 'version_conflict',
 } as const
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode]

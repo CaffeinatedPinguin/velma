@@ -7,7 +7,7 @@ export interface components {
     schemas: {
         ApiException: {
             /** @enum {string} */
-            code: "bad_request" | "validation_failed" | "invalid_body" | "unknown_field" | "invalid_sort" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "not_acceptable" | "unsupported_media_type" | "version_conflict" | "payload_too_large" | "too_many_requests" | "internal_error";
+            code: "bad_request" | "validation_failed" | "invalid_body" | "unknown_field" | "invalid_sort" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "not_acceptable" | "unsupported_media_type" | "payload_too_large" | "too_many_requests" | "internal_error";
             detail: string;
             errors: {
                 code: string;
@@ -33,19 +33,6 @@ export interface components {
                 [key: string]: unknown;
             };
             pointer: string;
-        };
-        PageResponse: {
-            items: {
-                [key: string]: unknown;
-            }[];
-            /** Format: int32 */
-            page: number;
-            /** Format: int32 */
-            size: number;
-            /** Format: int64 */
-            totalElements: number;
-            /** Format: int32 */
-            totalPages: number;
         };
     };
     responses: never;

@@ -17,7 +17,8 @@ z wakey, zmieniając `dev.wakey` na `dev.velma`.
 
 ### Kompilator (Java)
 - **Error Prone** z regułami na `ERROR`: `MissingOverride`, `UnusedVariable`, `UnnamedVariable`,
-  `FieldCanBeFinal`, `UnusedException`. Pozostałe ostrzeżenia zostają ostrzeżeniami
+  `FieldCanBeFinal`, `UnusedException`, `UnusedMethod` (nieużywane prywatne metody, konstruktory
+  i pola). Pozostałe ostrzeżenia zostają ostrzeżeniami
   (`showWarnings`), bez `-Werror`.
 - **NullAway** na `ERROR` z JSpecify: `AnnotatedPackages=dev.velma`, `JSpecifyMode=true`,
   `CheckOptionalEmptiness=true`; `@NullMarked` w każdym `package-info.java`.
@@ -46,6 +47,8 @@ z wakey, zmieniając `dev.wakey` na `dev.velma`.
 | `MatchXpath` (catch) | niepusty `catch` musi rzucić wyjątek albo przekazać złapany wyjątek do wywołania (np. `log.warn("…", e)`) |
 | `AvoidStarImport`, `InnerAssignment`, `ParameterAssignment`, `ModifiedControlVariable`, `MissingSwitchDefault`, `FallThrough`, `EqualsHashCode`, `FinalClass`, `HideUtilityClassConstructor`, `VisibilityModifier`, `MutableException` | włączone; klasa z `@SpringBootApplication` jest wyjątkiem od `HideUtilityClassConstructor` |
 | Proste argumenty | argument wywołania zawiera najwyżej jedno wywołanie metody; dłuższe wyrażenie trafia do zmiennej z nazwą (łańcuch na obiekcie i ciała lambd są dozwolone) |
+| `OuterTypeFilename` | nazwa pliku = nazwa klasy najwyższego poziomu |
+| `MagicNumber` | liczby inne niż -1, 0, 1, 2 mają nazwę, także w adnotacjach (`@Max(MAX_SIZE)`); testy bez tej reguły |
 | `RegexpSinglelineJava` | bez literałów typów mediów (`"application/json"`) i nazw nagłówków (`"Location"` …); stałe `MediaType` i `HttpHeaders` |
 
 - Wyjątki od Checkstyle tylko w `config/checkstyle/checkstyle-suppressions.xml`, każdy widoczny
@@ -78,14 +81,19 @@ z wakey, zmieniając `dev.wakey` na `dev.velma`.
   zakazana w nazwach typów (używamy `ApiException`, `ErrorCode`).
 - Interfejs = port z listy (`RateLimiter`, `NotificationChannel`, `FileStorage`, `BackgroundTask`,
   `TagUsage`) albo repozytorium Spring Data albo co najmniej dwie
-  implementacje.
+  implementacje. Wyjątek: `ErrorCode` (zamknięty zbiór kodów błędów, implementują go tylko enumy).
 - Bean Springa dostaje zależności z `@RequiredArgsConstructor`; ręczny konstruktor tylko z
   `@Qualifier` albo `@Value`.
 - `@ConfigurationProperties` nie zależy od `org.springframework.http`, `org.springframework.web`
   ani `dev.velma.web`; bez `@DefaultValue`.
 - Adnotacje OpenAPI (`io.swagger.v3.oas.annotations`) tylko w `dev.velma.web` i `<moduł>.web`;
   każdy endpoint ma meta-adnotację `*Operation`.
-- Parametr `PageQuery` w kontrolerze ma `@Valid`.
+- Parametr `PageQuery` w kontrolerze ma `@Valid`; kontroler nie przyjmuje `Pageable` ani `Sort`
+  (jedyne wejście stronicowania to `PageQuery` z białą listą sortowania, [0004](0004-api-contract.md)).
+- Bez rozpoznawania typów po nazwie klasy (`Class.getName()`, `Class.getSimpleName()`); wyjątek
+  tylko z uzasadnieniem w teście.
+- Brak martwego kodu: każda klasa produkcyjna jest używana przez inną klasę produkcyjną albo jest
+  beanem Springa; wyjątki z uzasadnieniem w teście (YAGNI).
 - `@Entity` tylko w `..internal..`; publiczne sygnatury bez encji.
 - **Brak natywnego SQL** (`JdbcTemplate`, `JdbcClient`, `NamedParameterJdbcTemplate`,
   `createNativeQuery`, `@Query(nativeQuery = true)`), lista wyjątków pusta — zastępuje regułę wakey
@@ -100,8 +108,10 @@ z wakey, zmieniając `dev.wakey` na `dev.velma`.
 
 ### Inne testy konwencji (serwer)
 - `PostgresOnlyRegistryTest` ([0007](0007-postgresql-only.md)), `IntegrationContextGuardTest`
-  (jeden kontekst Springa na przebieg), `ControllersUseSpringHttpStatusTest`,
-  `ConstraintErrorCodesTest`, `ErrorCodeWireFormatTest`, `OpenApiContractTest`,
+  (jeden kontekst Springa na przebieg; `@SpringBootTest` z `properties`, `classes` albo `args` to
+  własny kontekst), `ControllersUseSpringHttpStatusTest`,
+  `ConstraintErrorCodesTest`, `ErrorCodeWireFormatTest`, `ErrorCodeContractTest` (kody wszystkich
+  enumów `ErrorCode` = kody w kontrakcie), `OpenApiContractTest`,
   `OwnerIsolationContractTest`, `SecurityFilterChainTest`, testy licznika zapytań dla list.
 
 ### Frontend
@@ -121,6 +131,8 @@ z wakey, zmieniając `dev.wakey` na `dev.velma`.
   `useSearch({ strict: false })`; bez `@tanstack/react-query` w `app/shell`; interfejs `*Props`
   ma najwyżej 8 pól; liczby inne niż -1, 0 i 1 mają nazwę.
 - Tokeny zamiast hex i px ([0009](0009-theme.md)).
+- Bez `retry` innego niż `0`/`false` w `useMutation` i `defaultOptions.mutations` (frontend nie
+  ponawia mutacji, [0004](0004-api-contract.md)).
 - Zakazy XSS: `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML`, `eval`, `new Function`,
   `javascript:` ([0005](0005-auth-and-security.md)).
 - Prettier: `pnpm format:check` w CI.
