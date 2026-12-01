@@ -30,6 +30,9 @@ Domain: backend and frontend (the maintainer's generic rules live outside this r
 - Every new dependency, version or plugin needs the owner's approval first; the approved set is in ADR 0001.
 - Keep modules separable: another module only through its root package, edges only from `MODULE_DEPENDENCIES` in `ArchitectureTest` (ADR 0002).
 - A rule from an ADR that can be checked statically becomes an ArchUnit, Checkstyle or ESLint rule in the same pull request, not a review comment (ADR 0006).
+- Code exists only for a current requirement. Take a part of the reference project (`wakey`) only when this wave uses it; an unused class, export or private method fails the build.
+- A security or configuration test checks the production configuration: it does not override the property it asserts and does not build its own mapper or security setup.
+- A value an operator may want to change (limits, timeouts, retries) lives in `application.yml` or `frontend/src/shared/config`, never as a constant inside a module; every other number is a named constant.
 - Names: root package and `groupId` `dev.velma`, configuration `velma.*` (`VELMA_*`), license AGPL-3.0-or-later (ADR 0001).
 - PostgreSQL is the only database. Every PostgreSQL-only place carries a `postgres-only: ...` comment and a row in the ADR 0007 table in the same pull request; `PostgresOnlyRegistryTest` enforces the row.
 - Every record belongs to one person; another person's record answers 404 (ADR 0005).
@@ -42,8 +45,7 @@ Domain: backend and frontend (the maintainer's generic rules live outside this r
 ## Verify
 
 - `bash scripts/ci.sh` — checks the documentation links.
-- `./mvnw verify` in `server/` and `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build` in `frontend/` once those exist (stage 0).
-- the maintainer's workspace check `check-ai.ps1 -Root . -Kind repo` ends with `CHECK-OK`.
+- `./mvnw verify` (compiler, format, Checkstyle and ArchUnit rules plus all tests) and `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build` in `frontend/`. The rules they enforce are listed in `docs/decisions/0006-static-checks.md`.
 
 ## Never
 
