@@ -6,27 +6,26 @@ version: 2
 # Security updates are grouped into one pull request per ecosystem; each major
 # version update stays separate.
 updates:
-  # Uncomment the project ecosystem (npm | pip | uv | gomod | cargo | docker | ...):
-  # - package-ecosystem: npm
-  #   directory: /
-  #   schedule:
-  #     interval: monthly
-  #   cooldown:
-  #     default-days: 7
-  #     semver-major-days: 14
-  #   groups:
-  #     minor-patch:
-  #       applies-to: version-updates
-  #       patterns: ["*"]
-  #       update-types: [minor, patch]
-  #     security:
-  #       applies-to: security-updates
-  #       patterns: ["*"]
-  #   labels: [dependencies]
-  #   commit-message:
-  #     prefix: chore
-  #     include: scope
-  #   open-pull-requests-limit: 3
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+    groups:
+      minor-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+    labels: [dependencies]
+    commit-message:
+      prefix: chore
+      include: scope
+    open-pull-requests-limit: 3
 
   - package-ecosystem: npm
     directory: /frontend

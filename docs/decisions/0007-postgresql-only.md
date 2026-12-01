@@ -39,6 +39,7 @@ bez zmian (D3, D20).
 
 | Funkcja | Plik | Co zmienić przy migracji |
 |---|---|---|
+| Limity sesji PostgreSQL (`set_config` w `connection-init-sql`) | `server/src/main/resources/application.yml` | Ustaw odpowiedniki `idle_in_transaction_session_timeout` i `lock_timeout` w konfiguracji nowej bazy albo usuń `connection-init-sql`. |
 
 ## Migracja na inną bazę
 
