@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
+import dev.velma.identity.Person;
+import dev.velma.security.UserSessions;
 import dev.velma.testsupport.ContractFile;
 import dev.velma.testsupport.SecurityIntegrationTest;
 import java.nio.file.Files;
@@ -18,6 +20,11 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.context.SecurityContextImpl;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.session.Session;
+import org.springframework.session.SessionRepository;
+import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.JsonNode;
@@ -41,7 +48,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
     private static final Pattern PATH_VARIABLE = Pattern.compile("\\{[^}]+}");
 
     /** One fixture per operation with a path variable; a missing entry fails the test by operationId. */
-    private static final Map<String, IsolationFixture> FIXTURES = Map.of();
+    private final Map<String, IsolationFixture> fixtures = Map.of("revokeMySession", this::revokeMySession);
 
     @Test
     void everyOperationRejectsAnUnauthenticatedCaller() throws Exception {
@@ -68,15 +75,44 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
 
         // then
         for (ContractOperation operation : pathOperations) {
-            assertThat(FIXTURES)
+            assertThat(fixtures)
                     .as("operation %s needs an isolation fixture", operation.operationId())
                     .containsKey(operation.operationId());
         }
         for (ContractOperation operation : pathOperations) {
             String operationId = operation.operationId();
-            IsolationFixture fixture = Objects.requireNonNull(FIXTURES.get(operationId));
+            IsolationFixture fixture = Objects.requireNonNull(fixtures.get(operationId));
             fixture.verify(operation);
         }
+    }
+
+    private void revokeMySession(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("session-owner-" + UUID.randomUUID());
+        Person other = person("session-other-" + UUID.randomUUID());
+        JdbcIndexedSessionRepository repository = bean(JdbcIndexedSessionRepository.class);
+        Session session = createSession(repository, owner);
+        String sessionId = session.getId();
+        String opaqueId = UserSessions.opaqueId(sessionId);
+        String path = operation.path().replace("{id}", opaqueId);
+        MockHttpServletRequestBuilder deletion =
+                request(HttpMethod.DELETE, path).with(login(other)).with(csrf());
+
+        // when
+        MvcResult result = perform(deletion);
+
+        // then
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(repository.findById(sessionId)).isNotNull();
+    }
+
+    private <S extends Session> S createSession(SessionRepository<S> repository, Person owner) {
+        S session = repository.createSession();
+        session.setAttribute(
+                HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+                new SecurityContextImpl(authenticationOf(owner)));
+        repository.save(session);
+        return session;
     }
 
     private MockHttpServletRequestBuilder requestFor(ContractOperation operation) {

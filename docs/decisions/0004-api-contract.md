@@ -72,6 +72,8 @@ zamiast kursora (D12) i brak wersjonowania rekordów (D11). Decyzje zapadły w g
 - `size` domyślnie 50, maksymalnie 100; `page` od 0. Parametry w rekordzie `PageQuery` z `@Valid`.
 - Sortowanie tylko po polach z białej listy danego endpointu; nieznane pole = 400.
 - Filtry to jawne parametry per endpoint, bez RSQL i OData.
+- Wyjątkiem jest `GET /api/v1/me/sessions`: lista własnych sesji jest z natury krótka, więc zwraca
+  całą listę bez stronicowania.
 
 ### Idempotencja
 - Frontend nie ponawia mutacji sam.

@@ -50,6 +50,8 @@ class SecurityConfiguration {
 
     private final OidcLogin oidcLogin;
 
+    private final LogoutAudit logoutAudit;
+
     private final SecurityProperties properties;
 
     private final Clock clock;
@@ -82,7 +84,7 @@ class SecurityConfiguration {
                 .requestCache(cache -> cache.disable())
                 .exceptionHandling(exceptions ->
                         exceptions.authenticationEntryPoint(unauthorized).accessDeniedHandler(forbidden))
-                .logout(SecurityConfiguration::configureLogout)
+                .logout(this::configureLogout)
                 .headers(SecurityConfiguration::applyHeaders);
         SessionMaxAgeFilter maxAgeFilter = new SessionMaxAgeFilter(clock, properties.sessionMaxAge());
         http.addFilterBefore(maxAgeFilter, SecurityContextHolderFilter.class);
@@ -109,9 +111,10 @@ class SecurityConfiguration {
         return http.build();
     }
 
-    private static void configureLogout(LogoutConfigurer<HttpSecurity> logout) {
+    private void configureLogout(LogoutConfigurer<HttpSecurity> logout) {
         logout.logoutRequestMatcher(PathPatternRequestMatcher.pathPattern(HttpMethod.POST, ApiPaths.LOGOUT))
                 .addLogoutHandler(new HeaderWriterLogoutHandler(new ClearSiteDataHeaderWriter(Directive.COOKIES)))
+                .addLogoutHandler(logoutAudit)
                 .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler());
     }
 
