@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makieta: szkielet aplikacji (etap 1b, szkic)</title>
+<style>
+/* Tokeny: docs/specs/theme.md. Ciemny motyw jest głównym odniesieniem, jasny ma tę samą geometrię. */
+.t-dark{--page:#121316;--surface:#18191D;--raised:#1E1F24;--subtle:#1F2026;--heading:#EDEDF1;--body:#C6C6CE;--muted:#93939F;--soft:#2D2D34;--control:#74747F;--selected:rgba(115,103,240,.16);--accent:#7367F0;--accent-text:#8E84F5;--primary:#665AD8;--on-primary:#FFFFFF;--danger:#FF8586;--danger-bg:rgba(244,63,94,.16);--focus:#8E84F5;--scrim:rgba(0,0,0,.56);--chip:#26272E}
+.t-light{--page:#F6F6F8;--surface:#FFFFFF;--raised:#FFFFFF;--subtle:#F1F1F4;--heading:#1C1C23;--body:#3D3D48;--muted:#62626F;--soft:#E3E3E9;--control:#8A8A97;--selected:rgba(115,103,240,.10);--accent:#7367F0;--accent-text:#5B4FD3;--primary:#665AD8;--on-primary:#FFFFFF;--danger:#B22F31;--danger-bg:#FEE2E2;--focus:#5B4FD3;--scrim:rgba(16,16,24,.32);--chip:#EEF0F4}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#E9E9EE;font:14px/20px Geist,Inter,"Segoe UI",sans-serif;color:#1C1C23}
+h1{font-size:20px;margin:0 0 4px}
+.note{color:#444;margin:0 0 20px;max-width:960px}
+.lbl{font-weight:600;margin:0 0 8px;color:#333}
+.frame{border:1px solid #C9C9D1;border-radius:10px;overflow:hidden;background:var(--page);color:var(--body);position:relative;margin-bottom:24px}
+.t-dark.frame,.t-dark.phone{border-color:#000}
+.desk{height:640px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.phones{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+.phone{width:390px;height:780px;position:relative;overflow:hidden;background:var(--page);color:var(--body);border:1px solid #C9C9D1;border-radius:24px}
+.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.i.s{width:16px;height:16px}
+.i.l{width:20px;height:20px}
+/* Elementy interaktywne: prawdziwe przyciski, pola i pola wyboru; reset stylu przeglądarki */
+button,input{font:inherit;color:inherit;margin:0}
+button{background:none;border:0;padding:0;cursor:pointer}
+.focus:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.app{display:grid;grid-template-columns:240px 1fr;height:100%}
+.side{background:var(--surface);border-right:1px solid var(--soft);display:flex;flex-direction:column;padding:12px 10px;gap:2px;min-height:0;overflow:hidden}
+.brandbtn{display:flex;align-items:center;gap:10px;height:44px;padding:0 10px;border-radius:8px;background:var(--subtle);border:1px solid var(--soft);margin-bottom:10px;color:var(--heading);font-weight:600;font-size:15px;width:100%;text-align:left}
+.brandbtn .logo{width:24px;height:24px;border-radius:6px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.brandbtn .i{margin-left:auto;color:var(--muted)}
+.nav a{height:34px;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:6px;color:var(--body);font-size:14px;text-decoration:none}
+.nav .on{background:var(--selected);color:var(--accent-text);font-weight:600;box-shadow:inset 2px 0 0 var(--accent-text)}
+.nav .on .i{color:var(--accent-text)}
+.cnt{margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sec{font:600 11px/16px "JetBrains Mono",Consolas,monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 10px 6px}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.new{color:var(--muted);font-size:13px;height:32px;display:flex;align-items:center;gap:8px;padding:0 10px;width:100%}
+.side .foot{margin-top:auto;border-top:1px solid var(--soft);padding-top:8px}
+.main{display:grid;grid-template-rows:56px 1fr;min-width:0;min-height:0}
+.top{display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid var(--soft);background:var(--surface);position:relative}
+.search{flex:0 1 420px;height:34px;border:1px solid var(--control);border-radius:6px;background:var(--page);display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--muted);font-size:13px;margin-left:auto}
+.search input{flex:1;min-width:0;border:0;background:transparent;color:var(--heading);font-size:13px;outline:none}
+.search input::placeholder{color:var(--muted)}
+.search kbd{font:11px "JetBrains Mono",Consolas,monospace;color:var(--muted)}
+.btn{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--control);background:transparent;color:var(--heading);font-weight:500;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.btn.ghost{border-color:transparent;color:var(--accent-text)}
+.btn.danger{border-color:transparent;color:var(--danger)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.btn.ic{width:32px;padding:0}
+.tbi{width:32px;height:32px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--body)}
+.popover{position:absolute;top:50px;right:16px;width:280px;background:var(--raised);border:1px solid var(--soft);border-radius:10px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.35);z-index:3}
+.popover .row2{display:flex;gap:10px;padding:10px;border-radius:6px;align-items:flex-start;width:100%;text-align:left}
+.popover .row2:first-child{background:var(--selected)}
+.popover .ic{width:32px;height:32px;border-radius:6px;background:var(--subtle);display:flex;align-items:center;justify-content:center;color:var(--body);flex:none}
+.popover b{display:block;color:var(--heading);font-weight:600;font-size:14px}
+.popover span.d{color:var(--muted);font-size:12px}
+.work{display:grid;grid-template-columns:1fr 520px;min-height:0}
+.list{padding:16px 20px;min-width:0;overflow:hidden}
+.lh{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.lh h2{margin:0;font-size:20px;color:var(--heading);font-weight:600}
+.lh .cnt{font-size:12px;margin-left:0}
+.chip{font:600 11px/18px "JetBrains Mono",Consolas,monospace;padding:0 6px;border-radius:4px;background:var(--chip);color:var(--body)}
+.chip.p1{color:var(--danger);background:var(--danger-bg)}
+.row{min-height:42px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--soft);font-size:14px;color:var(--body);padding:6px 10px;border-radius:6px}
+.row.sel{background:var(--selected)}
+.row .t{font-weight:500;color:var(--heading);min-width:0;line-height:20px}
+.row label{display:flex;align-items:center;gap:10px;min-width:0;flex:1;cursor:pointer}
+.cb{appearance:none;width:16px;height:16px;border:1.5px solid var(--control);border-radius:4px;background:var(--surface);flex:none;display:inline-flex;align-items:center;justify-content:center;margin:0}
+.cb:checked{background:var(--accent-text);border-color:var(--accent-text)}
+.cb:checked::after{content:"";width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.due{margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.due.late{color:var(--danger);font-weight:600}
+.insp{border-left:1px solid var(--soft);background:var(--surface);display:flex;flex-direction:column;min-height:0}
+.ihead{height:56px;display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid var(--soft);flex:none}
+.ihead h3{margin:0;font-size:15px;color:var(--heading);font-weight:600;margin-right:auto}
+.ibody{padding:16px;overflow:hidden;flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+.title{font-size:20px;line-height:26px;font-weight:600;color:var(--heading);padding:4px 0 8px;border-bottom:1px dashed var(--soft)}
+.desc{font-size:14px;color:var(--body);min-height:40px}
+.props{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;border-top:1px solid var(--soft);padding-top:12px}
+.prop{display:flex;flex-direction:column;gap:4px;min-width:0}
+.prop .k{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.prop .v{font-size:14px;color:var(--heading);height:30px;display:flex;align-items:center;gap:6px;border:1px solid var(--control);border-radius:6px;padding:0 8px;background:var(--subtle);white-space:nowrap;overflow:hidden}
+.ws{flex:1;min-height:70px;border:1px dashed var(--control);border-radius:8px;padding:10px;font-size:13px;color:var(--muted)}
+.ifoot{height:56px;display:flex;align-items:center;gap:8px;padding:0 16px;border-top:1px solid var(--soft);flex:none}
+.ifoot .sp{margin-left:auto}
+/* Telefon */
+.status{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:13px;color:var(--heading);font-weight:600}
+.ptop{display:flex;align-items:center;gap:8px;padding:6px 16px 10px}
+.ptop h2{margin:0;font-size:22px;color:var(--heading);font-weight:600;margin-right:auto}
+.prow{min-height:56px;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--soft);cursor:pointer}
+.prow .t{font-size:15px;color:var(--heading);font-weight:500;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bnav{position:absolute;left:0;right:0;bottom:0;height:72px;background:var(--surface);border-top:1px solid var(--soft);display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;padding-bottom:8px}
+.bnav a{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--muted);min-height:44px;gap:3px;text-decoration:none}
+.bnav .on{color:var(--accent-text);font-weight:600}
+.bnav .plus{width:44px;height:44px;border-radius:50%;background:var(--primary);color:var(--on-primary);display:flex;align-items:center;justify-content:center;margin:0 auto}
+.scrim{position:absolute;left:0;right:0;top:0;bottom:72px;background:var(--scrim)}
+.sheet{position:absolute;left:0;right:0;bottom:72px;background:var(--raised);border-radius:14px 14px 0 0;padding:8px 16px 12px;box-shadow:0 -8px 24px rgba(0,0,0,.3)}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--control);margin:0 auto 10px}
+.sh{font-size:16px;font-weight:600;color:var(--heading);margin:0 0 4px}
+.srow{min-height:56px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--soft);font-size:15px;color:var(--heading);width:100%;text-align:left}
+.srow .sico{width:32px;height:32px;border-radius:8px;background:var(--subtle);display:flex;align-items:center;justify-content:center;color:var(--body);flex:none}
+.srow.on{color:var(--accent-text);font-weight:600}
+.srow .i{margin-left:auto}
+.srow small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+.sub{font:600 11px/16px "JetBrains Mono",Consolas,monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:12px 0 4px}
+.errbox{margin:48px auto 0;max-width:340px;text-align:center}
+.errbox .i{width:32px;height:32px;color:var(--danger);margin:0 auto 8px}
+.errbox h4{margin:0 0 6px;color:var(--heading);font-size:16px}
+.errbox p{margin:0 0 14px;color:var(--muted);font-size:13px}
+.skel{height:14px;border-radius:4px;background:var(--soft);margin:14px 0;width:70%}
+.skel.s{width:40%}
+.empty{margin-top:56px;text-align:center}
+.empty h4{margin:0 0 6px;color:var(--heading);font-size:16px}
+.empty p{margin:0;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-updown" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-search-x" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 8l6 6M14 8l-6 6"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></symbol>
+  <symbol id="i-append" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V3M4 4h13l-2 4 2 4H4"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/></symbol>
+  <symbol id="i-alarm" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M5 3 2 6M22 6l-3-3"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></symbol>
+</svg>
+
+<h1>Makieta: szkielet aplikacji (etap 1b, szkic)</h1>
+<p class="note">Desktop: sidebar pełnej wysokości z przyciskiem marki otwierającym menu modułów, top bar od prawej strony sidebara z polem szukania i przyciskiem Dodaj, inspektor w obszarze roboczym (nie przesuwa sidebara ani top baru). Telefon: dolny pasek dokładnie Dziś / Dodaj / Więcej. Przyciski edytora 32 px na desktopie, cele dotyku co najmniej 44 px na telefonie.</p>
+
+<!-- 1. Desktop ciemny: lista Dziś + inspektor zadania -->
+<p class="lbl">1. Desktop, ciemny (główny): Dziś i inspektor zadania</p>
+<div class="frame desk t-dark">
+  <div class="app">
+    <aside class="side">
+      <button class="brandbtn" aria-haspopup="menu" aria-expanded="false"><span class="logo">V</span>Velma<svg class="i s"><use href="#i-updown"/></svg></button>
+      <nav class="nav" aria-label="Moduł: Zadania">
+        <a class="on" href="#" aria-current="page"><svg class="i"><use href="#i-cal"/></svg>Dziś<span class="cnt">5</span></a>
+        <a href="#"><svg class="i"><use href="#i-clock"/></svg>Nadchodzące<span class="cnt">12</span></a>
+      </nav>
+      <div class="sec">Moje listy</div>
+      <nav class="nav" aria-label="Moje listy">
+        <a href="#"><span class="dot" style="background:#7367F0"></span>Praca<span class="cnt">8</span></a>
+        <a href="#"><span class="dot" style="background:#10B981"></span>Dom<span class="cnt">3</span></a>
+      </nav>
+      <button class="new"><svg class="i s"><use href="#i-plus"/></svg>Nowa lista</button>
+      <nav class="nav foot" aria-label="Globalne">
+        <a href="#"><svg class="i"><use href="#i-tag"/></svg>Tagi</a>
+        <a href="#"><svg class="i"><use href="#i-gear"/></svg>Ustawienia</a>
+      </nav>
+    </aside>
+    <div class="main">
+      <header class="top">
+        <label class="search"><svg class="i s"><use href="#i-search"/></svg><input type="search" placeholder="Szukaj zadań, list i tagów" aria-label="Szukaj zadań, list i tagów"><kbd>⌘K</kbd></label>
+        <button class="btn primary"><svg class="i s"><use href="#i-plus"/></svg>Dodaj</button>
+      </header>
+      <div class="work">
+        <div class="list">
+          <div class="lh"><h2>Dziś</h2><span class="cnt">5 zadań · środa, 2 grudnia</span></div>
+          <div class="row sel"><label><input class="cb" type="checkbox" checked aria-label="Zaznaczone: Przygotować szkic oferty dla klienta"><span class="t">Przygotować szkic oferty dla klienta</span></label><span class="chip p1">P1</span><span class="due late">Wczoraj 18:00</span></div>
+          <div class="row"><label><input class="cb" type="checkbox" aria-label="Zapłacić za hosting"><span class="t">Zapłacić za hosting</span></label><span class="chip">dom</span><span class="due">14:00</span></div>
+          <div class="row"><label><input class="cb" type="checkbox" aria-label="Przegląd PR z wyszukiwaniem"><span class="t">Przegląd PR z wyszukiwaniem</span></label><span class="chip">praca</span><span class="due">16:30</span></div>
+          <div class="row"><label><input class="cb" type="checkbox" aria-label="Kupić prezent"><span class="t">Kupić prezent</span></label><span class="chip">dom</span></div>
+        </div>
+        <aside class="insp" aria-label="Zadanie">
+          <div class="ihead"><h3>Zadanie</h3><button class="tbi" aria-label="Zamknij inspektor"><svg class="i s"><use href="#i-x"/></svg></button></div>
+          <div class="ibody">
+            <div class="title">Przygotować szkic oferty dla klienta</div>
+            <div class="desc">Na podstawie briefu z poniedziałku: zakres, cena, termin dostawy.</div>
+            <div class="ws">Obszar roboczy: notatki, lista kroków, załączniki.</div>
+            <div class="props">
+              <div class="prop"><span class="k"><svg class="i s"><use href="#i-cal"/></svg>Termin</span><span class="v">Wczoraj, 18:00</span></div>
+              <div class="prop"><span class="k"><svg class="i s"><use href="#i-list"/></svg>Lista</span><span class="v"><span class="dot" style="background:#7367F0"></span>Praca</span></div>
+              <div class="prop"><span class="k"><svg class="i s"><use href="#i-flag"/></svg>Priorytet</span><span class="v">P1 · wysoki</span></div>
+              <div class="prop"><span class="k"><svg class="i s"><use href="#i-repeat"/></svg>Powtarzanie</span><span class="v">Nie powtarza</span></div>
+              <div class="prop"><span class="k"><svg class="i s"><use href="#i-alarm"/></svg>Przypomnienia</span><span class="v">30 min przed</span></div>
+              <div class="prop"><span class="k"><svg class="i s"><use href="#i-tag"/></svg>Tagi</span><span class="v">praca</span></div>
+            </div>
+          </div>
+          <footer class="ifoot">
+            <button class="btn danger"><svg class="i s"><use href="#i-trash"/></svg>Usuń</button>
+            <span class="sp"></span>
+            <button class="btn ghost">Anuluj</button>
+            <button class="btn primary" disabled aria-disabled="true">Zapisz</button>
+          </footer>
+        </aside>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 2. Desktop ciemny: Dodaj jako popover -->
+<p class="lbl">2. Desktop, ciemny: Dodaj otwiera popover z trzema akcjami</p>
+<div class="frame desk t-dark">
+  <div class="app">
+    <aside class="side">
+      <button class="brandbtn" aria-haspopup="menu" aria-expanded="false"><span class="logo">V</span>Velma<svg class="i s"><use href="#i-updown"/></svg></button>
+      <nav class="nav" aria-label="Moduł: Zadania"><a class="on" href="#" aria-current="page"><svg class="i"><use href="#i-cal"/></svg>Dziś<span class="cnt">5</span></a><a href="#"><svg class="i"><use href="#i-clock"/></svg>Nadchodzące<span class="cnt">12</span></a></nav>
+      <div class="sec">Moje listy</div>
+      <nav class="nav" aria-label="Moje listy"><a href="#"><span class="dot" style="background:#7367F0"></span>Praca<span class="cnt">8</span></a></nav>
+      <nav class="nav foot" aria-label="Globalne"><a href="#"><svg class="i"><use href="#i-tag"/></svg>Tagi</a><a href="#"><svg class="i"><use href="#i-gear"/></svg>Ustawienia</a></nav>
+    </aside>
+    <div class="main">
+      <header class="top">
+        <label class="search"><svg class="i s"><use href="#i-search"/></svg><input type="search" placeholder="Szukaj zadań, list i tagów" aria-label="Szukaj zadań, list i tagów"><kbd>⌘K</kbd></label>
+        <button class="btn primary" aria-haspopup="menu" aria-expanded="true"><svg class="i s"><use href="#i-plus"/></svg>Dodaj</button>
+        <div class="popover" role="menu" aria-label="Dodaj">
+          <button class="row2" role="menuitem"><span class="ic"><svg class="i s"><use href="#i-check"/></svg></span><span><b>Zadanie</b><span class="d">Nowe zadanie</span></span></button>
+          <button class="row2" role="menuitem"><span class="ic"><svg class="i s"><use href="#i-note"/></svg></span><span><b>Nowa notatka</b><span class="d">Pusta notatka</span></span></button>
+          <button class="row2" role="menuitem"><span class="ic"><svg class="i s"><use href="#i-append"/></svg></span><span><b>Doklej do notatki</b><span class="d">Dopisek na końcu notatki</span></span></button>
+        </div>
+      </header>
+      <div class="work" style="grid-template-columns:1fr">
+        <div class="list">
+          <div class="lh"><h2>Dziś</h2><span class="cnt">5 zadań</span></div>
+          <div class="row"><label><input class="cb" type="checkbox" aria-label="Przygotować szkic oferty dla klienta"><span class="t">Przygotować szkic oferty dla klienta</span></label><span class="due late">Wczoraj 18:00</span></div>
+          <div class="row"><label><input class="cb" type="checkbox" aria-label="Zapłacić za hosting"><span class="t">Zapłacić za hosting</span></label><span class="due">14:00</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 3. Desktop jasny: ten sam układ -->
+<p class="lbl">3. Desktop, jasny: ten sam układ i geometria, tylko tokeny kolorów</p>
+<div class="frame desk t-light">
+  <div class="app">
+    <aside class="side">
+      <button class="brandbtn" aria-haspopup="menu" aria-expanded="false"><span class="logo">V</span>Velma<svg class="i s"><use href="#i-updown"/></svg></button>
+      <nav class="nav" aria-label="Moduł: Zadania">
+        <a class="on" href="#" aria-current="page"><svg class="i"><use href="#i-cal"/></svg>Dziś<span class="cnt">5</span></a>
+        <a href="#"><svg class="i"><use href="#i-clock"/></svg>Nadchodzące<span class="cnt">12</span></a>
+      </nav>
+      <div class="sec">Moje listy</div>
+      <nav class="nav" aria-label="Moje listy"><a href="#"><span class="dot" style="background:#7367F0"></span>Praca<span class="cnt">8</span></a><a href="#"><span class="dot" style="background:#10B981"></span>Dom<span class="cnt">3</span></a></nav>
+      <button class="new"><svg class="i s"><use href="#i-plus"/></svg>Nowa lista</button>
+      <nav class="nav foot" aria-label="Globalne"><a href="#"><svg class="i"><use href="#i-tag"/></svg>Tagi</a><a href="#"><svg class="i"><use href="#i-gear"/></svg>Ustawienia</a></nav>
+    </aside>
+    <div class="main">
+      <header class="top">
+        <label class="search"><svg class="i s"><use href="#i-search"/></svg><input type="search" placeholder="Szukaj zadań, list i tagów" aria-label="Szukaj zadań, list i tagów"><kbd>⌘K</kbd></label>
+        <button class="btn primary"><svg class="i s"><use href="#i-plus"/></svg>Dodaj</button>
+      </header>
+      <div class="work">
+        <div class="list">
+          <div class="lh"><h2>Dziś</h2><span class="cnt">5 zadań · środa, 2 grudnia</span></div>
+          <div class="row sel"><label><input class="cb" type="checkbox" checked aria-label="Zaznaczone: Przygotować szkic oferty dla klienta"><span class="t">Przygotować szkic oferty dla klienta</span></label><span class="chip p1">P1</span><span class="due late">Wczoraj 18:00</span></div>
+          <div class="row"><label><input class="cb" type="checkbox" aria-label="Zapłacić za hosting"><span class="t">Zapłacić za hosting</span></label><span class="chip">dom</span><span class="due">14:00</span></div>
+          <div class="row"><label><input class="cb" type="checkbox" aria-label="Przegląd PR z wyszukiwaniem"><span class="t">Przegląd PR z wyszukiwaniem</span></label><span class="chip">praca</span><span class="due">16:30</span></div>
+        </div>
+        <aside class="insp" aria-label="Zadanie">
+          <div class="ihead"><h3>Zadanie</h3><button class="tbi" aria-label="Zamknij inspektor"><svg class="i s"><use href="#i-x"/></svg></button></div>
+          <div class="ibody">
+            <div class="title">Przygotować szkic oferty dla klienta</div>
+            <div class="desc">Na podstawie briefu z poniedziałku: zakres, cena, termin dostawy.</div>
+            <div class="ws">Obszar roboczy: notatki, lista kroków, załączniki.</div>
+            <div class="props">
+              <div class="prop"><span class="k"><svg class="i s"><use href="#i-cal"/></svg>Termin</span><span class="v">Wczoraj, 18:00</span></div>
+              <div class="prop"><span class="k"><svg class="i s"><use href="#i-list"/></svg>Lista</span><span class="v"><span class="dot" style="background:#7367F0"></span>Praca</span></div>
+              <div class="prop"><span class="k"><svg class="i s"><use href="#i-flag"/></svg>Priorytet</span><span class="v">P1 · wysoki</span></div>
+              <div class="prop"><span class="k"><svg class="i s"><use href="#i-repeat"/></svg>Powtarzanie</span><span class="v">Nie powtarza</span></div>
+              <div class="prop"><span class="k"><svg class="i s"><use href="#i-alarm"/></svg>Przypomnienia</span><span class="v">30 min przed</span></div>
+              <div class="prop"><span class="k"><svg class="i s"><use href="#i-tag"/></svg>Tagi</span><span class="v">praca</span></div>
+            </div>
+          </div>
+          <footer class="ifoot">
+            <button class="btn danger"><svg class="i s"><use href="#i-trash"/></svg>Usuń</button>
+            <span class="sp"></span>
+            <button class="btn ghost">Anuluj</button>
+            <button class="btn primary">Zapisz</button>
+          </footer>
+        </aside>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 4. Stany obszaru roboczego: ładowanie, pusty, błąd, nie znaleziono -->
+<p class="lbl">4. Stany obszaru roboczego (desktop): ładowanie, pusty obszar, błąd, nie znaleziono</p>
+<div class="grid2">
+  <div class="frame t-dark" style="height:300px"><div class="app" style="height:100%">
+    <aside class="side"><button class="brandbtn"><span class="logo">V</span>Velma</button><nav class="nav"><a class="on" href="#"><svg class="i"><use href="#i-cal"/></svg>Dziś</a></nav></aside>
+    <div class="main"><header class="top"><label class="search"><svg class="i s"><use href="#i-search"/></svg><input type="search" placeholder="Szukaj…" aria-label="Szukaj"></label></header>
+      <div class="list" aria-busy="true"><div class="lh"><h2>Dziś</h2></div><div class="skel"></div><div class="skel s"></div><div class="skel"></div><div class="skel s"></div></div></div>
+  </div></div>
+  <div class="frame t-light" style="height:300px"><div class="app" style="height:100%">
+    <aside class="side"><button class="brandbtn"><span class="logo">V</span>Velma</button><nav class="nav"><a class="on" href="#"><svg class="i"><use href="#i-cal"/></svg>Dziś</a></nav></aside>
+    <div class="main"><header class="top"><label class="search"><svg class="i s"><use href="#i-search"/></svg><input type="search" placeholder="Szukaj…" aria-label="Szukaj"></label></header>
+      <div class="errbox" role="alert"><svg class="i"><use href="#i-alert"/></svg><h4>Nie udało się wczytać zadań</h4><p>Sprawdź połączenie i spróbuj ponownie.</p><button class="btn primary"><svg class="i s"><use href="#i-refresh"/></svg>Spróbuj ponownie</button></div></div>
+  </div></div>
+  <div class="frame t-dark" style="height:300px"><div class="app" style="height:100%">
+    <aside class="side"><button class="brandbtn"><span class="logo">V</span>Velma</button><nav class="nav"><a class="on" href="#"><svg class="i"><use href="#i-cal"/></svg>Dziś</a></nav></aside>
+    <div class="main"><header class="top"><label class="search"><svg class="i s"><use href="#i-search"/></svg><input type="search" placeholder="Szukaj…" aria-label="Szukaj"></label></header>
+      <div class="empty"><h4>Na dziś nie ma zadań</h4><p>Dodaj zadanie przyciskiem Dodaj.</p></div></div>
+  </div></div>
+  <div class="frame t-light" style="height:300px"><div class="app" style="height:100%">
+    <aside class="side"><button class="brandbtn"><span class="logo">V</span>Velma</button><nav class="nav"><a href="#"><svg class="i"><use href="#i-cal"/></svg>Dziś</a></nav></aside>
+    <div class="main"><header class="top"><label class="search"><svg class="i s"><use href="#i-search"/></svg><input type="search" placeholder="Szukaj…" aria-label="Szukaj"></label></header>
+      <div class="errbox"><svg class="i"><use href="#i-search-x"/></svg><h4>Nie znaleziono</h4><p>Ta strona nie istnieje albo nie masz do niej dostępu.</p><a class="btn" href="#">Wróć do Dziś</a></div></div>
+  </div></div>
+</div>
+
+<!-- 5-7. Telefon -->
+<p class="lbl">5. Telefon, ciemny: Dziś z dolnym paskiem. 6. Telefon, ciemny: Więcej. 7. Telefon, jasny: Szybkie dodawanie</p>
+<div class="phones">
+  <div class="phone t-dark">
+    <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+    <header class="ptop"><h2>Dziś</h2><button class="tbi" style="width:44px;height:44px" aria-label="Szukaj"><svg class="i"><use href="#i-search"/></svg></button></header>
+    <label class="prow"><input class="cb" type="checkbox" aria-label="Przygotować szkic oferty"><span class="t">Przygotować szkic oferty</span><span class="due late">Wczoraj</span></label>
+    <label class="prow"><input class="cb" type="checkbox" aria-label="Zapłacić za hosting"><span class="t">Zapłacić za hosting</span><span class="due">14:00</span></label>
+    <label class="prow"><input class="cb" type="checkbox" aria-label="Przegląd PR"><span class="t">Przegląd PR</span><span class="due">16:30</span></label>
+    <nav class="bnav" aria-label="Główna nawigacja">
+      <a class="on" href="#" aria-current="page"><svg class="i"><use href="#i-cal"/></svg>Dziś</a>
+      <a href="#" aria-label="Dodaj"><span class="plus"><svg class="i l"><use href="#i-plus"/></svg></span></a>
+      <a href="#"><svg class="i"><use href="#i-more"/></svg>Więcej</a>
+    </nav>
+  </div>
+
+  <div class="phone t-dark">
+    <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+    <header class="ptop"><h2>Dziś</h2></header>
+    <label class="prow"><input class="cb" type="checkbox" aria-label="Przygotować szkic oferty"><span class="t">Przygotować szkic oferty</span></label>
+    <div class="scrim"></div>
+    <div class="sheet" role="dialog" aria-modal="false" aria-label="Więcej">
+      <div class="grab"></div>
+      <div class="sub">Moduł</div>
+      <button class="srow on" aria-current="true"><span>Zadania</span><svg class="i"><use href="#i-check"/></svg></button>
+      <div class="sub">Zadania</div>
+      <a class="srow on" href="#" aria-current="page"><span class="sico"><svg class="i s"><use href="#i-cal"/></svg></span>Dziś</a>
+      <a class="srow" href="#"><span class="sico"><svg class="i s"><use href="#i-clock"/></svg></span>Nadchodzące</a>
+      <div class="sub">Moje listy</div>
+      <a class="srow" href="#"><span class="sico"><span class="dot" style="background:#7367F0"></span></span>Praca<span class="cnt" style="margin-left:auto">8</span></a>
+      <button class="srow"><span class="sico"><svg class="i s"><use href="#i-plus"/></svg></span>Nowa lista</button>
+      <div class="sub">Globalne</div>
+      <a class="srow" href="#"><span class="sico"><svg class="i s"><use href="#i-tag"/></svg></span>Tagi</a>
+      <a class="srow" href="#"><span class="sico"><svg class="i s"><use href="#i-gear"/></svg></span>Ustawienia</a>
+    </div>
+    <nav class="bnav" aria-label="Główna nawigacja">
+      <a href="#"><svg class="i"><use href="#i-cal"/></svg>Dziś</a>
+      <a href="#" aria-label="Dodaj"><span class="plus"><svg class="i l"><use href="#i-plus"/></svg></span></a>
+      <a class="on" href="#" aria-current="true"><svg class="i"><use href="#i-more"/></svg>Więcej</a>
+    </nav>
+  </div>
+
+  <div class="phone t-light">
+    <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+    <header class="ptop"><h2>Dziś</h2></header>
+    <label class="prow"><input class="cb" type="checkbox" aria-label="Przygotować szkic oferty"><span class="t">Przygotować szkic oferty</span></label>
+    <div class="scrim"></div>
+    <div class="sheet" role="dialog" aria-modal="false" aria-label="Szybkie dodawanie">
+      <div class="grab"></div>
+      <p class="sh">Szybkie dodawanie</p>
+      <button class="srow"><span class="sico"><svg class="i s"><use href="#i-check"/></svg></span><span>Zadanie<small>Nowe zadanie</small></span></button>
+      <button class="srow"><span class="sico"><svg class="i s"><use href="#i-note"/></svg></span><span>Nowa notatka<small>Pusta notatka</small></span></button>
+      <button class="srow"><span class="sico"><svg class="i s"><use href="#i-append"/></svg></span><span>Doklej do notatki<small>Dopisek na końcu notatki</small></span></button>
+    </div>
+    <nav class="bnav" aria-label="Główna nawigacja">
+      <a href="#"><svg class="i"><use href="#i-cal"/></svg>Dziś</a>
+      <a class="on" href="#" aria-label="Dodaj: zamknij menu" aria-expanded="true"><span class="plus"><svg class="i l"><use href="#i-plus"/></svg></span></a>
+      <a href="#"><svg class="i"><use href="#i-more"/></svg>Więcej</a>
+    </nav>
+  </div>
+</div>
+</body>
+</html>

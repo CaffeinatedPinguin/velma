@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makieta: ustawienia (etap 1b, szkic)</title>
+<style>
+/* Tokeny: docs/specs/theme.md (te same co w shell.html i login.html). Bez cieni i gradientów. */
+.t-dark{--page:#121316;--surface:#18191D;--raised:#1E1F24;--subtle:#1F2026;--heading:#EDEDF1;--body:#C6C6CE;--muted:#93939F;--soft:#2D2D34;--control:#74747F;--selected:rgba(115,103,240,.16);--accent:#7367F0;--accent-text:#8E84F5;--primary:#665AD8;--on-primary:#FFFFFF;--danger:#FF8586;--danger-bg:rgba(244,63,94,.16);--focus:#8E84F5;--chip:#26272E;--up:#10B981;--up-bg:rgba(16,185,129,.16)}
+.t-light{--page:#F6F6F8;--surface:#FFFFFF;--raised:#FFFFFF;--subtle:#F1F1F4;--heading:#1C1C23;--body:#3D3D48;--muted:#62626F;--soft:#E3E3E9;--control:#8A8A97;--selected:rgba(115,103,240,.10);--accent:#7367F0;--accent-text:#5B4FD3;--primary:#665AD8;--on-primary:#FFFFFF;--danger:#B22F31;--danger-bg:#FEE2E2;--focus:#5B4FD3;--chip:#EEF0F4;--up:#166534;--up-bg:#DCFCE7}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#E9E9EE;font:14px/20px Geist,Inter,"Segoe UI",sans-serif;color:#1C1C23}
+h1{font-size:20px;margin:0 0 4px}
+.note{color:#444;margin:0 0 20px;max-width:960px}
+.lbl{font-weight:600;margin:0 0 8px;color:#333}
+.frame{border:1px solid #C9C9D1;border-radius:10px;overflow:hidden;background:var(--page);color:var(--body);position:relative;margin-bottom:24px}
+.t-dark.frame,.t-dark.phone{border-color:#000}
+.desk{height:660px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.phones{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+.phone{width:390px;height:780px;position:relative;overflow:hidden;background:var(--page);color:var(--body);border:1px solid #C9C9D1;border-radius:24px}
+.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.i.s{width:16px;height:16px}
+.i.l{width:20px;height:20px}
+button,input,label{font:inherit;color:inherit;margin:0}
+button{background:none;border:0;padding:0;cursor:pointer}
+.focus:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.app{display:grid;grid-template-columns:240px 1fr;height:100%}
+.side{background:var(--surface);border-right:1px solid var(--soft);display:flex;flex-direction:column;padding:12px 10px;gap:2px;min-height:0;overflow:hidden}
+.brandbtn{display:flex;align-items:center;gap:10px;height:44px;padding:0 10px;border-radius:8px;background:var(--subtle);border:1px solid var(--soft);margin-bottom:10px;color:var(--heading);font-weight:600;font-size:15px;width:100%;text-align:left}
+.logo{width:24px;height:24px;border-radius:6px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.brandbtn .i{margin-left:auto;color:var(--muted)}
+.nav a{height:34px;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:6px;color:var(--body);font-size:14px;text-decoration:none}
+.nav .on{background:var(--selected);color:var(--accent-text);font-weight:600;box-shadow:inset 2px 0 0 var(--accent-text)}
+.nav .on .i{color:var(--accent-text)}
+.cnt{margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sec{font:600 11px/16px "JetBrains Mono",Consolas,monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 10px 6px}
+.side .foot{margin-top:auto;border-top:1px solid var(--soft);padding-top:8px}
+.main{display:grid;grid-template-rows:56px 1fr;min-width:0;min-height:0}
+.top{display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid var(--soft);background:var(--surface)}
+.search{flex:0 1 420px;height:34px;border:1px solid var(--control);border-radius:6px;background:var(--page);display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--muted);font-size:13px;margin-left:auto}
+.search input{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:13px;color:var(--heading)}
+.search input::placeholder{color:var(--muted)}
+.btn{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--control);background:transparent;color:var(--heading);font-weight:500;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.btn.ghost{border-color:transparent;color:var(--accent-text)}
+.btn.danger{border-color:transparent;color:var(--danger)}
+.btn.danger.outline{border-color:var(--danger)}
+.btn.sm{height:28px;padding:0 8px;font-size:12px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.body{padding:20px 24px;overflow:hidden;min-width:0;display:flex;flex-direction:column;gap:14px}
+h2{margin:0;font-size:20px;line-height:26px;color:var(--heading);font-weight:600}
+.card{background:var(--surface);border:1px solid var(--soft);border-radius:8px;max-width:760px}
+.card .ch{padding:14px 16px 4px}
+.card .ch h3{margin:0;font-size:15px;color:var(--heading);font-weight:600}
+.card .ch p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.card .cf{height:56px;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0 16px;border-top:1px solid var(--soft)}
+/* Jeden układ ustawienia: etykieta | kontrolka 360 px; pod spodem wartość domyślna i przywróć, w jednej linii */
+.frow{display:grid;grid-template-columns:170px minmax(0,360px);column-gap:16px;row-gap:8px;align-items:center;padding:14px 16px;border-top:1px solid var(--soft)}
+.frow > label,.frow > .lab{font-weight:500;color:var(--heading);font-size:13px}
+.frow > .dflt{grid-column:2 / -1;grid-row:2;white-space:nowrap}
+.fcol{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.input{height:36px;width:100%;border:1px solid var(--control);border-radius:6px;background:var(--page);color:var(--heading);padding:0 10px;font-size:14px;display:flex;align-items:center;gap:8px}
+.input input{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:14px;color:var(--heading)}
+.input.err{border-color:var(--danger)}
+.input .i{color:var(--muted)}
+.input[aria-disabled=true]{color:var(--body);background:var(--subtle)}
+.errt{font-size:12px;color:var(--danger)}
+.help{font-size:12px;color:var(--muted)}
+.dflt{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.dflt b{color:var(--body);font-weight:500}
+.alert{display:flex;gap:10px;align-items:flex-start;border-radius:8px;padding:10px 12px;font-size:13px;line-height:18px;margin:12px 16px 0;background:var(--danger-bg);color:var(--danger)}
+.seg{display:flex;width:360px;border:1px solid var(--control);border-radius:6px;overflow:hidden}
+.seg span{flex:1;height:32px;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:var(--body);background:var(--surface)}
+.seg span.on{background:var(--selected);color:var(--accent-text);font-weight:600}
+.combo{width:100%;border:1px solid var(--accent-text);border-radius:6px;background:var(--raised);padding:4px}
+.combo div{height:32px;display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:5px;font-size:13px;color:var(--body)}
+.combo .on{background:var(--selected);color:var(--accent-text);font-weight:600}
+/* Sesja: nazwa z przeglądarką i systemem, potem adres i ostatnia aktywność, po prawej akcja */
+.sess{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--soft)}
+.sess .ico{width:32px;height:32px;border-radius:8px;background:var(--subtle);display:flex;align-items:center;justify-content:center;color:var(--body)}
+.sess .m b{display:flex;align-items:center;gap:8px;color:var(--heading);font-weight:600;font-size:14px}
+.sess .m span{display:block;color:var(--muted);font-size:12px;line-height:18px}
+.badge{font-size:11px;font-weight:600;color:var(--up);background:var(--up-bg);border-radius:999px;padding:1px 8px}
+.cfoot{height:56px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 16px;border-top:1px solid var(--soft)}
+.skel{height:12px;border-radius:4px;background:var(--soft);margin:12px 0;width:60%}
+.skel.s{width:35%}
+/* Telefon */
+.status{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:13px;color:var(--heading);font-weight:600}
+.ptop{padding:6px 16px 10px}
+.ptop h2{font-size:22px}
+.psec{font:600 11px/16px "JetBrains Mono",Consolas,monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 16px 6px}
+.prow{min-height:56px;display:flex;align-items:center;gap:12px;padding:0 16px;border-top:1px solid var(--soft);width:100%;text-align:left;font-size:15px;color:var(--heading)}
+.prow .v{margin-left:auto;color:var(--muted);font-size:14px}
+.pbtn{min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:6px;border:1px solid var(--control);color:var(--heading);font-weight:500;font-size:15px;margin:10px 16px 0;width:calc(100% - 32px)}
+.pbtn.danger{color:var(--danger);border-color:var(--danger)}
+.pbtn.ghost{border-color:transparent;color:var(--accent-text)}
+.psess{display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;padding:12px 16px;border-top:1px solid var(--soft);align-items:start}
+.psess b{display:flex;align-items:center;gap:8px;color:var(--heading);font-size:15px;font-weight:600}
+.psess span{display:block;color:var(--muted);font-size:13px;line-height:18px}
+.psess .act{grid-column:2;min-height:44px;display:flex;align-items:center;color:var(--danger);font-size:14px;font-weight:500}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-updown" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></symbol>
+</svg>
+
+<h1>Makieta: ustawienia (etap 1b, szkic)</h1>
+<p class="note">Jeden układ dla każdego ustawienia: etykieta, kontrolka 360 px, pod spodem wartość domyślną i przycisk Przywróć domyślne w jednej linii. Strefa czasowa w formacie IANA (Europe/Warsaw). Sesje pokazują przeglądarkę i system, adres IP i ostatnią aktywność. Wylogowanie pozostałych sesji wymaga potwierdzenia. Bez cieni i gradientów.</p>
+
+<!-- 1. Desktop ciemny: profil i preferencje regionalne -->
+<p class="lbl">1. Desktop, ciemny (główny): profil w edycji i preferencje regionalne</p>
+<div class="frame desk t-dark">
+  <div class="app">
+    <aside class="side">
+      <button class="brandbtn" aria-haspopup="menu" aria-expanded="false"><span class="logo">V</span>Velma<svg class="i s"><use href="#i-updown"/></svg></button>
+      <nav class="nav" aria-label="Moduł: Zadania"><a href="#"><svg class="i"><use href="#i-cal"/></svg>Dziś<span class="cnt">5</span></a><a href="#"><svg class="i"><use href="#i-clock"/></svg>Nadchodzące<span class="cnt">12</span></a></nav>
+      <div class="sec">Moje listy</div>
+      <nav class="nav" aria-label="Moje listy"><a href="#"><span class="cnt" style="margin:0;color:var(--accent)">●</span>Praca<span class="cnt">8</span></a></nav>
+      <nav class="nav foot" aria-label="Globalne"><a href="#"><svg class="i"><use href="#i-tag"/></svg>Tagi</a><a class="on" href="#" aria-current="page"><svg class="i"><use href="#i-gear"/></svg>Ustawienia</a></nav>
+    </aside>
+    <div class="main">
+      <header class="top"><label class="search"><svg class="i s"><use href="#i-search"/></svg><input type="search" placeholder="Szukaj zadań, list i tagów" aria-label="Szukaj zadań, list i tagów"></label><button class="btn primary"><svg class="i s"><use href="#i-plus"/></svg>Dodaj</button></header>
+      <div class="body">
+        <h2>Ustawienia</h2>
+        <section class="card" aria-labelledby="p1">
+          <div class="ch"><h3 id="p1">Profil</h3></div>
+          <div class="frow">
+            <label for="n1">Nazwa wyświetlana</label>
+            <div class="fcol"><div class="input"><input id="n1" value="Jan Kowalski"></div><span class="help">Widoczna przy zadaniach i notatkach.</span></div>
+            <div class="dflt"><span>Domyślnie: <b>nazwa z konta</b></span><button class="btn ghost sm">Przywróć domyślne</button></div>
+          </div>
+          <div class="frow">
+            <span class="lab">Sposób logowania</span>
+            <div class="fcol"><div class="input" aria-disabled="true"><span>Konto lokalne</span></div><span class="help">Zmiana sposobu logowania wymaga konta z hasłem.</span></div>
+          </div>
+          <footer class="cf"><button class="btn ghost">Anuluj</button><button class="btn primary" disabled>Zapisz zmiany</button></footer>
+        </section>
+        <section class="card" aria-labelledby="z1">
+          <div class="ch"><h3 id="z1">Preferencje regionalne</h3></div>
+          <div class="frow">
+            <label>Strefa czasowa</label>
+            <div class="fcol"><div class="input"><svg class="i s"><use href="#i-globe"/></svg><span>Europe/Warsaw</span></div></div>
+            <div class="dflt"><span>Domyślnie: <b>Europe/Warsaw</b> (serwer)</span><button class="btn ghost sm">Przywróć domyślne</button></div>
+          </div>
+          <footer class="cf"><button class="btn primary" disabled>Zapisz zmiany</button></footer>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 2. Desktop jasny: błąd walidacji strefy -->
+<p class="lbl">2. Desktop, jasny: strefa czasowa z wyszukiwaniem i błędem (nieznana strefa)</p>
+<div class="frame desk t-light">
+  <div class="app">
+    <aside class="side">
+      <button class="brandbtn" aria-haspopup="menu" aria-expanded="false"><span class="logo">V</span>Velma<svg class="i s"><use href="#i-updown"/></svg></button>
+      <nav class="nav"><a href="#"><svg class="i"><use href="#i-cal"/></svg>Dziś</a></nav>
+      <nav class="nav foot"><a href="#"><svg class="i"><use href="#i-tag"/></svg>Tagi</a><a class="on" href="#" aria-current="page"><svg class="i"><use href="#i-gear"/></svg>Ustawienia</a></nav>
+    </aside>
+    <div class="main">
+      <header class="top"><label class="search"><svg class="i s"><use href="#i-search"/></svg><input type="search" placeholder="Szukaj zadań, list i tagów" aria-label="Szukaj zadań, list i tagów"></label><button class="btn primary"><svg class="i s"><use href="#i-plus"/></svg>Dodaj</button></header>
+      <div class="body">
+        <h2>Ustawienia</h2>
+        <section class="card" aria-labelledby="z2">
+          <div class="ch"><h3 id="z2">Preferencje regionalne</h3></div>
+          <div class="frow">
+            <label for="s2" style="align-self:start;padding-top:8px">Strefa czasowa</label>
+            <div class="fcol">
+              <div class="input err" aria-invalid="true"><svg class="i s"><use href="#i-globe"/></svg><input id="s2" value="Europe/Warsa"></div>
+              <span class="errt">Nieznana strefa czasowa. Wybierz z listy.</span>
+              <div class="combo" role="listbox" aria-label="Wyniki">
+                <div class="on" role="option" aria-selected="true">Europe/Warsaw</div>
+                <div role="option">Europe/Vienna</div>
+              </div>
+            </div>
+            <div class="dflt"><span>Domyślnie: <b>Europe/Warsaw</b> (serwer)</span><button class="btn ghost sm">Przywróć domyślne</button></div>
+          </div>
+          <footer class="cf"><button class="btn primary" disabled>Zapisz zmiany</button></footer>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 3. Desktop ciemny: język, motyw, moje sesje -->
+<p class="lbl">3. Desktop, ciemny: język i motyw, Moje sesje (ta sesja oznaczona, pozostałe z akcją)</p>
+<div class="frame desk t-dark">
+  <div class="app">
+    <aside class="side">
+      <button class="brandbtn" aria-haspopup="menu" aria-expanded="false"><span class="logo">V</span>Velma<svg class="i s"><use href="#i-updown"/></svg></button>
+      <nav class="nav"><a href="#"><svg class="i"><use href="#i-cal"/></svg>Dziś</a></nav>
+      <nav class="nav foot"><a href="#"><svg class="i"><use href="#i-tag"/></svg>Tagi</a><a class="on" href="#" aria-current="page"><svg class="i"><use href="#i-gear"/></svg>Ustawienia</a></nav>
+    </aside>
+    <div class="main">
+      <header class="top"><label class="search"><svg class="i s"><use href="#i-search"/></svg><input type="search" placeholder="Szukaj zadań, list i tagów" aria-label="Szukaj zadań, list i tagów"></label><button class="btn primary"><svg class="i s"><use href="#i-plus"/></svg>Dodaj</button></header>
+      <div class="body">
+        <h2>Ustawienia</h2>
+        <section class="card" aria-labelledby="l3">
+          <div class="ch"><h3 id="l3">Język i motyw</h3></div>
+          <div class="frow">
+            <span class="lab">Język</span>
+            <div class="fcol"><div class="seg" role="radiogroup" aria-label="Język"><span class="on" role="radio" aria-checked="true">Polski</span><span role="radio" aria-checked="false">English</span></div></div>
+            <div class="dflt"><span>Domyślnie: <b>język przeglądarki</b> (Polski)</span><button class="btn ghost sm">Przywróć domyślne</button></div>
+          </div>
+          <div class="frow">
+            <span class="lab">Motyw</span>
+            <div class="fcol"><div class="seg" role="radiogroup" aria-label="Motyw"><span role="radio" aria-checked="false">Auto</span><span class="on" role="radio" aria-checked="true"><svg class="i s"><use href="#i-moon"/></svg>Ciemny</span><span role="radio" aria-checked="false"><svg class="i s"><use href="#i-sun"/></svg>Jasny</span></div></div>
+            <div class="dflt"><span>Domyślnie: <b>Auto</b> (system)</span><button class="btn ghost sm">Przywróć domyślne</button></div>
+          </div>
+        </section>
+        <section class="card" aria-labelledby="s3">
+          <div class="ch"><h3 id="s3">Moje sesje</h3></div>
+          <div class="sess"><span class="ico"><svg class="i s"><use href="#i-monitor"/></svg></span><div class="m"><b>Firefox · Windows<span class="badge">ta sesja</span></b><span>Adres IP 203.0.113.10 · ostatnia aktywność: teraz</span></div><span></span></div>
+          <div class="sess"><span class="ico"><svg class="i s"><use href="#i-phone"/></svg></span><div class="m"><b>Aplikacja · Android</b><span>Adres IP 198.51.100.7 · ostatnia aktywność: 2 godz. temu</span></div><button class="btn danger outline"><svg class="i s"><use href="#i-logout"/></svg>Zakończ sesję</button></div>
+          <div class="sess"><span class="ico"><svg class="i s"><use href="#i-monitor"/></svg></span><div class="m"><b>Firefox · Linux</b><span>Adres IP 192.0.2.44 · ostatnia aktywność: wczoraj</span></div><button class="btn danger outline"><svg class="i s"><use href="#i-logout"/></svg>Zakończ sesję</button></div>
+          <footer class="cfoot"><span class="help">Dwie inne sesje są aktywne.</span><button class="btn danger outline"><svg class="i s"><use href="#i-logout"/></svg>Wyloguj pozostałe sesje</button></footer>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 4. Desktop ciemny: potwierdzenie wylogowania pozostałych sesji -->
+<p class="lbl">4. Desktop, ciemny: potwierdzenie „Wyloguj pozostałe sesje” (operacja, której nie da się cofnąć)</p>
+<div class="frame desk t-dark">
+  <div class="app">
+    <aside class="side">
+      <button class="brandbtn" aria-haspopup="menu" aria-expanded="false"><span class="logo">V</span>Velma<svg class="i s"><use href="#i-updown"/></svg></button>
+      <nav class="nav foot"><a class="on" href="#" aria-current="page"><svg class="i"><use href="#i-gear"/></svg>Ustawienia</a></nav>
+    </aside>
+    <div class="main">
+      <header class="top"><label class="search"><svg class="i s"><use href="#i-search"/></svg><input type="search" placeholder="Szukaj zadań, list i tagów" aria-label="Szukaj zadań, list i tagów"></label><button class="btn primary"><svg class="i s"><use href="#i-plus"/></svg>Dodaj</button></header>
+      <div class="body">
+        <h2>Ustawienia</h2>
+        <section class="card" role="alertdialog" aria-labelledby="c4">
+          <div class="ch"><h3 id="c4">Wylogować pozostałe sesje?</h3></div>
+          <p class="help" style="margin:8px 16px 0;font-size:13px;line-height:18px;color:var(--body)">Zakończymy 2 sesje na innych urządzeniach. Ich użytkownicy zostaną wylogowani natychmiast. Tej operacji nie da się cofnąć, a bieżąca sesja zostanie aktywna.</p>
+          <footer class="cfoot" style="margin-top:12px"><button class="btn ghost">Anuluj</button><button class="btn danger outline"><svg class="i s"><use href="#i-logout"/></svg>Wyloguj pozostałe sesje</button></footer>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 5. Desktop jasny: błąd zapisu -->
+<p class="lbl">5. Desktop, jasny: błąd zapisu profilu (edytor zostaje otwarty, dane zostają w polach)</p>
+<div class="frame desk t-light">
+  <div class="app">
+    <aside class="side">
+      <button class="brandbtn" aria-haspopup="menu" aria-expanded="false"><span class="logo">V</span>Velma<svg class="i s"><use href="#i-updown"/></svg></button>
+      <nav class="nav foot"><a class="on" href="#" aria-current="page"><svg class="i"><use href="#i-gear"/></svg>Ustawienia</a></nav>
+    </aside>
+    <div class="main">
+      <header class="top"><label class="search"><svg class="i s"><use href="#i-search"/></svg><input type="search" placeholder="Szukaj zadań, list i tagów" aria-label="Szukaj zadań, list i tagów"></label><button class="btn primary"><svg class="i s"><use href="#i-plus"/></svg>Dodaj</button></header>
+      <div class="body">
+        <h2>Ustawienia</h2>
+        <section class="card" aria-labelledby="p5">
+          <div class="ch"><h3 id="p5">Profil</h3></div>
+          <div class="alert" role="alert"><svg class="i s"><use href="#i-alert"/></svg><span>Nie udało się zapisać zmian. Dane są w formularzu, spróbuj ponownie.</span></div>
+          <div class="frow">
+            <label for="n5">Nazwa wyświetlana</label>
+            <div class="fcol"><div class="input"><input id="n5" value="Jan Nowak"></div></div>
+            <div class="dflt"><span>Domyślnie: <b>nazwa z konta</b></span><button class="btn ghost sm">Przywróć domyślne</button></div>
+          </div>
+          <footer class="cf"><button class="btn ghost">Anuluj</button><button class="btn primary">Zapisz zmiany</button></footer>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 6. Desktop ciemny: ładowanie i jedna sesja -->
+<p class="lbl">6. Desktop, ciemny: ładowanie (szkielet) i stan „jedna sesja”, bez wylogowania pozostałych</p>
+<div class="frame desk t-dark">
+  <div class="app">
+    <aside class="side">
+      <button class="brandbtn" aria-haspopup="menu" aria-expanded="false"><span class="logo">V</span>Velma<svg class="i s"><use href="#i-updown"/></svg></button>
+      <nav class="nav foot"><a class="on" href="#" aria-current="page"><svg class="i"><use href="#i-gear"/></svg>Ustawienia</a></nav>
+    </aside>
+    <div class="main">
+      <header class="top"><label class="search"><svg class="i s"><use href="#i-search"/></svg><input type="search" placeholder="Szukaj zadań, list i tagów" aria-label="Szukaj zadań, list i tagów"></label><button class="btn primary"><svg class="i s"><use href="#i-plus"/></svg>Dodaj</button></header>
+      <div class="body">
+        <h2>Ustawienia</h2>
+        <section class="card" aria-busy="true" aria-labelledby="s6"><div class="ch"><h3 id="s6">Ładowanie sesji</h3></div><div style="padding:8px 16px 16px"><div class="skel"></div><div class="skel s"></div></div></section>
+        <section class="card" aria-labelledby="s6b">
+          <div class="ch"><h3 id="s6b">Moje sesje</h3></div>
+          <div class="sess"><span class="ico"><svg class="i s"><use href="#i-monitor"/></svg></span><div class="m"><b>Firefox · Windows<span class="badge">ta sesja</span></b><span>Adres IP 203.0.113.10 · ostatnia aktywność: teraz</span></div><span></span></div>
+          <p class="help" style="margin:0;padding:12px 16px">To jedyna aktywna sesja, więc nie ma innych do zakończenia.</p>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 7-8. Telefon: lista ustawień (ciemny), sesje (jasny) -->
+<p class="lbl">7. Telefon, ciemny: ustawienia jako lista sekcji. 8. Telefon, jasny: Moje sesje (akcje 44 px)</p>
+<div class="phones">
+  <div class="phone t-dark">
+    <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+    <header class="ptop"><h2>Ustawienia</h2></header>
+    <div class="psec">Profil</div>
+    <button class="prow"><span>Nazwa wyświetlana</span><span class="v">Jan Kowalski</span></button>
+    <div class="psec">Preferencje regionalne</div>
+    <button class="prow"><span>Strefa czasowa</span><span class="v">Europe/Warsaw</span></button>
+    <div class="psec">Język i motyw</div>
+    <button class="prow"><span>Język</span><span class="v">Polski</span></button>
+    <button class="prow"><span>Motyw</span><span class="v">Ciemny</span></button>
+    <div class="psec">Konto</div>
+    <button class="prow"><span>Moje sesje</span><span class="v">3</span></button>
+    <nav class="bnav" aria-label="Główna nawigacja" style="position:absolute;left:0;right:0;bottom:0;height:72px;background:var(--surface);border-top:1px solid var(--soft);display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;padding-bottom:8px">
+      <a href="#" style="display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--muted);min-height:44px;text-decoration:none"><svg class="i"><use href="#i-cal"/></svg>Dziś</a>
+      <a href="#" aria-label="Dodaj" style="display:flex;justify-content:center"><span style="width:44px;height:44px;border-radius:50%;background:var(--primary);color:var(--on-primary);display:flex;align-items:center;justify-content:center"><svg class="i l"><use href="#i-plus"/></svg></span></a>
+      <a class="on" href="#" aria-current="true" style="display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--accent-text);font-weight:600;min-height:44px;text-decoration:none"><svg class="i"><use href="#i-more"/></svg>Więcej</a>
+    </nav>
+  </div>
+
+  <div class="phone t-light">
+    <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+    <header class="ptop"><h2>Moje sesje</h2></header>
+    <div class="psess" style="border-top:0"><span class="ico" style="width:32px;height:32px;border-radius:8px;background:var(--subtle);display:flex;align-items:center;justify-content:center;color:var(--body)"><svg class="i s"><use href="#i-monitor"/></svg></span><div><b>Firefox · Windows<span class="badge">ta sesja</span></b><span>Adres IP 203.0.113.10</span><span>Ostatnia aktywność: teraz</span></div></div>
+    <div class="psess"><span class="ico" style="width:32px;height:32px;border-radius:8px;background:var(--subtle);display:flex;align-items:center;justify-content:center;color:var(--body)"><svg class="i s"><use href="#i-phone"/></svg></span><div><b>Aplikacja · Android</b><span>Adres IP 198.51.100.7</span><span>Ostatnia aktywność: 2 godz. temu</span></div><span class="act" style="grid-column:2;min-height:44px;display:flex;align-items:center;color:var(--danger);font-size:14px;font-weight:500">Zakończ sesję</span></div>
+    <button class="pbtn danger" style="margin-top:12px"><svg class="i s"><use href="#i-logout"/></svg>Wyloguj pozostałe sesje</button>
+    <button class="pbtn ghost">Wróć do ustawień</button>
+  </div>
+</div>
+</body>
+</html>
