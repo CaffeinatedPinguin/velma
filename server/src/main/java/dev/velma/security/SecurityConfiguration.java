@@ -76,6 +76,10 @@ class SecurityConfiguration {
             HttpSecurity http, ObjectProvider<ClientRegistrationRepository> registrations) throws Exception {
         http.securityMatcher(ApiPaths.API_V1_ALL, ApiPaths.OAUTH2_ALL, ApiPaths.LOGIN_ALL, ApiPaths.LOGOUT)
                 .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers(HttpMethod.GET, ApiPaths.AUTH_OPTIONS)
+                        .permitAll()
+                        .requestMatchers(HttpMethod.POST, ApiPaths.AUTH_LOGIN)
+                        .permitAll()
                         .requestMatchers(ApiPaths.OAUTH2_ALL, ApiPaths.LOGIN_ALL)
                         .permitAll()
                         .anyRequest()

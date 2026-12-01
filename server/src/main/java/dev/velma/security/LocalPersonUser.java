@@ -1,0 +1,16 @@
+package dev.velma.security;
+
+import java.io.Serializable;
+import java.security.Principal;
+import java.util.UUID;
+
+/** The session principal of a local account: the person id is the authentication name. */
+public record LocalPersonUser(UUID personId) implements Principal, Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    @Override
+    public String getName() {
+        return personId.toString();
+    }
+}

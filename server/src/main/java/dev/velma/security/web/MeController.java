@@ -3,6 +3,7 @@ package dev.velma.security.web;
 import dev.velma.identity.Person;
 import dev.velma.identity.PersonId;
 import dev.velma.identity.PersonService;
+import dev.velma.security.LocalPersonUser;
 import dev.velma.security.LoginMethod;
 import dev.velma.web.ApiException;
 import dev.velma.web.ApiPaths;
@@ -13,6 +14,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -27,10 +29,17 @@ final class MeController {
 
     @GetMeOperation
     @GetMapping(path = ME_PATH, produces = MediaType.APPLICATION_JSON_VALUE)
-    MeResponse me(CurrentUser user) {
+    MeResponse me(CurrentUser user, Authentication authentication) {
         Person person = persons.find(new PersonId(user.personId())).orElseThrow(MeController::unauthenticated);
         UUID personId = person.id().value();
-        return new MeResponse(personId, person.displayName(), LoginMethod.OIDC);
+        return new MeResponse(personId, person.displayName(), loginMethodOf(authentication));
+    }
+
+    private static LoginMethod loginMethodOf(Authentication authentication) {
+        if (authentication.getPrincipal() instanceof LocalPersonUser) {
+            return LoginMethod.LOCAL;
+        }
+        return LoginMethod.OIDC;
     }
 
     private static ApiException unauthenticated() {

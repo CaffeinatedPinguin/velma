@@ -1,6 +1,7 @@
 package dev.velma.security;
 
-/** The way a person signed in; local accounts arrive in a later task. */
+/** The way a person signed in. */
 public enum LoginMethod {
-    OIDC
+    OIDC,
+    LOCAL
 }
