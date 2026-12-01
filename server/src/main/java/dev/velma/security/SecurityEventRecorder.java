@@ -39,9 +39,14 @@ final class SecurityEventRecorder {
     }
 
     private static @Nullable UUID personIdOf(@Nullable Authentication authentication) {
-        if (authentication != null && authentication.getPrincipal() instanceof PersonOidcUser user) {
-            return user.personId();
+        Object principal = authentication == null ? null : authentication.getPrincipal();
+        if (principal == null) {
+            return null;
         }
-        return null;
+        return switch (principal) {
+            case PersonOidcUser oidc -> oidc.personId();
+            case LocalPersonUser local -> local.personId();
+            default -> null;
+        };
     }
 }
