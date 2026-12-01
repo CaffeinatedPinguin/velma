@@ -6,6 +6,7 @@ export const ErrorCode = {
   FORBIDDEN: 'forbidden',
   INTERNAL_ERROR: 'internal_error',
   INVALID_BODY: 'invalid_body',
+  INVALID_CREDENTIALS: 'invalid_credentials',
   INVALID_SORT: 'invalid_sort',
   METHOD_NOT_ALLOWED: 'method_not_allowed',
   NOT_ACCEPTABLE: 'not_acceptable',

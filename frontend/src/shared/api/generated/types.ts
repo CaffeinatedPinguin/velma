@@ -6,8 +6,12 @@ import type { components, operations } from './schema'
 
 export type ApiException = components['schemas']['ApiException']
 export type ApiFieldError = components['schemas']['ApiFieldError']
+export type LoginOptionsResponse = components['schemas']['LoginOptionsResponse']
+export type LoginRequest = components['schemas']['LoginRequest']
 export type MeResponse = components['schemas']['MeResponse']
 export type SessionResponse = components['schemas']['SessionResponse']
+export type GetLoginOptionsResponse = operations['getLoginOptions']['responses'][200]['content']['application/json']
 export type GetMeResponse = operations['getMe']['responses'][200]['content']['application/json']
 export type ListMySessionsResponse = operations['listMySessions']['responses'][200]['content']['application/json']
+export type LogInLocallyRequest = operations['logInLocally']['requestBody']['content']['application/json']
 export type RevokeMySessionPath = NonNullable<operations['revokeMySession']['parameters']['path']>
