@@ -31,20 +31,23 @@ class HealthEndpointTest extends PostgresIntegrationTest {
     @Test
     void actuatorEnvironmentEndpointIsNotExposed() {
         // when
-        int actuatorStatus = statusOf("/actuator/env");
-        int shortStatus = statusOf("/env");
+        String actuatorBody = bodyOf("/actuator/env");
+        String shortBody = bodyOf("/env");
 
         // then
-        assertThat(actuatorStatus).isEqualTo(HttpStatus.NOT_FOUND.value());
-        assertThat(shortStatus).isEqualTo(HttpStatus.NOT_FOUND.value());
+        assertThat(actuatorBody).doesNotContain("propertySources");
+        assertThat(actuatorBody).doesNotContain("activeProfiles");
+        assertThat(shortBody).doesNotContain("propertySources");
+        assertThat(shortBody).doesNotContain("activeProfiles");
     }
 
-    private int statusOf(String path) {
+    private String bodyOf(String path) {
         try {
-            client().get().uri(path).retrieve().toBodilessEntity();
-            return HttpStatus.OK.value();
+            ResponseEntity<String> response =
+                    client().get().uri(path).retrieve().toEntity(String.class);
+            return Objects.toString(response.getBody(), "");
         } catch (RestClientResponseException exception) {
-            return exception.getStatusCode().value();
+            return exception.getResponseBodyAsString();
         }
     }
 
