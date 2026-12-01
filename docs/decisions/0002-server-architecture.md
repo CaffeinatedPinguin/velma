@@ -26,10 +26,9 @@ w grill-me 2026-11-30.
 |---|---|---|
 | `config` | `ClockConfiguration` (jedyne miejsce z `Clock.systemUTC()`) | — |
 | `web` | błędy RFC 9457, `PageQuery`/`PageResponse`, `CurrentUser`, argument resolvery aktora, konfiguracja OpenAPI | — |
-| `ratelimit` | port `RateLimiter` + adapter Bucket4j | — |
 | `audit` | zdarzenia bezpieczeństwa (zapis, odczyt dla „Moje sesje”) | web |
 | `identity` | `Person`, powiązania tożsamości (issuer + wartość claimu), strefa czasowa i język osoby; pierwsze logowanie zakłada tylko osobę | web |
-| `security` | łańcuchy filtrów, OIDC, konta lokalne, sesje, CSRF, nagłówki, limity logowania, łańcuch tokenów API (etap 6) | web, identity, audit, ratelimit, tokens |
+| `security` | łańcuchy filtrów, OIDC, konta lokalne, sesje, CSRF, nagłówki, łańcuch tokenów API (etap 6) | web, identity, audit, tokens |
 | `background` | `BackgroundRunner` (jedyne miejsce z wątkami), interfejs `BackgroundTask`, wspólny kod roszczeń | config |
 | `notifications` | port `NotificationChannel`, `LogNotificationChannel`, tabela dostaw z roszczeniem, anulowanie oczekujących dostaw po prefiksie klucza | web, identity, background |
 | `files` | port `FileStorage` + `LocalDiskFileStorage`, metadane plików, wzorzec załącznika | web |
@@ -84,7 +83,7 @@ notes/
 
 ### Porty (interfejsy)
 - Interfejs jest dozwolony tylko jako:
-  - port z listy: `RateLimiter`, `NotificationChannel`, `FileStorage`, `BackgroundTask`,
+  - port z listy: `NotificationChannel`, `FileStorage`, `BackgroundTask`,
     `TagUsage`;
   - repozytorium Spring Data;
   - typ z co najmniej dwiema implementacjami już teraz.

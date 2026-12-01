@@ -79,7 +79,7 @@ z wakey, zmieniając `dev.wakey` na `dev.velma`.
   i `@RequestHeader`.
 - Klasy wyjątków tylko w `dev.velma.web`; implementacje `ErrorCode` to enumy; nazwa „problem”
   zakazana w nazwach typów (używamy `ApiException`, `ErrorCode`).
-- Interfejs = port z listy (`RateLimiter`, `NotificationChannel`, `FileStorage`, `BackgroundTask`,
+- Interfejs = port z listy (`NotificationChannel`, `FileStorage`, `BackgroundTask`,
   `TagUsage`) albo repozytorium Spring Data albo co najmniej dwie
   implementacje. Wyjątek: `ErrorCode` (zamknięty zbiór kodów błędów, implementują go tylko enumy).
 - Bean Springa dostaje zależności z `@RequiredArgsConstructor`; ręczny konstruktor tylko z
