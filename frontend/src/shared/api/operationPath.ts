@@ -13,8 +13,11 @@ export function operationPath(
   params: Readonly<Record<string, string>>,
 ): string {
   const route: OperationRoute = contract[operationId]
-  return route.path.replace(/\{(\w+)\}/g, (placeholder, name: string) => {
+  return route.path.replace(/\{(\w+)\}/g, (_placeholder, name: string) => {
     const value = params[name]
-    return value === undefined ? placeholder : encodeURIComponent(value)
+    if (value === undefined) {
+      throw new Error(`Missing path parameter "${name}"`)
+    }
+    return encodeURIComponent(value)
   })
 }

@@ -6,14 +6,14 @@ const validEnv = { VITE_API_BASE_PATH: '/api' }
 
 describe('app configuration', () => {
   it('loads the test default through Vite', () => {
-    expect(appConfig).toEqual({ apiBaseUrl: '/api' })
+    expect(appConfig).toEqual({ apiBaseUrl: '/api', apiOrigin: '' })
     expect(Object.isFrozen(appConfig)).toBe(true)
   })
 
   it('maps the environment to a frozen typed configuration', () => {
     const config = parseAppConfig(validEnv)
 
-    expect(config).toEqual({ apiBaseUrl: '/api' })
+    expect(config).toEqual({ apiBaseUrl: '/api', apiOrigin: '' })
     expect(Object.isFrozen(config)).toBe(true)
   })
 

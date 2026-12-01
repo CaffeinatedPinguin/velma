@@ -1,12 +1,17 @@
 import { AxiosError, AxiosHeaders } from 'axios'
 import { describe, expect, it } from 'vitest'
 import { appConfig } from '../config'
-import { ApiException, toApiException } from './apiException'
-import { createApiClient } from './client'
-import { applyApiException, apiFieldErrors, pointerToFormPath } from './formErrors'
-import type { FieldErrorMessages } from './formErrors'
 import { ErrorCode } from './generated/enums'
-import { HttpStatus } from './httpStatus'
+import {
+  ApiException,
+  applyApiException,
+  apiFieldErrors,
+  createApiClient,
+  HttpStatus,
+  pointerToFormPath,
+  toApiException,
+} from './index'
+import type { FieldErrorMessages } from './index'
 
 interface FakeForm {
   form: {
@@ -30,7 +35,7 @@ function createForm(values: object): FakeForm {
 }
 
 function clientFailingWith(data: unknown): ReturnType<typeof createApiClient> {
-  const client = createApiClient({ baseURL: appConfig.apiBaseUrl })
+  const client = createApiClient({ baseURL: appConfig.apiOrigin })
   client.defaults.adapter = (config) =>
     Promise.reject(
       new AxiosError('Request failed', 'ERR_BAD_RESPONSE', config, undefined, {

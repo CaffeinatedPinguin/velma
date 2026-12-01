@@ -19,7 +19,7 @@ function errorCodeOf(value: string): ErrorCode {
 // RFC 9457 error body as the server sends it (ADR 0004): the standard fields
 // plus the `code`, `params` and `errors[]` extensions. The schema is compared
 // with the generated contract type, so a field drift breaks compilation.
-export const apiFieldErrorSchema = z.object({
+const apiFieldErrorSchema = z.object({
   pointer: z.string(),
   code: z.string(),
   params: z.record(z.string(), z.unknown()).default({}),
@@ -29,7 +29,7 @@ export const apiFieldErrorSchema = z.object({
 // without `| undefined`, which `satisfies` needs under exactOptionalPropertyTypes.
 // `code` stays a plain string here: the generated type lists the codes this
 // client knows, but a newer server may send one it does not.
-export const apiExceptionSchema = z.object({
+const apiExceptionSchema = z.object({
   status: z.number().int().default(0),
   detail: z.string().default(''),
   code: z.string().default(ErrorCode.INTERNAL_ERROR),
@@ -39,9 +39,9 @@ export const apiExceptionSchema = z.object({
   ApiShape<Pick<ApiExceptionBody, 'status' | 'detail' | 'params' | 'errors'>> & { code: string }
 >
 
-export type ApiFieldError = z.infer<typeof apiFieldErrorSchema>
+type ApiFieldError = z.infer<typeof apiFieldErrorSchema>
 
-export interface ApiExceptionInit {
+interface ApiExceptionInit {
   status?: number | undefined
   code: ErrorCode
   params?: Readonly<Record<string, unknown>> | undefined
@@ -115,7 +115,7 @@ function responseException(response: AxiosResponse<unknown>): ApiException {
   return new ApiException({
     status: response.status,
     code: errorCodeOf(errorBody?.code ?? ErrorCode.INTERNAL_ERROR),
-    params: retryAfter === undefined ? params : { ...params, seconds: retryAfter },
+    params,
     errors: errorBody?.errors ?? [],
     detail: errorBody?.detail,
     retryAfter,

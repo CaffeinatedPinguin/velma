@@ -4,7 +4,7 @@ import type { ApiException } from './apiException'
 export type FieldErrorMessages = Record<string, string>
 
 // The part of a form the shared error mapping needs. Mantine's form fits it.
-export interface ApiExceptionForm {
+interface ApiExceptionForm {
   setErrors: (errors: FieldErrorMessages) => void
   getValues: () => object
 }

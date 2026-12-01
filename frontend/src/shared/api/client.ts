@@ -2,11 +2,7 @@ import axios from 'axios'
 import type { AxiosInstance } from 'axios'
 import { toApiException } from './apiException'
 
-export { isNotFoundException, isUnauthorizedException } from './apiException'
-
-const NETWORK_RETRY_LIMIT = 2
-
-export interface ApiClientOptions {
+interface ApiClientOptions {
   baseURL: string
 }
 
@@ -31,12 +27,4 @@ function toResponseError(error: unknown): Error {
     return error
   }
   return toApiException(error)
-}
-
-export function shouldRetryRequest(failureCount: number, error: unknown): boolean {
-  return isNetworkException(error) && failureCount < NETWORK_RETRY_LIMIT
-}
-
-function isNetworkException(error: unknown): boolean {
-  return axios.isAxiosError(error) && error.response === undefined
 }

@@ -2,8 +2,8 @@
 // repository. The output is deterministic: fixed header, sorted operations and
 // a final newline, so `--check` can compare it byte for byte.
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import openapiTS, { astToString } from 'openapi-typescript'
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))
@@ -303,9 +303,7 @@ function generateLimits(document, operations) {
   return `${HEADER}${lines.join('\n')}\n`
 }
 
-async function generateAll(contractPath) {
-  const raw = await readFile(contractPath, 'utf8')
-  const document = JSON.parse(raw)
+export async function generateAll(document) {
   const operations = collectOperations(document)
   return {
     'contract.ts': generateContract(operations),
@@ -318,6 +316,15 @@ async function generateAll(contractPath) {
 
 function normalize(text) {
   return text.replace(/\r\n/g, '\n')
+}
+
+// Compares generated content with what is on disk; the test exercises check
+// mode through this function instead of spawning the CLI.
+export function staleFiles(generatedFiles, existingFiles) {
+  return Object.keys(generatedFiles).filter((name) => {
+    const existing = existingFiles[name]
+    return typeof existing !== 'string' || normalize(existing) !== normalize(generatedFiles[name])
+  })
 }
 
 function parseArguments(argv) {
@@ -344,20 +351,15 @@ function parseArguments(argv) {
 }
 
 async function checkFiles(outDir, files) {
-  const stale = []
-  for (const [name, content] of Object.entries(files)) {
-    let existing
+  const existingFiles = {}
+  for (const name of Object.keys(files)) {
     try {
-      existing = await readFile(join(outDir, name), 'utf8')
+      existingFiles[name] = await readFile(join(outDir, name), 'utf8')
     } catch {
-      stale.push(name)
-      continue
-    }
-    if (normalize(existing) !== normalize(content)) {
-      stale.push(name)
+      existingFiles[name] = undefined
     }
   }
-  return stale
+  return staleFiles(files, existingFiles)
 }
 
 async function writeFiles(outDir, files) {
@@ -369,7 +371,8 @@ async function writeFiles(outDir, files) {
 
 async function main() {
   const options = parseArguments(process.argv.slice(2))
-  const files = await generateAll(options.contract)
+  const raw = await readFile(options.contract, 'utf8')
+  const files = await generateAll(JSON.parse(raw))
   if (options.check) {
     const stale = await checkFiles(options.outDir, files)
     if (stale.length > 0) {
@@ -382,7 +385,14 @@ async function main() {
   await writeFiles(options.outDir, files)
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : String(error))
-  process.exitCode = 1
-})
+function isDirectRun() {
+  const entry = process.argv[1]
+  return entry !== undefined && import.meta.url === pathToFileURL(resolve(entry)).href
+}
+
+if (isDirectRun()) {
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.message : String(error))
+    process.exitCode = 1
+  })
+}

@@ -2,10 +2,14 @@ import { AxiosError, AxiosHeaders } from 'axios'
 import type { AxiosInstance } from 'axios'
 import { describe, expect, it } from 'vitest'
 import { appConfig } from '../config'
-import { ApiException, isNotFoundException, isUnauthorizedException } from './apiException'
-import { createApiClient } from './client'
 import { ErrorCode } from './generated/enums'
-import { HttpStatus } from './httpStatus'
+import {
+  ApiException,
+  createApiClient,
+  HttpStatus,
+  isNotFoundException,
+  isUnauthorizedException,
+} from './index'
 
 interface MockResponse {
   status: number
@@ -14,7 +18,7 @@ interface MockResponse {
 }
 
 function clientFailingWith(response: MockResponse): AxiosInstance {
-  const client = createApiClient({ baseURL: appConfig.apiBaseUrl })
+  const client = createApiClient({ baseURL: appConfig.apiOrigin })
   client.defaults.adapter = (config) =>
     Promise.reject(
       new AxiosError('Request failed', 'ERR_BAD_RESPONSE', config, undefined, {
@@ -81,7 +85,7 @@ describe('response body mapping', () => {
 })
 
 describe('response status mapping', () => {
-  it('keeps the Retry-After seconds of a 429 response', async () => {
+  it('keeps the Retry-After seconds in retryAfter without copying them to params', async () => {
     const client = clientFailingWith({
       status: HttpStatus.TOO_MANY_REQUESTS,
       data: { code: ErrorCode.TOO_MANY_REQUESTS },
@@ -92,7 +96,7 @@ describe('response status mapping', () => {
 
     expect(error.status).toBe(HttpStatus.TOO_MANY_REQUESTS)
     expect(error.retryAfter).toBe(7)
-    expect(error.params).toEqual({ seconds: 7 })
+    expect(error.params).toEqual({})
   })
 
   it('maps a response without a body to internal error with its status', async () => {
