@@ -18,6 +18,10 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    build: {
+      // Fonts stay separate files: a data: URI would need font-src data: in the CSP (ADR 0005).
+      assetsInlineLimit: 0,
+    },
     server: {
       proxy: {
         [apiProxyPrefix(apiBasePath)]: backend,
