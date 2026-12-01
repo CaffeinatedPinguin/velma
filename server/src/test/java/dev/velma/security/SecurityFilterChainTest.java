@@ -22,7 +22,7 @@ class SecurityFilterChainTest extends SecurityIntegrationTest {
     private static final ResultMatcher OK = status().isOk();
 
     private static final String CONTENT_SECURITY_POLICY =
-            "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 
     private static final String REFERRER_POLICY = "no-referrer";
 
@@ -127,13 +127,15 @@ class SecurityFilterChainTest extends SecurityIntegrationTest {
     }
 
     @Test
-    void scriptSourceAllowsNoInlineCode() throws Exception {
+    void onlyStylesMayBeInline() throws Exception {
         // when
         MvcResult result = perform(get("/"));
 
         // then
         String policy = headerOf(result, "Content-Security-Policy");
-        assertThat(policy).contains("script-src 'self'").doesNotContain("unsafe-inline");
+        assertThat(policy)
+                .contains("script-src 'self';", "style-src 'self' 'unsafe-inline';")
+                .containsOnlyOnce("unsafe-inline");
     }
 
     @Test

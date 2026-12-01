@@ -85,11 +85,12 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
 
 ### Nagłówki
 - Na wszystkich odpowiedziach: domyślne Springa plus
-  `Content-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'`,
+  `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'`,
   `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
   `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
-- Bez `unsafe-inline` dla skryptów. Jeśli zbudowany frontend wymaga stylów inline, fala 1c dodaje
-  `style-src 'self' 'unsafe-inline'` i zapisuje to w tym ADR; skryptów to nigdy nie dotyczy.
+- Bez `unsafe-inline` dla skryptów. Mantine ustawia atrybuty `style` i wstawia elementy `<style>`
+  (zmienne motywu), więc `style-src` dopuszcza style inline (decyzja właściciela, fala 1c); skryptów to
+  nigdy nie dotyczy. Czcionki są plikami z `'self'` (build bez wstawiania `data:`).
 
 ### Adres klienta i limity żądań
 - Limitów żądań (rate limit) nie ma: właściciel wycofał je z etapu 1 (2026-12-01). Brute force na
