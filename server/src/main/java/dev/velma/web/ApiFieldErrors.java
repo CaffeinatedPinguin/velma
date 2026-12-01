@@ -19,7 +19,8 @@ final class ApiFieldErrors {
 
     private static final String DEFAULT_CODE = CommonError.BAD_REQUEST.getCode();
 
-    private static final List<String> NON_PARAMS = List.of("message", "groups", "payload");
+    private static final Set<String> PARAM_NAMES =
+            Set.of("min", "max", "value", "regexp", "inclusive", "integer", "fraction");
 
     private ApiFieldErrors() {}
 
@@ -44,8 +45,7 @@ final class ApiFieldErrors {
         @Nullable String code = error.getCode();
         String fieldCode = code == null ? DEFAULT_CODE : code;
         String pointer = pointerOf(error.getField());
-        Map<String, Object> params = error.contains(ConstraintViolation.class) ? paramsOf(error) : Map.of();
-        return new ApiFieldError(pointer, snakeCase(fieldCode), params);
+        return new ApiFieldError(pointer, snakeCase(fieldCode), paramsOf(error));
     }
 
     private static ApiFieldError fieldError(ConstraintViolation<?> violation) {
@@ -57,7 +57,9 @@ final class ApiFieldErrors {
 
     /** The wire code of one constraint annotation; the single place the naming convention lives. */
     static String codeOf(Class<? extends Annotation> annotationType) {
-        return snakeCase(annotationType.getSimpleName());
+        String name = annotationType.getName();
+        String simpleName = name.substring(name.lastIndexOf('.') + 1);
+        return snakeCase(simpleName);
     }
 
     private static Map<String, Object> paramsOf(FieldError error) {
@@ -70,24 +72,70 @@ final class ApiFieldErrors {
 
     private static Map<String, Object> paramsOf(ConstraintViolation<?> violation) {
         Map<String, Object> attributes = violation.getConstraintDescriptor().getAttributes();
-        Map<String, Object> filled = new LinkedHashMap<>(attributes);
-        filled.keySet().removeAll(NON_PARAMS);
-        return filled;
+        Map<String, Object> params = new LinkedHashMap<>();
+        for (Map.Entry<String, Object> attribute : attributes.entrySet()) {
+            if (PARAM_NAMES.contains(attribute.getKey())) {
+                params.put(attribute.getKey(), attribute.getValue());
+            }
+        }
+        return params;
     }
 
-    private static String pointerOf(String field) {
-        if (field.isEmpty()) {
+    private static String pointerOf(String path) {
+        if (path.isEmpty()) {
             return "";
         }
-        return "/" + field.replace('.', '/');
+        StringBuilder pointer = new StringBuilder();
+        for (String segment : segments(path)) {
+            pointer.append('/').append(escape(segment));
+        }
+        return pointer.toString();
     }
 
     private static String pointerOf(Path path) {
-        String name = "";
-        for (Path.Node node : path) {
-            name = node.getName();
+        return pointerOf(path.toString());
+    }
+
+    private static List<String> segments(String path) {
+        List<String> segments = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        int index = 0;
+        while (index < path.length()) {
+            char character = path.charAt(index);
+            if (character == '.') {
+                addSegment(segments, current);
+            } else if (character == '[') {
+                addSegment(segments, current);
+                int close = path.indexOf(']', index);
+                String segment = path.substring(index + 1, close);
+                segments.add(stripQuotes(segment));
+                index = close;
+            } else {
+                current.append(character);
+            }
+            index++;
         }
-        return pointerOf(name);
+        addSegment(segments, current);
+        return segments;
+    }
+
+    private static void addSegment(List<String> segments, StringBuilder current) {
+        if (current.length() > 0) {
+            segments.add(current.toString());
+            current.setLength(0);
+        }
+    }
+
+    private static String stripQuotes(String value) {
+        boolean quoted = value.length() >= 2 && value.charAt(0) == '\'' && value.charAt(value.length() - 1) == '\'';
+        if (quoted) {
+            return value.substring(1, value.length() - 1);
+        }
+        return value;
+    }
+
+    private static String escape(String segment) {
+        return segment.replace("~", "~0").replace("/", "~1");
     }
 
     private static String snakeCase(String value) {

@@ -32,7 +32,7 @@ class PageQueryTest {
         MockMvc mvc = mvc();
 
         // when
-        MvcResult result = mvc.perform(get("/api/v1/test-page")).andReturn();
+        MvcResult result = mvc.perform(get(ApiPaths.PREFIX + "/test-page")).andReturn();
 
         // then
         int status = result.getResponse().getStatus();
@@ -48,7 +48,8 @@ class PageQueryTest {
     void rejectsASizeAboveOneHundred() throws Exception {
         // given
         MockMvc mvc = mvc();
-        MockHttpServletRequestBuilder request = get("/api/v1/test-page").param("size", "101");
+        MockHttpServletRequestBuilder request =
+                get(ApiPaths.PREFIX + "/test-page").param("size", "101");
 
         // when
         MvcResult result = mvc.perform(request).andReturn();
@@ -62,7 +63,8 @@ class PageQueryTest {
     void rejectsANegativePage() throws Exception {
         // given
         MockMvc mvc = mvc();
-        MockHttpServletRequestBuilder request = get("/api/v1/test-page").param("page", "-1");
+        MockHttpServletRequestBuilder request =
+                get(ApiPaths.PREFIX + "/test-page").param("page", "-1");
 
         // when
         MvcResult result = mvc.perform(request).andReturn();
@@ -76,7 +78,8 @@ class PageQueryTest {
     void appliesASortFieldFromTheWhitelist() throws Exception {
         // given
         MockMvc mvc = mvc();
-        MockHttpServletRequestBuilder request = get("/api/v1/test-sorted").param("sort", "name,desc");
+        MockHttpServletRequestBuilder request =
+                get(ApiPaths.PREFIX + "/test-sorted").param("sort", "name,desc");
 
         // when
         MvcResult result = mvc.perform(request).andReturn();
@@ -94,7 +97,8 @@ class PageQueryTest {
     void rejectsASortFieldOutsideTheWhitelist() throws Exception {
         // given
         MockMvc mvc = mvc();
-        MockHttpServletRequestBuilder request = get("/api/v1/test-sorted").param("sort", "secret,asc");
+        MockHttpServletRequestBuilder request =
+                get(ApiPaths.PREFIX + "/test-sorted").param("sort", "secret,asc");
 
         // when
         MvcResult result = mvc.perform(request).andReturn();
@@ -121,19 +125,19 @@ class PageQueryTest {
     @RestController
     static final class PageController {
 
-        @GetMapping("/api/v1/test-page")
+        @GetMapping(ApiPaths.PREFIX + "/test-page")
         PageResponse<String> page(@Valid PageQuery query) {
             Pageable pageable = query.toPageable(SORTABLE_FIELDS);
             Page<String> page = new PageImpl<>(List.of(), pageable, 0);
-            return PageResponse.from(page);
+            return PageResponse.from(page, item -> item);
         }
 
-        @GetMapping("/api/v1/test-sorted")
+        @GetMapping(ApiPaths.PREFIX + "/test-sorted")
         PageResponse<String> sorted(@Valid PageQuery query) {
             Pageable pageable = query.toPageable(SORTABLE_FIELDS);
             String sort = pageable.getSort().toString();
             Page<String> page = new PageImpl<>(List.of(sort), pageable, 1);
-            return PageResponse.from(page);
+            return PageResponse.from(page, item -> item);
         }
     }
 }

@@ -3,7 +3,6 @@ package dev.velma.web;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -16,15 +15,12 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import tools.jackson.databind.exc.PropertyBindingException;
 
 /** The single place that renders every HTTP error as an RFC 9457 error body. */
 @Slf4j
 @RestControllerAdvice
 class ApiExceptionHandler extends ResponseEntityExceptionHandler {
-
-    private static final int DEFAULT_RETRY_AFTER_SECONDS = 60;
-
-    private static final String UNKNOWN_PROPERTY_EXCEPTION = "UnrecognizedPropertyException";
 
     @Override
     protected ResponseEntity<Object> createResponseEntity(
@@ -53,9 +49,6 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<ProblemDetail> apiException(ApiException exception) {
         ErrorCode error = exception.getErrorCode();
         ProblemDetail detail = ApiExceptionBodies.of(error, exception.getFieldErrors());
-        if (!exception.getParams().isEmpty()) {
-            detail.setProperty("params", exception.getParams());
-        }
         return errorResponse(error.getStatus(), detail, retryAfter(exception));
     }
 
@@ -63,12 +56,6 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<ProblemDetail> constraintViolation(ConstraintViolationException exception) {
         ProblemDetail detail = ApiExceptionBodies.of(CommonError.VALIDATION_FAILED, ApiFieldErrors.of(exception));
         return errorResponse(CommonError.VALIDATION_FAILED.getStatus(), detail, null);
-    }
-
-    @ExceptionHandler(OptimisticLockingFailureException.class)
-    ResponseEntity<ProblemDetail> versionConflict() {
-        ErrorCode error = CommonError.VERSION_CONFLICT;
-        return errorResponse(error.getStatus(), ApiExceptionBodies.of(error), null);
     }
 
     @ExceptionHandler(Exception.class)
@@ -79,26 +66,14 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     private static @Nullable String retryAfter(ApiException exception) {
-        if (exception.getErrorCode().getStatus() != HttpStatus.TOO_MANY_REQUESTS) {
-            return null;
-        }
-        int value = DEFAULT_RETRY_AFTER_SECONDS;
         if (exception instanceof TooManyRequestsException limited) {
-            value = limited.getRetryAfterSeconds();
+            return Long.toString(limited.getRetryAfterSeconds());
         }
-        return Integer.toString(value);
+        return null;
     }
 
-    private static boolean isUnknownField(Throwable exception) {
-        @Nullable Throwable current = exception;
-        while (current != null) {
-            String simpleName = current.getClass().getSimpleName();
-            if (UNKNOWN_PROPERTY_EXCEPTION.equals(simpleName)) {
-                return true;
-            }
-            current = current.getCause();
-        }
-        return false;
+    private static boolean isUnknownField(HttpMessageNotReadableException exception) {
+        return exception.getMostSpecificCause() instanceof PropertyBindingException;
     }
 
     private static ResponseEntity<Object> customResponse(

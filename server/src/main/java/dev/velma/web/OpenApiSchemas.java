@@ -2,24 +2,21 @@ package dev.velma.web;
 
 import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.IntegerSchema;
-import io.swagger.v3.oas.models.media.NumberSchema;
 import io.swagger.v3.oas.models.media.ObjectSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
 import java.util.List;
 
-/** Builds the shared error and paging schemas of the public contract. */
-final class ApiExceptionSchema {
+/** Builds the shared error schemas of the public contract. */
+final class OpenApiSchemas {
 
     static final String EXCEPTION_NAME = "ApiException";
 
     static final String FIELD_ERROR_NAME = "ApiFieldError";
 
-    static final String PAGE_RESPONSE_NAME = "PageResponse";
-
     private static final String PARAMS = "params";
 
-    private ApiExceptionSchema() {}
+    private OpenApiSchemas() {}
 
     static Schema<?> exceptionSchema(List<String> codes) {
         ArraySchema errors = new ArraySchema();
@@ -45,19 +42,6 @@ final class ApiExceptionSchema {
         schema.addProperty("code", new StringSchema());
         schema.addProperty(PARAMS, paramsSchema());
         schema.setRequired(List.of("pointer", "code", PARAMS));
-        return schema;
-    }
-
-    static Schema<?> pageResponseSchema() {
-        ArraySchema items = new ArraySchema();
-        items.setItems(new ObjectSchema().additionalProperties(true));
-        ObjectSchema schema = new ObjectSchema();
-        schema.addProperty("items", items);
-        schema.addProperty("page", new IntegerSchema().format("int32"));
-        schema.addProperty("size", new IntegerSchema().format("int32"));
-        schema.addProperty("totalElements", new NumberSchema().format("int64"));
-        schema.addProperty("totalPages", new IntegerSchema().format("int32"));
-        schema.setRequired(List.of("items", "page", "size", "totalElements", "totalPages"));
         return schema;
     }
 

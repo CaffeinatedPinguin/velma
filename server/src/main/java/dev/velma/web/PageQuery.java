@@ -18,9 +18,13 @@ public record PageQuery(
         @Nullable
         Integer page,
 
-        @Schema(description = "The page size, between 1 and 100", example = "50", type = "integer", format = "int32")
+        @Schema(
+                description = "The page size, between 1 and " + MAX_SIZE,
+                example = "50",
+                type = "integer",
+                format = "int32")
         @Min(1)
-        @Max(100)
+        @Max(MAX_SIZE)
         @Nullable
         Integer size,
 
@@ -30,6 +34,8 @@ public record PageQuery(
     public static final int DEFAULT_PAGE = 0;
 
     public static final int DEFAULT_SIZE = 50;
+
+    public static final int MAX_SIZE = 100;
 
     public int pageNumber() {
         return page == null ? DEFAULT_PAGE : page;

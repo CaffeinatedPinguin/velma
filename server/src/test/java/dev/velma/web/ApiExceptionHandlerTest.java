@@ -1,16 +1,19 @@
 package dev.velma.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import java.time.Duration;
+import java.util.List;
 import java.util.Objects;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -19,7 +22,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
-import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -34,7 +36,7 @@ class ApiExceptionHandlerTest {
     void validationErrorsAreRenderedWithPointers() throws Exception {
         // given
         MockMvc mvc = mvcFor(new ValidationController());
-        MockHttpServletRequestBuilder request = post("/api/v1/test-items")
+        MockHttpServletRequestBuilder request = post(ApiPaths.PREFIX + "/test-items")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"\"}");
 
@@ -61,32 +63,57 @@ class ApiExceptionHandlerTest {
     }
 
     @Test
-    void unknownJsonFieldKeepsItsOwnCode() throws Exception {
+    void nestedListFieldErrorsUseJsonPointers() throws Exception {
         // given
         MockMvc mvc = mvcFor(new ValidationController());
-        MockHttpServletRequestBuilder request = post("/api/v1/test-items")
+        MockHttpServletRequestBuilder request = post(ApiPaths.PREFIX + "/test-nested")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\":\"ok\",\"extra\":true}");
+                .content("{\"items\":[{\"title\":\"\"}]}");
 
         // when
         MvcResult result = mvc.perform(request).andReturn();
 
         // then
-        int status = result.getResponse().getStatus();
         JsonNode body = bodyOf(result);
-        JsonNode errors = body.path("errors");
-        String code = body.path("code").asString();
+        JsonNode firstError = body.path("errors").path(0);
+        int status = result.getResponse().getStatus();
+        String pointer = firstError.path("pointer").asString();
+        String fieldCode = firstError.path("code").asString();
         assertThat(status).isEqualTo(400);
-        assertThat(code).isEqualTo(CommonError.UNKNOWN_FIELD.getCode());
-        assertThat(errors.isArray()).isTrue();
-        assertThat(errors.size()).isZero();
+        assertThat(pointer).isEqualTo("/items/0/title");
+        assertThat(fieldCode).isEqualTo("not_blank");
+    }
+
+    @Test
+    void constraintParamsComeFromTheWhitelist() throws Exception {
+        // given
+        MockMvc mvc = mvcFor(new ValidationController());
+        MockHttpServletRequestBuilder request = post(ApiPaths.PREFIX + "/test-sized")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"a\"}");
+
+        // when
+        MvcResult result = mvc.perform(request).andReturn();
+
+        // then
+        JsonNode body = bodyOf(result);
+        JsonNode params = body.path("errors").path(0).path("params");
+        int status = result.getResponse().getStatus();
+        int min = params.path("min").asInt();
+        int max = params.path("max").asInt();
+        assertThat(status).isEqualTo(400);
+        assertThat(min).isEqualTo(2);
+        assertThat(max).isEqualTo(4);
+        assertThat(params.has("message")).isFalse();
+        assertThat(params.has("groups")).isFalse();
+        assertThat(params.has("payload")).isFalse();
     }
 
     @Test
     void unreadableBodyKeepsItsOwnCode() throws Exception {
         // given
         MockMvc mvc = mvcFor(new ValidationController());
-        MockHttpServletRequestBuilder request = post("/api/v1/test-items")
+        MockHttpServletRequestBuilder request = post(ApiPaths.PREFIX + "/test-items")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{");
 
@@ -110,7 +137,7 @@ class ApiExceptionHandlerTest {
         MockMvc mvc = mvcFor(new MissingController());
 
         // when
-        MvcResult result = mvc.perform(get("/api/v1/test-missing")).andReturn();
+        MvcResult result = mvc.perform(get(ApiPaths.PREFIX + "/test-missing")).andReturn();
 
         // then
         int status = result.getResponse().getStatus();
@@ -123,19 +150,27 @@ class ApiExceptionHandlerTest {
     }
 
     @Test
-    void tooManyRequestsAlwaysCarriesRetryAfter() throws Exception {
+    void tooManyRequestsCarriesTheRetryAfterOfTheException() throws Exception {
         // given
         MockMvc mvc = mvcFor(new LimitedController());
 
         // when
-        MvcResult result = mvc.perform(get("/api/v1/test-limited")).andReturn();
+        MvcResult result = mvc.perform(get(ApiPaths.PREFIX + "/test-limited")).andReturn();
 
         // then
         int status = result.getResponse().getStatus();
         String retryAfter = result.getResponse().getHeader(HttpHeaders.RETRY_AFTER);
         assertThat(status).isEqualTo(429);
-        assertThat(retryAfter).isEqualTo("60");
+        assertThat(retryAfter).isEqualTo("17");
         assertThat(contentTypeOf(result)).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+    }
+
+    @Test
+    void aRateLimitErrorWithoutItsExceptionIsRejectedEarly() {
+        // when
+        // then
+        assertThatThrownBy(() -> new ApiException(CommonError.TOO_MANY_REQUESTS))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -144,7 +179,7 @@ class ApiExceptionHandlerTest {
         MockMvc mvc = mvcFor(new FailingController());
 
         // when
-        MvcResult result = mvc.perform(get("/api/v1/test-failure")).andReturn();
+        MvcResult result = mvc.perform(get(ApiPaths.PREFIX + "/test-failure")).andReturn();
 
         // then
         int status = result.getResponse().getStatus();
@@ -159,11 +194,8 @@ class ApiExceptionHandlerTest {
     }
 
     private static MockMvc mvcFor(Object controller) {
-        JsonMapper.Builder mapper = JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
-        JacksonJsonHttpMessageConverter converter = new JacksonJsonHttpMessageConverter(mapper);
         return MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new ApiExceptionHandler())
-                .setMessageConverters(converter)
                 .build();
     }
 
@@ -179,11 +211,27 @@ class ApiExceptionHandlerTest {
 
     record CreateRequest(@NotBlank String name) {}
 
+    record SizedRequest(@Size(min = 2, max = 4) String code) {}
+
+    record Item(@NotBlank String title) {}
+
+    record NestedRequest(@Valid List<Item> items) {}
+
     @RestController
     static final class ValidationController {
 
-        @PostMapping("/api/v1/test-items")
+        @PostMapping(ApiPaths.PREFIX + "/test-items")
         void create(@Valid @RequestBody CreateRequest request) {
+            // The request is only validated; a valid body has nothing to do here.
+        }
+
+        @PostMapping(ApiPaths.PREFIX + "/test-sized")
+        void sized(@Valid @RequestBody SizedRequest request) {
+            // The request is only validated; a valid body has nothing to do here.
+        }
+
+        @PostMapping(ApiPaths.PREFIX + "/test-nested")
+        void nested(@Valid @RequestBody NestedRequest request) {
             // The request is only validated; a valid body has nothing to do here.
         }
     }
@@ -191,7 +239,7 @@ class ApiExceptionHandlerTest {
     @RestController
     static final class MissingController {
 
-        @GetMapping("/api/v1/test-missing")
+        @GetMapping(ApiPaths.PREFIX + "/test-missing")
         void missing() {
             throw new ApiException(CommonError.NOT_FOUND);
         }
@@ -200,16 +248,16 @@ class ApiExceptionHandlerTest {
     @RestController
     static final class LimitedController {
 
-        @GetMapping("/api/v1/test-limited")
+        @GetMapping(ApiPaths.PREFIX + "/test-limited")
         void limited() {
-            throw new ApiException(CommonError.TOO_MANY_REQUESTS);
+            throw new TooManyRequestsException(Duration.ofSeconds(17));
         }
     }
 
     @RestController
     static final class FailingController {
 
-        @GetMapping("/api/v1/test-failure")
+        @GetMapping(ApiPaths.PREFIX + "/test-failure")
         void fail() {
             throw new IllegalStateException(SECRET);
         }

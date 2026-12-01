@@ -7,6 +7,7 @@ import dev.velma.testsupport.ContractFile;
 import dev.velma.testsupport.PostgresIntegrationTest;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
@@ -14,6 +15,7 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -24,6 +26,9 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "springdoc.api-docs.enabled=true")
 class OpenApiContractTest extends PostgresIntegrationTest {
 
     private static final String DOCS_PATH = "/v3/api-docs/public";
@@ -31,7 +36,7 @@ class OpenApiContractTest extends PostgresIntegrationTest {
     private static final List<String> HTTP_METHODS =
             List.of("get", "put", "post", "delete", "patch", "head", "options", "trace");
 
-    private static final String ERROR_SCHEMA_REF = "#/components/schemas/" + ApiExceptionSchema.EXCEPTION_NAME;
+    private static final String ERROR_SCHEMA_REF = "#/components/schemas/" + OpenApiSchemas.EXCEPTION_NAME;
 
     private static final ObjectMapper MAPPER = JsonMapper.builder()
             .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
@@ -71,6 +76,19 @@ class OpenApiContractTest extends PostgresIntegrationTest {
                 .as("The generated contract differs from api/openapi/public.json. Regenerate it with"
                         + " ./mvnw -pl server test -Dtest=OpenApiContractTest -Dvelma.openapi.update=true")
                 .isEqualTo(committed);
+    }
+
+    @Test
+    void everyPathUsesTheApiPrefixAndNoTestControllerLeaks() throws Exception {
+        // given
+        JsonNode paths = MAPPER.readTree(generatedContract()).path("paths");
+
+        // when
+        Collection<String> names = paths.propertyNames();
+
+        // then
+        assertThat(names).allMatch(name -> name.startsWith(ApiPaths.PREFIX));
+        assertThat(names).noneMatch(name -> name.startsWith(ApiPaths.PREFIX + "/test-"));
     }
 
     @Test

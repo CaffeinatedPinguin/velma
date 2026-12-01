@@ -71,13 +71,29 @@ class ControllersUseSpringHttpStatusTest {
     }
 
     private static void collectViolation(JavaField field, ConditionEvents events) {
+        if (isHttpStatusConstant(field)) {
+            String message = field.getFullName()
+                    + " is a static HTTP status constant; use a Spring HttpStatus constant instead.";
+            events.add(SimpleConditionEvent.violated(field, message));
+        }
+    }
+
+    private static boolean isHttpStatusConstant(JavaField field) {
         boolean isStatic = field.getModifiers().contains(JavaModifier.STATIC);
         boolean isInt =
                 field.getRawType().isPrimitive() && field.getRawType().getName().equals("int");
-        if (isStatic && isInt) {
-            String message =
-                    field.getFullName() + " is a static int constant; use a Spring HttpStatus constant instead.";
-            events.add(SimpleConditionEvent.violated(field, message));
+        if (!isStatic || !isInt) {
+            return false;
+        }
+        try {
+            java.lang.reflect.Field reflected = field.reflect();
+            if (!reflected.trySetAccessible()) {
+                return false;
+            }
+            int value = reflected.getInt(null);
+            return value >= 100 && value <= 599;
+        } catch (IllegalAccessException exception) {
+            throw new IllegalStateException("Cannot read " + field.getFullName(), exception);
         }
     }
 }

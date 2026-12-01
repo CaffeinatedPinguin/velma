@@ -6,6 +6,7 @@ import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import fixtures.errors.TestError;
 import jakarta.validation.Constraint;
 import java.lang.annotation.Annotation;
 import java.util.Arrays;
@@ -16,29 +17,45 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
-/** Keeps the field error code derived from a constraint name anchored in the one ErrorCode catalog. */
+/** Keeps every Bean Validation constraint mapped to one wire code of the ErrorCode catalog. */
 class ConstraintErrorCodesTest {
 
-    @Test
-    void everyCustomConstraintHasAnErrorCode() {
-        // given
-        JavaClasses classes = new ClassFileImporter()
-                .withImportOption(new ImportOption.DoNotIncludeTests())
-                .importPackages("dev.velma");
-        List<JavaClass> constraints = classes.stream()
-                .filter(javaClass -> javaClass.isAnnotatedWith(Constraint.class.getName()))
-                .toList();
-        Set<String> codes = errorCodes(classes);
+    private static final JavaClasses PRODUCTION = new ClassFileImporter()
+            .withImportOption(new ImportOption.DoNotIncludeTests())
+            .importPackages("dev.velma");
 
-        // when one custom constraint is the control-character building block of another one
+    @Test
+    void everyProductionConstraintMapsToAnErrorCode() {
+        // given
+        List<JavaClass> constraints = constraints(PRODUCTION);
+        Set<String> codes = errorCodes(PRODUCTION);
+
+        // when
         List<String> missingCodes = constraints.stream()
-                .filter(constraint -> !isBuildingBlock(constraint, constraints))
                 .map(ConstraintErrorCodesTest::wireCode)
                 .filter(code -> !codes.contains(code))
                 .toList();
 
         // then
         assertThat(missingCodes).isEmpty();
+    }
+
+    @Test
+    void aConstraintFixtureMapsToItsWireCode() {
+        // given
+        String fixtureCode = ApiFieldErrors.codeOf(TestConstraint.class);
+
+        // when
+        List<String> codes = ErrorCodes.wireCodes(List.of(TestError.class));
+
+        // then
+        assertThat(codes).contains(fixtureCode);
+    }
+
+    private static List<JavaClass> constraints(JavaClasses classes) {
+        return classes.stream()
+                .filter(javaClass -> javaClass.isAnnotatedWith(Constraint.class.getName()))
+                .toList();
     }
 
     private static Set<String> errorCodes(JavaClasses classes) {
@@ -54,12 +71,6 @@ class ConstraintErrorCodesTest {
     private static Stream<ErrorCode> enumCodes(Class<?> type) {
         Object[] constants = Objects.requireNonNull(type.getEnumConstants());
         return Arrays.stream(constants).map(ErrorCode.class::cast);
-    }
-
-    private static boolean isBuildingBlock(JavaClass constraint, List<JavaClass> constraints) {
-        return constraints.stream()
-                .filter(other -> !other.equals(constraint))
-                .anyMatch(other -> other.isAnnotatedWith(constraint.getName()));
     }
 
     private static String wireCode(JavaClass constraint) {
