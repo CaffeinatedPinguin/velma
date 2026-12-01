@@ -122,7 +122,16 @@ const errorCodeRestrictions = [
     message: errorCodeMessage,
   },
   {
+    selector:
+      "BinaryExpression[operator=/^[!=]==$/]:has(> Identifier[name='code']):has(> Literal[value=/^/])",
+    message: errorCodeMessage,
+  },
+  {
     selector: "SwitchStatement[discriminant.property.name='code'] > SwitchCase[test.value=/^/]",
+    message: errorCodeMessage,
+  },
+  {
+    selector: "SwitchStatement[discriminant.name='code'] > SwitchCase[test.value=/^/]",
     message: errorCodeMessage,
   },
 ]
@@ -260,7 +269,7 @@ const xssRestrictions = [
 const syntaxRules = (restrictions) => ['error', ...restrictions]
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'src/shared/api/generated/**']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

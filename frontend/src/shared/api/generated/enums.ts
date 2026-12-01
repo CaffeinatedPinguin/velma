@@ -1,0 +1,22 @@
+// This file is generated, do not edit.
+// Source: api/openapi/public.json
+
+export const ErrorCode = {
+  BAD_REQUEST: 'bad_request',
+  FORBIDDEN: 'forbidden',
+  INTERNAL_ERROR: 'internal_error',
+  INVALID_BODY: 'invalid_body',
+  INVALID_SORT: 'invalid_sort',
+  METHOD_NOT_ALLOWED: 'method_not_allowed',
+  NOT_ACCEPTABLE: 'not_acceptable',
+  NOT_FOUND: 'not_found',
+  PAYLOAD_TOO_LARGE: 'payload_too_large',
+  TOO_MANY_REQUESTS: 'too_many_requests',
+  UNAUTHENTICATED: 'unauthenticated',
+  UNKNOWN_FIELD: 'unknown_field',
+  UNSUPPORTED_MEDIA_TYPE: 'unsupported_media_type',
+  VALIDATION_FAILED: 'validation_failed',
+  VERSION_CONFLICT: 'version_conflict',
+} as const
+
+export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode]
