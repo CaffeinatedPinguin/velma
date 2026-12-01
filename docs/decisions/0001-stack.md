@@ -64,7 +64,7 @@ z długim wsparciem; rzeczy trywialne piszemy sami. Każda nowa zależność wym
 | Gdzie | Zależność | Uwagi |
 |---|---|---|
 | server | Spring Boot (web, security, oauth2-client, session-jdbc, data-jpa, validation, actuator), Liquibase, sterownik PostgreSQL, springdoc-openapi-starter-webmvc-api, Bucket4j (core + caffeine), Lombok, Error Prone, NullAway, JSpecify | wersje jak w wakey w dniu startu; `data-jpa` zamiast `data-jdbc` |
-| server test | Testcontainers PostgreSQL, spring-boot-testcontainers, ArchUnit, spring-security-test | jak wakey |
+| server test | Testcontainers PostgreSQL, spring-boot-testcontainers, ArchUnit, spring-security-test, obraz `ghcr.io/navikt/mock-oauth2-server:7.0.1` | jak wakey |
 | build | Spotless (palantir-java-format), Checkstyle | jak wakey |
 | frontend | react, react-dom, @mantine/core, @mantine/hooks, @mantine/form, @mantine/notifications, @mantine/modals, @tabler/icons-react, @tanstack/react-router, @tanstack/react-query, axios, zod, i18next, react-i18next, @fontsource/* | jak wakey |
 | frontend (nowe względem wakey) | @mantine/dates, dayjs (z wtyczkami utc i timezone), @dnd-kit/core, @dnd-kit/sortable, @dnd-kit/utilities | wybór daty i godziny, strefy czasowe, przeciąganie |

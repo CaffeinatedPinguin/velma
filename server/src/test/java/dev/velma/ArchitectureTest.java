@@ -34,8 +34,11 @@ class ArchitectureTest {
     private static final String MODULE_PACKAGE_PATTERN = ROOT_PACKAGE + ".(*)..";
 
     /** Every module lists the modules it may depend on; a new module or edge is a deliberate change. */
-    private static final Map<String, Set<String>> MODULE_DEPENDENCIES =
-            Map.ofEntries(dependencyEntry("config"), dependencyEntry("web"));
+    private static final Map<String, Set<String>> MODULE_DEPENDENCIES = Map.ofEntries(
+            dependencyEntry("config"),
+            dependencyEntry("web"),
+            dependencyEntry("identity", "web"),
+            dependencyEntry("security", "web", "identity"));
 
     /** A module is visible to the others only through its main package. */
     private static final DescribedPredicate<JavaClass> PUBLIC_MODULE_CLASSES = resideInAPackage("dev.velma.*");

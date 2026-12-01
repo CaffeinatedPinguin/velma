@@ -7,4 +7,6 @@
 
   <!-- Schema changes go to changes/NNNN-<description>.xml, one changeset per file, in order,
        forward only; add an explicit <include> here for every file. -->
+  <include file="db/changelog/changes/0001-spring-session.xml"/>
+  <include file="db/changelog/changes/0002-person.xml"/>
 </databaseChangeLog>

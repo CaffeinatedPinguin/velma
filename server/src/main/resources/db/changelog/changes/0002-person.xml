@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="person" author="velma">
+    <createTable tableName="person">
+      <!-- postgres-only: identifiers use the native PostgreSQL UUID type. -->
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="person_pk" nullable="false"/>
+      </column>
+      <column name="display_name" type="VARCHAR(200)">
+        <constraints nullable="false"/>
+      </column>
+      <!-- postgres-only: creation time uses the native PostgreSQL TIMESTAMPTZ type. -->
+      <column name="created_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+
+    <createTable tableName="person_identity">
+      <!-- postgres-only: identifiers use the native PostgreSQL UUID type. -->
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="person_identity_pk" nullable="false"/>
+      </column>
+      <column name="person_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="issuer" type="VARCHAR(500)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="subject" type="VARCHAR(200)">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+    <addForeignKeyConstraint baseTableName="person_identity"
+                             baseColumnNames="person_id"
+                             constraintName="person_identity_person_fk"
+                             referencedTableName="person"
+                             referencedColumnNames="id"
+                             onDelete="CASCADE"/>
+    <addUniqueConstraint tableName="person_identity"
+                         columnNames="issuer, subject"
+                         constraintName="person_identity_issuer_subject_uk"/>
+  </changeSet>
+</databaseChangeLog>

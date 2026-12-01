@@ -40,6 +40,10 @@ bez zmian (D3, D20).
 | Funkcja | Plik | Co zmienić przy migracji |
 |---|---|---|
 | Limity sesji PostgreSQL (`set_config` w `connection-init-sql`) | `server/src/main/resources/application.yml` | Ustaw odpowiedniki `idle_in_transaction_session_timeout` i `lock_timeout` w konfiguracji nowej bazy albo usuń `connection-init-sql`. |
+| Atrybuty sesji Spring Session jako `BYTEA` | `server/src/main/resources/db/changelog/changes/0001-spring-session.xml` | Użyj typu binarnego nowej bazy (np. `BLOB`); Liquibase mapuje `BLOB` na PostgreSQL `oid`, więc zostaje jawny `BYTEA`. |
+| Natywny `UUID` w tabeli osoby | `server/src/main/resources/db/changelog/changes/0002-person.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `TIMESTAMPTZ` w tabeli osoby | `server/src/main/resources/db/changelog/changes/0002-person.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumny `TIMESTAMP` i konwersji w aplikacji. |
+| Natywny `UUID` w tabeli powiązań tożsamości | `server/src/main/resources/db/changelog/changes/0002-person.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
 
 ## Migracja na inną bazę
 

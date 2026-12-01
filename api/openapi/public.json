@@ -67,6 +67,26 @@
         },
         "required" : [ "code", "params", "pointer" ],
         "type" : "object"
+      },
+      "MeResponse" : {
+        "properties" : {
+          "displayName" : {
+            "description" : "The display name stored at the first login",
+            "type" : "string"
+          },
+          "id" : {
+            "description" : "The person identifier",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "loginMethod" : {
+            "description" : "How the person signed in",
+            "enum" : [ "OIDC" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "displayName", "id", "loginMethod" ],
+        "type" : "object"
       }
     }
   },
@@ -75,7 +95,55 @@
     "version" : "v1"
   },
   "openapi" : "3.1.0",
-  "paths" : { },
+  "paths" : {
+    "/api/v1/me" : {
+      "get" : {
+        "operationId" : "getMe",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Too many requests.",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "Seconds to wait before retrying.",
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Return the authenticated person",
+        "tags" : [ "me" ]
+      }
+    }
+  },
   "servers" : [ {
     "description" : "Generated server url",
     "url" : "http://localhost"

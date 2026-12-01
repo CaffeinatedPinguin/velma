@@ -38,7 +38,8 @@ class IntegrationContextGuardTest {
      * keeps them off (OpenApiDisabledTest). One documented exception keeps that need out of the
      * shared context without masking a second context elsewhere.
      */
-    private static final Set<String> ALLOWED_CONTEXT_CLASSES = Set.of("dev.velma.web.OpenApiContractTest");
+    private static final Set<String> ALLOWED_CONTEXT_CLASSES =
+            Set.of("dev.velma.web.OpenApiContractTest", "dev.velma.security.OidcProviderIntegrationTest");
 
     private static final DescribedPredicate<JavaClass> GUARDED_CLASS = DescribedPredicate.describe(
             "is a concrete integration test or a class allowed to customise the context",
