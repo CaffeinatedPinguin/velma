@@ -23,15 +23,16 @@ class OpenApiDisabledTest extends PostgresIntegrationTest {
     }
 
     @Test
-    void docsEndpointIsNotServedByDefault() throws Exception {
+    void apiDescriptionIsNotServedByDefault() throws Exception {
         // given
         MockMvc mvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
 
         // when
         MvcResult result = mvc.perform(get("/v3/api-docs")).andReturn();
 
-        // then
-        int status = result.getResponse().getStatus();
-        assertThat(status).isEqualTo(404);
+        // then the API description is not served; the path may fall through to the SPA index
+        String body = result.getResponse().getContentAsString();
+        assertThat(body).doesNotContain("\"openapi\"");
+        assertThat(body).doesNotContain("\"components\"");
     }
 }
