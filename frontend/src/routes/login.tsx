@@ -23,7 +23,7 @@ function validateLoginSearch(search: Record<string, unknown>): LoginSearch {
   if ('error' in search) {
     result.error = true
   }
-  if (search.expired === '1') {
+  if (String(search.expired) === '1') {
     result.expired = '1'
   }
   return result
