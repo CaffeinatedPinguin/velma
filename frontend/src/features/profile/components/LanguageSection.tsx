@@ -2,7 +2,7 @@ import { Button, Group, Stack, Text } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Language } from '../../../shared/i18n/language'
-import { TOUCH_TARGET_REM } from '../model'
+import { TOUCH_TARGET_REM } from '../../../shared/ui'
 import type { LanguageSectionProps } from '../model'
 
 const LANGUAGE_OPTIONS: readonly Language[] = [Language.PL, Language.EN]

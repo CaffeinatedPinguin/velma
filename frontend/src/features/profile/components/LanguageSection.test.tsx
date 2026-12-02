@@ -43,7 +43,7 @@ function respondWith(replies: Readonly<Record<string, ApiReply>> = {}): ApiRespo
     }
     return {
       status: 200,
-      data: { effectiveZone: 'Europe/Warsaw', zone: 'Europe/Warsaw', source: 'DEFAULT' },
+      data: { effectiveZone: 'Europe/Warsaw', zone: null },
     }
   }
 }

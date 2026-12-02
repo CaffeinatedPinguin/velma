@@ -28,8 +28,12 @@ export async function getLanguage(): Promise<GetLanguageResponse> {
   return response.data
 }
 
-export async function setLanguage(request: SetLanguageRequest): Promise<void> {
-  await serverClient.put<unknown>(operationPath('setLanguage', {}), request)
+export async function setLanguage(request: SetLanguageRequest): Promise<GetLanguageResponse> {
+  const response = await serverClient.put<GetLanguageResponse>(
+    operationPath('setLanguage', {}),
+    request,
+  )
+  return response.data
 }
 
 export async function resetLanguage(): Promise<void> {

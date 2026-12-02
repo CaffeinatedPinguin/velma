@@ -21,6 +21,6 @@ export {
 export { LanguageSection } from './components/LanguageSection'
 export { ProfileScreen } from './components/ProfileScreen'
 export { TimeZoneSection } from './components/TimeZoneSection'
-export { TOUCH_TARGET_REM, toI18nLanguage, toProfileLanguage } from './model'
+export { toI18nLanguage, toProfileLanguage } from './model'
 export type { LanguageSectionProps, TimeZoneSectionProps } from './model'
 export { useProfileLanguage } from './useProfileLanguage'

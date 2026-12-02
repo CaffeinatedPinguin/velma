@@ -67,11 +67,19 @@ export function useResetTimeZone(): UseMutationResult<void, Error, void> {
   })
 }
 
-export function useSetLanguage(): UseMutationResult<void, Error, SetLanguageRequest> {
+// The server answers with the stored and effective language, so the cache takes
+// that answer instead of fetching it again.
+export function useSetLanguage(): UseMutationResult<
+  GetLanguageResponse,
+  Error,
+  SetLanguageRequest
+> {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: setLanguage,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: profileLanguageQueryKey }),
+    onSuccess: (language) => {
+      queryClient.setQueryData(profileLanguageQueryKey, language)
+    },
   })
 }
 

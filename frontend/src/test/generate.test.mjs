@@ -41,15 +41,11 @@ describe('API generator', () => {
 
   it('generates request limits from the contract', async () => {
     const generated = await generateAll(document)
-    const languageMin = document.components.schemas.LanguageRequest.properties.language.minLength
     const timeZoneMin = document.components.schemas.TimeZoneRequest.properties.zone.minLength
 
-    // The profile request schemas carry a minimum length, so the limits file is
-    // no longer empty. Deriving the values from the contract keeps the
-    // generator and the committed output from drifting apart.
-    expect(generated['limits.ts']).toContain(
-      `export const LANGUAGE_REQUEST_LANGUAGE_MIN_LENGTH = ${languageMin}`,
-    )
+    // The time zone request carries a minimum length; the language is a closed
+    // enum and has none. Deriving the value from the contract keeps the generator
+    // and the committed output from drifting apart.
     expect(generated['limits.ts']).toContain(
       `export const TIME_ZONE_REQUEST_ZONE_MIN_LENGTH = ${timeZoneMin}`,
     )

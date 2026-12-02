@@ -1,7 +1,8 @@
 import { Alert, Button, Divider, PasswordInput, Stack, Text, TextInput, Title } from '@mantine/core'
 import type { ReactElement, SyntheticEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { LoginStatus, TOUCH_TARGET_REM } from '../model'
+import { TOUCH_TARGET_REM } from '../../../shared/ui'
+import { LoginStatus } from '../model'
 import type { LoginViewProps } from '../model'
 import { useLoginView } from '../useLoginView'
 

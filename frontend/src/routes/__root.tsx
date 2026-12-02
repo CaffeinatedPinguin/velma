@@ -15,9 +15,9 @@ export const rootRoute = createRootRouteWithContext<RouterContext>()({
 
 function RootLayout(): ReactElement {
   // A guarded route already cached `me` before this layout mounted. Reading the
-  // cached answer (without fetching) keeps the language bootstrap off the public
-  // login screen and runs it only for a signed-in person.
+  // cached answer (without fetching) keeps the language off the public login
+  // screen; `me` carries the effective language of the signed-in person.
   const me = useQuery({ ...meQueryOptions, enabled: false })
-  useProfileLanguage(me.data !== undefined)
+  useProfileLanguage(me.data?.language)
   return <Outlet />
 }

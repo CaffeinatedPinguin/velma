@@ -1,7 +1,8 @@
 import { Alert, Button, Stack, Text, Title } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import { LoggedOutReason, TOUCH_TARGET_REM } from '../model'
+import { TOUCH_TARGET_REM } from '../../../shared/ui'
+import { LoggedOutReason } from '../model'
 import type { LoggedOutViewProps } from '../model'
 
 export function LoggedOutView({ reason, onLogin }: LoggedOutViewProps): ReactElement {

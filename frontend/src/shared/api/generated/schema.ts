@@ -132,7 +132,7 @@ export interface components {
     schemas: {
         ApiException: {
             /** @enum {string} */
-            code: "invalid_time_zone" | "valid_time_zone" | "invalid_language" | "valid_language" | "invalid_credentials" | "bad_request" | "validation_failed" | "invalid_body" | "unknown_field" | "invalid_sort" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "not_acceptable" | "unsupported_media_type" | "payload_too_large" | "too_many_requests" | "internal_error";
+            code: "invalid_credentials" | "bad_request" | "validation_failed" | "invalid_body" | "unknown_field" | "invalid_sort" | "valid_time_zone" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "not_acceptable" | "unsupported_media_type" | "payload_too_large" | "too_many_requests" | "internal_error";
             detail: string;
             errors: {
                 code: string;
@@ -159,8 +159,6 @@ export interface components {
             };
             pointer: string;
         };
-        /** @enum {string} */
-        Language: "PL" | "EN";
         LanguageRequest: {
             /**
              * @description The language of the person
@@ -175,8 +173,11 @@ export interface components {
              * @enum {string}
              */
             effectiveLanguage: "PL" | "EN";
-            /** @description The language stored for the person; null means not chosen yet */
-            language?: components["schemas"]["Language"] | null;
+            /**
+             * @description The language stored for the person; null means not chosen yet
+             * @enum {string|null}
+             */
+            language?: "PL" | "EN" | null;
         };
         LoginOptionsResponse: {
             /** @description Whether at least one local account is configured */
@@ -185,8 +186,8 @@ export interface components {
             oidc: boolean;
         };
         LoginRequest: {
-            password?: string;
-            username?: string;
+            password?: string | null;
+            username?: string | null;
         };
         MeResponse: {
             /** @description The display name stored at the first login */
@@ -214,10 +215,10 @@ export interface components {
             createdAt?: string;
             current?: boolean;
             id?: string;
-            ipAddress?: string;
+            ipAddress?: string | null;
             /** Format: date-time */
             lastUsedAt?: string;
-            userAgent?: string;
+            userAgent?: string | null;
         };
         TimeZoneRequest: {
             /**
@@ -229,11 +230,6 @@ export interface components {
         TimeZoneResponse: {
             /** @description The zone that the person's dates and times use */
             effectiveZone: string;
-            /**
-             * @description Where the effective zone comes from
-             * @enum {string}
-             */
-            source: "PERSON" | "DEFAULT";
             /** @description The zone stored for the person; null means the instance default */
             zone?: string | null;
         };

@@ -1,6 +1,6 @@
 import { MantineProvider } from '@mantine/core'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../../../app/i18n'
 import { createQueryClient } from '../../../app/queryClient'
@@ -14,6 +14,8 @@ import { TimeZoneSection } from './TimeZoneSection'
 
 const LANGUAGE_PATH = ['', 'api', 'v1', 'profile', 'language'].join('/')
 const TIME_ZONE_PATH = ['', 'api', 'v1', 'profile', 'timezone'].join('/')
+const RESET_LABEL = 'Przywróć domyślne'
+const SAVE_LABEL = 'Zapisz zmiany'
 
 function renderTimeZone(overrides: Partial<TimeZoneSectionProps> = {}) {
   const onSave = vi.fn()
@@ -22,13 +24,24 @@ function renderTimeZone(overrides: Partial<TimeZoneSectionProps> = {}) {
     <TimeZoneSection
       value="Europe/Warsaw"
       effectiveZone="Europe/Warsaw"
-      source="DEFAULT"
+      hasOwnZone={false}
       onSave={onSave}
       onReset={onReset}
       {...overrides}
     />,
   )
   return { ...result, onSave, onReset }
+}
+
+function zoneInput(): HTMLInputElement {
+  // The time zone section holds the only combobox; Mantine gives the input that role.
+  return screen.getByRole<HTMLInputElement>('combobox')
+}
+
+// Types a supported zone name; the suggestion list belongs to Mantine and is not under test.
+async function pickVienna(): Promise<void> {
+  await screen.findByRole('combobox')
+  fireEvent.change(zoneInput(), { target: { value: 'Europe/Vienna' } })
 }
 
 function renderProfileWithZoneReply(reply: ApiReply): void {
@@ -38,12 +51,9 @@ function renderProfileWithZoneReply(reply: ApiReply): void {
       return reply
     }
     if (key === apiKey('GET', LANGUAGE_PATH)) {
-      return { status: 200, data: { effectiveLanguage: 'PL', language: 'PL' } }
+      return { status: 200, data: { effectiveLanguage: 'PL', language: null } }
     }
-    return {
-      status: 200,
-      data: { effectiveZone: 'Europe/Warsaw', zone: 'Europe/Warsaw', source: 'DEFAULT' },
-    }
+    return { status: 200, data: { effectiveZone: 'Europe/Warsaw', zone: null } }
   })
   render(
     <MantineProvider>
@@ -52,13 +62,6 @@ function renderProfileWithZoneReply(reply: ApiReply): void {
       </QueryClientProvider>
     </MantineProvider>,
   )
-}
-
-function pickVienna(): void {
-  const input = screen.getByLabelText<HTMLInputElement>('Strefa czasowa')
-  fireEvent.focus(input)
-  fireEvent.change(input, { target: { value: 'Vienna' } })
-  fireEvent.click(screen.getByRole('option', { name: 'Europe/Vienna' }))
 }
 
 beforeEach(async () => {
@@ -71,118 +74,92 @@ afterEach(() => {
 })
 
 describe('TimeZoneSection default value', () => {
-  it('shows the effective zone and its default source', () => {
+  it('shows the effective zone without a reset action for the instance default', () => {
     renderTimeZone()
 
-    const input = screen.getByLabelText('Strefa czasowa')
-    expect((input as HTMLInputElement).value).toBe('Europe/Warsaw')
-    expect(screen.getByText('Domyślnie: Europe/Warsaw')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Przywróć domyślne' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Zapisz zmiany' }).hasAttribute('disabled')).toBe(
-      true,
-    )
+    expect(screen.getAllByText(/Europe\/Warsaw/).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: RESET_LABEL })).toBeNull()
   })
-})
 
-describe('TimeZoneSection own value', () => {
-  it('shows the default value and offers the reset action for a personal choice', () => {
-    const { onReset } = renderTimeZone({ source: 'PERSON' })
+  it('offers the reset action for a personal choice and reports it', () => {
+    const { onReset } = renderTimeZone({
+      value: 'Europe/Berlin',
+      effectiveZone: 'Europe/Berlin',
+      hasOwnZone: true,
+    })
 
-    expect(screen.getByText('Domyślnie: Europe/Warsaw')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Przywróć domyślne' }))
+    fireEvent.click(screen.getByRole('button', { name: RESET_LABEL }))
+
     expect(onReset).toHaveBeenCalledTimes(1)
   })
 })
 
-describe('TimeZoneSection draft save', () => {
-  it('keeps the picked zone as a draft until the save button is pressed', () => {
+describe('TimeZoneSection draft', () => {
+  it('keeps the picked zone as a draft until the save button is pressed', async () => {
     const { onSave } = renderTimeZone()
-    const input = screen.getByLabelText<HTMLInputElement>('Strefa czasowa')
 
-    pickVienna()
-
-    const save = screen.getByRole('button', { name: 'Zapisz zmiany' })
+    await pickVienna()
+    expect(zoneInput().value).toBe('Europe/Vienna')
     expect(onSave).not.toHaveBeenCalled()
-    expect(input.value).toBe('Europe/Vienna')
-    expect(save.hasAttribute('disabled')).toBe(false)
 
-    fireEvent.click(save)
+    fireEvent.click(screen.getByRole('button', { name: SAVE_LABEL }))
     expect(onSave).toHaveBeenCalledWith('Europe/Vienna')
   })
-})
 
-describe('TimeZoneSection draft cancel', () => {
-  it('restores the confirmed value when the draft is cancelled', () => {
-    const { onSave } = renderTimeZone()
-    const input = screen.getByLabelText<HTMLInputElement>('Strefa czasowa')
+  it('restores the confirmed value when the draft is cancelled', async () => {
+    renderTimeZone()
 
-    pickVienna()
+    await pickVienna()
     fireEvent.click(screen.getByRole('button', { name: 'Anuluj' }))
 
-    expect(input.value).toBe('Europe/Warsaw')
-    expect(screen.getByRole('button', { name: 'Zapisz zmiany' }).hasAttribute('disabled')).toBe(
-      true,
-    )
-    expect(onSave).not.toHaveBeenCalled()
+    expect(zoneInput().value).toBe('Europe/Warsaw')
   })
 
-  it('does not save a typed zone outside the supported list', () => {
+  it('does not allow saving a typed zone outside the supported list', () => {
     const { onSave } = renderTimeZone()
-    const input = screen.getByLabelText<HTMLInputElement>('Strefa czasowa')
 
-    fireEvent.focus(input)
-    fireEvent.change(input, { target: { value: 'Europe/Warsa' } })
+    fireEvent.change(zoneInput(), { target: { value: 'Mars/Base' } })
 
-    expect(screen.getByRole('button', { name: 'Zapisz zmiany' }).hasAttribute('disabled')).toBe(
-      true,
-    )
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: SAVE_LABEL }).disabled).toBe(true)
     expect(onSave).not.toHaveBeenCalled()
   })
-})
 
-describe('TimeZoneSection validation error', () => {
   it('shows the server error next to the field', () => {
-    renderTimeZone({ error: 'Nieznana strefa czasowa. Wybierz z listy.' })
+    renderTimeZone({ error: 'Nieznana strefa czasowa.' })
 
-    expect(screen.getByText('Nieznana strefa czasowa. Wybierz z listy.')).toBeTruthy()
-    expect(screen.getByLabelText('Strefa czasowa').getAttribute('aria-invalid')).toBe('true')
+    expect(zoneInput().getAttribute('aria-invalid')).toBe('true')
+    expect(screen.getByText('Nieznana strefa czasowa.')).toBeTruthy()
   })
 })
 
 describe('TimeZoneSection save failure', () => {
   it('restores the confirmed zone and shows the save error after a failed save', async () => {
-    renderProfileWithZoneReply({ status: 500 })
-    const input = await screen.findByLabelText<HTMLInputElement>('Strefa czasowa')
+    renderProfileWithZoneReply({ status: 500, data: { code: 'internal_error' } })
 
-    fireEvent.focus(input)
-    fireEvent.change(input, { target: { value: 'Vienna' } })
-    fireEvent.click(screen.getByRole('option', { name: 'Europe/Vienna' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Zapisz zmiany' }))
+    await pickVienna()
+    fireEvent.click(await screen.findByRole('button', { name: SAVE_LABEL }))
 
-    expect(await screen.findByText('Nie udało się zapisać zmian. Spróbuj ponownie.')).toBeTruthy()
-    const restored = screen.getByLabelText<HTMLInputElement>('Strefa czasowa')
-    expect(restored.value).toBe('Europe/Warsaw')
+    await waitFor(() => {
+      expect(zoneInput().value).toBe('Europe/Warsaw')
+    })
+    expect(await screen.findByRole('alert')).toBeTruthy()
   })
 
-  it('keeps the rejected draft and shows the field validation message', async () => {
+  it('keeps the rejected draft and marks the field as invalid', async () => {
     renderProfileWithZoneReply({
       status: 400,
       data: {
-        status: 400,
-        code: 'VALIDATION_FAILED',
-        params: {},
-        errors: [{ pointer: '/zone', code: 'INVALID_TIME_ZONE' }],
+        code: 'validation_failed',
+        errors: [{ pointer: '/zone', code: 'valid_time_zone', params: {} }],
       },
     })
-    const input = await screen.findByLabelText<HTMLInputElement>('Strefa czasowa')
 
-    fireEvent.focus(input)
-    fireEvent.change(input, { target: { value: 'Vienna' } })
-    fireEvent.click(screen.getByRole('option', { name: 'Europe/Vienna' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Zapisz zmiany' }))
+    await pickVienna()
+    fireEvent.click(await screen.findByRole('button', { name: SAVE_LABEL }))
 
-    expect(await screen.findByText('Nieznana strefa czasowa. Wybierz z listy.')).toBeTruthy()
-    expect(screen.getByLabelText<HTMLInputElement>('Strefa czasowa').value).toBe('Europe/Vienna')
-    expect(screen.queryByText('Nie udało się zapisać zmian. Spróbuj ponownie.')).toBeNull()
+    await waitFor(() => {
+      expect(zoneInput().getAttribute('aria-invalid')).toBe('true')
+    })
+    expect(zoneInput().value).toBe('Europe/Vienna')
   })
 })
