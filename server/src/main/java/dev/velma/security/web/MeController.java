@@ -1,8 +1,10 @@
 package dev.velma.security.web;
 
+import dev.velma.identity.Language;
 import dev.velma.identity.Person;
 import dev.velma.identity.PersonId;
 import dev.velma.identity.PersonService;
+import dev.velma.identity.ProfileService;
 import dev.velma.security.LocalPersonUser;
 import dev.velma.security.LoginMethod;
 import dev.velma.web.ApiException;
@@ -27,12 +29,16 @@ final class MeController {
 
     private final PersonService persons;
 
+    private final ProfileService profiles;
+
     @GetMeOperation
     @GetMapping(path = ME_PATH, produces = MediaType.APPLICATION_JSON_VALUE)
     MeResponse me(CurrentUser user, Authentication authentication) {
         Person person = persons.find(new PersonId(user.personId())).orElseThrow(MeController::unauthenticated);
         UUID personId = person.id().value();
-        return new MeResponse(personId, person.displayName(), loginMethodOf(authentication));
+        String timeZone = profiles.effectiveZone(person.id()).getId();
+        Language language = profiles.effectiveLanguage(person.id());
+        return new MeResponse(personId, person.displayName(), loginMethodOf(authentication), timeZone, language);
     }
 
     private static LoginMethod loginMethodOf(Authentication authentication) {
@@ -56,5 +62,11 @@ final class MeController {
             String displayName,
 
             @Schema(description = "How the person signed in", requiredMode = Schema.RequiredMode.REQUIRED)
-            LoginMethod loginMethod) {}
+            LoginMethod loginMethod,
+
+            @Schema(description = "The effective time zone of the person", requiredMode = Schema.RequiredMode.REQUIRED)
+            String timeZone,
+
+            @Schema(description = "The effective language of the person", requiredMode = Schema.RequiredMode.REQUIRED)
+            Language language) {}
 }

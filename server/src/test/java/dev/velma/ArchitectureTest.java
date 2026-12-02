@@ -50,12 +50,17 @@ class ArchitectureTest {
 
     private static final AllowedModuleDependencies ALLOWED_MODULE_DEPENDENCIES = allowedModuleDependencies();
 
+    /** Every JDK type whose no-argument {@code now()} reads the wall clock. */
     private static final Set<String> WALL_CLOCK_TYPES = Set.of(
+            "java.time.DayOfWeek",
             "java.time.Instant",
             "java.time.LocalDate",
             "java.time.LocalDateTime",
             "java.time.LocalTime",
+            "java.time.Month",
+            "java.time.MonthDay",
             "java.time.OffsetDateTime",
+            "java.time.OffsetTime",
             "java.time.ZonedDateTime",
             "java.time.Year",
             "java.time.YearMonth");
