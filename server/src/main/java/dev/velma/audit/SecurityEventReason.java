@@ -4,7 +4,6 @@ package dev.velma.audit;
 public enum SecurityEventReason {
     OIDC,
     LOCAL,
-    PROVIDER_ERROR,
     BAD_CREDENTIALS,
     USER_REQUEST,
     ONE_SESSION,

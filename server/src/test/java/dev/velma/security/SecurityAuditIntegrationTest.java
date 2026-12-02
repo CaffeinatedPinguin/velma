@@ -73,7 +73,7 @@ class SecurityAuditIntegrationTest extends SecurityIntegrationTest {
         new LoginFailureRedirect(bean(SecurityEventRecorder.class)).onAuthenticationFailure(request, response, failure);
 
         // then
-        assertSingleEvent(SecurityEventKind.LOGIN_FAILED, SecurityEventReason.PROVIDER_ERROR, null, before, ADDRESS);
+        assertSingleEvent(SecurityEventKind.LOGIN_FAILED, SecurityEventReason.OIDC, null, before, ADDRESS);
     }
 
     @Test

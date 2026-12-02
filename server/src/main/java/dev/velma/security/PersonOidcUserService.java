@@ -1,5 +1,6 @@
 package dev.velma.security;
 
+import dev.velma.identity.IdentityLimits;
 import dev.velma.identity.IdentityLink;
 import dev.velma.identity.Person;
 import dev.velma.identity.PersonService;
@@ -19,13 +20,18 @@ final class PersonOidcUserService implements OAuth2UserService<OidcUserRequest, 
 
     private static final String MISSING_IDENTITY = "missing_identity_claim";
 
-    private final OidcUserService delegate = new OidcUserService();
+    private final OidcUserService delegate;
 
     private final PersonService persons;
 
     private final SecurityProperties properties;
 
     PersonOidcUserService(PersonService persons, SecurityProperties properties) {
+        this(new OidcUserService(), persons, properties);
+    }
+
+    PersonOidcUserService(OidcUserService delegate, PersonService persons, SecurityProperties properties) {
+        this.delegate = delegate;
         this.persons = persons;
         this.properties = properties;
     }
@@ -35,7 +41,7 @@ final class PersonOidcUserService implements OAuth2UserService<OidcUserRequest, 
         OidcUser user = delegate.loadUser(userRequest);
         String identity = identityOf(user);
         URL issuer = user.getIssuer();
-        if (issuer == null) {
+        if (issuer == null || IdentityLimits.isTooLong(issuer.toString(), IdentityLimits.ISSUER_MAX_LENGTH)) {
             throw failedLogin();
         }
         Person person = persons.signIn(new IdentityLink(issuer.toString(), identity), displayNameOf(user, identity));
@@ -45,7 +51,9 @@ final class PersonOidcUserService implements OAuth2UserService<OidcUserRequest, 
 
     private String identityOf(OidcUser user) {
         String identity = user.getClaimAsString(properties.identityClaim());
-        if (identity == null || identity.isBlank()) {
+        if (identity == null
+                || identity.isBlank()
+                || IdentityLimits.isTooLong(identity, IdentityLimits.SUBJECT_MAX_LENGTH)) {
             throw failedLogin();
         }
         return identity;
@@ -53,7 +61,7 @@ final class PersonOidcUserService implements OAuth2UserService<OidcUserRequest, 
 
     private static String displayNameOf(OidcUser user, String identity) {
         @Nullable String name = user.getClaimAsString(StandardClaimNames.NAME);
-        if (name == null || name.isBlank()) {
+        if (name == null || name.isBlank() || IdentityLimits.isTooLong(name, IdentityLimits.DISPLAY_NAME_MAX_LENGTH)) {
             return identity;
         }
         return name;
