@@ -8,7 +8,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -48,9 +47,9 @@ final class LanguageController {
             consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     LanguageResponse setLanguage(@Valid @RequestBody LanguageRequest request, CurrentUser user) {
-        String language = Objects.requireNonNull(request.language());
         PersonId personId = personIdOf(user);
-        return LanguageResponse.from(profiles.setLanguage(personId, language));
+        var setting = profiles.setLanguage(personId, request.language());
+        return LanguageResponse.from(setting);
     }
 
     @ResetLanguageOperation

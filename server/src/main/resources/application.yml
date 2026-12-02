@@ -48,6 +48,10 @@ spring:
 springdoc:
   api-docs:
     enabled: false
+  model-converters:
+    # Marks every @Nullable property of a DTO as nullable in the published OAS 3.1 contract.
+    java-nullable-property-customizer:
+      enabled: true
   override-with-generic-response: false
 
 velma:

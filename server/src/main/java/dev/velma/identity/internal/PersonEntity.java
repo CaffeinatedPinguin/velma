@@ -34,9 +34,10 @@ class PersonEntity {
     @Column(name = "language", length = IdentityLimits.LANGUAGE_MAX_LENGTH)
     private @Nullable String language;
 
-    PersonEntity(UUID id, String displayName, Instant createdAt) {
+    PersonEntity(UUID id, String displayName, @Nullable String language, Instant createdAt) {
         this.id = id;
         this.displayName = displayName;
+        this.language = language;
         this.createdAt = createdAt;
     }
 

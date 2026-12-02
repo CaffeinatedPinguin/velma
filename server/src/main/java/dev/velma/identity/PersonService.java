@@ -4,6 +4,7 @@ import dev.velma.identity.internal.PersonStore;
 import java.time.Clock;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
@@ -16,15 +17,18 @@ public class PersonService {
 
     private final Clock clock;
 
-    /** Finds the person of the link or creates one; a lost first-login race re-reads the winner. */
-    public Person signIn(IdentityLink link, String displayName) {
+    /**
+     * Finds the person of the link or creates one with the given language; a lost first-login race
+     * re-reads the winner. The language applies only to a new person.
+     */
+    public Person signIn(IdentityLink link, String displayName, @Nullable Language language) {
         Optional<Person> existing = store.findByLink(link);
         if (existing.isPresent()) {
             return existing.get();
         }
         Person person;
         try {
-            person = store.create(link, displayName, clock.instant());
+            person = store.create(link, displayName, language == null ? null : language.name(), clock.instant());
         } catch (DataIntegrityViolationException exception) {
             person = store.findByLink(link).orElseThrow(() -> exception);
         }

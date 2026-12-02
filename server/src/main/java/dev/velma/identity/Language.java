@@ -1,21 +1,26 @@
 package dev.velma.identity;
 
-import dev.velma.web.ApiException;
+import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 
 /** The language of one person; the closed set the product supports. */
+@Slf4j
 public enum Language {
     PL,
     EN;
 
-    /** Whether {@code value} names one of the supported languages exactly. */
-    public static boolean isValid(String value) {
-        return parse(value).isPresent();
-    }
-
-    /** Returns the parsed language or fails the request with the shared invalid-language code. */
-    static Language requireValid(String value) {
-        return parse(value).orElseThrow(() -> new ApiException(IdentityError.INVALID_LANGUAGE));
+    /**
+     * The first supported language of an {@code Accept-Language} header, in the order of its weights;
+     * null when the header is missing, malformed or names no supported language.
+     */
+    public static @Nullable Language fromAcceptLanguage(@Nullable String header) {
+        if (header == null || header.isBlank()) {
+            return null;
+        }
+        return firstSupported(rangesOf(header));
     }
 
     /** The language stored under {@code value}, or empty when the stored value is unknown. */
@@ -26,5 +31,33 @@ public enum Language {
             }
         }
         return Optional.empty();
+    }
+
+    private static @Nullable Language firstSupported(List<Locale.LanguageRange> ranges) {
+        for (Locale.LanguageRange range : ranges) {
+            Optional<Language> language = languageOf(range.getRange());
+            if (language.isPresent()) {
+                return language.get();
+            }
+        }
+        return null;
+    }
+
+    private static List<Locale.LanguageRange> rangesOf(String header) {
+        try {
+            return Locale.LanguageRange.parse(header);
+        } catch (IllegalArgumentException malformed) {
+            log.debug("ignored a malformed Accept-Language header", malformed);
+            return List.of();
+        }
+    }
+
+    private static Optional<Language> languageOf(String range) {
+        String primary = range.toLowerCase(Locale.ROOT).split("-", 2)[0];
+        return switch (primary) {
+            case "pl" -> Optional.of(PL);
+            case "en" -> Optional.of(EN);
+            default -> Optional.empty();
+        };
     }
 }

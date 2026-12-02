@@ -101,7 +101,7 @@ class LocalLoginIntegrationTest extends LocalAccountsIntegrationTest {
     void aLinkedAccountSignsInAsTheSamePersonAsTheOidcIdentity() throws Exception {
         // given
         Person oidcPerson =
-                bean(PersonService.class).signIn(new IdentityLink(LINKED_ISSUER, LINKED_SUBJECT), "OIDC Person");
+                bean(PersonService.class).signIn(new IdentityLink(LINKED_ISSUER, LINKED_SUBJECT), "OIDC Person", null);
         TestHttpClient client = http();
 
         // when

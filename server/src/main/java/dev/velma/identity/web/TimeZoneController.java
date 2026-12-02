@@ -8,7 +8,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -48,9 +47,9 @@ final class TimeZoneController {
             consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     TimeZoneResponse setTimeZone(@Valid @RequestBody TimeZoneRequest request, CurrentUser user) {
-        String zone = Objects.requireNonNull(request.zone());
         PersonId personId = personIdOf(user);
-        return TimeZoneResponse.from(profiles.setTimeZone(personId, zone));
+        var setting = profiles.setTimeZone(personId, request.zone());
+        return TimeZoneResponse.from(setting);
     }
 
     @ResetTimeZoneOperation

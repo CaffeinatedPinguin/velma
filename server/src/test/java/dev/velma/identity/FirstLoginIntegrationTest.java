@@ -29,7 +29,7 @@ class FirstLoginIntegrationTest extends PostgresIntegrationTest {
         CountDownLatch start = new CountDownLatch(1);
         Callable<Person> signIn = () -> {
             start.await();
-            return persons.signIn(link, "Racer");
+            return persons.signIn(link, "Racer", null);
         };
 
         try {
@@ -55,8 +55,8 @@ class FirstLoginIntegrationTest extends PostgresIntegrationTest {
         String subject = "shared-" + UUID.randomUUID();
 
         // when
-        Person first = persons.signIn(new IdentityLink(ISSUER, subject), "First");
-        Person second = persons.signIn(new IdentityLink(OTHER_ISSUER, subject), "Second");
+        Person first = persons.signIn(new IdentityLink(ISSUER, subject), "First", null);
+        Person second = persons.signIn(new IdentityLink(OTHER_ISSUER, subject), "Second", null);
 
         // then
         assertThat(first.id()).isNotEqualTo(second.id());
@@ -69,11 +69,11 @@ class FirstLoginIntegrationTest extends PostgresIntegrationTest {
         IdentityLink link = new IdentityLink(ISSUER, "named-" + UUID.randomUUID());
 
         // when
-        Person first = persons.signIn(link, "Original Name");
-        Person second = persons.signIn(link, "Changed Name");
+        Person first = persons.signIn(link, "Original Name", null);
+        Person second = persons.signIn(link, "Changed Name", null);
 
         // then
-        assertThat(second.displayName()).isEqualTo(first.displayName()).isEqualTo("Original Name");
+        assertThat(second.displayName()).isEqualTo(first.displayName()).isEqualTo("Original Name", null);
     }
 
     private long linkRows(IdentityLink link) {

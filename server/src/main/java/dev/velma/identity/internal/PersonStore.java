@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,14 +35,10 @@ public class PersonStore {
         return persons.findById(id.value()).flatMap(person -> Optional.ofNullable(person.getTimeZone()));
     }
 
+    /** Stores the zone of the person; null clears it back to the instance default. */
     @Transactional
-    public void setTimeZone(PersonId id, String timeZone) {
+    public void setTimeZone(PersonId id, @Nullable String timeZone) {
         persons.findById(id.value()).ifPresent(person -> person.changeTimeZone(timeZone));
-    }
-
-    @Transactional
-    public void clearTimeZone(PersonId id) {
-        persons.findById(id.value()).ifPresent(person -> person.changeTimeZone(null));
     }
 
     @Transactional(readOnly = true)
@@ -49,19 +46,15 @@ public class PersonStore {
         return persons.findById(id.value()).flatMap(person -> Optional.ofNullable(person.getLanguage()));
     }
 
+    /** Stores the language of the person; null means the person has not chosen one. */
     @Transactional
-    public void setLanguage(PersonId id, String language) {
+    public void setLanguage(PersonId id, @Nullable String language) {
         persons.findById(id.value()).ifPresent(person -> person.changeLanguage(language));
     }
 
     @Transactional
-    public void clearLanguage(PersonId id) {
-        persons.findById(id.value()).ifPresent(person -> person.changeLanguage(null));
-    }
-
-    @Transactional
-    public Person create(IdentityLink link, String displayName, Instant createdAt) {
-        PersonEntity person = persons.save(new PersonEntity(UUID.randomUUID(), displayName, createdAt));
+    public Person create(IdentityLink link, String displayName, @Nullable String language, Instant createdAt) {
+        PersonEntity person = persons.save(new PersonEntity(UUID.randomUUID(), displayName, language, createdAt));
         IdentityLinkEntity stored = new IdentityLinkEntity(UUID.randomUUID(), person, link.issuer(), link.subject());
         links.saveAndFlush(stored);
         return toPerson(person);
