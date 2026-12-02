@@ -67,6 +67,16 @@ describe('SessionsView list', () => {
     expect(onEndOtherSessions).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps the end action and breaks a long user-agent without spaces', () => {
+    const userAgent = 'x'.repeat(256)
+    renderSessions({ sessions: [{ ...otherSession, userAgent }] })
+
+    const text = screen.getByText(userAgent)
+    expect(Number.parseFloat(text.style.minWidth)).toBe(0)
+    expect(text.style.overflowWrap).toBe('anywhere')
+    expect(screen.getByRole('button', { name: 'Zakończ sesję' })).toBeTruthy()
+  })
+
   it('formats both timestamps in the time zone passed as a prop', () => {
     renderSessions()
 

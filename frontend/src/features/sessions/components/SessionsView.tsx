@@ -22,15 +22,27 @@ interface SessionRowProps {
   readonly onEnd: (id: string) => void
 }
 
+interface UserAgentTextProps {
+  readonly userAgent: string
+}
+
+function UserAgentText({ userAgent }: UserAgentTextProps): ReactElement {
+  return (
+    <Text fw={500} style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+      {userAgent}
+    </Text>
+  )
+}
+
 function SessionRow({ session, timeZone, onEnd }: SessionRowProps): ReactElement {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language
 
   return (
     <Stack gap={4}>
-      <Group justify="space-between" wrap="nowrap" align="flex-start">
+      <Group justify="space-between" wrap="wrap" align="flex-start">
         <Group gap="xs">
-          <Text fw={500}>{session.userAgent}</Text>
+          <UserAgentText userAgent={session.userAgent} />
           {session.current ? <Badge>{t('sessions.current')}</Badge> : null}
         </Group>
         {session.current ? null : (
