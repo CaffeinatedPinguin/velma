@@ -81,7 +81,9 @@ function ProfileContent(props: ProfileContentProps): ReactElement {
   const { i18n } = useTranslation()
   const stored = props.language.language
   const selected =
-    stored === undefined ? languageFromTag(i18n.resolvedLanguage) : toI18nLanguage(stored)
+    stored === undefined || stored === null
+      ? languageFromTag(i18n.resolvedLanguage)
+      : toI18nLanguage(stored)
 
   return (
     <Stack gap="lg">
@@ -97,7 +99,7 @@ function ProfileContent(props: ProfileContentProps): ReactElement {
       <LanguageSection
         selected={selected}
         defaultLanguage={detectLanguage()}
-        hasOwnChoice={stored !== undefined}
+        hasOwnChoice={stored !== undefined && stored !== null}
         disabled={props.languageDisabled}
         onSelect={props.onSelectLanguage}
         onReset={props.onResetLanguage}
