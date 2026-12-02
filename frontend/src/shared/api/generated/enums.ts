@@ -3,6 +3,9 @@
 
 export const ErrorCode = {
   BAD_REQUEST: 'bad_request',
+  FILE_NAME_INVALID: 'file_name_invalid',
+  FILE_TOO_LARGE: 'file_too_large',
+  FILE_TYPE_NOT_ALLOWED: 'file_type_not_allowed',
   FORBIDDEN: 'forbidden',
   INTERNAL_ERROR: 'internal_error',
   INVALID_BODY: 'invalid_body',
