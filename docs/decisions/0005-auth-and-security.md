@@ -73,9 +73,9 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
   unieważnienie sesji, odmowa dostępu (403, odrzucony CSRF). Wpis ma czas, osobę (gdy znana),
   rodzaj, powód z zamkniętej listy i adres klienta.
 - Powody (`reason`): `OIDC` dla logowania OIDC — udanego i nieudanego (rodzaj zdarzenia mówi, czy
-  się udało; nieudane lokalne odrzucenie callbacku i błąd dostawcy mają ten sam powód), `USER_REQUEST`
-  dla wylogowania, `ONE_SESSION` i `OTHER_SESSIONS` dla unieważnienia sesji oraz `CSRF_REJECTED`
-  i `FORBIDDEN` dla odmowy dostępu.
+  się udało; lokalne odrzucenie callbacku i błąd dostawcy mają ten sam powód), `LOCAL` i
+  `BAD_CREDENTIALS` dla logowania kontem lokalnym, `USER_REQUEST` dla wylogowania, `ONE_SESSION`
+  i `OTHER_SESSIONS` dla unieważnienia sesji oraz `CSRF_REJECTED` i `FORBIDDEN` dla odmowy dostępu.
 - Zmiany danych użytkownika idą tylko do logów aplikacji.
 - Błąd zapisu audytu nie zmienia odpowiedzi 401/403.
 

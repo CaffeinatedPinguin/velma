@@ -1,4 +1,14 @@
 server:
+  # The web server trusts X-Forwarded-* only from the proxies listed below (Tomcat RemoteIpValve).
+  # Loopback is the only proxy trusted by default; an operator adds another address by appending its
+  # regular expression to server.tomcat.remoteip.internal-proxies.
+  request:
+    header:
+      forwarded:
+        strategy: web-server
+  tomcat:
+    remoteip:
+      internal-proxies: "127\\.0\\.0\\.1|0:0:0:0:0:0:0:1|::1"
   servlet:
     session:
       cookie:
@@ -44,6 +54,7 @@ velma:
   security:
     identity-claim: preferred_username
     session-max-age: 12h
+    local-accounts: []
 
 logging:
   pattern:

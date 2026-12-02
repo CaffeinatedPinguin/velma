@@ -166,7 +166,7 @@ class ApiExceptionHandlerTest {
     }
 
     @Test
-    void aRateLimitErrorWithoutItsExceptionIsRejectedEarly() {
+    void aTooManyRequestsErrorWithoutItsExceptionIsRejectedEarly() {
         // when
         // then
         assertThatThrownBy(() -> new ApiException(CommonError.TOO_MANY_REQUESTS))

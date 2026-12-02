@@ -43,7 +43,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
 
     private static final Set<String> WRITE_METHODS = Set.of("post", "put", "patch", "delete");
 
-    private static final Set<String> PUBLIC_OPERATIONS = Set.of();
+    private static final Set<String> PUBLIC_OPERATIONS = Set.of("getLoginOptions", "logInLocally");
 
     private static final Pattern PATH_VARIABLE = Pattern.compile("\\{[^}]+}");
 

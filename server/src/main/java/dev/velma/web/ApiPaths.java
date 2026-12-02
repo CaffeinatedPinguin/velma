@@ -21,6 +21,10 @@ public final class ApiPaths {
 
     public static final String LOGOUT = "/logout";
 
+    public static final String AUTH_OPTIONS = PREFIX + "/auth/options";
+
+    public static final String AUTH_LOGIN = PREFIX + "/auth/login";
+
     public static final String HEALTHZ = "/healthz";
 
     private ApiPaths() {}
