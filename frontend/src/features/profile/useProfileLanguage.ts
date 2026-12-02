@@ -10,7 +10,7 @@ import type { ProfileLanguageCode } from './model'
 type I18nInstance = ReturnType<typeof useTranslation>['i18n']
 
 interface ApplyLanguageArgs {
-  readonly stored: ProfileLanguageCode | undefined
+  readonly stored: ProfileLanguageCode | null | undefined
   readonly i18n: I18nInstance
   readonly attempted: RefObject<boolean>
   readonly save: (request: SetLanguageRequest) => void
@@ -21,7 +21,7 @@ function applyProfileLanguage({ stored, i18n, attempted, save }: ApplyLanguageAr
     return
   }
   attempted.current = true
-  if (stored !== undefined) {
+  if (stored !== undefined && stored !== null) {
     const target = toI18nLanguage(stored)
     if (i18n.resolvedLanguage !== target) {
       void i18n.changeLanguage(target)
@@ -43,8 +43,14 @@ export function useProfileLanguage(enabled: boolean): void {
   const attempted = useRef(false)
 
   useEffect(() => {
+    if (!enabled) {
+      // Signing out keeps this layout mounted; the next sign-in (possibly as a
+      // different person) must bootstrap the language again.
+      attempted.current = false
+      return undefined
+    }
     const data = language.data as GetLanguageResponse | null | undefined
-    if (!enabled || data === undefined || data === null) {
+    if (data === undefined || data === null) {
       return undefined
     }
     applyProfileLanguage({ stored: data.language, i18n, attempted, save: saveLanguage })

@@ -17,10 +17,13 @@ public class ProfileService {
     private final TimeProperties properties;
 
     public TimeZoneSetting getTimeZone(PersonId personId) {
-        String defaultZone = properties.zone().getId();
-        return store.findTimeZone(personId)
-                .map(zone -> new TimeZoneSetting(zone, zone, TimeZoneSource.PERSON))
-                .orElseGet(() -> new TimeZoneSetting(null, defaultZone, TimeZoneSource.DEFAULT));
+        ZoneId stored = storedZone(personId);
+        if (stored == null) {
+            String defaultZone = properties.zone().getId();
+            return new TimeZoneSetting(null, defaultZone, TimeZoneSource.DEFAULT);
+        }
+        String zone = stored.getId();
+        return new TimeZoneSetting(zone, zone, TimeZoneSource.PERSON);
     }
 
     public TimeZoneSetting setTimeZone(PersonId personId, String zone) {
@@ -35,7 +38,8 @@ public class ProfileService {
 
     /** The zone that every date and time of the person is computed in. */
     public ZoneId effectiveZone(PersonId personId) {
-        return store.findTimeZone(personId).map(ZoneId::of).orElseGet(properties::zone);
+        ZoneId stored = storedZone(personId);
+        return stored == null ? properties.zone() : stored;
     }
 
     public LanguageSetting getLanguage(PersonId personId) {
@@ -56,6 +60,13 @@ public class ProfileService {
     /** The language that notifications and messages use for the person. */
     public Language effectiveLanguage(PersonId personId) {
         return effectiveLanguageOf(storedLanguage(personId));
+    }
+
+    private @Nullable ZoneId storedZone(PersonId personId) {
+        return store.findTimeZone(personId)
+                .filter(TimeZoneNames::isValid)
+                .map(ZoneId::of)
+                .orElse(null);
     }
 
     private @Nullable Language storedLanguage(PersonId personId) {

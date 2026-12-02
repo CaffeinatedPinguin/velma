@@ -10,7 +10,10 @@ import dev.velma.testsupport.SecurityIntegrationTest;
 import jakarta.servlet.http.Cookie;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
-import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -84,16 +87,20 @@ class ProfileLanguageIntegrationTest extends SecurityIntegrationTest {
         Person person = person("language-invalid-" + UUID.randomUUID());
         String cookie = authenticatedCookie(person);
         setLanguage(cookie, "{\"language\":\"EN\"}");
-        List<String> bodies = List.of("{\"language\":\"de\"}", "{\"language\":\"en\"}", "{\"language\":\"\"}", "{}");
+        Map<String, Set<String>> bodies = new LinkedHashMap<>();
+        bodies.put("{\"language\":\"de\"}", Set.of("valid_language"));
+        bodies.put("{\"language\":\"en\"}", Set.of("valid_language"));
+        bodies.put("{\"language\":\"\"}", Set.of("not_blank", "valid_language"));
+        bodies.put("{}", Set.of("not_blank"));
 
         // when
-        for (String body : bodies) {
-            MvcResult rejected = setLanguage(cookie, body);
+        for (Map.Entry<String, Set<String>> entry : bodies.entrySet()) {
+            MvcResult rejected = setLanguage(cookie, entry.getKey());
             JsonNode error = jsonOf(rejected);
 
             // then
-            assertThat(statusOf(rejected)).as(body).isEqualTo(400);
-            assertThat(pointerOf(error)).as(body).isEqualTo("/language");
+            assertThat(statusOf(rejected)).as(entry.getKey()).isEqualTo(400);
+            assertValidationError(error, "/language", entry.getValue());
         }
         JsonNode after = jsonOf(getLanguage(cookie));
         assertPersonLanguage(after, "EN");
@@ -220,14 +227,16 @@ class ProfileLanguageIntegrationTest extends SecurityIntegrationTest {
         assertThat(text(body, "effectiveLanguage")).isEqualTo(language);
     }
 
-    private static String pointerOf(JsonNode body) {
+    private static void assertValidationError(JsonNode body, String pointer, Set<String> expectedCodes) {
+        assertThat(text(body, "code")).isEqualTo("validation_failed");
         JsonNode errors = body.path("errors");
         assertThat(errors.isArray()).isTrue();
-        assertThat(errors.size()).isGreaterThan(0);
+        Set<String> codes = new LinkedHashSet<>();
         for (JsonNode error : errors) {
-            assertThat(text(error, "pointer")).isEqualTo("/language");
+            assertThat(text(error, "pointer")).isEqualTo(pointer);
+            codes.add(text(error, "code"));
         }
-        return text(errors.get(0), "pointer");
+        assertThat(codes).isEqualTo(expectedCodes);
     }
 
     private static String text(JsonNode node, String field) {

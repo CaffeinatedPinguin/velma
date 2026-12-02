@@ -4,12 +4,15 @@ export const resources = {
       heading: 'Profil',
       loading: 'Ładowanie profilu…',
       loadError: 'Nie udało się wczytać profilu.',
+      saveError: 'Nie udało się zapisać zmian. Spróbuj ponownie.',
       timeZone: {
         heading: 'Strefa czasowa',
         label: 'Strefa czasowa',
         results: 'Wyniki',
         default: 'Domyślnie: {{zone}}',
         reset: 'Przywróć domyślne',
+        cancel: 'Anuluj',
+        save: 'Zapisz zmiany',
         unknown: 'Nieznana strefa czasowa. Wybierz z listy.',
       },
       language: {
@@ -27,12 +30,15 @@ export const resources = {
       heading: 'Profile',
       loading: 'Loading the profile…',
       loadError: 'Could not load the profile.',
+      saveError: 'Could not save the changes. Try again.',
       timeZone: {
         heading: 'Time zone',
         label: 'Time zone',
         results: 'Results',
         default: 'Default: {{zone}}',
         reset: 'Restore default',
+        cancel: 'Cancel',
+        save: 'Save changes',
         unknown: 'Unknown time zone. Choose one from the list.',
       },
       language: {

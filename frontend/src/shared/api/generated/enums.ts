@@ -27,3 +27,10 @@ export const ErrorCode = {
 } as const
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode]
+
+export const Language = {
+  EN: 'EN',
+  PL: 'PL',
+} as const
+
+export type Language = (typeof Language)[keyof typeof Language]

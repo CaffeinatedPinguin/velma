@@ -32,7 +32,7 @@ export interface TimeZoneSectionProps {
   readonly effectiveZone: string
   readonly source: TimeZoneSource
   readonly error?: string | undefined
-  readonly onSelect: (zone: string) => void
+  readonly onSave: (zone: string) => void
   readonly onReset: () => void
 }
 
@@ -40,6 +40,7 @@ export interface LanguageSectionProps {
   readonly selected: Language
   readonly defaultLanguage: Language
   readonly hasOwnChoice: boolean
+  readonly disabled?: boolean | undefined
   readonly onSelect: (language: Language) => void
   readonly onReset: () => void
 }

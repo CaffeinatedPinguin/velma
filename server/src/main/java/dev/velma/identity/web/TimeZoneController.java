@@ -2,7 +2,6 @@ package dev.velma.identity.web;
 
 import dev.velma.identity.PersonId;
 import dev.velma.identity.ProfileService;
-import dev.velma.web.ApiPaths;
 import dev.velma.web.CurrentUser;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -27,12 +26,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 final class TimeZoneController {
 
-    private static final String TIME_ZONE_PATH = ApiPaths.PREFIX + "/profile/timezone";
-
     private final ProfileService profiles;
 
     @GetTimeZoneOperation
-    @GetMapping(path = TIME_ZONE_PATH, produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping(path = ProfilePaths.TIME_ZONE, produces = MediaType.APPLICATION_JSON_VALUE)
     TimeZoneResponse getTimeZone(CurrentUser user) {
         PersonId personId = personIdOf(user);
         return TimeZoneResponse.from(profiles.getTimeZone(personId));
@@ -47,7 +44,7 @@ final class TimeZoneController {
                             mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                             schema = @Schema(implementation = ProblemDetail.class)))
     @PutMapping(
-            path = TIME_ZONE_PATH,
+            path = ProfilePaths.TIME_ZONE,
             consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     TimeZoneResponse setTimeZone(@Valid @RequestBody TimeZoneRequest request, CurrentUser user) {
@@ -57,7 +54,7 @@ final class TimeZoneController {
     }
 
     @ResetTimeZoneOperation
-    @DeleteMapping(path = TIME_ZONE_PATH)
+    @DeleteMapping(path = ProfilePaths.TIME_ZONE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void resetTimeZone(CurrentUser user) {
         profiles.resetTimeZone(personIdOf(user));

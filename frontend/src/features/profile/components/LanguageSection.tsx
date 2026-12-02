@@ -12,6 +12,25 @@ const OPTION_LABEL = {
   [Language.EN]: 'profile.language.english',
 } as const
 
+interface ResetLanguageButtonProps {
+  readonly disabled?: boolean | undefined
+  readonly onReset: () => void
+}
+
+function ResetLanguageButton({ disabled, onReset }: ResetLanguageButtonProps): ReactElement {
+  const { t } = useTranslation()
+  return (
+    <Button
+      variant="subtle"
+      disabled={disabled === true}
+      onClick={onReset}
+      style={{ minHeight: TOUCH_TARGET_REM }}
+    >
+      {t('profile.language.reset')}
+    </Button>
+  )
+}
+
 export function LanguageSection(props: LanguageSectionProps): ReactElement {
   const { t } = useTranslation()
   return (
@@ -23,6 +42,7 @@ export function LanguageSection(props: LanguageSectionProps): ReactElement {
             key={language}
             role="radio"
             aria-checked={language === props.selected}
+            disabled={props.disabled === true}
             variant={language === props.selected ? 'filled' : 'default'}
             onClick={() => {
               props.onSelect(language)
@@ -40,9 +60,7 @@ export function LanguageSection(props: LanguageSectionProps): ReactElement {
           })}
         </Text>
         {props.hasOwnChoice ? (
-          <Button variant="subtle" onClick={props.onReset} style={{ minHeight: TOUCH_TARGET_REM }}>
-            {t('profile.language.reset')}
-          </Button>
+          <ResetLanguageButton disabled={props.disabled} onReset={props.onReset} />
         ) : null}
       </Group>
     </Stack>

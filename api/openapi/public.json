@@ -68,10 +68,15 @@
         "required" : [ "code", "params", "pointer" ],
         "type" : "object"
       },
+      "Language" : {
+        "enum" : [ "PL", "EN" ],
+        "type" : "string"
+      },
       "LanguageRequest" : {
         "properties" : {
           "language" : {
             "description" : "The language of the person",
+            "enum" : [ "PL", "EN" ],
             "example" : "PL",
             "minLength" : 1,
             "type" : "string"
@@ -88,9 +93,12 @@
             "type" : "string"
           },
           "language" : {
-            "description" : "The language stored for the person; null means not chosen yet",
-            "enum" : [ "PL", "EN" ],
-            "type" : "string"
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Language"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "The language stored for the person; null means not chosen yet"
           }
         },
         "required" : [ "effectiveLanguage" ],
@@ -199,8 +207,12 @@
             "type" : "string"
           },
           "zone" : {
-            "description" : "The zone stored for the person; null means the instance default",
-            "type" : "string"
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "The zone stored for the person; null means the instance default"
           }
         },
         "required" : [ "effectiveZone", "source" ],
