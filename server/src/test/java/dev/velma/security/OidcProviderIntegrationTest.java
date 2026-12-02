@@ -153,6 +153,24 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
+    void aFailedCallbackKeepsTheSessionOfAnAuthenticatedUser() throws Exception {
+        // given
+        HttpClient client = noRedirectClient();
+        String baseUrl = baseUrl();
+        String session = completeLoginCookie(client, baseUrl + "/oauth2/authorization/oidc");
+        String forgedCallback = baseUrl + "/login/oauth2/code/oidc?code=forged-code&state=forged-state";
+
+        // when
+        HttpResponse<String> callback = send(client, forgedCallback, session);
+        HttpResponse<String> me = send(client, baseUrl + "/api/v1/me", session);
+
+        // then
+        assertThat(callback.statusCode()).isEqualTo(HttpStatus.FOUND.value());
+        assertThat(location(callback)).isEqualTo("/login?error");
+        assertThat(me.statusCode()).isEqualTo(HttpStatus.OK.value());
+    }
+
+    @Test
     void aFailedCallbackRedirectsWithoutDetails() throws Exception {
         // given
         HttpClient client = noRedirectClient();
@@ -177,6 +195,16 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
         String authorizationCookie = sessionSetCookie(authorization);
         HttpResponse<String> provider = send(client, location(authorization), null);
         return send(client, location(provider), cookiePair(authorizationCookie));
+    }
+
+    private String completeLoginCookie(HttpClient client, String authorizationUrl)
+            throws IOException, InterruptedException {
+        HttpResponse<String> authorization = send(client, authorizationUrl, null);
+        String authorizationCookie = sessionSetCookie(authorization);
+        HttpResponse<String> provider = send(client, location(authorization), null);
+        HttpResponse<String> callback = send(client, location(provider), cookiePair(authorizationCookie));
+        String callbackCookie = sessionSetCookieOrFallback(callback, authorizationCookie);
+        return cookiePair(callbackCookie);
     }
 
     private String baseUrl() {

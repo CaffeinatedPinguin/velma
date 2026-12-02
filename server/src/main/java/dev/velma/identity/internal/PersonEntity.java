@@ -1,5 +1,6 @@
 package dev.velma.identity.internal;
 
+import dev.velma.identity.IdentityLimits;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -20,7 +21,7 @@ class PersonEntity {
     @Id
     private UUID id;
 
-    @Column(name = "display_name", nullable = false)
+    @Column(name = "display_name", nullable = false, length = IdentityLimits.DISPLAY_NAME_MAX_LENGTH)
     private String displayName;
 
     @Column(name = "created_at", nullable = false)

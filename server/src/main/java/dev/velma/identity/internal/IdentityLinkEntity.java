@@ -1,5 +1,6 @@
 package dev.velma.identity.internal;
 
+import dev.velma.identity.IdentityLimits;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -24,10 +25,10 @@ class IdentityLinkEntity {
     @JoinColumn(name = "person_id", nullable = false)
     private PersonEntity person;
 
-    @Column(name = "issuer", nullable = false)
+    @Column(name = "issuer", nullable = false, length = IdentityLimits.ISSUER_MAX_LENGTH)
     private String issuer;
 
-    @Column(name = "subject", nullable = false)
+    @Column(name = "subject", nullable = false, length = IdentityLimits.SUBJECT_MAX_LENGTH)
     private String subject;
 
     IdentityLinkEntity(UUID id, PersonEntity person, String issuer, String subject) {
