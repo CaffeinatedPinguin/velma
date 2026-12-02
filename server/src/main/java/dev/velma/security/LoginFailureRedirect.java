@@ -1,5 +1,7 @@
 package dev.velma.security;
 
+import dev.velma.audit.SecurityEventKind;
+import dev.velma.audit.SecurityEventReason;
 import dev.velma.web.ApiPaths;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -16,9 +18,16 @@ final class LoginFailureRedirect implements AuthenticationFailureHandler {
 
     private static final String FAILURE_PATH = ApiPaths.LOGIN + "?error";
 
+    private final SecurityEventRecorder events;
+
+    LoginFailureRedirect(SecurityEventRecorder events) {
+        this.events = events;
+    }
+
     @Override
     public void onAuthenticationFailure(
             HttpServletRequest request, HttpServletResponse response, AuthenticationException exception) {
+        events.record(SecurityEventKind.LOGIN_FAILED, SecurityEventReason.OIDC, null, request.getRemoteAddr());
         response.setStatus(HttpStatus.FOUND.value());
         response.setHeader(HttpHeaders.LOCATION, FAILURE_PATH);
     }

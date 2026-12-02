@@ -19,6 +19,10 @@ public final class PersonOidcUser extends DefaultOidcUser implements Serializabl
         this.personId = personId;
     }
 
+    public UUID personId() {
+        return personId;
+    }
+
     @Override
     public String getName() {
         return personId.toString();
