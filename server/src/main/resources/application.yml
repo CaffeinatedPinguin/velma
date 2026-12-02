@@ -37,9 +37,9 @@ spring:
       initialize-schema: never
   servlet:
     multipart:
-      # These limits mirror velma.files.max-size, so the container rejects an oversized upload early.
-      max-file-size: 20MB
-      max-request-size: 20MB
+      # The container limit follows velma.files.max-size, so an oversized upload is rejected early.
+      max-file-size: ${velma.files.max-size}
+      max-request-size: ${velma.files.max-size}
   jackson:
     deserialization:
       fail-on-unknown-properties: true

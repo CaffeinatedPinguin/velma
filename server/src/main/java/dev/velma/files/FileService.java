@@ -18,6 +18,7 @@ import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /** The attachment workflow shared by the modules that own a parent record. */
 @Slf4j
@@ -38,40 +39,53 @@ public class FileService {
     private final Clock clock;
 
     /**
-     * Validates and stores the content without an open database transaction, then writes the metadata
-     * and runs {@code link} in one transaction. A failed link removes the stored content again.
+     * Validates and stores the content with no database transaction active, then writes the metadata
+     * and runs {@code link} in one transaction. A failed link removes the stored content again. The
+     * upload stream is always closed by this method.
      */
     public StoredFile attach(PersonId owner, FileUpload upload, Consumer<StoredFile> link) {
-        String originalName = validName(upload.fileName());
-        byte[] content = readContent(upload.content());
-        String contentType = FileTypeDetector.detect(originalName, content);
-        String sha256 = sha256(content);
-        UUID storageKey = UUID.randomUUID();
-        storage.store(storageKey, new ByteArrayInputStream(content));
-        StoredFile file = new StoredFile(
-                UUID.randomUUID(),
-                owner,
-                originalName,
-                contentType,
-                content.length,
-                sha256,
-                storageKey,
-                clock.instant());
-        boolean saved = false;
-        try {
-            store.save(file, link);
-            saved = true;
-            return file;
-        } finally {
-            if (!saved) {
-                deleteQuietly(storageKey);
+        requireNoActiveTransaction();
+        try (InputStream content = upload.content()) {
+            String fullName = validName(upload.fileName());
+            byte[] bytes = readContent(content);
+            String contentType = FileTypeDetector.detect(fullName, bytes);
+            String originalName = truncate(fullName);
+            String sha256 = sha256(bytes);
+            UUID storageKey = UUID.randomUUID();
+            storage.store(storageKey, new ByteArrayInputStream(bytes));
+            StoredFile file = new StoredFile(
+                    UUID.randomUUID(),
+                    owner,
+                    originalName,
+                    contentType,
+                    bytes.length,
+                    sha256,
+                    storageKey,
+                    clock.instant());
+            boolean saved = false;
+            try {
+                store.save(file, link);
+                saved = true;
+                return file;
+            } finally {
+                if (!saved) {
+                    deleteQuietly(storageKey);
+                }
             }
+        } catch (IOException exception) {
+            throw new UncheckedIOException("Cannot read the uploaded file.", exception);
         }
     }
 
-    /** Removes the link and the metadata in one transaction, then the content from the storage. */
-    public void detach(StoredFile file, Runnable unlink) {
-        store.remove(file, unlink);
+    /**
+     * Removes the link and the metadata in one transaction, then the content from the storage. The
+     * metadata row is confirmed for the owner before anything is removed.
+     */
+    public void detach(PersonId owner, StoredFile file, Runnable unlink) {
+        requireNoActiveTransaction();
+        if (!store.remove(owner, file, unlink)) {
+            return;
+        }
         try {
             storage.delete(file.storageKey());
         } catch (UncheckedIOException | IllegalArgumentException exception) {
@@ -93,7 +107,7 @@ public class FileService {
         if (trimmed.isEmpty()) {
             throw FileError.FILE_NAME_INVALID.exception();
         }
-        return truncate(trimmed);
+        return trimmed;
     }
 
     private static void rejectControlAndSeparators(String fileName) {
@@ -117,14 +131,20 @@ public class FileService {
         return value.substring(0, end);
     }
 
+    private static void requireNoActiveTransaction() {
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException(
+                    "Attachment content must be stored or removed outside an active database transaction.");
+        }
+    }
+
     private byte[] readContent(InputStream content) {
         long limit = properties.maxSize().toBytes();
-        try (InputStream input = content;
-                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+        try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             byte[] buffer = new byte[READ_BUFFER_SIZE];
             long total = 0;
             int read;
-            while ((read = input.read(buffer)) != -1) {
+            while ((read = content.read(buffer)) != -1) {
                 total += read;
                 if (total > limit) {
                     throw FileError.FILE_TOO_LARGE.exception();

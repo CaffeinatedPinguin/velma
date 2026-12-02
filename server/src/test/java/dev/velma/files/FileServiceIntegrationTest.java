@@ -10,18 +10,19 @@ import dev.velma.web.ApiException;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 class FileServiceIntegrationTest extends PostgresIntegrationTest {
 
@@ -61,9 +62,8 @@ class FileServiceIntegrationTest extends PostgresIntegrationTest {
     void aFailedLinkLeavesNoMetadataAndNoContent() {
         // given
         FileService files = bean(FileService.class);
-        storage();
+        StorageProbe storage = storage();
         PersonId owner = new PersonId(UUID.randomUUID());
-        long contentBefore = contentFiles();
         byte[] content = png();
         FileUpload upload = upload("scan.png", content);
 
@@ -76,16 +76,18 @@ class FileServiceIntegrationTest extends PostgresIntegrationTest {
 
         // then
         assertThat(rowsByOwner(owner)).isZero();
-        assertThat(contentFiles()).isEqualTo(contentBefore);
+        assertThat(storage.storedKeys()).hasSize(1);
+        UUID storedKey = storage.storedKeys().getFirst();
+        Path contentPath = root().resolve(storedKey.toString());
+        assertThat(contentPath).doesNotExist();
     }
 
     @Test
     void htmlContentUnderAPngNameIsRejected() {
         // given
         FileService files = bean(FileService.class);
-        storage();
+        StorageProbe storage = storage();
         PersonId owner = new PersonId(UUID.randomUUID());
-        long contentBefore = contentFiles();
         byte[] html = "<!doctype html><html><body>attack</body></html>".getBytes(StandardCharsets.UTF_8);
         FileUpload upload = upload("x.png", html);
 
@@ -97,16 +99,15 @@ class FileServiceIntegrationTest extends PostgresIntegrationTest {
 
         // then
         assertThat(rowsByOwner(owner)).isZero();
-        assertThat(contentFiles()).isEqualTo(contentBefore);
+        assertThat(storage.storedKeys()).isEmpty();
     }
 
     @Test
     void anOversizedFileIsRejectedBeforeAnyWrite() {
         // given
         FileService files = bean(FileService.class);
-        storage();
+        StorageProbe storage = storage();
         PersonId owner = new PersonId(UUID.randomUUID());
-        long contentBefore = contentFiles();
         byte[] oversized = new byte[SMALL_LIMIT_BYTES + 1];
         FileUpload upload = upload("scan.png", oversized);
 
@@ -118,7 +119,166 @@ class FileServiceIntegrationTest extends PostgresIntegrationTest {
 
         // then
         assertThat(rowsByOwner(owner)).isZero();
-        assertThat(contentFiles()).isEqualTo(contentBefore);
+        assertThat(storage.storedKeys()).isEmpty();
+    }
+
+    @Test
+    void attachInsideAnActiveTransactionIsRejectedWithoutSideEffects() {
+        // given
+        FileService files = bean(FileService.class);
+        StorageProbe storage = storage();
+        PersonId owner = new PersonId(UUID.randomUUID());
+        FileUpload upload = upload("scan.png", png());
+        TransactionTemplate transaction = transaction();
+
+        // when
+        assertThatThrownBy(() -> transaction.execute(status -> files.attach(owner, upload, linked -> {})))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("transaction");
+
+        // then
+        assertThat(rowsByOwner(owner)).isZero();
+        assertThat(storage.storedKeys()).isEmpty();
+    }
+
+    @Test
+    void detachInsideAnActiveTransactionIsRejectedWithoutSideEffects() {
+        // given
+        FileService files = bean(FileService.class);
+        storage();
+        PersonId owner = new PersonId(UUID.randomUUID());
+        FileUpload upload = upload("scan.png", png());
+        StoredFile file = files.attach(owner, upload, linked -> {});
+        String storageKey = file.storageKey().toString();
+        Path contentPath = root().resolve(storageKey);
+        UUID fileId = file.id();
+        AtomicBoolean linkRemoved = new AtomicBoolean();
+        TransactionTemplate transaction = transaction();
+
+        // when
+        assertThatThrownBy(() -> transaction.executeWithoutResult(
+                        status -> files.detach(owner, file, () -> linkRemoved.set(true))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("transaction");
+
+        // then
+        Optional<StoredFile> found = files.find(owner, fileId);
+        assertThat(linkRemoved).isFalse();
+        assertThat(found).isPresent();
+        assertThat(contentPath).exists();
+    }
+
+    @Test
+    void detachingAnotherPersonsFileLeavesContentAndMetadata() {
+        // given
+        FileService files = bean(FileService.class);
+        storage();
+        PersonId owner = new PersonId(UUID.randomUUID());
+        PersonId other = new PersonId(UUID.randomUUID());
+        FileUpload upload = upload("scan.png", png());
+        StoredFile file = files.attach(owner, upload, linked -> {});
+        String storageKey = file.storageKey().toString();
+        Path contentPath = root().resolve(storageKey);
+        UUID fileId = file.id();
+        AtomicBoolean linkRemoved = new AtomicBoolean();
+
+        // when
+        files.detach(other, file, () -> linkRemoved.set(true));
+
+        // then
+        Optional<StoredFile> found = files.find(owner, fileId);
+        assertThat(linkRemoved).isFalse();
+        assertThat(found).isPresent();
+        assertThat(contentPath).exists();
+    }
+
+    @Test
+    void anInvalidNameRejectsTheUploadAndClosesTheStream() {
+        // given
+        FileService files = bean(FileService.class);
+        StorageProbe storage = storage();
+        PersonId owner = new PersonId(UUID.randomUUID());
+        CloseTrackingInputStream content = new CloseTrackingInputStream(png());
+        FileUpload upload = new FileUpload("bad/name.png", content);
+
+        // when
+        assertThatThrownBy(() -> files.attach(owner, upload, linked -> {}))
+                .isInstanceOfSatisfying(
+                        ApiException.class,
+                        exception -> assertThat(exception.getErrorCode()).isEqualTo(FileError.FILE_NAME_INVALID));
+
+        // then
+        assertThat(content.isClosed()).isTrue();
+        assertThat(rowsByOwner(owner)).isZero();
+        assertThat(storage.storedKeys()).isEmpty();
+    }
+
+    @Test
+    void rejectsNamesWithSeparatorsControlsAndOnlyWhitespace() {
+        // given
+        FileService files = bean(FileService.class);
+        StorageProbe storage = storage();
+        PersonId owner = new PersonId(UUID.randomUUID());
+        List<String> invalidNames = List.of("bad/name.png", "bad\\name.png", "bad\r\nname.png", "", "   ");
+
+        // when
+        for (String name : invalidNames) {
+            FileUpload upload = upload(name, png());
+            assertThatThrownBy(() -> files.attach(owner, upload, linked -> {}))
+                    .as("name %s", name)
+                    .isInstanceOfSatisfying(
+                            ApiException.class,
+                            exception -> assertThat(exception.getErrorCode()).isEqualTo(FileError.FILE_NAME_INVALID));
+        }
+
+        // then
+        assertThat(rowsByOwner(owner)).isZero();
+        assertThat(storage.storedKeys()).isEmpty();
+    }
+
+    @Test
+    void acceptsA255CodePointNameAndTruncatesA256CodePointName() {
+        // given
+        FileService files = bean(FileService.class);
+        storage();
+        PersonId owner = new PersonId(UUID.randomUUID());
+        String name255 = "😀".repeat(251) + ".png";
+        String name256 = "😀".repeat(252) + ".png";
+        FileUpload upload255 = upload(name255, png());
+        FileUpload upload256 = upload(name256, png());
+
+        // when
+        StoredFile accepted = files.attach(owner, upload255, linked -> {});
+        StoredFile truncated = files.attach(owner, upload256, linked -> {});
+
+        // then
+        String acceptedName = accepted.originalName();
+        String truncatedName = truncated.originalName();
+        int acceptedLength = codePoints(acceptedName);
+        int truncatedLength = codePoints(truncatedName);
+        assertThat(acceptedName).isEqualTo(name255);
+        assertThat(acceptedLength).isEqualTo(255);
+        assertThat(accepted.contentType()).isEqualTo("image/png");
+        assertThat(truncatedLength).isEqualTo(255);
+        assertThat(name256).startsWith(truncatedName);
+        assertThat(truncated.contentType()).isEqualTo("image/png");
+    }
+
+    @Test
+    void detectsTheTypeFromTheFullNameBeforeTruncatingTheMetadata() {
+        // given
+        FileService files = bean(FileService.class);
+        storage();
+        PersonId owner = new PersonId(UUID.randomUUID());
+        String longName = "a".repeat(252) + ".png";
+        FileUpload upload = upload(longName, png());
+
+        // when
+        StoredFile file = files.attach(owner, upload, linked -> {});
+
+        // then
+        assertThat(file.contentType()).isEqualTo("image/png");
+        assertThat(file.originalName()).hasSize(255);
     }
 
     @Test
@@ -137,7 +297,7 @@ class FileServiceIntegrationTest extends PostgresIntegrationTest {
         AtomicBoolean contentPresentDuringUnlink = new AtomicBoolean();
 
         // when
-        files.detach(file, () -> {
+        files.detach(owner, file, () -> {
             linkRemoved.set(true);
             contentPresentDuringUnlink.set(Files.exists(contentPath));
         });
@@ -164,7 +324,7 @@ class FileServiceIntegrationTest extends PostgresIntegrationTest {
 
         try {
             // when
-            files.detach(file, () -> {});
+            files.detach(owner, file, () -> {});
         } finally {
             storage.failDelete(false);
         }
@@ -213,14 +373,6 @@ class FileServiceIntegrationTest extends PostgresIntegrationTest {
         return bean(FileProperties.class).root();
     }
 
-    private long contentFiles() {
-        try (Stream<Path> paths = Files.list(root())) {
-            return paths.filter(Files::isRegularFile).count();
-        } catch (IOException exception) {
-            throw new UncheckedIOException(exception);
-        }
-    }
-
     private static FileUpload upload(String name, byte[] content) {
         return new FileUpload(name, new ByteArrayInputStream(content));
     }
@@ -237,6 +389,32 @@ class FileServiceIntegrationTest extends PostgresIntegrationTest {
             return HexFormat.of().formatHex(digest.digest(content));
         } catch (NoSuchAlgorithmException exception) {
             throw new IllegalStateException(exception);
+        }
+    }
+
+    private TransactionTemplate transaction() {
+        return new TransactionTemplate(bean(PlatformTransactionManager.class));
+    }
+
+    private static int codePoints(String value) {
+        return value.codePointCount(0, value.length());
+    }
+
+    private static final class CloseTrackingInputStream extends ByteArrayInputStream {
+
+        private final AtomicBoolean closed = new AtomicBoolean();
+
+        private CloseTrackingInputStream(byte[] content) {
+            super(content);
+        }
+
+        @Override
+        public void close() {
+            closed.set(true);
+        }
+
+        private boolean isClosed() {
+            return closed.get();
         }
     }
 }

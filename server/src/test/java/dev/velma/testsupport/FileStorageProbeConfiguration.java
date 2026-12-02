@@ -1,5 +1,6 @@
 package dev.velma.testsupport;
 
+import dev.velma.files.FileProperties;
 import dev.velma.files.internal.LocalDiskFileStorage;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -13,5 +14,10 @@ class FileStorageProbeConfiguration {
     @Primary
     StorageProbe storageProbe(LocalDiskFileStorage delegate) {
         return new StorageProbe(delegate);
+    }
+
+    @Bean
+    StorageRootCleanup storageRootCleanup(FileProperties properties) {
+        return new StorageRootCleanup(properties.root());
     }
 }

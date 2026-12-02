@@ -23,9 +23,13 @@ public class FileStore {
     }
 
     @Transactional
-    public void remove(StoredFile file, Runnable unlink) {
+    public boolean remove(PersonId owner, StoredFile file, Runnable unlink) {
+        if (files.findByIdAndPersonId(file.id(), owner.value()).isEmpty()) {
+            return false;
+        }
         unlink.run();
         files.deleteById(file.id());
+        return true;
     }
 
     @Transactional(readOnly = true)

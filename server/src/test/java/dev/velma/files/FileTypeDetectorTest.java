@@ -6,8 +6,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import dev.velma.files.internal.FileTypeDetector;
 import dev.velma.web.ApiException;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Stream;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class FileTypeDetectorTest {
 
@@ -18,6 +23,41 @@ class FileTypeDetectorTest {
     private static final byte[] PDF_SIGNATURE = "%PDF-1.7\n".getBytes(StandardCharsets.US_ASCII);
 
     private static final byte[] ZIP_SIGNATURE = {0x50, 0x4B, 0x03, 0x04, 0x14, 0x00};
+
+    /**
+     * One reachable detector path per allowlisted content type. Adding a type on only one side
+     * (the allowlist or this registry) fails the consistency test below.
+     */
+    private static final Map<String, DetectionSample> DETECTION_SAMPLES = Map.of(
+            FileTypes.PDF, new DetectionSample("invoice.pdf", PDF_SIGNATURE),
+            FileTypes.JPEG, new DetectionSample("photo.jpg", JPEG_SIGNATURE),
+            FileTypes.PNG, new DetectionSample("photo.png", PNG_SIGNATURE),
+            FileTypes.WEBP, new DetectionSample("image.webp", webp()),
+            FileTypes.PLAIN_TEXT, new DetectionSample("notes.txt", bytes("hello\n")));
+
+    @ParameterizedTest
+    @MethodSource("allowedTypes")
+    void everyAllowedTypeHasADetectionPathAndTheDetectorOnlyReturnsAllowedTypes(String expectedType) {
+        // given
+        DetectionSample sample = Objects.requireNonNull(
+                DETECTION_SAMPLES.get(expectedType), () -> "detection sample for " + expectedType);
+
+        // when
+        String detected = FileTypeDetector.detect(sample.fileName(), sample.content());
+
+        // then
+        assertThat(detected).isEqualTo(expectedType);
+        assertThat(FileTypes.isAllowed(detected)).isTrue();
+    }
+
+    @Test
+    void theAllowlistAndTheDetectionSamplesCoverTheSameTypes() {
+        assertThat(FileTypes.allowed()).containsExactlyInAnyOrderElementsOf(DETECTION_SAMPLES.keySet());
+    }
+
+    private static Stream<String> allowedTypes() {
+        return FileTypes.allowed().stream();
+    }
 
     @Test
     void acceptsPdfJpegPngWebpAndPlainText() {
@@ -48,6 +88,41 @@ class FileTypeDetectorTest {
     @Test
     void rejectsSvgEvenWhenTheExtensionClaimsPng() {
         assertNotAllowed(() -> FileTypeDetector.detect("x.png", bytes("<svg xmlns=\"http://www.w3.org/2000/svg\"/>")));
+    }
+
+    @Test
+    void rejectsSvgAfterABomAndLeadingWhitespace() {
+        assertNotAllowed(() ->
+                FileTypeDetector.detect("notes.txt", bytes("\uFEFF  <svg xmlns=\"http://www.w3.org/2000/svg\"/>")));
+    }
+
+    @Test
+    void acceptsPdfThatMentionsHtmlInItsBody() {
+        // given
+        byte[] content = bytes("%PDF-1.7\n<html> is just text inside the document\n%%EOF\n");
+
+        // when
+        String detected = FileTypeDetector.detect("invoice.pdf", content);
+
+        // then
+        assertThat(detected).isEqualTo("application/pdf");
+    }
+
+    @Test
+    void rejectsPlainTextThatStartsWithHtml() {
+        assertNotAllowed(() -> FileTypeDetector.detect("notes.txt", bytes("<html><body>attack</body></html>")));
+    }
+
+    @Test
+    void acceptsPlainTextThatOnlyMentionsHtmlLater() {
+        // given
+        byte[] content = bytes("The tag <html> is mentioned in this note.\n");
+
+        // when
+        String detected = FileTypeDetector.detect("notes.txt", content);
+
+        // then
+        assertThat(detected).isEqualTo("text/plain");
     }
 
     @Test
@@ -82,6 +157,8 @@ class FileTypeDetectorTest {
                         ApiException.class,
                         exception -> assertThat(exception.getErrorCode()).isEqualTo(FileError.FILE_TYPE_NOT_ALLOWED));
     }
+
+    private record DetectionSample(String fileName, byte[] content) {}
 
     private static byte[] webp() {
         byte[] content = new byte[16];

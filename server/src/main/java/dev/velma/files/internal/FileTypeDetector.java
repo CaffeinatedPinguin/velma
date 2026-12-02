@@ -42,6 +42,8 @@ public final class FileTypeDetector {
 
     private static final String SVG_TAG = "<svg";
 
+    private static final char BYTE_ORDER_MARK = '\uFEFF';
+
     private FileTypeDetector() {}
 
     /**
@@ -95,8 +97,12 @@ public final class FileTypeDetector {
         if (text == null) {
             return false;
         }
-        String normalized = text.toLowerCase(Locale.ROOT);
-        return normalized.contains(HTML_DOCTYPE) || normalized.contains(HTML_TAG) || normalized.contains(SVG_TAG);
+        String normalized = stripLeadingBom(text).stripLeading().toLowerCase(Locale.ROOT);
+        return normalized.startsWith(HTML_DOCTYPE) || normalized.startsWith(HTML_TAG) || normalized.startsWith(SVG_TAG);
+    }
+
+    private static String stripLeadingBom(String text) {
+        return !text.isEmpty() && text.charAt(0) == BYTE_ORDER_MARK ? text.substring(1) : text;
     }
 
     private static boolean isPlainText(byte[] content) {

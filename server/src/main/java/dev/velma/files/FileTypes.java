@@ -20,6 +20,11 @@ public final class FileTypes {
 
     private FileTypes() {}
 
+    /** The closed allowlist; the detector test keeps its detection paths in sync with this set. */
+    static Set<String> allowed() {
+        return ALLOWED;
+    }
+
     /** Tells whether a content type may be served as-is instead of {@code application/octet-stream}. */
     public static boolean isAllowed(String contentType) {
         return ALLOWED.contains(contentType);
