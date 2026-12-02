@@ -2,7 +2,6 @@ package dev.velma.identity.web;
 
 import dev.velma.identity.PersonId;
 import dev.velma.identity.ProfileService;
-import dev.velma.web.ApiPaths;
 import dev.velma.web.CurrentUser;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -27,12 +26,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 final class LanguageController {
 
-    private static final String LANGUAGE_PATH = ApiPaths.PREFIX + "/profile/language";
-
     private final ProfileService profiles;
 
     @GetLanguageOperation
-    @GetMapping(path = LANGUAGE_PATH, produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping(path = ProfilePaths.LANGUAGE, produces = MediaType.APPLICATION_JSON_VALUE)
     LanguageResponse getLanguage(CurrentUser user) {
         PersonId personId = personIdOf(user);
         return LanguageResponse.from(profiles.getLanguage(personId));
@@ -47,7 +44,7 @@ final class LanguageController {
                             mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                             schema = @Schema(implementation = ProblemDetail.class)))
     @PutMapping(
-            path = LANGUAGE_PATH,
+            path = ProfilePaths.LANGUAGE,
             consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     LanguageResponse setLanguage(@Valid @RequestBody LanguageRequest request, CurrentUser user) {
@@ -57,7 +54,7 @@ final class LanguageController {
     }
 
     @ResetLanguageOperation
-    @DeleteMapping(path = LANGUAGE_PATH)
+    @DeleteMapping(path = ProfilePaths.LANGUAGE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void resetLanguage(CurrentUser user) {
         profiles.resetLanguage(personIdOf(user));

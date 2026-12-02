@@ -6,11 +6,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
+import dev.velma.identity.internal.PersonStore;
 import dev.velma.testsupport.SecurityIntegrationTest;
 import jakarta.servlet.http.Cookie;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
-import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -83,21 +87,21 @@ class ProfileTimeZoneIntegrationTest extends SecurityIntegrationTest {
         // given
         Person person = person("zone-invalid-" + UUID.randomUUID());
         String cookie = authenticatedCookie(person);
-        List<String> bodies = List.of(
-                "{\"zone\":\"../../etc\"}",
-                "{\"zone\":\"+02:00\"}",
-                "{\"zone\":\"Mars/Base\"}",
-                "{\"zone\":\"\"}",
-                "{}");
+        Map<String, Set<String>> bodies = new LinkedHashMap<>();
+        bodies.put("{\"zone\":\"../../etc\"}", Set.of("valid_time_zone"));
+        bodies.put("{\"zone\":\"+02:00\"}", Set.of("valid_time_zone"));
+        bodies.put("{\"zone\":\"Mars/Base\"}", Set.of("valid_time_zone"));
+        bodies.put("{\"zone\":\"\"}", Set.of("not_blank", "valid_time_zone"));
+        bodies.put("{}", Set.of("not_blank"));
 
         // when
-        for (String body : bodies) {
-            MvcResult rejected = setTimeZone(cookie, body);
+        for (Map.Entry<String, Set<String>> entry : bodies.entrySet()) {
+            MvcResult rejected = setTimeZone(cookie, entry.getKey());
             JsonNode error = jsonOf(rejected);
 
             // then
-            assertThat(statusOf(rejected)).as(body).isEqualTo(400);
-            assertThat(pointerOf(error)).as(body).isEqualTo("/zone");
+            assertThat(statusOf(rejected)).as(entry.getKey()).isEqualTo(400);
+            assertValidationError(error, "/zone", entry.getValue());
         }
         MvcResult after = getTimeZone(cookie);
         assertDefault(jsonOf(after));
@@ -135,6 +139,28 @@ class ProfileTimeZoneIntegrationTest extends SecurityIntegrationTest {
         JsonNode meBody = jsonOf(me(cookie));
         assertThat(statusOf(reset)).isEqualTo(204);
         assertDefault(timeZoneBody);
+        assertThat(text(meBody, "timeZone")).isEqualTo(DEFAULT_ZONE);
+    }
+
+    @Test
+    void aStoredZoneUnknownToTheJvmIsTreatedAsNotSet() throws Exception {
+        // given
+        Person person = person("zone-corrupt-" + UUID.randomUUID());
+        String cookie = authenticatedCookie(person);
+        PersonStore store = bean(PersonStore.class);
+        PersonId personId = person.id();
+        store.setTimeZone(personId, "Mars/Base");
+
+        // when
+        MvcResult timeZone = getTimeZone(cookie);
+        MvcResult me = me(cookie);
+
+        // then
+        JsonNode timeZoneBody = jsonOf(timeZone);
+        JsonNode meBody = jsonOf(me);
+        assertThat(statusOf(timeZone)).isEqualTo(200);
+        assertDefault(timeZoneBody);
+        assertThat(statusOf(me)).isEqualTo(200);
         assertThat(text(meBody, "timeZone")).isEqualTo(DEFAULT_ZONE);
     }
 
@@ -213,14 +239,16 @@ class ProfileTimeZoneIntegrationTest extends SecurityIntegrationTest {
         assertThat(text(body, "source")).isEqualTo("PERSON");
     }
 
-    private static String pointerOf(JsonNode body) {
+    private static void assertValidationError(JsonNode body, String pointer, Set<String> expectedCodes) {
+        assertThat(text(body, "code")).isEqualTo("validation_failed");
         JsonNode errors = body.path("errors");
         assertThat(errors.isArray()).isTrue();
-        assertThat(errors.size()).isGreaterThan(0);
+        Set<String> codes = new LinkedHashSet<>();
         for (JsonNode error : errors) {
-            assertThat(text(error, "pointer")).isEqualTo("/zone");
+            assertThat(text(error, "pointer")).isEqualTo(pointer);
+            codes.add(text(error, "code"));
         }
-        return text(errors.get(0), "pointer");
+        assertThat(codes).isEqualTo(expectedCodes);
     }
 
     private static String text(JsonNode node, String field) {
