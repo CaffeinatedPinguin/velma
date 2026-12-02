@@ -2,6 +2,8 @@ package dev.velma.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.velma.audit.SecurityEventKind;
+import dev.velma.audit.SecurityEventReason;
 import dev.velma.testsupport.SecurityIntegrationTest;
 import java.io.IOException;
 import java.net.URI;
@@ -9,6 +11,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Objects;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -153,6 +156,24 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
+    void aFailedCallbackKeepsTheSessionOfAnAuthenticatedUser() throws Exception {
+        // given
+        HttpClient client = noRedirectClient();
+        String baseUrl = baseUrl();
+        String session = completeLoginCookie(client, baseUrl + "/oauth2/authorization/oidc");
+        String forgedCallback = baseUrl + "/login/oauth2/code/oidc?code=forged-code&state=forged-state";
+
+        // when
+        HttpResponse<String> callback = send(client, forgedCallback, session);
+        HttpResponse<String> me = send(client, baseUrl + "/api/v1/me", session);
+
+        // then
+        assertThat(callback.statusCode()).isEqualTo(HttpStatus.FOUND.value());
+        assertThat(location(callback)).isEqualTo("/login?error");
+        assertThat(me.statusCode()).isEqualTo(HttpStatus.OK.value());
+    }
+
+    @Test
     void aFailedCallbackRedirectsWithoutDetails() throws Exception {
         // given
         HttpClient client = noRedirectClient();
@@ -171,12 +192,65 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
         assertThat(callback.body()).doesNotContain("forged", "invalid_state", "state=");
     }
 
+    @Test
+    void aCallbackWithoutAStoredRequestIsAuditedAsAFailedLogin() throws Exception {
+        // given
+        HttpClient client = noRedirectClient();
+        long before = securityEventCount();
+
+        // when
+        HttpResponse<String> callback =
+                send(client, baseUrl() + "/login/oauth2/code/oidc?code=forged&state=forged", null);
+
+        // then
+        assertThat(callback.statusCode()).isEqualTo(HttpStatus.FOUND.value());
+        assertThat(location(callback)).isEqualTo("/login?error");
+        assertThat(securityEventCount()).isEqualTo(before + 1);
+        EventRow row = latestSecurityEvent();
+        assertThat(row.kind()).isEqualTo(SecurityEventKind.LOGIN_FAILED.name());
+        assertThat(row.reason()).isEqualTo(SecurityEventReason.OIDC.name());
+        assertThat(row.personId()).isNull();
+    }
+
+    private long securityEventCount() {
+        return jdbc().sql("SELECT count(*) FROM security_event")
+                .query(Long.class)
+                .single();
+    }
+
+    private EventRow latestSecurityEvent() {
+        return jdbc().sql("""
+                        SELECT kind, reason, person_id
+                        FROM security_event
+                        ORDER BY occurred_at DESC, id DESC
+                        LIMIT 1
+                        """)
+                .query((resultSet, rowNumber) -> new EventRow(
+                        resultSet.getString("kind"),
+                        resultSet.getString("reason"),
+                        resultSet.getObject("person_id", UUID.class)))
+                .single();
+    }
+
+    private record EventRow(
+            String kind, String reason, @Nullable UUID personId) {}
+
     private HttpResponse<String> completeLogin(HttpClient client, String authorizationUrl)
             throws IOException, InterruptedException {
         HttpResponse<String> authorization = send(client, authorizationUrl, null);
         String authorizationCookie = sessionSetCookie(authorization);
         HttpResponse<String> provider = send(client, location(authorization), null);
         return send(client, location(provider), cookiePair(authorizationCookie));
+    }
+
+    private String completeLoginCookie(HttpClient client, String authorizationUrl)
+            throws IOException, InterruptedException {
+        HttpResponse<String> authorization = send(client, authorizationUrl, null);
+        String authorizationCookie = sessionSetCookie(authorization);
+        HttpResponse<String> provider = send(client, location(authorization), null);
+        HttpResponse<String> callback = send(client, location(provider), cookiePair(authorizationCookie));
+        String callbackCookie = sessionSetCookieOrFallback(callback, authorizationCookie);
+        return cookiePair(callbackCookie);
     }
 
     private String baseUrl() {

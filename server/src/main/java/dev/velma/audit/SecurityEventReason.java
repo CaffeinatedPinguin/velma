@@ -3,7 +3,6 @@ package dev.velma.audit;
 /** The closed set of security event reasons stored in the audit table (ADR 0005). */
 public enum SecurityEventReason {
     OIDC,
-    PROVIDER_ERROR,
     USER_REQUEST,
     ONE_SESSION,
     OTHER_SESSIONS,
