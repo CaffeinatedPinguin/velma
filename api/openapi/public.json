@@ -68,6 +68,10 @@
         "required" : [ "code", "params", "pointer" ],
         "type" : "object"
       },
+      "Language" : {
+        "enum" : [ "PL", "EN" ],
+        "type" : "string"
+      },
       "LanguageRequest" : {
         "properties" : {
           "language" : {
@@ -89,8 +93,11 @@
           },
           "language" : {
             "description" : "The language stored for the person; null means not chosen yet",
-            "enum" : [ "PL", "EN" ],
-            "type" : [ "string", "null" ]
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Language"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
         "required" : [ "effectiveLanguage" ],
@@ -113,10 +120,10 @@
       "LoginRequest" : {
         "properties" : {
           "password" : {
-            "type" : [ "string", "null" ]
+            "type" : "string"
           },
           "username" : {
-            "type" : [ "string", "null" ]
+            "type" : "string"
           }
         },
         "type" : "object"

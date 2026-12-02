@@ -7,7 +7,8 @@ import org.jspecify.annotations.Nullable;
 
 /** The stored and effective language of the caller. */
 record LanguageResponse(
-        @Schema(description = "The language stored for the person; null means not chosen yet") @Nullable
+        @Schema(description = "The language stored for the person; null means not chosen yet", enumAsRef = true)
+        @Nullable
         Language language,
 
         @Schema(
