@@ -159,6 +159,8 @@ export interface components {
             };
             pointer: string;
         };
+        /** @enum {string} */
+        Language: "PL" | "EN";
         LanguageRequest: {
             /**
              * @description The language of the person
@@ -173,11 +175,8 @@ export interface components {
              * @enum {string}
              */
             effectiveLanguage: "PL" | "EN";
-            /**
-             * @description The language stored for the person; null means not chosen yet
-             * @enum {string|null}
-             */
-            language?: "PL" | "EN" | null;
+            /** @description The language stored for the person; null means not chosen yet */
+            language?: components["schemas"]["Language"] | null;
         };
         LoginOptionsResponse: {
             /** @description Whether at least one local account is configured */
@@ -186,8 +185,8 @@ export interface components {
             oidc: boolean;
         };
         LoginRequest: {
-            password?: string | null;
-            username?: string | null;
+            password?: string;
+            username?: string;
         };
         MeResponse: {
             /** @description The display name stored at the first login */

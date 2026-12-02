@@ -6,6 +6,7 @@ import type { components, operations } from './schema'
 
 export type ApiException = components['schemas']['ApiException']
 export type ApiFieldError = components['schemas']['ApiFieldError']
+export type Language = components['schemas']['Language']
 export type LanguageRequest = components['schemas']['LanguageRequest']
 export type LanguageResponse = components['schemas']['LanguageResponse']
 export type LoginOptionsResponse = components['schemas']['LoginOptionsResponse']
