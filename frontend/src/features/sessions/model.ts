@@ -6,8 +6,6 @@ export const SessionsStatus = {
 
 export type SessionsStatus = (typeof SessionsStatus)[keyof typeof SessionsStatus]
 
-export const TOUCH_TARGET_REM = '2.75rem'
-
 export interface SessionSummary {
   readonly id: string
   readonly createdAt: string

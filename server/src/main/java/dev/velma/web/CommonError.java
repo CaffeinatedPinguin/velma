@@ -14,6 +14,8 @@ public enum CommonError implements ErrorCode {
     INVALID_BODY(HttpStatus.BAD_REQUEST, "The request body could not be read."),
     UNKNOWN_FIELD(HttpStatus.BAD_REQUEST, "The request contains an unknown field."),
     INVALID_SORT(HttpStatus.BAD_REQUEST, "The sort field is not allowed."),
+    // The field code of the time zone constraint (ValidTimeZone); the catalog must list it.
+    VALID_TIME_ZONE(HttpStatus.BAD_REQUEST, "The time zone is invalid."),
     UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "Authentication is required."),
     FORBIDDEN(HttpStatus.FORBIDDEN, "Access is denied."),
     NOT_FOUND(HttpStatus.NOT_FOUND, "The requested resource was not found."),

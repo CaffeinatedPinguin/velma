@@ -10,9 +10,7 @@ export const ErrorCode = {
   INTERNAL_ERROR: 'internal_error',
   INVALID_BODY: 'invalid_body',
   INVALID_CREDENTIALS: 'invalid_credentials',
-  INVALID_LANGUAGE: 'invalid_language',
   INVALID_SORT: 'invalid_sort',
-  INVALID_TIME_ZONE: 'invalid_time_zone',
   METHOD_NOT_ALLOWED: 'method_not_allowed',
   NOT_ACCEPTABLE: 'not_acceptable',
   NOT_FOUND: 'not_found',
@@ -21,7 +19,6 @@ export const ErrorCode = {
   UNAUTHENTICATED: 'unauthenticated',
   UNKNOWN_FIELD: 'unknown_field',
   UNSUPPORTED_MEDIA_TYPE: 'unsupported_media_type',
-  VALID_LANGUAGE: 'valid_language',
   VALID_TIME_ZONE: 'valid_time_zone',
   VALIDATION_FAILED: 'validation_failed',
 } as const

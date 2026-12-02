@@ -68,7 +68,7 @@ public abstract class SecurityIntegrationTest extends PostgresIntegrationTest {
 
     protected Person person(String subject, String displayName) {
         PersonService persons = bean(PersonService.class);
-        return persons.signIn(new IdentityLink(ISSUER, subject), displayName);
+        return persons.signIn(new IdentityLink(ISSUER, subject), displayName, null);
     }
 
     protected RequestPostProcessor login(Person person) {

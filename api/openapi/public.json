@@ -4,7 +4,7 @@
       "ApiException" : {
         "properties" : {
           "code" : {
-            "enum" : [ "file_too_large", "file_type_not_allowed", "file_name_invalid", "invalid_time_zone", "valid_time_zone", "invalid_language", "valid_language", "invalid_credentials", "bad_request", "validation_failed", "invalid_body", "unknown_field", "invalid_sort", "unauthenticated", "forbidden", "not_found", "method_not_allowed", "not_acceptable", "unsupported_media_type", "payload_too_large", "too_many_requests", "internal_error" ],
+            "enum" : [ "file_too_large", "file_type_not_allowed", "file_name_invalid", "invalid_credentials", "bad_request", "validation_failed", "invalid_body", "unknown_field", "invalid_sort", "valid_time_zone", "unauthenticated", "forbidden", "not_found", "method_not_allowed", "not_acceptable", "unsupported_media_type", "payload_too_large", "too_many_requests", "internal_error" ],
             "type" : "string"
           },
           "detail" : {
@@ -78,7 +78,6 @@
             "description" : "The language of the person",
             "enum" : [ "PL", "EN" ],
             "example" : "PL",
-            "minLength" : 1,
             "type" : "string"
           }
         },
@@ -93,12 +92,12 @@
             "type" : "string"
           },
           "language" : {
-            "anyOf" : [ {
+            "description" : "The language stored for the person; null means not chosen yet",
+            "oneOf" : [ {
               "$ref" : "#/components/schemas/Language"
             }, {
               "type" : "null"
-            } ],
-            "description" : "The language stored for the person; null means not chosen yet"
+            } ]
           }
         },
         "required" : [ "effectiveLanguage" ],
@@ -171,14 +170,14 @@
             "type" : "string"
           },
           "ipAddress" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "lastUsedAt" : {
             "format" : "date-time",
             "type" : "string"
           },
           "userAgent" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           }
         },
         "type" : "object"
@@ -201,21 +200,12 @@
             "description" : "The zone that the person's dates and times use",
             "type" : "string"
           },
-          "source" : {
-            "description" : "Where the effective zone comes from",
-            "enum" : [ "PERSON", "DEFAULT" ],
-            "type" : "string"
-          },
           "zone" : {
-            "anyOf" : [ {
-              "type" : "string"
-            }, {
-              "type" : "null"
-            } ],
-            "description" : "The zone stored for the person; null means the instance default"
+            "description" : "The zone stored for the person; null means the instance default",
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "effectiveZone", "source" ],
+        "required" : [ "effectiveZone" ],
         "type" : "object"
       }
     }

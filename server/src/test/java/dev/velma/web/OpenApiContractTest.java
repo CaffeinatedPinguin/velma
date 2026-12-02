@@ -8,6 +8,7 @@ import dev.velma.testsupport.ContractFile;
 import dev.velma.testsupport.PostgresIntegrationTest;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -39,7 +40,9 @@ class OpenApiContractTest extends PostgresIntegrationTest {
     private static final List<String> HTTP_METHODS =
             List.of("get", "put", "post", "delete", "patch", "head", "options", "trace");
 
-    private static final String ERROR_SCHEMA_REF = "#/components/schemas/" + OpenApiSchemas.EXCEPTION_NAME;
+    private static final String SCHEMA_REF_PREFIX = "#/components/schemas/";
+
+    private static final String ERROR_SCHEMA_REF = SCHEMA_REF_PREFIX + OpenApiSchemas.EXCEPTION_NAME;
 
     private static final ObjectMapper MAPPER = JsonMapper.builder()
             .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
@@ -82,7 +85,7 @@ class OpenApiContractTest extends PostgresIntegrationTest {
     }
 
     @Test
-    void nullableProfileResponseFieldsAcceptNull() throws Exception {
+    void nullableProfileResponseFieldsAllowNullThroughTheWholeSchema() throws Exception {
         // given
         JsonNode schemas = generatedSchemas();
 
@@ -91,19 +94,55 @@ class OpenApiContractTest extends PostgresIntegrationTest {
         JsonNode language = schemas.path("LanguageResponse").path("properties").path("language");
 
         // then
-        assertThat(acceptsNull(schemas, zone)).as("zone accepts null").isTrue();
-        assertThat(acceptsNull(schemas, language)).as("language accepts null").isTrue();
-        assertThat(enumValues(schemas, language))
-                .as("language keeps the supported enum")
-                .containsExactlyInAnyOrderElementsOf(supportedLanguages());
+        assertThat(allowsNull(zone, schemas)).as("zone must accept null").isTrue();
+        assertThat(allowsNull(language, schemas))
+                .as("language must accept null")
+                .isTrue();
+        JsonNode expectedLanguages = MAPPER.valueToTree(supportedLanguages());
+        assertThat(nonNullEnum(language, schemas))
+                .as("null must be an alternative to the language enum, not a replacement")
+                .isEqualTo(expectedLanguages);
+    }
+
+    @Test
+    void theLoginRequestStaysNonNullableAsOnMain() throws Exception {
+        // given
+        JsonNode schemas = generatedSchemas();
+        JsonNode expected = MAPPER.readTree("""
+                {
+                  "properties" : {
+                    "password" : { "type" : "string" },
+                    "username" : { "type" : "string" }
+                  },
+                  "type" : "object"
+                }
+                """);
+
+        // when
+        JsonNode loginRequest = schemas.path("LoginRequest");
+        JsonNode properties = loginRequest.path("properties");
+        JsonNode username = properties.path("username");
+        JsonNode password = properties.path("password");
+
+        // then
+        assertThat(loginRequest).isEqualTo(expected);
+        assertThat(allowsNull(username, schemas))
+                .as("username must not accept null")
+                .isFalse();
+        assertThat(allowsNull(password, schemas))
+                .as("password must not accept null")
+                .isFalse();
     }
 
     @Test
     void theLanguageRequestPublishesEverySupportedLanguage() throws Exception {
-        // when
+        // given
         JsonNode language =
                 generatedSchemas().path("LanguageRequest").path("properties").path("language");
-        Set<String> published = enumValues(generatedSchemas(), language);
+
+        // when
+        Set<String> published = new LinkedHashSet<>();
+        language.path("enum").forEach(value -> published.add(value.asString()));
 
         // then
         assertThat(published).isEqualTo(supportedLanguages());
@@ -196,86 +235,87 @@ class OpenApiContractTest extends PostgresIntegrationTest {
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
-    /** Whether the whole schema accepts JSON null, including its enum and composed branches. */
-    private static boolean acceptsNull(JsonNode schemas, JsonNode schema) {
-        JsonNode resolved = resolveReference(schemas, schema);
-        boolean allOf = composedSchemaAcceptsNull(schemas, resolved.path("allOf"), true);
-        boolean anyOf = composedSchemaAcceptsNull(schemas, resolved.path("anyOf"), false);
-        boolean oneOf = composedSchemaAcceptsNull(schemas, resolved.path("oneOf"), false);
-        boolean type = !resolved.has("type") || typeNamesOf(resolved).contains("null");
-        boolean enumeration = !resolved.has("enum") || containsNull(resolved.path("enum"));
-        boolean constant = !resolved.has("const") || resolved.path("const").isNull();
-        return allOf && anyOf && oneOf && type && enumeration && constant;
-    }
-
-    private static boolean composedSchemaAcceptsNull(JsonNode schemas, JsonNode branches, boolean all) {
-        if (!branches.isArray()) {
-            return true;
-        }
-        for (JsonNode branch : branches) {
-            boolean accepts = acceptsNull(schemas, branch);
-            if (all && !accepts) {
+    /** Whether a JSON value {@code null} validates against the schema, following refs and compositions. */
+    private static boolean allowsNull(JsonNode schema, JsonNode schemas) {
+        if (schema.has("$ref")) {
+            String reference = schema.path("$ref").asString();
+            if (!reference.startsWith(SCHEMA_REF_PREFIX)) {
                 return false;
             }
-            if (!all && accepts) {
-                return true;
-            }
+            String name = reference.substring(SCHEMA_REF_PREFIX.length());
+            JsonNode referenced = schemas.path(name);
+            return allowsNull(referenced, schemas);
         }
-        return all;
-    }
-
-    private static boolean containsNull(JsonNode values) {
-        for (JsonNode value : values) {
-            if (value.isNull()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static JsonNode resolveReference(JsonNode schemas, JsonNode schema) {
-        String reference = schema.path("$ref").asString();
-        String prefix = "#/components/schemas/";
-        if (!reference.startsWith(prefix)) {
-            return schema;
-        }
-        String name = reference.substring(prefix.length());
-        return schemas.path(name);
-    }
-
-    private static Set<String> enumValues(JsonNode schemas, JsonNode schema) {
-        Set<String> values = new LinkedHashSet<>();
-        collectEnumValues(schemas, schema, values);
-        return values;
-    }
-
-    private static void collectEnumValues(JsonNode schemas, JsonNode schema, Set<String> values) {
-        JsonNode resolved = resolveReference(schemas, schema);
-        JsonNode published = resolved.path("enum");
-        if (published.isArray()) {
-            published.forEach(value -> {
-                if (!value.isNull()) {
-                    values.add(value.asString());
+        JsonNode allOf = schema.path("allOf");
+        if (allOf.isArray()) {
+            for (JsonNode branch : allOf) {
+                if (!allowsNull(branch, schemas)) {
+                    return false;
                 }
-            });
-        }
-        for (String keyword : List.of("allOf", "anyOf", "oneOf")) {
-            JsonNode branches = resolved.path(keyword);
-            if (branches.isArray()) {
-                branches.forEach(branch -> collectEnumValues(schemas, branch, values));
             }
         }
-    }
-
-    private static Set<String> typeNamesOf(JsonNode schema) {
-        Set<String> names = new LinkedHashSet<>();
+        JsonNode alternatives = schema.has("oneOf") ? schema.path("oneOf") : schema.path("anyOf");
+        if (alternatives.isArray()) {
+            boolean allows = false;
+            for (JsonNode branch : alternatives) {
+                if (allowsNull(branch, schemas)) {
+                    allows = true;
+                    break;
+                }
+            }
+            if (!allows) {
+                return false;
+            }
+        }
+        JsonNode enumeration = schema.path("enum");
+        if (enumeration.isArray()) {
+            boolean includesNull = false;
+            for (JsonNode value : enumeration) {
+                if (value.isNull()) {
+                    includesNull = true;
+                    break;
+                }
+            }
+            if (!includesNull) {
+                return false;
+            }
+        }
         JsonNode type = schema.path("type");
         if (type.isArray()) {
-            type.forEach(value -> names.add(value.asString()));
-        } else {
-            names.add(type.asString());
+            for (JsonNode value : type) {
+                if ("null".equals(value.asString())) {
+                    return true;
+                }
+            }
+            return false;
         }
-        return names;
+        return !type.isTextual() || "null".equals(type.asString());
+    }
+
+    /** The enum values of the non-null alternative of a nullable enum schema, empty when there is none. */
+    private static JsonNode nonNullEnum(JsonNode schema, JsonNode schemas) {
+        JsonNode enumeration = schema.path("enum");
+        if (!enumeration.isArray()) {
+            for (JsonNode branch : schema.path("oneOf")) {
+                JsonNode candidate = branch;
+                if (branch.has("$ref")) {
+                    String reference = branch.path("$ref").asString();
+                    String name = reference.substring(SCHEMA_REF_PREFIX.length());
+                    candidate = schemas.path(name);
+                }
+                if (candidate.path("enum").isArray()) {
+                    enumeration = candidate.path("enum");
+                    break;
+                }
+            }
+        }
+        List<JsonNode> values = new ArrayList<>();
+        for (JsonNode value : enumeration) {
+            if (!value.isNull()) {
+                values.add(value);
+            }
+        }
+        return MAPPER.valueToTree(values);
     }
 
     private JsonNode generatedSchemas() throws Exception {

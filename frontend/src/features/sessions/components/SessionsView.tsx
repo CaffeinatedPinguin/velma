@@ -13,7 +13,8 @@ import {
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatSessionTime } from '../format'
-import { SessionsStatus, TOUCH_TARGET_REM } from '../model'
+import { TOUCH_TARGET_REM } from '../../../shared/ui'
+import { SessionsStatus } from '../model'
 import type { SessionSummary, SessionsViewProps } from '../model'
 
 interface SessionRowProps {

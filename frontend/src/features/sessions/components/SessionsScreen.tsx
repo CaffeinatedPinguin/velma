@@ -14,10 +14,6 @@ import { SessionsStatus } from '../model'
 import type { SessionSummary } from '../model'
 import { SessionsView } from './SessionsView'
 
-// The profile time zone arrives in stage 1d; until then the browser zone is the
-// only one available for formatting session timestamps (ADR 0008).
-const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
-
 function statusOf(query: UseQueryResult<ListMySessionsResponse>): SessionsStatus {
   if (query.isPending) {
     return SessionsStatus.LOADING
@@ -39,7 +35,12 @@ function toSummary(session: SessionResponse): SessionSummary {
   }
 }
 
-export function SessionsScreen(): ReactElement {
+interface SessionsScreenProps {
+  // The person's time zone (ADR 0008); until `me` is known there is nothing to format.
+  readonly timeZone: string | undefined
+}
+
+export function SessionsScreen({ timeZone }: SessionsScreenProps): ReactElement {
   const navigate = useNavigate()
   const sessions = useMySessions()
   const revokeSession = useRevokeMySession()
@@ -62,8 +63,8 @@ export function SessionsScreen(): ReactElement {
 
   return (
     <SessionsView
-      status={statusOf(sessions)}
-      timeZone={TIME_ZONE}
+      status={timeZone === undefined ? SessionsStatus.LOADING : statusOf(sessions)}
+      timeZone={timeZone ?? ''}
       sessions={sessions.data?.map(toSummary) ?? []}
       onEndSession={(id) => {
         revokeSession.mutate(id)

@@ -1,13 +1,9 @@
-import type { GetLanguageResponse, GetTimeZoneResponse } from '../../shared/api/generated/types'
+import type { GetLanguageResponse } from '../../shared/api/generated/types'
 import { Language } from '../../shared/i18n/language'
-
-export const TOUCH_TARGET_REM = '2.75rem'
 
 // The contract spells the language in upper case, i18next in lower case; this
 // module is the single place the two vocabularies meet.
 export type ProfileLanguageCode = NonNullable<GetLanguageResponse['language']>
-
-export type TimeZoneSource = GetTimeZoneResponse['source']
 
 const I18N_LANGUAGE: Record<ProfileLanguageCode, Language> = {
   PL: Language.PL,
@@ -30,7 +26,7 @@ export function toProfileLanguage(language: Language): ProfileLanguageCode {
 export interface TimeZoneSectionProps {
   readonly value: string
   readonly effectiveZone: string
-  readonly source: TimeZoneSource
+  readonly hasOwnZone: boolean
   readonly error?: string | undefined
   readonly onSave: (zone: string) => void
   readonly onReset: () => void

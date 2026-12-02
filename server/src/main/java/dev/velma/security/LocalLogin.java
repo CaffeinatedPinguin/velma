@@ -48,7 +48,7 @@ public final class LocalLogin {
         if (!passwords.matches(password, local.passwordHash())) {
             throw failed(clientAddress);
         }
-        Person person = persons.signIn(local.identityLink(), local.username());
+        Person person = persons.signIn(local.identityLink(), local.username(), RequestLanguage.current());
         UUID personId = person.id().value();
         Authentication authentication =
                 UsernamePasswordAuthenticationToken.authenticated(new LocalPersonUser(personId), null, List.of());

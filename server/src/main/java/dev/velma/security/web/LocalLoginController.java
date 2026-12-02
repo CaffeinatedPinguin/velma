@@ -11,7 +11,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -68,5 +67,5 @@ final class LocalLoginController {
                     requiredMode = Schema.RequiredMode.REQUIRED)
             boolean local) {}
 
-    record LoginRequest(@Nullable String username, @Nullable String password) {}
+    record LoginRequest(String username, String password) {}
 }
