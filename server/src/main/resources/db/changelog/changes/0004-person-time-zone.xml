@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <!-- A null time_zone means the instance default from velma.time.zone. -->
+  <changeSet id="person-time-zone" author="velma">
+    <addColumn tableName="person">
+      <column name="time_zone" type="VARCHAR(64)"/>
+    </addColumn>
+  </changeSet>
+</databaseChangeLog>

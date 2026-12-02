@@ -4,7 +4,7 @@
       "ApiException" : {
         "properties" : {
           "code" : {
-            "enum" : [ "invalid_credentials", "bad_request", "validation_failed", "invalid_body", "unknown_field", "invalid_sort", "unauthenticated", "forbidden", "not_found", "method_not_allowed", "not_acceptable", "unsupported_media_type", "payload_too_large", "too_many_requests", "internal_error" ],
+            "enum" : [ "invalid_credentials", "bad_request", "validation_failed", "invalid_body", "unknown_field", "invalid_sort", "valid_time_zone", "unauthenticated", "forbidden", "not_found", "method_not_allowed", "not_acceptable", "unsupported_media_type", "payload_too_large", "too_many_requests", "internal_error" ],
             "type" : "string"
           },
           "detail" : {
@@ -68,6 +68,41 @@
         "required" : [ "code", "params", "pointer" ],
         "type" : "object"
       },
+      "Language" : {
+        "enum" : [ "PL", "EN" ],
+        "type" : "string"
+      },
+      "LanguageRequest" : {
+        "properties" : {
+          "language" : {
+            "description" : "The language of the person",
+            "enum" : [ "PL", "EN" ],
+            "example" : "PL",
+            "type" : "string"
+          }
+        },
+        "required" : [ "language" ],
+        "type" : "object"
+      },
+      "LanguageResponse" : {
+        "properties" : {
+          "effectiveLanguage" : {
+            "description" : "The language that notifications and messages use",
+            "enum" : [ "PL", "EN" ],
+            "type" : "string"
+          },
+          "language" : {
+            "description" : "The language stored for the person; null means not chosen yet",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Language"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "effectiveLanguage" ],
+        "type" : "object"
+      },
       "LoginOptionsResponse" : {
         "properties" : {
           "local" : {
@@ -104,13 +139,22 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "language" : {
+            "description" : "The effective language of the person",
+            "enum" : [ "PL", "EN" ],
+            "type" : "string"
+          },
           "loginMethod" : {
             "description" : "How the person signed in",
             "enum" : [ "OIDC", "LOCAL" ],
             "type" : "string"
+          },
+          "timeZone" : {
+            "description" : "The effective time zone of the person",
+            "type" : "string"
           }
         },
-        "required" : [ "displayName", "id", "loginMethod" ],
+        "required" : [ "displayName", "id", "language", "loginMethod", "timeZone" ],
         "type" : "object"
       },
       "SessionResponse" : {
@@ -126,16 +170,42 @@
             "type" : "string"
           },
           "ipAddress" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "lastUsedAt" : {
             "format" : "date-time",
             "type" : "string"
           },
           "userAgent" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "TimeZoneRequest" : {
+        "properties" : {
+          "zone" : {
+            "description" : "The IANA time zone name",
+            "example" : "Europe/Warsaw",
+            "minLength" : 1,
             "type" : "string"
           }
         },
+        "required" : [ "zone" ],
+        "type" : "object"
+      },
+      "TimeZoneResponse" : {
+        "properties" : {
+          "effectiveZone" : {
+            "description" : "The zone that the person's dates and times use",
+            "type" : "string"
+          },
+          "zone" : {
+            "description" : "The zone stored for the person; null means the instance default",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "effectiveZone" ],
         "type" : "object"
       }
     }
@@ -444,6 +514,286 @@
         },
         "summary" : "End one session of the authenticated person",
         "tags" : [ "me" ]
+      }
+    },
+    "/api/v1/profile/language" : {
+      "delete" : {
+        "operationId" : "resetLanguage",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Too many requests.",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "Seconds to wait before retrying.",
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Remove the language of the authenticated person",
+        "tags" : [ "profile" ]
+      },
+      "get" : {
+        "operationId" : "getLanguage",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LanguageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Too many requests.",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "Seconds to wait before retrying.",
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Return the language of the authenticated person",
+        "tags" : [ "profile" ]
+      },
+      "put" : {
+        "operationId" : "setLanguage",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LanguageRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The language is invalid."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Too many requests.",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "Seconds to wait before retrying.",
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Set the language of the authenticated person",
+        "tags" : [ "profile" ]
+      }
+    },
+    "/api/v1/profile/timezone" : {
+      "delete" : {
+        "operationId" : "resetTimeZone",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Too many requests.",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "Seconds to wait before retrying.",
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Remove the time zone of the authenticated person",
+        "tags" : [ "profile" ]
+      },
+      "get" : {
+        "operationId" : "getTimeZone",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TimeZoneResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Too many requests.",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "Seconds to wait before retrying.",
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Return the time zone of the authenticated person",
+        "tags" : [ "profile" ]
+      },
+      "put" : {
+        "operationId" : "setTimeZone",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TimeZoneRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The time zone is invalid."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Too many requests.",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "Seconds to wait before retrying.",
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Set the time zone of the authenticated person",
+        "tags" : [ "profile" ]
       }
     }
   },

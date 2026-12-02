@@ -44,7 +44,10 @@ final class PersonOidcUserService implements OAuth2UserService<OidcUserRequest, 
         if (issuer == null || IdentityLimits.isTooLong(issuer.toString(), IdentityLimits.ISSUER_MAX_LENGTH)) {
             throw failedLogin();
         }
-        Person person = persons.signIn(new IdentityLink(issuer.toString(), identity), displayNameOf(user, identity));
+        Person person = persons.signIn(
+                new IdentityLink(issuer.toString(), identity),
+                displayNameOf(user, identity),
+                RequestLanguage.current());
         UUID personId = person.id().value();
         return new PersonOidcUser(user.getAuthorities(), user.getIdToken(), personId);
     }

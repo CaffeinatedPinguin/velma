@@ -48,9 +48,16 @@ spring:
 springdoc:
   api-docs:
     enabled: false
+  model-converters:
+    # Marks every @Nullable property of a DTO as nullable in the published OAS 3.1 contract.
+    java-nullable-property-customizer:
+      enabled: true
   override-with-generic-response: false
 
 velma:
+  time:
+    # The effective zone of a person without an own setting. An invalid name fails the startup.
+    zone: Europe/Warsaw
   security:
     identity-claim: preferred_username
     session-max-age: 12h

@@ -5,6 +5,7 @@ export const RoutePath = {
   LOGIN: '/login',
   LOGGED_OUT: '/logged-out',
   SESSIONS: '/settings/sessions',
+  PROFILE: '/settings/profile',
 } as const
 
 export type RoutePath = (typeof RoutePath)[keyof typeof RoutePath]

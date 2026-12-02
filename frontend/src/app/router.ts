@@ -5,9 +5,16 @@ import { rootRoute } from '../routes/__root'
 import { homeRoute } from '../routes/home'
 import { loggedOutRoute } from '../routes/logged-out'
 import { loginRoute } from '../routes/login'
+import { profileRoute } from '../routes/profile'
 import { sessionsRoute } from '../routes/sessions'
 
-const routeTree = rootRoute.addChildren([homeRoute, loginRoute, loggedOutRoute, sessionsRoute])
+const routeTree = rootRoute.addChildren([
+  homeRoute,
+  loginRoute,
+  loggedOutRoute,
+  sessionsRoute,
+  profileRoute,
+])
 
 const createRouterForTree = createRouter<typeof routeTree>
 

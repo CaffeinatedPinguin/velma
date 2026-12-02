@@ -8,6 +8,7 @@ import dev.velma.audit.SecurityEventReason;
 import dev.velma.identity.IdentityLink;
 import dev.velma.identity.Person;
 import dev.velma.identity.PersonService;
+import dev.velma.identity.web.ProfilePaths;
 import dev.velma.testsupport.TestHttpClient;
 import dev.velma.web.ApiPaths;
 import java.net.http.HttpResponse;
@@ -101,7 +102,7 @@ class LocalLoginIntegrationTest extends LocalAccountsIntegrationTest {
     void aLinkedAccountSignsInAsTheSamePersonAsTheOidcIdentity() throws Exception {
         // given
         Person oidcPerson =
-                bean(PersonService.class).signIn(new IdentityLink(LINKED_ISSUER, LINKED_SUBJECT), "OIDC Person");
+                bean(PersonService.class).signIn(new IdentityLink(LINKED_ISSUER, LINKED_SUBJECT), "OIDC Person", null);
         TestHttpClient client = http();
 
         // when
@@ -120,6 +121,24 @@ class LocalLoginIntegrationTest extends LocalAccountsIntegrationTest {
     }
 
     @Test
+    void theFirstLoginStoresTheLanguageFromAcceptLanguageOnlyOnce() throws Exception {
+        // when
+        StoredLanguage english = languageAfterLogin(LANGUAGE_EN_USERNAME, "en-US,en;q=0.9");
+        StoredLanguage german = languageAfterLogin(LANGUAGE_DE_USERNAME, "de");
+        StoredLanguage noHeader = languageAfterLogin(LANGUAGE_NONE_USERNAME, null);
+        StoredLanguage loginAgain = languageAfterLogin(LANGUAGE_EN_USERNAME, "de");
+
+        // then
+        assertThat(english.stored()).isEqualTo("EN");
+        assertThat(english.effective()).isEqualTo("EN");
+        assertThat(german.stored()).isNull();
+        assertThat(german.effective()).isEqualTo("PL");
+        assertThat(noHeader.stored()).isNull();
+        assertThat(noHeader.effective()).isEqualTo("PL");
+        assertThat(loginAgain.stored()).isEqualTo("EN");
+    }
+
+    @Test
     void aLoginWithoutTheCsrfTokenIsForbidden() throws Exception {
         // given
         MockHttpServletRequestBuilder request = post(ApiPaths.AUTH_LOGIN)
@@ -131,6 +150,28 @@ class LocalLoginIntegrationTest extends LocalAccountsIntegrationTest {
 
         // then
         assertThat(statusOf(result)).isEqualTo(403);
+    }
+
+    private StoredLanguage languageAfterLogin(String username, @Nullable String acceptLanguage) throws Exception {
+        // given
+        TestHttpClient client = http();
+        if (acceptLanguage != null) {
+            client.withHeader("Accept-Language", acceptLanguage);
+        }
+
+        // when
+        HttpResponse<String> login = login(client, username, LOCAL_PASSWORD);
+        HttpResponse<String> language = client.get(ProfilePaths.LANGUAGE);
+
+        // then
+        assertThat(login.statusCode()).as(username).isEqualTo(204);
+        assertThat(language.statusCode()).as(username).isEqualTo(200);
+        JsonNode body = jsonOf(language);
+        JsonNode storedLanguage = body.path("language");
+        JsonNode effectiveLanguage = body.path("effectiveLanguage");
+        String storedValue = storedLanguage.isNull() ? null : storedLanguage.asString();
+        String effectiveValue = effectiveLanguage.asString();
+        return new StoredLanguage(storedValue, effectiveValue);
     }
 
     private TestHttpClient http() {
@@ -200,4 +241,6 @@ class LocalLoginIntegrationTest extends LocalAccountsIntegrationTest {
 
     private record EventRow(
             String kind, String reason, @Nullable UUID personId) {}
+
+    private record StoredLanguage(@Nullable String stored, String effective) {}
 }

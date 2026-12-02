@@ -16,8 +16,6 @@ export const LoggedOutReason = {
 
 export type LoggedOutReason = (typeof LoggedOutReason)[keyof typeof LoggedOutReason]
 
-export const TOUCH_TARGET_REM = '2.75rem'
-
 export interface LoginCredentials {
   readonly username: string
   readonly password: string

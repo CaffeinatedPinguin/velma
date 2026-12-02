@@ -16,7 +16,15 @@ export const ErrorCode = {
   UNAUTHENTICATED: 'unauthenticated',
   UNKNOWN_FIELD: 'unknown_field',
   UNSUPPORTED_MEDIA_TYPE: 'unsupported_media_type',
+  VALID_TIME_ZONE: 'valid_time_zone',
   VALIDATION_FAILED: 'validation_failed',
 } as const
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode]
+
+export const Language = {
+  EN: 'EN',
+  PL: 'PL',
+} as const
+
+export type Language = (typeof Language)[keyof typeof Language]
