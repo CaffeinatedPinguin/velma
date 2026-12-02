@@ -2,9 +2,9 @@ package dev.velma.files.web;
 
 import dev.velma.files.FileTypes;
 import dev.velma.files.StoredFile;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import org.springframework.core.io.InputStreamResource;
-import org.springframework.core.io.InputStreamSource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -13,8 +13,8 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
 /**
- * Builds the download response from server-side metadata only. The body stays a lazy stream, so the
- * framework opens and closes it while copying; nothing is loaded into memory here.
+ * Builds the download response from server-side metadata only. The caller opens the content stream
+ * before building the response; the framework closes it after copying, nothing is loaded into memory.
  */
 final class DownloadResponse {
 
@@ -22,13 +22,13 @@ final class DownloadResponse {
 
     private static final String X_CONTENT_TYPE_OPTIONS = "X-Content-Type-Options";
 
-    private static final String SANDBOX_POLICY = "sandbox";
+    private static final String SANDBOX_POLICY = "sandbox allow-downloads";
 
     private static final String NOSNIFF = "nosniff";
 
     private DownloadResponse() {}
 
-    static ResponseEntity<Resource> of(StoredFile file, InputStreamSource content) {
+    static ResponseEntity<Resource> of(StoredFile file, InputStream content) {
         HttpHeaders headers = headersOf(file);
         Resource resource = new InputStreamResource(content);
         return new ResponseEntity<>(resource, headers, HttpStatus.OK);

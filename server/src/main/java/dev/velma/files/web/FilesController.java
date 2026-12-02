@@ -1,6 +1,7 @@
 package dev.velma.files.web;
 
 import dev.velma.files.FileService;
+import dev.velma.files.FileTypes;
 import dev.velma.files.StoredFile;
 import dev.velma.identity.PersonId;
 import dev.velma.web.ApiException;
@@ -12,6 +13,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.file.NoSuchFileException;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
@@ -39,10 +43,16 @@ final class FilesController {
         @ApiResponse(
                 responseCode = "200",
                 description = "The stored file.",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_OCTET_STREAM_VALUE,
-                                schema = @Schema(type = "string", format = "binary"))),
+                content = {
+                    @Content(mediaType = FileTypes.PDF, schema = @Schema(type = "string", format = "binary")),
+                    @Content(mediaType = FileTypes.JPEG, schema = @Schema(type = "string", format = "binary")),
+                    @Content(mediaType = FileTypes.PNG, schema = @Schema(type = "string", format = "binary")),
+                    @Content(mediaType = FileTypes.WEBP, schema = @Schema(type = "string", format = "binary")),
+                    @Content(mediaType = FileTypes.PLAIN_TEXT, schema = @Schema(type = "string", format = "binary")),
+                    @Content(
+                            mediaType = MediaType.APPLICATION_OCTET_STREAM_VALUE,
+                            schema = @Schema(type = "string", format = "binary"))
+                }),
         @ApiResponse(
                 responseCode = "404",
                 description = "The file was not found.",
@@ -53,7 +63,18 @@ final class FilesController {
     ResponseEntity<Resource> downloadFile(@PathVariable UUID fileId, CurrentUser user) {
         PersonId owner = new PersonId(user.personId());
         StoredFile file = files.find(owner, fileId).orElseThrow(FilesController::notFound);
-        return DownloadResponse.of(file, () -> files.open(file));
+        return DownloadResponse.of(file, open(file));
+    }
+
+    private InputStream open(StoredFile file) {
+        try {
+            return files.open(file);
+        } catch (UncheckedIOException exception) {
+            if (exception.getCause() instanceof NoSuchFileException) {
+                throw notFound();
+            }
+            throw exception;
+        }
     }
 
     private static ApiException notFound() {

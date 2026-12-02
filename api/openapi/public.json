@@ -341,6 +341,36 @@
                   "format" : "binary",
                   "type" : "string"
                 }
+              },
+              "application/pdf" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              },
+              "image/jpeg" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              },
+              "image/png" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              },
+              "image/webp" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
               }
             },
             "description" : "The stored file."

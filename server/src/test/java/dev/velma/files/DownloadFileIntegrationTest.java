@@ -5,12 +5,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.velma.identity.Person;
 import dev.velma.testsupport.HttpSessionClient;
 import dev.velma.testsupport.SecurityIntegrationTest;
+import dev.velma.testsupport.StorageProbe;
 import java.io.ByteArrayInputStream;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -29,6 +34,8 @@ class DownloadFileIntegrationTest extends SecurityIntegrationTest {
     private static final String FILE_PATH = "/api/v1/files/";
 
     private static final String CONTENT_SECURITY_POLICY = "Content-Security-Policy";
+
+    private static final String SANDBOX_POLICY = "sandbox allow-downloads";
 
     private static final String X_CONTENT_TYPE_OPTIONS = "X-Content-Type-Options";
 
@@ -53,9 +60,43 @@ class DownloadFileIntegrationTest extends SecurityIntegrationTest {
                 .startsWith("attachment")
                 .contains("filename*=UTF-8''");
         assertThat(header(response, X_CONTENT_TYPE_OPTIONS)).isEqualTo("nosniff");
-        assertThat(header(response, CONTENT_SECURITY_POLICY)).contains("sandbox");
+        assertThat(header(response, CONTENT_SECURITY_POLICY)).isEqualTo(SANDBOX_POLICY);
         assertThat(header(response, HttpHeaders.CONTENT_TYPE)).isEqualTo(MediaType.APPLICATION_PDF_VALUE);
         assertThat(header(response, HttpHeaders.CONTENT_LENGTH)).isEqualTo(String.valueOf(PDF.length));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("downloadCases")
+    void everyDownloadIsAnAttachmentWithTheExactSandboxPolicy(
+            String label, String uploadName, byte[] content, String storedType) throws Exception {
+        // given
+        Person owner = person("download-" + label + "-" + UUID.randomUUID());
+        StoredFile file = attach(owner, uploadName, content);
+        updateFile(file, storedType, uploadName);
+        String cookie = cookie(owner);
+        String path = path(file.id());
+        String expectedType = FileTypes.isAllowed(storedType) ? storedType : MediaType.APPLICATION_OCTET_STREAM_VALUE;
+
+        // when
+        HttpResponse<byte[]> response = http().getBytes(path, cookie);
+
+        // then
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).isEqualTo(content);
+        assertThat(header(response, HttpHeaders.CONTENT_DISPOSITION))
+                .startsWith("attachment")
+                .contains("filename*=UTF-8''");
+        assertThat(header(response, X_CONTENT_TYPE_OPTIONS)).isEqualTo("nosniff");
+        assertThat(header(response, CONTENT_SECURITY_POLICY)).isEqualTo(SANDBOX_POLICY);
+        assertThat(header(response, HttpHeaders.CONTENT_TYPE)).isEqualTo(expectedType);
+        assertThat(header(response, HttpHeaders.CONTENT_LENGTH)).isEqualTo(String.valueOf(content.length));
+    }
+
+    static Stream<Arguments> downloadCases() {
+        return Stream.of(
+                Arguments.of("pdf", "faktura.pdf", PDF, FileTypes.PDF),
+                Arguments.of("html", "scan.png", PNG, "text/html"),
+                Arguments.of("svg", "scan.png", PNG, "image/svg+xml"));
     }
 
     @Test
@@ -119,6 +160,26 @@ class DownloadFileIntegrationTest extends SecurityIntegrationTest {
         FileService files = bean(FileService.class);
         Optional<StoredFile> stored = files.find(owner.id(), file.id());
         assertThat(stored).isPresent();
+    }
+
+    @Test
+    void aFileDeletedAfterTheMetadataReadIsNotFound() throws Exception {
+        // given
+        Person owner = person("download-deleted-content-" + UUID.randomUUID());
+        StoredFile file = attach(owner, "scan.png", PNG);
+        String cookie = cookie(owner);
+        String path = path(file.id());
+        FileService files = bean(FileService.class);
+        Optional<StoredFile> metadata = files.find(owner.id(), file.id());
+        assertThat(metadata).isPresent();
+        bean(StorageProbe.class).delete(file.storageKey());
+
+        // when
+        HttpResponse<byte[]> response = http().getBytes(path, cookie);
+
+        // then
+        assertThat(response.statusCode()).isEqualTo(404);
+        assertThat(header(response, HttpHeaders.CONTENT_TYPE)).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
     }
 
     @Test

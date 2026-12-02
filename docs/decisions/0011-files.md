@@ -35,7 +35,8 @@ bez przepisywania modułów (D9).
 - `GET /api/v1/files/{fileId}` tylko dla właściciela (inaczej 404).
 - Odpowiedź zawsze `Content-Disposition: attachment` budowany przez Springowy `ContentDisposition`
   (nazwa w UTF-8), `Content-Type` z białej listy albo `application/octet-stream`,
-  `X-Content-Type-Options: nosniff`, `Content-Security-Policy: sandbox`.
+  `X-Content-Type-Options: nosniff`, `Content-Security-Policy: sandbox allow-downloads`.
+  `allow-downloads` jest konieczne, bo sam `sandbox` może blokować pobranie przy nawigacji w Chromium.
 - Plik HTML albo SVG nigdy nie jest renderowany przez przeglądarkę w originie aplikacji.
 
 ### Wzorzec załącznika
