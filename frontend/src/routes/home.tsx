@@ -1,21 +1,38 @@
-import { createRoute } from '@tanstack/react-router'
+import { Button, Stack, Title } from '@mantine/core'
+import { Link, createRoute } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
+import { TOUCH_TARGET_REM, useLogout, useMe } from '../features/auth'
+import { RoutePath } from '../shared/routing/paths'
 import { rootRoute } from './__root'
-
-const homeHeading = 'velma'
-const homeIntro = 'Notes, tags, tasks and payments in one place.'
-
-export const homeRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/',
-  component: HomePage,
-})
+import { requireSession } from './guards'
 
 function HomePage(): ReactElement {
+  const { t } = useTranslation()
+  const me = useMe()
+  const logout = useLogout()
+
   return (
     <main>
-      <h1>{homeHeading}</h1>
-      <p>{homeIntro}</p>
+      <Title order={1}>{t('auth.home.heading', { name: me.data?.displayName ?? '' })}</Title>
+      <Stack gap="sm">
+        <Link to={RoutePath.SESSIONS}>{t('auth.home.sessions')}</Link>
+        <Button
+          onClick={() => {
+            logout.mutate()
+          }}
+          style={{ minHeight: TOUCH_TARGET_REM }}
+        >
+          {t('auth.home.logout')}
+        </Button>
+      </Stack>
     </main>
   )
 }
+
+export const homeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: RoutePath.HOME,
+  beforeLoad: requireSession,
+  component: HomePage,
+})

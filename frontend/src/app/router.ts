@@ -3,8 +3,11 @@ import type { RouterHistory } from '@tanstack/react-router'
 import type { QueryClient } from '@tanstack/react-query'
 import { rootRoute } from '../routes/__root'
 import { homeRoute } from '../routes/home'
+import { loggedOutRoute } from '../routes/logged-out'
+import { loginRoute } from '../routes/login'
+import { sessionsRoute } from '../routes/sessions'
 
-const routeTree = rootRoute.addChildren([homeRoute])
+const routeTree = rootRoute.addChildren([homeRoute, loginRoute, loggedOutRoute, sessionsRoute])
 
 const createRouterForTree = createRouter<typeof routeTree>
 
