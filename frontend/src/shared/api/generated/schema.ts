@@ -159,12 +159,15 @@ export interface components {
             };
             pointer: string;
         };
+        /** @enum {string} */
+        Language: "PL" | "EN";
         LanguageRequest: {
             /**
              * @description The language of the person
              * @example PL
+             * @enum {string}
              */
-            language: string;
+            language: "PL" | "EN";
         };
         LanguageResponse: {
             /**
@@ -172,11 +175,8 @@ export interface components {
              * @enum {string}
              */
             effectiveLanguage: "PL" | "EN";
-            /**
-             * @description The language stored for the person; null means not chosen yet
-             * @enum {string}
-             */
-            language?: "PL" | "EN";
+            /** @description The language stored for the person; null means not chosen yet */
+            language?: components["schemas"]["Language"] | null;
         };
         LoginOptionsResponse: {
             /** @description Whether at least one local account is configured */
@@ -235,7 +235,7 @@ export interface components {
              */
             source: "PERSON" | "DEFAULT";
             /** @description The zone stored for the person; null means the instance default */
-            zone?: string;
+            zone?: string | null;
         };
     };
     responses: never;
