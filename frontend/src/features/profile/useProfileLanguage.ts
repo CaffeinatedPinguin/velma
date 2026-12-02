@@ -43,8 +43,14 @@ export function useProfileLanguage(enabled: boolean): void {
   const attempted = useRef(false)
 
   useEffect(() => {
+    if (!enabled) {
+      // Signing out keeps this layout mounted; the next sign-in (possibly as a
+      // different person) must bootstrap the language again.
+      attempted.current = false
+      return undefined
+    }
     const data = language.data as GetLanguageResponse | null | undefined
-    if (!enabled || data === undefined || data === null) {
+    if (data === undefined || data === null) {
       return undefined
     }
     applyProfileLanguage({ stored: data.language, i18n, attempted, save: saveLanguage })

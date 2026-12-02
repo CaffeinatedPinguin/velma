@@ -1,6 +1,7 @@
 import { Alert, Button, Stack, Text, Title } from '@mantine/core'
 import type { UseQueryResult } from '@tanstack/react-query'
 import type { ReactElement } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiFieldErrors } from '../../../shared/api'
 import type { GetLanguageResponse, GetTimeZoneResponse } from '../../../shared/api/generated/types'
@@ -29,6 +30,23 @@ function fieldError(error: unknown, field: string, message: string): string | un
   return field in apiFieldErrors(error) ? message : undefined
 }
 
+function isZoneFieldError(error: unknown): boolean {
+  if (error === null || error === undefined) {
+    return false
+  }
+  return 'zone' in apiFieldErrors(error)
+}
+
+// A rejected zone stays in the field so the person can correct it; any other
+// failed save goes back to the value the server confirmed.
+function onZoneSaveError(restore: () => void): (error: unknown) => void {
+  return (error) => {
+    if (!isZoneFieldError(error)) {
+      restore()
+    }
+  }
+}
+
 function saveLanguageChoice(save: SaveLanguage, i18n: I18nInstance, next: Language): void {
   save(
     { language: toProfileLanguage(next) },
@@ -52,6 +70,7 @@ interface ProfileContentProps {
   readonly timeZone: GetTimeZoneResponse
   readonly language: GetLanguageResponse
   readonly zoneError?: string | undefined
+  readonly languageDisabled: boolean
   readonly onSelectZone: (zone: string) => void
   readonly onResetZone: () => void
   readonly onSelectLanguage: (language: Language) => void
@@ -72,13 +91,14 @@ function ProfileContent(props: ProfileContentProps): ReactElement {
         effectiveZone={props.timeZone.effectiveZone}
         source={props.timeZone.source}
         error={props.zoneError}
-        onSelect={props.onSelectZone}
+        onSave={props.onSelectZone}
         onReset={props.onResetZone}
       />
       <LanguageSection
         selected={selected}
         defaultLanguage={detectLanguage()}
         hasOwnChoice={stored !== undefined}
+        disabled={props.languageDisabled}
         onSelect={props.onSelectLanguage}
         onReset={props.onResetLanguage}
       />
@@ -86,10 +106,39 @@ function ProfileContent(props: ProfileContentProps): ReactElement {
   )
 }
 
+interface ProfileMutations {
+  readonly setTimeZone: ReturnType<typeof useSetTimeZone>
+  readonly resetTimeZone: ReturnType<typeof useResetTimeZone>
+  readonly setLanguage: ReturnType<typeof useSetLanguage>
+  readonly resetLanguage: ReturnType<typeof useResetLanguage>
+}
+
+function useProfileMutations(): ProfileMutations {
+  const setTimeZone = useSetTimeZone()
+  const resetTimeZone = useResetTimeZone()
+  const setLanguage = useSetLanguage()
+  const resetLanguage = useResetLanguage()
+
+  return { setTimeZone, resetTimeZone, setLanguage, resetLanguage }
+}
+
+function retryProfile(
+  timeZone: UseQueryResult<GetTimeZoneResponse>,
+  language: UseQueryResult<GetLanguageResponse>,
+): () => void {
+  return () => {
+    void timeZone.refetch()
+    void language.refetch()
+  }
+}
+
 interface ProfileScreenModel {
   readonly timeZone: UseQueryResult<GetTimeZoneResponse>
   readonly language: UseQueryResult<GetLanguageResponse>
   readonly zoneError: string | undefined
+  readonly saveError: boolean
+  readonly zoneRestoreKey: number
+  readonly languageDisabled: boolean
   readonly retry: () => void
   readonly selectZone: (zone: string) => void
   readonly resetZone: () => void
@@ -101,21 +150,29 @@ function useProfileScreen(): ProfileScreenModel {
   const { t, i18n } = useTranslation()
   const timeZone = useTimeZone()
   const language = useLanguage()
-  const setTimeZone = useSetTimeZone()
-  const resetTimeZone = useResetTimeZone()
-  const setLanguage = useSetLanguage()
-  const resetLanguage = useResetLanguage()
+  const { setTimeZone, resetTimeZone, setLanguage, resetLanguage } = useProfileMutations()
+  const [zoneRestoreKey, setZoneRestoreKey] = useState(0)
+  const zoneError = fieldError(setTimeZone.error, 'zone', t('profile.timeZone.unknown'))
+  const saveError =
+    (setTimeZone.isError && zoneError === undefined) ||
+    resetTimeZone.isError ||
+    setLanguage.isError ||
+    resetLanguage.isError
+
+  function restoreZone(): void {
+    setZoneRestoreKey((key) => key + 1)
+  }
 
   return {
     timeZone,
     language,
-    zoneError: fieldError(setTimeZone.error, 'zone', t('profile.timeZone.unknown')),
-    retry: () => {
-      void timeZone.refetch()
-      void language.refetch()
-    },
+    zoneError,
+    saveError,
+    zoneRestoreKey,
+    languageDisabled: setLanguage.isPending || resetLanguage.isPending,
+    retry: retryProfile(timeZone, language),
     selectZone: (zone) => {
-      setTimeZone.mutate({ zone })
+      setTimeZone.mutate({ zone }, { onError: onZoneSaveError(restoreZone) })
     },
     resetZone: () => {
       resetTimeZone.mutate()
@@ -146,11 +203,14 @@ export function ProfileScreen(): ReactElement {
           </Button>
         </Alert>
       ) : null}
+      {model.saveError ? <Alert color="red">{t('profile.saveError')}</Alert> : null}
       {model.timeZone.data !== undefined && model.language.data !== undefined ? (
         <ProfileContent
+          key={model.zoneRestoreKey}
           timeZone={model.timeZone.data}
           language={model.language.data}
           zoneError={model.zoneError}
+          languageDisabled={model.languageDisabled}
           onSelectZone={model.selectZone}
           onResetZone={model.resetZone}
           onSelectLanguage={model.selectLanguage}
