@@ -1,0 +1,156 @@
+package dev.velma.files;
+
+import dev.velma.files.internal.FileStore;
+import dev.velma.files.internal.FileTypeDetector;
+import dev.velma.identity.PersonId;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
+import java.util.HexFormat;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Consumer;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+/** The attachment workflow shared by the modules that own a parent record. */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class FileService {
+
+    private static final String SHA256_ALGORITHM = "SHA-256";
+
+    private static final int READ_BUFFER_SIZE = 8192;
+
+    private final FileStorage storage;
+
+    private final FileStore store;
+
+    private final FileProperties properties;
+
+    private final Clock clock;
+
+    /**
+     * Validates and stores the content without an open database transaction, then writes the metadata
+     * and runs {@code link} in one transaction. A failed link removes the stored content again.
+     */
+    public StoredFile attach(PersonId owner, FileUpload upload, Consumer<StoredFile> link) {
+        String originalName = validName(upload.fileName());
+        byte[] content = readContent(upload.content());
+        String contentType = FileTypeDetector.detect(originalName, content);
+        String sha256 = sha256(content);
+        UUID storageKey = UUID.randomUUID();
+        storage.store(storageKey, new ByteArrayInputStream(content));
+        StoredFile file = new StoredFile(
+                UUID.randomUUID(),
+                owner,
+                originalName,
+                contentType,
+                content.length,
+                sha256,
+                storageKey,
+                clock.instant());
+        boolean saved = false;
+        try {
+            store.save(file, link);
+            saved = true;
+            return file;
+        } finally {
+            if (!saved) {
+                deleteQuietly(storageKey);
+            }
+        }
+    }
+
+    /** Removes the link and the metadata in one transaction, then the content from the storage. */
+    public void detach(StoredFile file, Runnable unlink) {
+        store.remove(file, unlink);
+        try {
+            storage.delete(file.storageKey());
+        } catch (UncheckedIOException | IllegalArgumentException exception) {
+            log.warn("Could not delete the content of stored file {}", file.id(), exception);
+        }
+    }
+
+    public Optional<StoredFile> find(PersonId owner, UUID id) {
+        return store.find(owner, id);
+    }
+
+    public InputStream open(StoredFile file) {
+        return storage.open(file.storageKey());
+    }
+
+    private static String validName(String fileName) {
+        rejectControlAndSeparators(fileName);
+        String trimmed = fileName.strip();
+        if (trimmed.isEmpty()) {
+            throw FileError.FILE_NAME_INVALID.exception();
+        }
+        return truncate(trimmed);
+    }
+
+    private static void rejectControlAndSeparators(String fileName) {
+        for (int offset = 0; offset < fileName.length(); ) {
+            int codePoint = fileName.codePointAt(offset);
+            boolean separator = codePoint == '/' || codePoint == '\\';
+            if (separator || Character.isISOControl(codePoint)) {
+                throw FileError.FILE_NAME_INVALID.exception();
+            }
+            offset += Character.charCount(codePoint);
+        }
+    }
+
+    private static String truncate(String value) {
+        int maxLength = FileLimits.fileNameMaxLength();
+        int codePoints = value.codePointCount(0, value.length());
+        if (codePoints <= maxLength) {
+            return value;
+        }
+        int end = value.offsetByCodePoints(0, maxLength);
+        return value.substring(0, end);
+    }
+
+    private byte[] readContent(InputStream content) {
+        long limit = properties.maxSize().toBytes();
+        try (InputStream input = content;
+                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[READ_BUFFER_SIZE];
+            long total = 0;
+            int read;
+            while ((read = input.read(buffer)) != -1) {
+                total += read;
+                if (total > limit) {
+                    throw FileError.FILE_TOO_LARGE.exception();
+                }
+                output.write(buffer, 0, read);
+            }
+            return output.toByteArray();
+        } catch (IOException exception) {
+            throw new UncheckedIOException("Cannot read the uploaded file.", exception);
+        }
+    }
+
+    private static String sha256(byte[] content) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance(SHA256_ALGORITHM);
+            return HexFormat.of().formatHex(digest.digest(content));
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("SHA-256 is not available.", exception);
+        }
+    }
+
+    private void deleteQuietly(UUID storageKey) {
+        try {
+            storage.delete(storageKey);
+        } catch (UncheckedIOException | IllegalArgumentException exception) {
+            log.warn("Could not delete the stored content after a failed link", exception);
+        }
+    }
+}

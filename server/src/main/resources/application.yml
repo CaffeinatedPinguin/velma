@@ -35,6 +35,11 @@ spring:
     timeout: 30m
     jdbc:
       initialize-schema: never
+  servlet:
+    multipart:
+      # These limits mirror velma.files.max-size, so the container rejects an oversized upload early.
+      max-file-size: 20MB
+      max-request-size: 20MB
   jackson:
     deserialization:
       fail-on-unknown-properties: true
@@ -54,6 +59,9 @@ velma:
   time:
     # The effective zone of a person without an own setting. An invalid name fails the startup.
     zone: Europe/Warsaw
+  files:
+    root: ./data/files
+    max-size: 20MB
   security:
     identity-claim: preferred_username
     session-max-age: 12h

@@ -31,7 +31,7 @@ w grill-me 2026-11-30.
 | `security` | łańcuchy filtrów, OIDC, konta lokalne, sesje, CSRF, nagłówki, łańcuch tokenów API (etap 6) | web, identity, audit, tokens |
 | `background` | `BackgroundRunner` (jedyne miejsce z wątkami), interfejs `BackgroundTask`, wspólny kod roszczeń | config |
 | `notifications` | port `NotificationChannel`, `LogNotificationChannel`, tabela dostaw z roszczeniem, anulowanie oczekujących dostaw po prefiksie klucza | web, identity, background |
-| `files` | port `FileStorage` + `LocalDiskFileStorage`, metadane plików, wzorzec załącznika | web |
+| `files` | port `FileStorage` + `LocalDiskFileStorage`, metadane plików, wzorzec załącznika | web, identity |
 | `tags` | katalog tagów osoby, port `TagUsage` i suma liczników użycia | web |
 | `notes` | notatki, dopisywanie, flagi, załączniki notatek, `TagUsage` dla notatek | web, tags, files |
 | `tasks` | listy (Skrzynka jako lista wirtualna), zadania, harmonogram, powtarzanie, wystąpienia, kolumny kanban, kolejność, przypomnienia, załączniki zadań, `TagUsage` dla zadań | web, identity, tags, files, notifications, background |

@@ -2,12 +2,17 @@ package dev.velma.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
+import dev.velma.files.FileService;
+import dev.velma.files.FileUpload;
+import dev.velma.files.StoredFile;
 import dev.velma.identity.Person;
 import dev.velma.security.UserSessions;
 import dev.velma.testsupport.ContractFile;
 import dev.velma.testsupport.SecurityIntegrationTest;
+import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,7 +53,8 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
     private static final Pattern PATH_VARIABLE = Pattern.compile("\\{[^}]+}");
 
     /** One fixture per operation with a path variable; a missing entry fails the test by operationId. */
-    private final Map<String, IsolationFixture> fixtures = Map.of("revokeMySession", this::revokeMySession);
+    private final Map<String, IsolationFixture> fixtures =
+            Map.of("revokeMySession", this::revokeMySession, "downloadFile", this::downloadFile);
 
     @Test
     void everyOperationRejectsAnUnauthenticatedCaller() throws Exception {
@@ -104,6 +110,27 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         // then
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(repository.findById(sessionId)).isNotNull();
+    }
+
+    private void downloadFile(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("file-owner-" + UUID.randomUUID());
+        Person other = person("file-other-" + UUID.randomUUID());
+        FileService files = bean(FileService.class);
+        byte[] content = {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
+        FileUpload upload = new FileUpload("scan.png", new ByteArrayInputStream(content));
+        StoredFile file = files.attach(owner.id(), upload, linked -> {});
+        String fileId = file.id().toString();
+        String path = operation.path().replace("{fileId}", fileId);
+        MockHttpServletRequestBuilder download = get(path).with(login(other));
+
+        // when
+        MvcResult result = perform(download);
+
+        // then
+        boolean stored = files.find(owner.id(), file.id()).isPresent();
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(stored).isTrue();
     }
 
     private <S extends Session> S createSession(SessionRepository<S> repository, Person owner) {

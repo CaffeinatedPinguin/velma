@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="stored-file" author="velma">
+    <createTable tableName="stored_file">
+      <!-- postgres-only: identifiers use the native PostgreSQL UUID type. -->
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="stored_file_pk" nullable="false"/>
+      </column>
+      <!-- postgres-only: the owner id is a scalar with the native PostgreSQL UUID type. -->
+      <column name="person_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="original_name" type="VARCHAR(255)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="content_type" type="VARCHAR(100)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="size_bytes" type="BIGINT">
+        <constraints nullable="false"/>
+      </column>
+      <column name="sha256" type="VARCHAR(64)">
+        <constraints nullable="false"/>
+      </column>
+      <!-- postgres-only: storage keys use the native PostgreSQL UUID type. -->
+      <column name="storage_key" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <!-- postgres-only: creation time uses the native PostgreSQL TIMESTAMPTZ type. -->
+      <column name="created_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+
+    <addUniqueConstraint tableName="stored_file"
+                         columnNames="storage_key"
+                         constraintName="stored_file_storage_key_uk"/>
+  </changeSet>
+</databaseChangeLog>

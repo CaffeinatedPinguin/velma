@@ -11,7 +11,6 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.annotation.web.configurers.LogoutConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
@@ -21,7 +20,6 @@ import org.springframework.security.web.authentication.logout.HttpStatusReturnin
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.header.writers.ClearSiteDataHeaderWriter;
 import org.springframework.security.web.header.writers.ClearSiteDataHeaderWriter.Directive;
-import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 /** The three filter chains, the OIDC login, logout and the security headers of every surface. */
@@ -29,14 +27,9 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 @RequiredArgsConstructor
 class SecurityConfiguration {
 
-    private static final String CONTENT_SECURITY_POLICY =
-            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
-
-    private static final String PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=()";
+    private static final String API_TOKEN_PREFIX = "Bearer vl_";
 
     private static final String ALL_PATHS = "/**";
-
-    private static final String API_TOKEN_PREFIX = "Bearer vl_";
 
     private static final int API_TOKEN_CHAIN_ORDER = 1;
 
@@ -66,7 +59,7 @@ class SecurityConfiguration {
                 .requestCache(cache -> cache.disable())
                 .exceptionHandling(exceptions ->
                         exceptions.authenticationEntryPoint(unauthorized).accessDeniedHandler(forbidden))
-                .headers(SecurityConfiguration::applyHeaders);
+                .headers(CspHeaderWriter::apply);
         return http.build();
     }
 
@@ -89,7 +82,7 @@ class SecurityConfiguration {
                 .exceptionHandling(exceptions ->
                         exceptions.authenticationEntryPoint(unauthorized).accessDeniedHandler(forbidden))
                 .logout(this::configureLogout)
-                .headers(SecurityConfiguration::applyHeaders);
+                .headers(CspHeaderWriter::apply);
         SessionMaxAgeFilter maxAgeFilter = new SessionMaxAgeFilter(clock, properties.sessionMaxAge());
         http.addFilterBefore(maxAgeFilter, SecurityContextHolderFilter.class);
         oidcLogin.configure(http, registrations);
@@ -111,7 +104,7 @@ class SecurityConfiguration {
                 .requestCache(cache -> cache.disable())
                 .exceptionHandling(exceptions ->
                         exceptions.authenticationEntryPoint(unauthorized).accessDeniedHandler(forbidden))
-                .headers(SecurityConfiguration::applyHeaders);
+                .headers(CspHeaderWriter::apply);
         return http.build();
     }
 
@@ -125,11 +118,5 @@ class SecurityConfiguration {
     private static boolean isApiTokenRequest(HttpServletRequest request) {
         String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
         return authorization != null && authorization.startsWith(API_TOKEN_PREFIX);
-    }
-
-    private static void applyHeaders(HeadersConfigurer<HttpSecurity> headers) {
-        headers.contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY));
-        headers.referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.NO_REFERRER));
-        headers.permissionsPolicyHeader(permissions -> permissions.policy(PERMISSIONS_POLICY));
     }
 }
