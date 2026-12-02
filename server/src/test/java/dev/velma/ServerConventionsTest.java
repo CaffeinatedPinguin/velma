@@ -35,7 +35,6 @@ class ServerConventionsTest {
 
     /** The ports ADR 0002 allows with a single production implementation. */
     private static final Set<String> PORTS = Set.of(
-            "dev.velma.ratelimit.RateLimiter",
             "dev.velma.notifications.NotificationChannel",
             "dev.velma.files.FileStorage",
             "dev.velma.background.BackgroundTask",

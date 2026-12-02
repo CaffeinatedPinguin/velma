@@ -68,7 +68,7 @@ nadrzędne na tablicy GitHub Projects, każda fala to jego sub-issue.
 | 0e | CI i obraz: `ci.yml` (server, frontend, linki w dokumentacji, konwencje, dependency-review, `ci-required`), `Dockerfile` (frontend w jarze, distroless/nonroot), `compose.yaml` (velma + postgres), test dymny `/healthz` | |
 | 1a | Kontrakt API: moduł `web` (RFC 9457, `ErrorCode`, `CommonError`, `PageQuery`/`PageResponse`, OpenAPI z błędami), `public.json` + `OpenApiContractTest`, generator klienta + `shared/api`, `ErrorCodeWireFormatTest` | |
 | 1b | Makiety etapu 1: logowanie (OIDC + lokalne), szkielet (sidebar i górny pasek desktop, dolny pasek mobile „Dziś / Dodaj / Więcej”), ustawienia (profil, strefa, język, motyw, moje sesje), stany błędu i pusty | |
-| 1c | Tożsamość i logowanie: `identity`, `security`, `ratelimit`, `audit`, `GET /api/v1/me`, lista i unieważnianie sesji; `SecurityFilterChainTest`, flagi ciasteczka, rate limit, `OwnerIsolationContractTest` | |
+| 1c | Tożsamość i logowanie: `identity`, `security`, `audit`, `GET /api/v1/me`, lista i unieważnianie sesji; `SecurityFilterChainTest`, flagi ciasteczka, `OwnerIsolationContractTest` (bez limitów żądań — wycofane z etapu 1) | |
 | 1d | Czas i profil: `Clock` + `TestClock`, strefa czasowa osoby (`GET/PUT/DELETE /api/v1/profile/timezone`), język osoby | |
 | 1e | Szkielet UI: motyw (tokeny, auto/jasny/ciemny, kontrast), i18n PL/EN z testem kompletności, shell desktop/mobile, ekrany logowania i ustawień, `useBusinessDate`, `sanitizeInternalRedirect` | |
 | 1f | Zadania w tle i powiadomienia: moduł `background` (runner, `BackgroundTask`, wzorzec roszczeń z testem równoległych roszczeń), moduł `notifications` (port, `LogNotificationChannel`, dostawy, backoff, retencja, tłumaczenie treści) | |
@@ -96,7 +96,7 @@ nadrzędne na tablicy GitHub Projects, każda fala to jego sub-issue.
 | 5a | Decyzja właściciela (ADR): które kanały i gdzie osoba konfiguruje adres lub klucz; sekrety tylko do zapisu | |
 | 5b | Pierwszy kanał `NotificationChannel`, ekran konfiguracji, test kanału | |
 | 5c | Drugi kanał `NotificationChannel`, ekran konfiguracji, test kanału | |
-| 6a | Tokeny API: `vl_` + 32 bajty, SHA-256 w bazie, `Bearer`, bezstanowy łańcuch, zakres, lista i unieważnianie, limit żądań na token (`RateLimiter`), audyt; `OwnerIsolationContractTest` z tokenami | |
+| 6a | Tokeny API: `vl_` + 32 bajty, SHA-256 w bazie, `Bearer`, bezstanowy łańcuch, zakres, lista i unieważnianie, limit żądań na token (wymaga limitera — decyzja przed 6a), audyt; `OwnerIsolationContractTest` z tokenami | |
 | 6b | Research + ADR: czy i jak wystawić MCP na tych samych serwisach modułów | |
 
 ## Linki

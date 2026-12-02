@@ -80,8 +80,8 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
   albo zapis, lista i unieważnianie, audyt użycia. MCP to osobna decyzja po tokenach (6b).
 - Łańcuch tokenów jest w `security` i sprawdza token przez publiczną operację modułu `tokens`
   (krawędź `security → tokens`, [0002](0002-server-architecture.md)).
-- „Limit użyć” tokenu to limit żądań na token przez port `RateLimiter` (klucz: id tokenu);
-  przekroczenie = 429 z `Retry-After`.
+- „Limit użyć” tokenu (limit żądań na token, 429 z `Retry-After`) wymaga limitera żądań, którego etap 1
+  nie zawiera; decyzja o nim zapada przed 6a razem z limitami logowania.
 
 ### Nagłówki
 - Na wszystkich odpowiedziach: domyślne Springa plus
@@ -91,14 +91,13 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
 - Bez `unsafe-inline` dla skryptów. Jeśli zbudowany frontend wymaga stylów inline, fala 1c dodaje
   `style-src 'self' 'unsafe-inline'` i zapisuje to w tym ADR; skryptów to nigdy nie dotyczy.
 
-### Limity żądań
-- `LoginRateLimitFilter` za portem `RateLimiter` (adapter Bucket4j + Caffeine) na logowanie lokalne
-  i start OIDC. Klucz: adres klienta, dla IPv6 prefiks /64.
-- IP klienta tylko zza jawnie zaufanego proxy (obsługa nagłówków przekazywanych przez serwer WWW,
+### Adres klienta i limity żądań
+- Limitów żądań (rate limit) nie ma: właściciel wycofał je z etapu 1 (2026-12-01). Brute force na
+  logowanie lokalne ogranicza dziś tylko koszt bcrypt; limity wracają jako osobna decyzja.
+- IP klienta (lista „Moje sesje”, audyt) tylko zza jawnie zaufanego proxy (obsługa nagłówków przekazywanych przez serwer WWW,
   lista zaufanych proxy w konfiguracji). Domyślnie zaufany jest tylko loopback; inne adresy proxy
   trzeba wpisać jawnie. Nazwy właściwości sprawdź w dokumentacji zainstalowanej wersji Spring
   Boota.
-- 429 zawsze z `Retry-After`.
 
 ### Zagrożenia i testy, które je zamykają
 
@@ -113,7 +112,7 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
 | Open redirect | Po logowaniu tylko ścieżki względne tego samego originu (serwer i `sanitizeInternalRedirect`) | test z `//evil`, `https://evil`, ukośnik z ukośnikiem wstecznym przed `evil` |
 | Dostęp do cudzych danych (IDOR) | Każde zapytanie zawęża `person_id`; cudzy rekord = 404 | `OwnerIsolationContractTest`: 401 bez sesji, 404 dla innej osoby, dla każdej operacji z `{id}` |
 | Mass assignment | Osobne rekordy żądań, `fail-on-unknown-properties` | test żądania z nieznanym polem = 400 |
-| Brute force | `LoginRateLimitFilter` (Bucket4j) na logowanie lokalne i start OIDC; IPv6 po /64; IP tylko zza zaufanego proxy | `RateLimitIntegrationTest` (429 + `Retry-After`) |
+| Brute force | Bez limitu prób w etapie 1 (decyzja właściciela); bcrypt koszt ≥ 10, jeden kod błędu; IP klienta tylko zza zaufanego proxy | `UntrustedProxyIntegrationTest` |
 | Sesje | `HttpOnly; Secure; SameSite=Lax`, rotacja id przy logowaniu, 30 min / 12 h, lista i unieważnianie własnych sesji | `MySessionsIntegrationTest`, test flag ciasteczka |
 | Hasła lokalne | bcrypt ≥ 10 z env, porównanie z atrapą dla nieznanego loginu, odrzucenie > 72 bajtów | test jednostkowy logowania lokalnego |
 | SSRF | Serwer nigdy nie pobiera adresów podanych przez użytkownika | ArchUnit: brak klientów HTTP poza adapterami kanałów powiadomień |

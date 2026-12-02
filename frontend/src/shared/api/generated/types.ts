@@ -2,7 +2,9 @@
 // Source: api/openapi/public.json
 
 
-import type { components } from './schema'
+import type { components, operations } from './schema'
 
 export type ApiException = components['schemas']['ApiException']
 export type ApiFieldError = components['schemas']['ApiFieldError']
+export type MeResponse = components['schemas']['MeResponse']
+export type GetMeResponse = operations['getMe']['responses'][200]['content']['application/json']
