@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <!-- The shared audit columns. Existing rows get a value before the NOT NULL constraint. -->
+  <changeSet id="base-entity-audit" author="velma">
+    <!-- postgres-only: the audit timestamps use the native PostgreSQL TIMESTAMPTZ type. -->
+    <addColumn tableName="person">
+      <column name="updated_at" type="TIMESTAMPTZ"/>
+    </addColumn>
+    <update tableName="person">
+      <column name="updated_at" valueComputed="created_at"/>
+    </update>
+    <addNotNullConstraint tableName="person" columnName="updated_at" columnDataType="TIMESTAMPTZ"/>
+
+    <!-- postgres-only: the audit timestamps use the native PostgreSQL TIMESTAMPTZ type. -->
+    <addColumn tableName="person_identity">
+      <column name="created_at" type="TIMESTAMPTZ"/>
+      <column name="updated_at" type="TIMESTAMPTZ"/>
+    </addColumn>
+    <update tableName="person_identity">
+      <column name="created_at" valueComputed="CURRENT_TIMESTAMP"/>
+    </update>
+    <update tableName="person_identity">
+      <column name="updated_at" valueComputed="created_at"/>
+    </update>
+    <addNotNullConstraint tableName="person_identity" columnName="created_at" columnDataType="TIMESTAMPTZ"/>
+    <addNotNullConstraint tableName="person_identity" columnName="updated_at" columnDataType="TIMESTAMPTZ"/>
+
+    <!-- postgres-only: the audit timestamps use the native PostgreSQL TIMESTAMPTZ type. -->
+    <addColumn tableName="stored_file">
+      <column name="updated_at" type="TIMESTAMPTZ"/>
+    </addColumn>
+    <update tableName="stored_file">
+      <column name="updated_at" valueComputed="created_at"/>
+    </update>
+    <addNotNullConstraint tableName="stored_file" columnName="updated_at" columnDataType="TIMESTAMPTZ"/>
+
+    <!-- postgres-only: the audit timestamps use the native PostgreSQL TIMESTAMPTZ type. -->
+    <addColumn tableName="notification_delivery">
+      <column name="created_at" type="TIMESTAMPTZ"/>
+      <column name="updated_at" type="TIMESTAMPTZ"/>
+    </addColumn>
+    <update tableName="notification_delivery">
+      <column name="created_at" valueComputed="CURRENT_TIMESTAMP"/>
+    </update>
+    <update tableName="notification_delivery">
+      <column name="updated_at" valueComputed="created_at"/>
+    </update>
+    <addNotNullConstraint tableName="notification_delivery" columnName="created_at" columnDataType="TIMESTAMPTZ"/>
+    <addNotNullConstraint tableName="notification_delivery" columnName="updated_at" columnDataType="TIMESTAMPTZ"/>
+  </changeSet>
+</databaseChangeLog>

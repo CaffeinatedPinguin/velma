@@ -1,6 +1,9 @@
 package dev.velma.files;
 
-/** The column lengths shared by the file metadata and the stored file entity. */
+/**
+ * The column lengths shared by the file metadata, the stored file entity and the schema. The
+ * column-length test compares the entity mappings with the schema.
+ */
 public final class FileLimits {
 
     public static final int FILE_NAME_MAX_LENGTH = 255;

@@ -2,7 +2,6 @@ package dev.velma.identity;
 
 import dev.velma.identity.internal.PersonStore;
 import dev.velma.identity.profile.Language;
-import java.time.Clock;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -16,8 +15,6 @@ public class PersonService {
 
     private final PersonStore store;
 
-    private final Clock clock;
-
     /**
      * Finds the person of the link or creates one with the given language; a lost first-login race
      * re-reads the winner. The language applies only to a new person.
@@ -29,7 +26,7 @@ public class PersonService {
         }
         Person person;
         try {
-            person = store.create(link, displayName, language == null ? null : language.name(), clock.instant());
+            person = store.create(link, displayName, language == null ? null : language.name());
         } catch (DataIntegrityViolationException exception) {
             person = store.findByLink(link).orElseThrow(() -> exception);
         }

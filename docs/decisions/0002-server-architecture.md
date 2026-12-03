@@ -30,12 +30,13 @@ w grill-me 2026-11-30.
 |---|---|---|
 | `config` | `ClockConfiguration` (jedyne miejsce z `Clock.systemUTC()`) | — |
 | `web` | błędy RFC 9457, `PageQuery`/`PageResponse`, `CurrentUser`, argument resolvery aktora, konfiguracja OpenAPI | — |
+| `persistence` | `BaseEntity` (wspólne `id`, `created_at`, `updated_at`) i konfiguracja audytu Spring Data z `DateTimeProvider` na `Clock` | — |
 | `audit` | zdarzenia bezpieczeństwa (zapis, odczyt dla „Moje sesje”) | web |
-| `identity` | `Person`, powiązania tożsamości (issuer + wartość claimu), strefa czasowa i język osoby; pierwsze logowanie zakłada tylko osobę | web |
+| `identity` | `Person`, powiązania tożsamości (issuer + wartość claimu), strefa czasowa i język osoby; pierwsze logowanie zakłada tylko osobę | web, persistence |
 | `security` | łańcuchy filtrów, OIDC, konta lokalne, sesje, CSRF, nagłówki, łańcuch tokenów API (etap 6) | web, identity, audit, tokens |
 | `background` | harmonogram zadań na schedulerze Spring Boota, interfejs `BackgroundTask` | — |
-| `notifications` | port `NotificationChannel`, `LogNotificationChannel`, tabela dostaw z roszczeniem, zadania dostaw i retencji, anulowanie oczekujących dostaw po prefiksie klucza | web, identity, background |
-| `files` | port `FileStorage` + `LocalDiskFileStorage`, metadane plików, wzorzec załącznika | web, identity |
+| `notifications` | port `NotificationChannel`, `LogNotificationChannel`, tabela dostaw z roszczeniem, zadania dostaw i retencji, anulowanie oczekujących dostaw po prefiksie klucza | web, identity, background, persistence |
+| `files` | port `FileStorage` + `LocalDiskFileStorage`, metadane plików, wzorzec załącznika | web, identity, persistence |
 | `tags` | katalog tagów osoby, port `TagUsage` i suma liczników użycia | web |
 | `notes` | notatki, dopisywanie, flagi, załączniki notatek, `TagUsage` dla notatek | web, tags, files |
 | `tasks` | listy (Skrzynka jako lista wirtualna), zadania, harmonogram, powtarzanie, wystąpienia, kolumny kanban, kolejność, przypomnienia, załączniki zadań, `TagUsage` dla zadań | web, identity, tags, files, notifications, background |

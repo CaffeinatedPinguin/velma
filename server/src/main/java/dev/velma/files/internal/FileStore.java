@@ -17,9 +17,11 @@ public class FileStore {
     private final StoredFileRepository files;
 
     @Transactional
-    public void save(StoredFile file, Consumer<StoredFile> link) {
-        files.save(new StoredFileEntity(file));
-        link.accept(file);
+    public StoredFile save(StoredFile file, Consumer<StoredFile> link) {
+        StoredFileEntity saved = files.save(new StoredFileEntity(file));
+        StoredFile stored = toStoredFile(saved);
+        link.accept(stored);
+        return stored;
     }
 
     @Transactional

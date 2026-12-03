@@ -1,9 +1,10 @@
 package dev.velma.identity;
 
 /**
- * The maximum lengths of the identity columns, read from the Liquibase changeSets
- * {@code 0002-person.xml}, {@code 0004-person-time-zone.xml} and {@code 0005-person-language.xml}.
- * They live here so the entities and the validation share one set of numbers.
+ * The maximum lengths of the identity columns. They mirror the Liquibase changeSets
+ * {@code 0002-person.xml}, {@code 0004-person-time-zone.xml} and {@code 0005-person-language.xml};
+ * the entities and the input checks share these numbers, and the column-length test compares the
+ * entity mappings with the schema.
  */
 public final class IdentityLimits {
 

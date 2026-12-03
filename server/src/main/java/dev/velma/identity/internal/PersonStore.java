@@ -3,7 +3,6 @@ package dev.velma.identity.internal;
 import dev.velma.identity.IdentityLink;
 import dev.velma.identity.Person;
 import dev.velma.identity.PersonId;
-import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -53,8 +52,8 @@ public class PersonStore {
     }
 
     @Transactional
-    public Person create(IdentityLink link, String displayName, @Nullable String language, Instant createdAt) {
-        PersonEntity person = persons.save(new PersonEntity(UUID.randomUUID(), displayName, language, createdAt));
+    public Person create(IdentityLink link, String displayName, @Nullable String language) {
+        PersonEntity person = persons.save(new PersonEntity(UUID.randomUUID(), displayName, language));
         IdentityLinkEntity stored = new IdentityLinkEntity(UUID.randomUUID(), person, link.issuer(), link.subject());
         links.saveAndFlush(stored);
         return toPerson(person);
