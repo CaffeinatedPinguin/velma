@@ -35,6 +35,12 @@ spring:
     timeout: 30m
     jdbc:
       initialize-schema: never
+  servlet:
+    multipart:
+      # The container rejects an oversized upload early. The per-file limit follows velma.files.max-size;
+      # the request cap stays slightly above it because the multipart envelope adds part headers.
+      max-file-size: ${velma.files.max-size}
+      max-request-size: ${velma.files.max-request-size}
   jackson:
     deserialization:
       fail-on-unknown-properties: true
@@ -58,6 +64,11 @@ velma:
   time:
     # The effective zone of a person without an own setting. An invalid name fails the startup.
     zone: Europe/Warsaw
+  files:
+    root: ./data/files
+    max-size: 20MB
+    # Must stay above max-size: the multipart envelope needs room beyond the file itself.
+    max-request-size: 21MB
   security:
     identity-claim: preferred_username
     session-max-age: 12h

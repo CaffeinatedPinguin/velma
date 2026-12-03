@@ -92,6 +92,10 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
   `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'`,
   `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
   `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
+- Wyjątek: odpowiedź pobrania pliku (`/api/v1/files/{fileId}`) ma zamiast tej polityki
+  `Content-Security-Policy: sandbox allow-downloads` ([0011](0011-files.md)); resztę nagłówków ma
+  taką samą. `allow-downloads` jest konieczne, bo sam `sandbox` może blokować pobranie przy
+  nawigacji w Chromium.
 - Bez `unsafe-inline` dla skryptów. Mantine ustawia atrybuty `style` i wstawia elementy `<style>`
   (zmienne motywu), więc `style-src` dopuszcza style inline (decyzja właściciela, fala 1c); skryptów to
   nigdy nie dotyczy. Czcionki są plikami z `'self'` (build bez wstawiania `data:`).
@@ -110,7 +114,7 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
 |---|---|---|
 | SQL injection | Brak natywnego SQL i konkatenacji w zapytaniach; tylko parametry JPQL / Spring Data; `LIKE` przez `LikePattern.contains(text)` escapujący ukośnik wsteczny, `%` i `_` (klauzula `ESCAPE` z ukośnikiem wstecznym) | ArchUnit „brak natywnego SQL”; `LikePatternTest` + test integracyjny szukania `%`, `_`, ukośnika wstecznego i apostrofu |
 | XSS (stored, reflected, DOM) | React escapuje; ESLint zakazuje `dangerouslySetInnerHTML`, `innerHTML`/`outerHTML`, `eval`, `new Function`, `javascript:`; linki zewnętrzne (np. adres dostawcy płatności) tylko `http`/`https`, sprawdzane na serwerze i renderowane z `rel="noopener noreferrer"`; CSP jak wyżej, `nosniff`, `Referrer-Policy: no-referrer` | test nagłówków w `SecurityFilterChainTest`; test walidacji schematu URL; reguły ESLint |
-| XSS przez pliki | Pobranie zawsze `Content-Disposition: attachment` (Springowy `ContentDisposition`, nazwa UTF-8), `Content-Type` z białej listy albo `application/octet-stream`, `nosniff`, CSP `sandbox` ([0011](0011-files.md)) | test pobrania pliku HTML i SVG: nagłówki attachment + sandbox |
+| XSS przez pliki | Pobranie zawsze `Content-Disposition: attachment` (Springowy `ContentDisposition`, nazwa UTF-8), `Content-Type` z białej listy albo `application/octet-stream`, `nosniff`, CSP `sandbox allow-downloads` ([0011](0011-files.md)) | test pobrania pliku HTML i SVG: nagłówki attachment + sandbox |
 | Path traversal | Klucz pliku na dysku = UUID nadany przez serwer; nazwa od użytkownika tylko w metadanych; ścieżka normalizowana i sprawdzana `startsWith(root)` | test z nazwą `../../etc/passwd` |
 | Wstrzyknięcie nagłówka lub logu | Żadnych ręcznych nagłówków z danych użytkownika; logi przez wzorzec `%replace` ([0002](0002-server-architecture.md)) | test logowania danych zawierających znak nowej linii |
 | CSRF | `csrf.spa()` (`XSRF-TOKEN` / `X-XSRF-TOKEN`); wylogowanie tylko `POST` z `Clear-Site-Data` | `SecurityFilterChainTest` |

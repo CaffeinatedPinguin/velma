@@ -21,9 +21,13 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.context.SecurityContextImpl;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.user.OidcUserAuthority;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.session.Session;
+import org.springframework.session.SessionRepository;
+import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -85,6 +89,22 @@ public abstract class SecurityIntegrationTest extends PostgresIntegrationTest {
         context.setAuthentication(authenticationOf(person));
         MockHttpSession session = new MockHttpSession();
         session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
+        return session;
+    }
+
+    /** Stores a session of the person in the JDBC repository and returns its cookie header value. */
+    protected String authenticatedCookie(Person person) {
+        JdbcIndexedSessionRepository repository = bean(JdbcIndexedSessionRepository.class);
+        Session session = createSession(repository, person);
+        return HttpSessionClient.sessionCookie(session.getId());
+    }
+
+    protected <S extends Session> S createSession(SessionRepository<S> repository, Person person) {
+        S session = repository.createSession();
+        session.setAttribute(
+                HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+                new SecurityContextImpl(authenticationOf(person)));
+        repository.save(session);
         return session;
     }
 

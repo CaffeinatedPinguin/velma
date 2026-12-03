@@ -4,7 +4,7 @@
       "ApiException" : {
         "properties" : {
           "code" : {
-            "enum" : [ "invalid_credentials", "bad_request", "validation_failed", "invalid_body", "unknown_field", "invalid_sort", "valid_time_zone", "unauthenticated", "forbidden", "not_found", "method_not_allowed", "not_acceptable", "unsupported_media_type", "payload_too_large", "too_many_requests", "internal_error" ],
+            "enum" : [ "file_too_large", "file_type_not_allowed", "file_name_invalid", "invalid_credentials", "bad_request", "validation_failed", "invalid_body", "unknown_field", "invalid_sort", "valid_time_zone", "unauthenticated", "forbidden", "not_found", "method_not_allowed", "not_acceptable", "unsupported_media_type", "payload_too_large", "too_many_requests", "internal_error" ],
             "type" : "string"
           },
           "detail" : {
@@ -321,6 +321,103 @@
         },
         "summary" : "Return the enabled login methods",
         "tags" : [ "auth" ]
+      }
+    },
+    "/api/v1/files/{fileId}" : {
+      "get" : {
+        "operationId" : "downloadFile",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "fileId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/octet-stream" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              },
+              "application/pdf" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              },
+              "image/jpeg" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              },
+              "image/png" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              },
+              "image/webp" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "The stored file."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The file was not found."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Too many requests.",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "Seconds to wait before retrying.",
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Download a stored attachment",
+        "tags" : [ "files" ]
       }
     },
     "/api/v1/me" : {

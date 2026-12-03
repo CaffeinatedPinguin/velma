@@ -2,6 +2,7 @@
 // Source: api/openapi/public.json
 
 export const contract = {
+  downloadFile: { method: 'get', path: '/api/v1/files/{fileId}' },
   getLanguage: { method: 'get', path: '/api/v1/profile/language' },
   getLoginOptions: { method: 'get', path: '/api/v1/auth/options' },
   getMe: { method: 'get', path: '/api/v1/me' },

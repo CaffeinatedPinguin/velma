@@ -46,6 +46,10 @@ bez zmian (D3, D20).
 | Natywny `UUID` w tabeli powiązań tożsamości | `server/src/main/resources/db/changelog/changes/0002-person.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
 | Natywny `UUID` w tabeli zdarzeń bezpieczeństwa | `server/src/main/resources/db/changelog/changes/0003-security-events.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
 | Natywny `TIMESTAMPTZ` w tabeli zdarzeń bezpieczeństwa | `server/src/main/resources/db/changelog/changes/0003-security-events.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumny `TIMESTAMP` i konwersji w aplikacji. |
+| Natywny `UUID` w tabeli plików | `server/src/main/resources/db/changelog/changes/0006-stored-file.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `UUID` właściciela w tabeli plików | `server/src/main/resources/db/changelog/changes/0006-stored-file.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `UUID` klucza magazynu w tabeli plików | `server/src/main/resources/db/changelog/changes/0006-stored-file.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `TIMESTAMPTZ` w tabeli plików | `server/src/main/resources/db/changelog/changes/0006-stored-file.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumny `TIMESTAMP` i konwersji w aplikacji. |
 
 ## Migracja na inną bazę
 
