@@ -15,7 +15,7 @@ interface ChoiceSegmentedControlProps<Value extends string> {
   readonly onChange: (value: Value) => void
 }
 
-// A native radio group (arrow keys included) whose segments reach a 44 px touch target.
+// A native radio group (arrow keys included); each clickable segment label is a 44 px touch target.
 export function ChoiceSegmentedControl<Value extends string>({
   label,
   value,
@@ -31,9 +31,8 @@ export function ChoiceSegmentedControl<Value extends string>({
       disabled={disabled === true}
       onChange={onChange}
       styles={{
-        root: { minHeight: TOUCH_TARGET_REM },
         label: {
-          minHeight: `calc(${TOUCH_TARGET_REM} - 0.5rem)`,
+          minHeight: TOUCH_TARGET_REM,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',

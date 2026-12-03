@@ -92,12 +92,21 @@ const BRIDGE: TokenMap = {
   '--mantine-primary-color-light-color': 'var(--app-color-accent-text)',
 }
 
+/** Status palettes for the variants the app renders: Alert light and Button subtle. */
+const STATUS_PALETTES: TokenMap = {
+  '--mantine-color-red-light': 'var(--app-color-danger-bg)',
+  '--mantine-color-red-light-hover': 'var(--app-color-danger-bg)',
+  '--mantine-color-red-light-color': 'var(--app-color-danger)',
+  '--mantine-color-yellow-light': 'var(--app-color-warning-bg)',
+  '--mantine-color-yellow-light-color': 'var(--app-color-warning-text)',
+}
+
 const cssVariablesResolver: CSSVariablesResolver = (mantineTheme) => {
   const base = defaultCssVariablesResolver(mantineTheme)
   return {
     variables: { ...base.variables, ...appTokens.shared },
-    light: { ...base.light, ...appTokens.light, ...BRIDGE },
-    dark: { ...base.dark, ...appTokens.dark, ...BRIDGE },
+    light: { ...base.light, ...appTokens.light, ...BRIDGE, ...STATUS_PALETTES },
+    dark: { ...base.dark, ...appTokens.dark, ...BRIDGE, ...STATUS_PALETTES },
   }
 }
 

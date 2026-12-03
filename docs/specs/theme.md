@@ -88,12 +88,12 @@ Obliczone wzorem WCAG 2.x dla par użytych w makietach (`docs/specs/screens/`).
 | ciemny | `--border` `#74747F` / `--surface` `#1B1B1F` | 3,72 | 3 | ✅ |
 | ciemny | `--danger` `#FF8586` / `--surface` `#1B1B1F` | 7,32 | 4,5 | ✅ |
 
-Kontrast jest liczony dla kolorów pełnych; tła z `color-mix` (`--selected`, `--danger-bg` w ciemnym) są
-bliskie powierzchni, więc tekst na nich dostaje ten sam wynik z marginesem ≥ 0,2 (do sprawdzenia w
-przeglądarce, patrz [ui-ux.md](ui-ux.md), sekcja 6).
+Kontrast jest liczony dla kolorów pełnych; tła z `color-mix` (`--selected`, `--danger-bg` i
+`--warning-bg` w ciemnym) test rozwija do koloru pełnego (mieszanie w sRGB). `--selected` pozostaje
+poza tabelą, bo nie jest parą tekstu.
 
 ## 6. Otwarte kwestie
 
 1. Wybór układu edytora jest zamknięty: przyciski tekstowe w inspektorze, stopka w ustawieniach. Brak otwartych wariantów.
-2. Test kontrastu w `pnpm test` (ADR 0009) sprawdza pary z sekcji 5 na tokenach z
-   `frontend/src/shared/theme/`; wynik z sekcji 5 jest punktem odniesienia.
+2. Test kontrastu w `pnpm test` (ADR 0009) sprawdza pary z sekcji 5 oraz pary ostrzeżenia i ciemnego
+   tła błędu na tokenach z `frontend/src/shared/theme/`; wynik z sekcji 5 jest punktem odniesienia.
