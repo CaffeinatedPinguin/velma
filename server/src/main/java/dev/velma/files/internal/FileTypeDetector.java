@@ -44,6 +44,8 @@ public final class FileTypeDetector {
 
     private static final char BYTE_ORDER_MARK = '\uFEFF';
 
+    private static final int HTML_INSPECTION_LENGTH = 32;
+
     private FileTypeDetector() {}
 
     /**
@@ -71,9 +73,6 @@ public final class FileTypeDetector {
     }
 
     private static String detectedType(byte[] content) {
-        if (isHtmlOrSvg(content) || startsWith(content, ZIP_SIGNATURE)) {
-            throw notAllowed();
-        }
         @Nullable String detected = null;
         if (startsWith(content, PDF_SIGNATURE)) {
             detected = FileTypes.PDF;
@@ -83,30 +82,29 @@ public final class FileTypeDetector {
             detected = FileTypes.PNG;
         } else if (isWebp(content)) {
             detected = FileTypes.WEBP;
-        } else if (isPlainText(content)) {
-            detected = FileTypes.PLAIN_TEXT;
         }
-        if (detected == null) {
+        if (detected != null) {
+            return detected;
+        }
+        if (startsWith(content, ZIP_SIGNATURE)) {
             throw notAllowed();
         }
-        return detected;
+        @Nullable String text = text(content);
+        if (text == null || isHtmlOrSvg(text)) {
+            throw notAllowed();
+        }
+        return FileTypes.PLAIN_TEXT;
     }
 
-    private static boolean isHtmlOrSvg(byte[] content) {
-        @Nullable String text = text(content);
-        if (text == null) {
-            return false;
-        }
-        String normalized = stripLeadingBom(text).stripLeading().toLowerCase(Locale.ROOT);
-        return normalized.startsWith(HTML_DOCTYPE) || normalized.startsWith(HTML_TAG) || normalized.startsWith(SVG_TAG);
+    private static boolean isHtmlOrSvg(String text) {
+        String normalized = stripLeadingBom(text).stripLeading();
+        int inspected = Math.min(normalized.length(), HTML_INSPECTION_LENGTH);
+        String prefix = normalized.substring(0, inspected).toLowerCase(Locale.ROOT);
+        return prefix.startsWith(HTML_DOCTYPE) || prefix.startsWith(HTML_TAG) || prefix.startsWith(SVG_TAG);
     }
 
     private static String stripLeadingBom(String text) {
         return !text.isEmpty() && text.charAt(0) == BYTE_ORDER_MARK ? text.substring(1) : text;
-    }
-
-    private static boolean isPlainText(byte[] content) {
-        return text(content) != null;
     }
 
     private static @Nullable String text(byte[] content) {

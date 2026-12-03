@@ -19,12 +19,9 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.context.SecurityContextImpl;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.session.Session;
-import org.springframework.session.SessionRepository;
 import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -224,15 +221,6 @@ class SecurityAuditIntegrationTest extends SecurityIntegrationTest {
     private Session persistedSession(Person person) {
         JdbcIndexedSessionRepository repository = bean(JdbcIndexedSessionRepository.class);
         return createSession(repository, person);
-    }
-
-    private <S extends Session> S createSession(SessionRepository<S> repository, Person person) {
-        S session = repository.createSession();
-        session.setAttribute(
-                HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
-                new SecurityContextImpl(authenticationOf(person)));
-        repository.save(session);
-        return session;
     }
 
     private static MockHttpServletRequest request() {

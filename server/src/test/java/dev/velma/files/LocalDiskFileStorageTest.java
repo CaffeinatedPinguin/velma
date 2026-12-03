@@ -86,7 +86,13 @@ class LocalDiskFileStorageTest {
     }
 
     private Path root() {
-        return temporaryDirectory.resolve("root");
+        Path root = temporaryDirectory.resolve("root");
+        try {
+            Files.createDirectories(root);
+        } catch (IOException exception) {
+            throw new IllegalStateException("Cannot create the test storage root", exception);
+        }
+        return root;
     }
 
     private LocalDiskFileStorage storage(Path root) {

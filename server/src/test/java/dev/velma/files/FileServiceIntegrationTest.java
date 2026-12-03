@@ -338,6 +338,37 @@ class FileServiceIntegrationTest extends PostgresIntegrationTest {
     }
 
     @Test
+    void detachDeletesTheKeyStoredInTheRowNotTheKeyOfThePassedObject() {
+        // given
+        FileService files = bean(FileService.class);
+        PersonId owner = new PersonId(UUID.randomUUID());
+        FileUpload actualUpload = upload("actual.png", png());
+        FileUpload otherUpload = upload("other.png", png());
+        StoredFile actual = files.attach(owner, actualUpload, linked -> {});
+        StoredFile other = files.attach(owner, otherUpload, linked -> {});
+        String actualKey = actual.storageKey().toString();
+        String otherKey = other.storageKey().toString();
+        Path actualContent = root().resolve(actualKey);
+        Path otherContent = root().resolve(otherKey);
+        StoredFile forged = new StoredFile(
+                actual.id(),
+                actual.owner(),
+                actual.originalName(),
+                actual.contentType(),
+                actual.sizeBytes(),
+                actual.sha256(),
+                other.storageKey(),
+                actual.createdAt());
+
+        // when
+        files.detach(owner, forged, () -> {});
+
+        // then
+        assertThat(actualContent).doesNotExist();
+        assertThat(otherContent).exists();
+    }
+
+    @Test
     void anotherOwnerDoesNotFindTheFile() {
         // given
         FileService files = bean(FileService.class);

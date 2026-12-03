@@ -23,13 +23,14 @@ public class FileStore {
     }
 
     @Transactional
-    public boolean remove(PersonId owner, StoredFile file, Runnable unlink) {
-        if (files.findByIdAndPersonId(file.id(), owner.value()).isEmpty()) {
-            return false;
+    public Optional<StoredFile> remove(PersonId owner, StoredFile file, Runnable unlink) {
+        Optional<StoredFileEntity> entity = files.findByIdAndPersonId(file.id(), owner.value());
+        if (entity.isEmpty()) {
+            return Optional.empty();
         }
         unlink.run();
         files.deleteById(file.id());
-        return true;
+        return entity.map(FileStore::toStoredFile);
     }
 
     @Transactional(readOnly = true)

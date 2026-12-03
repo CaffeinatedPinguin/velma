@@ -8,6 +8,7 @@ import dev.velma.web.ApiException;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,10 @@ class FileTypeDetectorTest {
     private static final byte[] PDF_SIGNATURE = "%PDF-1.7\n".getBytes(StandardCharsets.US_ASCII);
 
     private static final byte[] ZIP_SIGNATURE = {0x50, 0x4B, 0x03, 0x04, 0x14, 0x00};
+
+    /** The expected allowlist, kept in the test so the production class exposes no test-only API. */
+    private static final Set<String> ALLOWED_TYPES =
+            Set.of(FileTypes.PDF, FileTypes.JPEG, FileTypes.PNG, FileTypes.WEBP, FileTypes.PLAIN_TEXT);
 
     /**
      * One reachable detector path per allowlisted content type. Adding a type on only one side
@@ -52,32 +57,17 @@ class FileTypeDetectorTest {
 
     @Test
     void theAllowlistAndTheDetectionSamplesCoverTheSameTypes() {
-        assertThat(FileTypes.allowed()).containsExactlyInAnyOrderElementsOf(DETECTION_SAMPLES.keySet());
+        // when
+        Set<String> samples = DETECTION_SAMPLES.keySet();
+
+        // then
+        assertThat(ALLOWED_TYPES).containsExactlyInAnyOrderElementsOf(samples);
+        assertThat(ALLOWED_TYPES)
+                .allSatisfy(type -> assertThat(FileTypes.isAllowed(type)).isTrue());
     }
 
     private static Stream<String> allowedTypes() {
-        return FileTypes.allowed().stream();
-    }
-
-    @Test
-    void acceptsPdfJpegPngWebpAndPlainText() {
-        // given
-        byte[] webp = webp();
-        byte[] text = bytes("hello\n");
-
-        // when
-        String pdf = FileTypeDetector.detect("invoice.pdf", PDF_SIGNATURE);
-        String jpeg = FileTypeDetector.detect("photo.jpg", JPEG_SIGNATURE);
-        String png = FileTypeDetector.detect("photo.png", PNG_SIGNATURE);
-        String webpType = FileTypeDetector.detect("image.webp", webp);
-        String textType = FileTypeDetector.detect("notes.txt", text);
-
-        // then
-        assertThat(pdf).isEqualTo("application/pdf");
-        assertThat(jpeg).isEqualTo("image/jpeg");
-        assertThat(png).isEqualTo("image/png");
-        assertThat(webpType).isEqualTo("image/webp");
-        assertThat(textType).isEqualTo("text/plain");
+        return ALLOWED_TYPES.stream();
     }
 
     @Test

@@ -19,11 +19,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.security.core.context.SecurityContextImpl;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
-import org.springframework.session.Session;
-import org.springframework.session.SessionRepository;
-import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
 
 class DownloadFileIntegrationTest extends SecurityIntegrationTest {
 
@@ -47,7 +42,7 @@ class DownloadFileIntegrationTest extends SecurityIntegrationTest {
         // given
         Person owner = person("download-owner-" + UUID.randomUUID());
         StoredFile file = attach(owner, "faktura końcowa.pdf", PDF);
-        String cookie = cookie(owner);
+        String cookie = authenticatedCookie(owner);
         String path = path(file.id());
 
         // when
@@ -73,7 +68,7 @@ class DownloadFileIntegrationTest extends SecurityIntegrationTest {
         Person owner = person("download-" + label + "-" + UUID.randomUUID());
         StoredFile file = attach(owner, uploadName, content);
         updateFile(file, storedType, uploadName);
-        String cookie = cookie(owner);
+        String cookie = authenticatedCookie(owner);
         String path = path(file.id());
         String expectedType = FileTypes.isAllowed(storedType) ? storedType : MediaType.APPLICATION_OCTET_STREAM_VALUE;
 
@@ -105,7 +100,7 @@ class DownloadFileIntegrationTest extends SecurityIntegrationTest {
         Person owner = person("download-type-" + UUID.randomUUID());
         StoredFile file = attach(owner, "scan.png", PNG);
         updateFile(file, "text/html", file.originalName());
-        String cookie = cookie(owner);
+        String cookie = authenticatedCookie(owner);
         String path = path(file.id());
 
         // when
@@ -123,7 +118,7 @@ class DownloadFileIntegrationTest extends SecurityIntegrationTest {
         Person owner = person("download-name-" + UUID.randomUUID());
         StoredFile file = attach(owner, "scan.png", PNG);
         updateFile(file, file.contentType(), "evil\";\r\nX-Injected: yes.png");
-        String cookie = cookie(owner);
+        String cookie = authenticatedCookie(owner);
         String path = path(file.id());
 
         // when
@@ -142,7 +137,7 @@ class DownloadFileIntegrationTest extends SecurityIntegrationTest {
         Person owner = person("download-file-owner-" + UUID.randomUUID());
         Person other = person("download-file-other-" + UUID.randomUUID());
         StoredFile file = attach(owner, "scan.png", PNG);
-        String cookie = cookie(other);
+        String cookie = authenticatedCookie(other);
         String path = path(file.id());
         UUID missingId = UUID.randomUUID();
         String missingPath = path(missingId);
@@ -167,7 +162,7 @@ class DownloadFileIntegrationTest extends SecurityIntegrationTest {
         // given
         Person owner = person("download-deleted-content-" + UUID.randomUUID());
         StoredFile file = attach(owner, "scan.png", PNG);
-        String cookie = cookie(owner);
+        String cookie = authenticatedCookie(owner);
         String path = path(file.id());
         FileService files = bean(FileService.class);
         Optional<StoredFile> metadata = files.find(owner.id(), file.id());
@@ -208,21 +203,6 @@ class DownloadFileIntegrationTest extends SecurityIntegrationTest {
                 .param(originalName)
                 .param(file.id())
                 .update();
-    }
-
-    private String cookie(Person person) {
-        JdbcIndexedSessionRepository repository = bean(JdbcIndexedSessionRepository.class);
-        Session session = createSession(repository, person);
-        return HttpSessionClient.sessionCookie(session.getId());
-    }
-
-    private <S extends Session> S createSession(SessionRepository<S> repository, Person person) {
-        S session = repository.createSession();
-        session.setAttribute(
-                HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
-                new SecurityContextImpl(authenticationOf(person)));
-        repository.save(session);
-        return session;
     }
 
     private HttpSessionClient http() {

@@ -19,10 +19,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 class StoredFileEntity {
 
-    private static final int CONTENT_TYPE_MAX_LENGTH = 100;
-
-    private static final int SHA256_LENGTH = 64;
-
     @Id
     private UUID id;
 
@@ -32,13 +28,13 @@ class StoredFileEntity {
     @Column(name = "original_name", nullable = false, length = FileLimits.FILE_NAME_MAX_LENGTH)
     private String originalName;
 
-    @Column(name = "content_type", nullable = false, length = CONTENT_TYPE_MAX_LENGTH)
+    @Column(name = "content_type", nullable = false, length = FileLimits.CONTENT_TYPE_MAX_LENGTH)
     private String contentType;
 
     @Column(name = "size_bytes", nullable = false)
     private long sizeBytes;
 
-    @Column(name = "sha256", nullable = false, length = SHA256_LENGTH)
+    @Column(name = "sha256", nullable = false, length = FileLimits.SHA256_LENGTH)
     private String sha256;
 
     @Column(name = "storage_key", nullable = false, unique = true)

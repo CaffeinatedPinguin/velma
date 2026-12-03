@@ -5,15 +5,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import dev.velma.testsupport.SecurityIntegrationTest;
 import jakarta.servlet.http.Cookie;
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
 import java.util.LinkedHashSet;
 import java.util.Set;
-import org.springframework.security.core.context.SecurityContextImpl;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
-import org.springframework.session.Session;
-import org.springframework.session.SessionRepository;
-import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.JsonNode;
@@ -25,20 +18,12 @@ abstract class ProfileIntegrationBase extends SecurityIntegrationTest {
 
     protected static final String ME = "/api/v1/me";
 
-    private static final String SESSION = "SESSION";
-
     private static final ObjectMapper MAPPER = JsonMapper.builder().build();
 
-    protected static Cookie sessionCookie(String value) {
-        return new Cookie(SESSION, value);
-    }
-
-    /** A session of the person, stored in the JDBC session repository, with its cookie value. */
-    protected String authenticatedCookie(Person person) {
-        JdbcIndexedSessionRepository repository = bean(JdbcIndexedSessionRepository.class);
-        Session session = createSession(repository, person);
-        byte[] sessionIdBytes = session.getId().getBytes(StandardCharsets.UTF_8);
-        return Base64.getEncoder().encodeToString(sessionIdBytes);
+    /** Splits the cookie header the superclass helper returns into a MockMvc cookie. */
+    protected static Cookie sessionCookie(String header) {
+        int separator = header.indexOf('=');
+        return new Cookie(header.substring(0, separator), header.substring(separator + 1));
     }
 
     protected MvcResult me(String cookie) throws Exception {
@@ -73,14 +58,5 @@ abstract class ProfileIntegrationBase extends SecurityIntegrationTest {
             codes.add(text(error, "code"));
         }
         assertThat(codes).isEqualTo(expectedCodes);
-    }
-
-    private <S extends Session> S createSession(SessionRepository<S> repository, Person person) {
-        S session = repository.createSession();
-        session.setAttribute(
-                HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
-                new SecurityContextImpl(authenticationOf(person)));
-        repository.save(session);
-        return session;
     }
 }

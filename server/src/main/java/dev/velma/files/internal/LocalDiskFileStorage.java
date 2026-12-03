@@ -2,6 +2,7 @@ package dev.velma.files.internal;
 
 import dev.velma.files.FileProperties;
 import dev.velma.files.FileStorage;
+import jakarta.annotation.PostConstruct;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -30,6 +31,20 @@ public class LocalDiskFileStorage implements FileStorage {
     private static final String TEMP_SUFFIX = ".tmp";
 
     private final FileProperties properties;
+
+    /** Creates the configured root once at startup, so the module never writes into a missing path. */
+    @PostConstruct
+    void initializeRoot() {
+        Path root = root();
+        try {
+            Files.createDirectories(root);
+            if (!Files.isWritable(root)) {
+                throw new IllegalStateException("velma.files.root is not writable: " + root);
+            }
+        } catch (IOException exception) {
+            throw new IllegalStateException("Cannot create velma.files.root: " + root, exception);
+        }
+    }
 
     @Override
     public void store(UUID key, InputStream content) {

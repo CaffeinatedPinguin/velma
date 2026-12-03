@@ -25,10 +25,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
-import org.springframework.security.core.context.SecurityContextImpl;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.session.Session;
-import org.springframework.session.SessionRepository;
 import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -131,15 +128,6 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         boolean stored = files.find(owner.id(), file.id()).isPresent();
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(stored).isTrue();
-    }
-
-    private <S extends Session> S createSession(SessionRepository<S> repository, Person owner) {
-        S session = repository.createSession();
-        session.setAttribute(
-                HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
-                new SecurityContextImpl(authenticationOf(owner)));
-        repository.save(session);
-        return session;
     }
 
     private MockHttpServletRequestBuilder requestFor(ContractOperation operation) {

@@ -83,13 +83,15 @@ public class FileService {
      */
     public void detach(PersonId owner, StoredFile file, Runnable unlink) {
         requireNoActiveTransaction();
-        if (!store.remove(owner, file, unlink)) {
+        Optional<StoredFile> removed = store.remove(owner, file, unlink);
+        if (removed.isEmpty()) {
             return;
         }
+        StoredFile stored = removed.get();
         try {
-            storage.delete(file.storageKey());
+            storage.delete(stored.storageKey());
         } catch (UncheckedIOException | IllegalArgumentException exception) {
-            log.warn("Could not delete the content of stored file {}", file.id(), exception);
+            log.warn("Could not delete the content of stored file {}", stored.id(), exception);
         }
     }
 
@@ -122,12 +124,10 @@ public class FileService {
     }
 
     private static String truncate(String value) {
-        int maxLength = FileLimits.fileNameMaxLength();
-        int codePoints = value.codePointCount(0, value.length());
-        if (codePoints <= maxLength) {
+        if (!FileLimits.isFileNameTooLong(value)) {
             return value;
         }
-        int end = value.offsetByCodePoints(0, maxLength);
+        int end = value.offsetByCodePoints(0, FileLimits.FILE_NAME_MAX_LENGTH);
         return value.substring(0, end);
     }
 
