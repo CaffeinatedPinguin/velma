@@ -50,6 +50,13 @@ bez zmian (D3, D20).
 | Natywny `UUID` właściciela w tabeli plików | `server/src/main/resources/db/changelog/changes/0006-stored-file.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
 | Natywny `UUID` klucza magazynu w tabeli plików | `server/src/main/resources/db/changelog/changes/0006-stored-file.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
 | Natywny `TIMESTAMPTZ` w tabeli plików | `server/src/main/resources/db/changelog/changes/0006-stored-file.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumny `TIMESTAMP` i konwersji w aplikacji. |
+| Natywny `UUID` w tabeli dostaw powiadomień | `server/src/main/resources/db/changelog/changes/0007-notification-delivery.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `UUID` odbiorcy w tabeli dostaw powiadomień | `server/src/main/resources/db/changelog/changes/0007-notification-delivery.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `TIMESTAMPTZ` czasu dostawy w tabeli dostaw powiadomień | `server/src/main/resources/db/changelog/changes/0007-notification-delivery.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumny `TIMESTAMP` i konwersji w aplikacji. |
+| Natywny `TIMESTAMPTZ` następnej próby w tabeli dostaw powiadomień | `server/src/main/resources/db/changelog/changes/0007-notification-delivery.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumny `TIMESTAMP` i konwersji w aplikacji. |
+| Natywny `TIMESTAMPTZ` roszczenia w tabeli dostaw powiadomień | `server/src/main/resources/db/changelog/changes/0007-notification-delivery.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumny `TIMESTAMP` i konwersji w aplikacji. |
+| Natywny `UUID` klucza dostawy w tabeli parametrów powiadomień | `server/src/main/resources/db/changelog/changes/0007-notification-delivery.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Roszczenia `FOR UPDATE SKIP LOCKED` w repozytorium dostaw powiadomień | `server/src/main/java/dev/velma/notifications/internal/NotificationDeliveryRepository.java` | Zastąp roszczenia `SKIP LOCKED` mechanizmem nowej bazy i uruchom test równoległych roszczeń. |
 
 ## Migracja na inną bazę
 

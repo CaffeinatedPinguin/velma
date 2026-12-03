@@ -29,21 +29,28 @@ lidera (D18). Kanały powiadomień przyjdą później; na start wystarczy log (D
 - W testach integracyjnych wszystkie zadania są wyłączone, a test woła `run()` jawnie z `TestClock`.
 
 ### Wzorzec roszczenia
-Jeden wzorzec dla przypomnień zadań, przypomnień płatności i dostaw powiadomień; wspólny kod
-w module `background`, test równoległych roszczeń na PostgreSQL.
+Wzorzec opisany tutaj stosują moduły, które mają tabelę pracy (dziś `notifications`); każdy moduł
+trzyma własny store i repozytorium w `internal`, a `background` daje tylko harmonogram i interfejs
+`BackgroundTask`. Test równoległych roszczeń działa na PostgreSQL.
 
 - Wiersz pracy ma: `status` (`PENDING`, `SENT`, `FAILED`), `fire_at`, `attempts`,
   `next_attempt_at`, `claimed_at` i unikalny klucz deduplikacji.
 - Przebieg:
-  1. Krótka transakcja: wybierz do 100 wierszy `PENDING` z `fire_at <= teraz`
+  1. Krótka transakcja: wybierz partię `PENDING` z `fire_at <= teraz`
      i `next_attempt_at <= teraz` (albo `claimed_at` starszym niż dzierżawa), z
      `FOR UPDATE SKIP LOCKED` ([0003](0003-persistence-jpa.md)); ustaw `claimed_at = teraz`;
-     zatwierdź.
+     zatwierdź. Wielkość partii to `velma.notifications.batch-size` (domyślnie 100).
   2. Poza transakcją: wykonaj pracę (np. `NotificationChannel.send`).
-  3. Krótka transakcja: sukces → `SENT`; błąd → `attempts + 1`, `next_attempt_at` według backoffu
-     1 min / 5 min / 15 min / 1 h; po 5 próbach `FAILED`. W obu przypadkach `claimed_at = null`.
-- Dzierżawa 5 min: wiersz z `claimed_at` starszym niż 5 min (proces padł) wraca do puli.
-- Retencja: wiersze `SENT` i `FAILED` starsze niż 30 dni kasuje to samo zadanie.
+  3. Krótka transakcja: sukces → `SENT`; błąd → `attempts + 1`, `next_attempt_at` według listy
+     `velma.notifications.retry-delays` (domyślnie 1 min / 5 min / 15 min / 1 h); próba o numerze
+     równym rozmiarowi listy + 1 kończy się `FAILED`. W obu przypadkach `claimed_at = null`.
+- Wyjątek kanału przy jednym wierszu zapisuje nieudaną próbę w `finally`, przerywa bieżący przebieg,
+  a pozostałe roszczone wiersze wracają do puli po dzierżawie i wysyła je następny przebieg.
+- Dzierżawa `velma.notifications.lease` (domyślnie 5 min): wiersz z `claimed_at` starszym niż
+  dzierżawa (proces padł) wraca do puli.
+- Retencja: wiersze `SENT` i `FAILED` starsze niż `velma.notifications.retention` (domyślnie 30 dni)
+  kasuje osobne zadanie `notification-retention`. Okresy zadań ustawiają
+  `velma.notifications.delivery-period` i `velma.notifications.retention-period`.
 - Unikalny klucz deduplikacji sprawia, że ponowne wygenerowanie tego samego przypomnienia nie
   tworzy drugiego wiersza (wstawienie z pominięciem duplikatu przez sprawdzenie klucza w tej samej
   transakcji i unikalny indeks jako ostateczna ochrona).
@@ -51,11 +58,13 @@ w module `background`, test równoległych roszczeń na PostgreSQL.
 
 ### Powiadomienia (D14)
 - Port `NotificationChannel` jest generyczny: `send(NotificationMessage)` zwraca wynik (sukces albo
-  błąd z powodem). Na start jedna implementacja: `LogNotificationChannel` (loguje INFO i zwraca
+  błąd z powodem). Na start jedna implementacja: `LogNotificationChannel` (loguje klucz i zwraca
   sukces).
-- `NotificationMessage` niesie: osobę, klucz i18n, parametry i względny URL w aplikacji (np.
-  `/tasks/{id}`). W tym kroku moduł nie ma jeszcze tekstów (przyjdą w następnym PR); względny URL
-  sprawdza wspólny predykat modułu `web`.
+- `NotificationMessage` niesie: osobę, klucz wiadomości, parametry i względny URL w aplikacji (np.
+  `/tasks/{id}`). W tym kroku kanał loguje tylko klucz; względny URL sprawdza wspólny predykat
+  modułu `web`.
+- Zadanie dostaw loguje INFO po wysłanej dostawie, WARN po odrzuceniu z bezpiecznym powodem i ERROR,
+  gdy wiersz przechodzi w `FAILED`; przebieg i roszczoną partię loguje na DEBUG (ADR 0002).
 - Moduł `notifications` ma tabelę dostaw (wzorzec roszczenia wyżej). Moduły `tasks` i `payments`
   nie wołają kanału bezpośrednio: zapisują przypomnienie, a ich zadanie w tle w chwili `fire_at`
   sprawdza, czy przypomnienie jest nadal potrzebne, i przekazuje wiadomość do `notifications`.
@@ -74,7 +83,7 @@ w module `background`, test równoległych roszczeń na PostgreSQL.
 - Czas reakcji zależy od okresu zadania (np. co minutę); przypomnienie może przyjść do jednego
   okresu później niż `fire_at`.
 - Zadania o stałym opóźnieniu dzielą wątek harmonogramu, co wymusza krótkie przebiegi; praca jest
-  dzielona na partie po 100.
+  dzielona na partie o rozmiarze `velma.notifications.batch-size` (domyślnie 100).
 
 ## Links
 
