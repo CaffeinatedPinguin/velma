@@ -35,10 +35,10 @@ z długim wsparciem; rzeczy trywialne piszemy sami. Każda nowa zależność wym
   własnymi słowami.
 
 ### Zakres i dane
-- Kolejność funkcji: notatki + tagi + wyszukiwanie → zadania + listy + kanban → płatności
+- Kolejność funkcji: zadania + tagi + listy + kanban → kanały powiadomień → notatki + wyszukiwanie → płatności
   ([roadmap.md](../specs/roadmap.md)). Kalendarz jest poza zakresem.
 - Start od zera, **bez migracji danych** z obecnej wersji aplikacji. Schemat projektujemy swobodnie.
-- Obecna wersja aplikacji działa do przełączenia (po etapie 4), potem tylko do odczytu, a na końcu
+- Obecna wersja aplikacji działa do przełączenia (po etapie 5), potem tylko do odczytu, a na końcu
   trafia do archiwum.
 
 ### Serwer

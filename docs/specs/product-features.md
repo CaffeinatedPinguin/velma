@@ -84,7 +84,7 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 ## 5. Wyszukiwanie
 
 - `GET /api/v1/search?q=` z `q` o długości 1–200 znaków; pusty `q` zwraca puste sekcje.
-- Wynik ma sekcje: notatki (tytuł, treść), tagi (nazwa), od etapu 3 także zadania (tytuł, opis,
+- Wynik ma sekcje: notatki (tytuł, treść), tagi (nazwa), od fali 4e także zadania (tytuł, opis,
   znacznik przeterminowania) i listy (nazwa).
 - Dopasowanie bez rozróżniania wielkości liter, „zawiera”. Znaki `%`, `_`, ukośnik wsteczny i apostrof w zapytaniu są
   zwykłymi znakami.
