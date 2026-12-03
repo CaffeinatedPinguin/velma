@@ -15,6 +15,19 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
 
 ## Decision
 
+### BARDZO WAŻNE: sprawdzone mechanizmy zamiast własnych
+- Walidacja i parsowanie danych z zewnątrz (adresy URL, ścieżki, nagłówki, typy plików),
+  kryptografia, escapowanie, sesje i dostęp opierają się na sprawdzonych mechanizmach: Spring
+  Security, Spring Framework, JDK albo biblioteka z listy w [0001](0001-stack.md). Nie piszemy
+  własnych parserów, regexów ani list zakazanych fragmentów (`contains`, `startsWith`) jako
+  zabezpieczenia.
+- Przed napisaniem czegokolwiek własnego sprawdź, co daje zainstalowana wersja, i potwierdź
+  zachowanie w jej dokumentacji, źródłach albo teście; nazwa metody nie wystarcza (np.
+  `UrlUtils.isValidRedirectUrl` ze Spring Security przyjmuje `//host` i adresy absolutne).
+- Gdy gotowego mechanizmu nie ma albo trzeba nowej zależności, decyduje właściciel. Własny warunek,
+  jeśli konieczny, jest najmniejszy, ma w komentarzu powód i tabelę testów z przypadkami ataku.
+- Przeniesienie albo wydzielenie istniejącego kodu bezpieczeństwa nie zwalnia z tej oceny.
+
 ### Logowanie (D4)
 - **OIDC po stronie serwera:** Spring Security `oauth2-client` z PKCE. Rejestracja ma identyfikator
   `oidc` (`/oauth2/authorization/oidc`) i jest konfigurowana wyłącznie właściwościami Springa
