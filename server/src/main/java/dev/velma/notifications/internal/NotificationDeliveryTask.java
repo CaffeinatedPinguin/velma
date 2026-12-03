@@ -77,9 +77,10 @@ public class NotificationDeliveryTask implements BackgroundTask {
     private void recordFailure(ClaimedDelivery delivery, @Nullable String reason) {
         String messageKey = delivery.message().messageKey();
         boolean exhausted = store.markFailed(delivery.id(), clock.instant());
-        log.warn("Notification delivery {} was rejected: {}", messageKey, reason);
+        log.warn("Notification delivery {} ({}) was rejected: {}", delivery.id(), messageKey, reason);
         if (exhausted) {
-            log.error("Notification delivery {} reached FAILED after the last attempt.", messageKey);
+            log.error(
+                    "Notification delivery {} ({}) reached FAILED after the last attempt.", delivery.id(), messageKey);
         }
     }
 }

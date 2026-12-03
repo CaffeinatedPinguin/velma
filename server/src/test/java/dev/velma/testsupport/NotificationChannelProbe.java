@@ -3,6 +3,7 @@ package dev.velma.testsupport;
 import dev.velma.notifications.NotificationChannel;
 import dev.velma.notifications.NotificationMessage;
 import dev.velma.notifications.SendResult;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -16,6 +17,8 @@ public final class NotificationChannelProbe implements NotificationChannel {
 
     private final ConcurrentMap<String, AtomicInteger> sends = new ConcurrentHashMap<>();
 
+    private final ConcurrentMap<String, Map<String, String>> parameters = new ConcurrentHashMap<>();
+
     private final Set<String> failingUrls = ConcurrentHashMap.newKeySet();
 
     private final Set<String> throwingUrls = ConcurrentHashMap.newKeySet();
@@ -24,6 +27,7 @@ public final class NotificationChannelProbe implements NotificationChannel {
     public SendResult send(NotificationMessage message) {
         String url = message.relativeUrl();
         sends.computeIfAbsent(url, key -> new AtomicInteger()).incrementAndGet();
+        parameters.put(url, message.parameters());
         if (throwingUrls.contains(url)) {
             throw new IllegalStateException("The test channel failed for " + url);
         }
@@ -35,6 +39,7 @@ public final class NotificationChannelProbe implements NotificationChannel {
 
     public void reset() {
         sends.clear();
+        parameters.clear();
         failingUrls.clear();
         throwingUrls.clear();
     }
@@ -58,6 +63,10 @@ public final class NotificationChannelProbe implements NotificationChannel {
     public int sends(String url) {
         AtomicInteger count = sends.get(url);
         return count == null ? 0 : count.get();
+    }
+
+    public Map<String, String> parameters(String url) {
+        return parameters.getOrDefault(url, Map.of());
     }
 
     public int totalSends() {

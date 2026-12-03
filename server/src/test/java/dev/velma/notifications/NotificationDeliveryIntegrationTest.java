@@ -57,6 +57,8 @@ class NotificationDeliveryIntegrationTest extends PostgresIntegrationTest {
         // then
         assertThat(status("ok")).isEqualTo("SENT");
         assertThat(sends("/ok")).isEqualTo(1);
+        Map<String, String> sentParameters = probe().parameters("/ok");
+        assertThat(sentParameters).containsExactlyEntriesOf(Map.of("title", "Task"));
     }
 
     @Test

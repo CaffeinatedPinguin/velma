@@ -41,6 +41,18 @@ interface NotificationDeliveryRepository extends JpaRepository<NotificationDeliv
             Pageable page);
 
     /**
+     * Reads every parameter of the given deliveries in one statement, so a claim costs the same
+     * number of queries for any batch size (ADR 0003).
+     */
+    @Query("""
+            select new dev.velma.notifications.internal.DeliveryParameter(
+                delivery.id, key(parameter), value(parameter))
+            from NotificationDeliveryEntity delivery join delivery.parameters parameter
+            where delivery.id in :ids
+            """)
+    List<DeliveryParameter> findParameters(@Param("ids") Collection<UUID> ids);
+
+    /**
      * A derived delete whose {@code StartingWith} keyword escapes the {@code %}, {@code _} and the
      * escape character in the prefix, so it is always matched literally.
      */

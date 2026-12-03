@@ -5,6 +5,7 @@ import dev.velma.notifications.NotificationMessage;
 import dev.velma.notifications.NotificationProperties;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -41,13 +42,30 @@ public class NotificationDeliveryStore {
         Instant leaseCutoff = now.minus(properties.lease());
         PageRequest page = PageRequest.of(0, properties.batchSize());
         List<NotificationDeliveryEntity> claimed = deliveries.claimDue(DeliveryStatus.PENDING, now, leaseCutoff, page);
+        if (claimed.isEmpty()) {
+            return List.of();
+        }
+        Map<UUID, Map<String, String>> parameters = parametersById(claimed);
         List<ClaimedDelivery> snapshots = new ArrayList<>(claimed.size());
         for (NotificationDeliveryEntity delivery : claimed) {
+            UUID deliveryId = delivery.getId();
+            Map<String, String> deliveryParameters = parameters.getOrDefault(deliveryId, Map.of());
             delivery.claim(now);
-            ClaimedDelivery snapshot = new ClaimedDelivery(delivery.getId(), toMessage(delivery));
+            ClaimedDelivery snapshot = new ClaimedDelivery(deliveryId, toMessage(delivery, deliveryParameters));
             snapshots.add(snapshot);
         }
         return snapshots;
+    }
+
+    private Map<UUID, Map<String, String>> parametersById(List<NotificationDeliveryEntity> claimed) {
+        List<UUID> ids = claimed.stream().map(NotificationDeliveryEntity::getId).toList();
+        Map<UUID, Map<String, String>> parameters = new HashMap<>();
+        for (DeliveryParameter parameter : deliveries.findParameters(ids)) {
+            parameters
+                    .computeIfAbsent(parameter.deliveryId(), ignored -> new HashMap<>())
+                    .put(parameter.name(), parameter.value());
+        }
+        return parameters;
     }
 
     @Transactional
@@ -86,9 +104,11 @@ public class NotificationDeliveryStore {
         return deliveries.deleteTerminalBefore(TERMINAL_STATUSES, cutoff);
     }
 
-    private static NotificationMessage toMessage(NotificationDeliveryEntity delivery) {
-        Map<String, String> parameters = Map.copyOf(delivery.getParameters());
+    private static NotificationMessage toMessage(NotificationDeliveryEntity delivery, Map<String, String> parameters) {
         return new NotificationMessage(
-                new PersonId(delivery.getPersonId()), delivery.getMessageKey(), parameters, delivery.getRelativeUrl());
+                new PersonId(delivery.getPersonId()),
+                delivery.getMessageKey(),
+                Map.copyOf(parameters),
+                delivery.getRelativeUrl());
     }
 }

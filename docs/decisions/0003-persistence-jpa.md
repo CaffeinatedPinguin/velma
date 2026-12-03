@@ -32,9 +32,10 @@ zapadły w grill-me 2026-11-30.
 - **Zakaz natywnego SQL w kodzie:** `@Query(nativeQuery = true)`,
   `EntityManager.createNativeQuery`, `JdbcTemplate`, `JdbcClient`, `NamedParameterJdbcTemplate`.
   ArchUnit z pustą listą wyjątków (odpowiednik reguły wakey „`JdbcClient` tylko w …”).
-- Bez konkatenacji napisów w JPQL. `LIKE` tylko przez helper `LikePattern.contains(text)`, który
-  escapuje ukośnik wsteczny, `%` i `_`, a zapytanie deklaruje ukośnik wsteczny jako znak
-  ucieczki (`ESCAPE`) ([0005](0005-auth-and-security.md)).
+- Bez konkatenacji napisów w JPQL. `LIKE` pisany w `@Query` albo `Specification` tylko przez helper
+  `LikePattern.contains(text)`, który escapuje ukośnik wsteczny, `%` i `_`, a zapytanie deklaruje
+  ukośnik wsteczny jako znak ucieczki (`ESCAPE`) ([0005](0005-auth-and-security.md)). Metody
+  pochodne Spring Data (`StartingWith`, `Containing`) są dozwolone, bo same escapują wzorzec.
 - Funkcje PostgreSQL (np. `pg_trgm`, indeksy częściowe) tylko w changesetach Liquibase, z
   markerem `postgres-only` ([0007](0007-postgresql-only.md)).
 - **Stała liczba zapytań (bez N+1).** Powiązania dociągamy jednym zapytaniem na odczyt listy (np.
