@@ -111,7 +111,7 @@ notes/
   w obecnej wersji aplikacji). Frontend pokazuje Skrzynkę jako stałą pierwszą pozycję, a filtr listy
   zadań ma wartość „Skrzynka”, która oznacza puste `listId`.
 - **Otwarta decyzja:** jak blokować równoległe zmiany kolejności zadań w Skrzynce, która nie ma
-  wiersza listy do zablokowania. Rozstrzyga ją właściciel przed falą 3g i zapisuje w tym ADR.
+  wiersza listy do zablokowania. Rozstrzyga ją właściciel przed falą 2h i zapisuje w tym ADR.
 
 ### Zadania w tle
 - Harmonogram zadań pochodzi z autokonfiguracji Spring Boota (`spring.task.scheduling.*`);
