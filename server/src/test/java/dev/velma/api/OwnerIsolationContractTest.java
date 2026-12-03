@@ -9,7 +9,7 @@ import dev.velma.files.FileService;
 import dev.velma.files.FileUpload;
 import dev.velma.files.StoredFile;
 import dev.velma.identity.Person;
-import dev.velma.security.UserSessions;
+import dev.velma.security.session.UserSessions;
 import dev.velma.testsupport.ContractFile;
 import dev.velma.testsupport.SecurityIntegrationTest;
 import java.io.ByteArrayInputStream;

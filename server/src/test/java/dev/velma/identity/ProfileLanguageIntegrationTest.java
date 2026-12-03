@@ -6,6 +6,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
+import dev.velma.identity.profile.Language;
+import dev.velma.identity.profile.ProfileService;
 import jakarta.servlet.http.Cookie;
 import java.util.Set;
 import java.util.UUID;

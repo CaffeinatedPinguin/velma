@@ -1,5 +1,6 @@
 package dev.velma.security;
 
+import dev.velma.security.local.LocalAccount;
 import java.time.Duration;
 import java.util.HashSet;
 import java.util.List;

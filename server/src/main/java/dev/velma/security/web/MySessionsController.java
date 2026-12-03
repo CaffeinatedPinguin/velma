@@ -1,6 +1,6 @@
 package dev.velma.security.web;
 
-import dev.velma.security.UserSessions;
+import dev.velma.security.session.UserSessions;
 import dev.velma.web.ApiPaths;
 import dev.velma.web.CurrentUser;
 import io.swagger.v3.oas.annotations.media.Content;

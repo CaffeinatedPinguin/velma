@@ -1,7 +1,7 @@
 package dev.velma.identity.web;
 
-import dev.velma.identity.Language;
-import dev.velma.identity.LanguageSetting;
+import dev.velma.identity.profile.Language;
+import dev.velma.identity.profile.LanguageSetting;
 import io.swagger.v3.oas.annotations.media.Schema;
 import org.jspecify.annotations.Nullable;
 

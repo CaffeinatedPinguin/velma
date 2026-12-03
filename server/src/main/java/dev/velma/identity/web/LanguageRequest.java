@@ -1,6 +1,6 @@
 package dev.velma.identity.web;
 
-import dev.velma.identity.Language;
+import dev.velma.identity.profile.Language;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 

@@ -5,7 +5,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import dev.velma.identity.IdentityLink;
 import dev.velma.identity.Person;
 import dev.velma.identity.PersonService;
-import dev.velma.security.PersonOidcUser;
+import dev.velma.security.oidc.PersonOidcUser;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;

@@ -1,6 +1,6 @@
 package dev.velma.identity.web;
 
-import dev.velma.identity.TimeZoneSetting;
+import dev.velma.identity.profile.TimeZoneSetting;
 import io.swagger.v3.oas.annotations.media.Schema;
 import org.jspecify.annotations.Nullable;
 

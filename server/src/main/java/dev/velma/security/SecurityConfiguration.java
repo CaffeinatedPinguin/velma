@@ -1,5 +1,10 @@
 package dev.velma.security;
 
+import dev.velma.security.events.ForbiddenRequestLog;
+import dev.velma.security.events.LogoutAudit;
+import dev.velma.security.events.UnauthorizedRequestLog;
+import dev.velma.security.oidc.OidcLogin;
+import dev.velma.security.session.SessionMaxAgeFilter;
 import dev.velma.web.ApiPaths;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
