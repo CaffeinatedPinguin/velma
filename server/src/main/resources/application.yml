@@ -80,6 +80,22 @@ velma:
   # velma.background.tasks.<name>.enabled=false keeps one task out of the schedule.
   background:
     enabled: true
+  notifications:
+    # How often the runner looks for due deliveries and how often it removes terminal rows.
+    delivery-period: 1m
+    retention-period: 24h
+    # How long a claimed row stays out of the queue when its process died before the result.
+    lease: 5m
+    # How long terminal rows stay in the table before the retention task removes them.
+    retention: 30d
+    # The largest batch one delivery run claims.
+    batch-size: 100
+    # The delay before the next attempt after the n-th failed attempt; one more failure is FAILED.
+    retry-delays:
+      - 1m
+      - 5m
+      - 15m
+      - 1h
   security:
     identity-claim: preferred_username
     session-max-age: 12h

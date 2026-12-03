@@ -13,7 +13,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
-@Import({TestClockConfiguration.class, FileStorageProbeConfiguration.class})
+@Import({TestClockConfiguration.class, FileStorageProbeConfiguration.class, NotificationChannelProbeConfiguration.class
+})
 public abstract class PostgresIntegrationTest extends IntegrationTestSupport {
 
     @ServiceConnection

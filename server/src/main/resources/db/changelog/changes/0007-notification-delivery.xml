@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="notification-delivery" author="velma">
+    <createTable tableName="notification_delivery">
+      <!-- postgres-only: identifiers use the native PostgreSQL UUID type. -->
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="notification_delivery_pk" nullable="false"/>
+      </column>
+      <!-- postgres-only: the recipient id is a scalar with the native PostgreSQL UUID type. -->
+      <column name="person_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="deduplication_key" type="VARCHAR(200)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="message_key" type="VARCHAR(200)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="relative_url" type="VARCHAR(500)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="status" type="VARCHAR(16)">
+        <constraints nullable="false"/>
+      </column>
+      <!-- postgres-only: the due time uses the native PostgreSQL TIMESTAMPTZ type. -->
+      <column name="fire_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+      <column name="attempts" type="INT" defaultValueNumeric="0">
+        <constraints nullable="false"/>
+      </column>
+      <!-- postgres-only: the next attempt time uses the native PostgreSQL TIMESTAMPTZ type. -->
+      <column name="next_attempt_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+      <!-- postgres-only: the claim time uses the native PostgreSQL TIMESTAMPTZ type. -->
+      <column name="claimed_at" type="TIMESTAMPTZ">
+        <constraints nullable="true"/>
+      </column>
+    </createTable>
+
+    <addUniqueConstraint tableName="notification_delivery"
+                         columnNames="deduplication_key"
+                         constraintName="notification_delivery_deduplication_key_uk"/>
+
+    <createIndex tableName="notification_delivery" indexName="notification_delivery_status_fire_at_idx">
+      <column name="status"/>
+      <column name="fire_at"/>
+    </createIndex>
+
+    <createTable tableName="notification_delivery_parameter">
+      <!-- postgres-only: the delivery id uses the native PostgreSQL UUID type. -->
+      <column name="delivery_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="parameter_name" type="VARCHAR(100)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="parameter_value" type="VARCHAR(1000)">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+
+    <addPrimaryKey tableName="notification_delivery_parameter"
+                   columnNames="delivery_id, parameter_name"
+                   constraintName="notification_delivery_parameter_pk"/>
+
+    <addForeignKeyConstraint baseTableName="notification_delivery_parameter"
+                             baseColumnNames="delivery_id"
+                             referencedTableName="notification_delivery"
+                             referencedColumnNames="id"
+                             constraintName="notification_delivery_parameter_delivery_fk"
+                             onDelete="CASCADE"/>
+  </changeSet>
+</databaseChangeLog>
