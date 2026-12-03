@@ -23,6 +23,13 @@ spring:
   threads:
     virtual:
       enabled: true
+  task:
+    scheduling:
+      # The scheduler comes from Spring Boot; the pool size stays at its default.
+      thread-name-prefix: background-
+      shutdown:
+        await-termination: true
+        await-termination-period: 5s
   # The operator supplies the PostgreSQL connection through SPRING_DATASOURCE_URL,
   # SPRING_DATASOURCE_USERNAME and SPRING_DATASOURCE_PASSWORD.
   liquibase:
@@ -69,6 +76,10 @@ velma:
     max-size: 20MB
     # Must stay above max-size: the multipart envelope needs room beyond the file itself.
     max-request-size: 21MB
+  # The scheduler is on by default; velma.background.enabled=false switches off the whole module and
+  # velma.background.tasks.<name>.enabled=false keeps one task out of the schedule.
+  background:
+    enabled: true
   security:
     identity-claim: preferred_username
     session-max-age: 12h

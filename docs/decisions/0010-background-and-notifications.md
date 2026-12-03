@@ -14,14 +14,19 @@ lidera (D18). Kanały powiadomień przyjdą później; na start wystarczy log (D
 
 ## Decision
 
-### Runner
-- Wątki ma wyłącznie `dev.velma.background.BackgroundRunner`: jeden `ScheduledExecutorService`
-  (ArchUnit, [0006](0006-static-checks.md)).
-- Moduł dostarcza bean `BackgroundTask` z nazwą, okresem i metodą `run()`. Runner uruchamia każde
-  zadanie co okres, łapie i loguje jego błędy (WARN z wyjątkiem) i nie pozwala na dwa równoległe
-  przebiegi tego samego zadania w jednym procesie.
-- Wyłącznik per zadanie: `velma.background.<zadanie>.enabled` (domyślnie `true`). W testach
-  integracyjnych wszystkie zadania są wyłączone, a test woła `run()` jawnie z `TestClock`.
+### Harmonogram
+- Harmonogram dostarcza autokonfiguracja Spring Boota (`spring.task.scheduling.*`: prefiks wątku
+  i limit czasu zamykania; rozmiar puli domyślny). `background.internal.BackgroundSchedulingConfiguration`
+  (`@EnableScheduling`, `SchedulingConfigurer`) rejestruje każdy włączony bean `BackgroundTask`
+  jako zadanie o stałym opóźnieniu równym `period()`; moduł nie tworzy własnego executora.
+- Przebieg zadania ma DEBUG wokół `run()`; nieudany przebieg loguje ERROR z nazwą zadania, a wyjątek
+  trafia do domyślnej obsługi błędów Springa dla zadań powtarzalnych, więc kolejne przebiegi trwają.
+  Stałe opóźnienie nie pozwala, by jedno zadanie nałożyło się na siebie.
+- Wyłącznik globalny `velma.background.enabled` (domyślnie `true` w `application.yml`) sprawia, że
+  konfiguracja nie rejestruje żadnego zadania i loguje to na INFO. Wyłącznik per zadanie
+  `velma.background.tasks.<zadanie>.enabled` (domyślnie `true`) zostaje. Zduplikowana nazwa zadania
+  zatrzymuje start aplikacji.
+- W testach integracyjnych wszystkie zadania są wyłączone, a test woła `run()` jawnie z `TestClock`.
 
 ### Wzorzec roszczenia
 Jeden wzorzec dla przypomnień zadań, przypomnień płatności i dostaw powiadomień; wspólny kod
@@ -49,8 +54,8 @@ w module `background`, test równoległych roszczeń na PostgreSQL.
   błąd z powodem). Na start jedna implementacja: `LogNotificationChannel` (loguje INFO i zwraca
   sukces).
 - `NotificationMessage` niesie: osobę, klucz i18n, parametry i względny URL w aplikacji (np.
-  `/tasks/{id}`). Tekst tłumaczy serwer według języka osoby (PL/EN) z plików zasobów modułu
-  `notifications`; brak klucza w którymkolwiek języku łamie test.
+  `/tasks/{id}`). W tym kroku moduł nie ma jeszcze tekstów (przyjdą w następnym PR); względny URL
+  sprawdza wspólny predykat modułu `web`.
 - Moduł `notifications` ma tabelę dostaw (wzorzec roszczenia wyżej). Moduły `tasks` i `payments`
   nie wołają kanału bezpośrednio: zapisują przypomnienie, a ich zadanie w tle w chwili `fire_at`
   sprawdza, czy przypomnienie jest nadal potrzebne, i przekazuje wiadomość do `notifications`.
@@ -68,7 +73,8 @@ w module `background`, test równoległych roszczeń na PostgreSQL.
   `SENT`. Przy kanale log to bez znaczenia; kanały zewnętrzne muszą to uwzględnić.
 - Czas reakcji zależy od okresu zadania (np. co minutę); przypomnienie może przyjść do jednego
   okresu później niż `fire_at`.
-- Jeden wątek runnera wymusza krótkie przebiegi; praca jest dzielona na partie po 100.
+- Zadania o stałym opóźnieniu dzielą wątek harmonogramu, co wymusza krótkie przebiegi; praca jest
+  dzielona na partie po 100.
 
 ## Links
 

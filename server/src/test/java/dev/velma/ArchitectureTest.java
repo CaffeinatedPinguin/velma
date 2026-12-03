@@ -40,7 +40,9 @@ class ArchitectureTest {
             dependencyEntry("audit", "web"),
             dependencyEntry("identity", "web"),
             dependencyEntry("files", "web", "identity"),
-            dependencyEntry("security", "web", "identity", "audit"));
+            dependencyEntry("security", "web", "identity", "audit"),
+            dependencyEntry("background", "config"),
+            dependencyEntry("notifications", "identity", "web"));
 
     /**
      * A module is visible to the others through its main package and the subpackages listed here; a new public
@@ -87,6 +89,20 @@ class ArchitectureTest {
     private static final String SMART_LIFECYCLE = "org.springframework.context.SmartLifecycle";
 
     private static final String[] BACKGROUND_PACKAGES = {"dev.velma.background", "dev.velma.background.."};
+
+    private static final String SCHEDULED = "org.springframework.scheduling.annotation.Scheduled";
+
+    private static final String SPRING_SCHEDULING_PACKAGE = "org.springframework.scheduling..";
+
+    private static final String TASK_EXECUTOR = "org.springframework.core.task.TaskExecutor";
+
+    private static final DescribedPredicate<JavaClass> IS_TASK_EXECUTOR =
+            new DescribedPredicate<>("a Spring TaskExecutor") {
+                @Override
+                public boolean test(JavaClass type) {
+                    return type.isAssignableTo(TASK_EXECUTOR);
+                }
+            };
 
     private static final Set<String> THREAD_FACTORY_METHODS = Set.of("ofVirtual", "ofPlatform", "startVirtualThread");
 
@@ -214,6 +230,36 @@ class ArchitectureTest {
             .resideOutsideOfPackages(BACKGROUND_PACKAGES)
             .should(CREATE_THREADS_ONLY_IN_BACKGROUND)
             .because("the background module owns the only thread pool (ADR 0002, ADR 0006)");
+
+    @ArchTest
+    static final ArchRule noScheduledAnnotations = noClasses()
+            .that()
+            .resideInAPackage("dev.velma..")
+            .should()
+            .dependOnClassesThat()
+            .haveFullyQualifiedName(SCHEDULED)
+            .because("tasks are registered programmatically in the background module (ADR 0010)");
+
+    @ArchTest
+    static final ArchRule schedulingLivesOnlyInBackground = noClasses()
+            .that()
+            .resideInAPackage("dev.velma..")
+            .and()
+            .resideOutsideOfPackages(BACKGROUND_PACKAGES)
+            .should()
+            .dependOnClassesThat()
+            .resideInAPackage(SPRING_SCHEDULING_PACKAGE)
+            .because("the background module owns every Spring scheduling type (ADR 0002)");
+
+    @ArchTest
+    static final ArchRule taskExecutorsLiveOnlyInBackground = noClasses()
+            .that()
+            .resideInAPackage("dev.velma..")
+            .and()
+            .resideOutsideOfPackages(BACKGROUND_PACKAGES)
+            .should()
+            .dependOnClassesThat(IS_TASK_EXECUTOR)
+            .because("the background module owns every Spring task executor (ADR 0002)");
 
     @ArchTest
     static final ArchRule doesNotReadTheWallClockOutsideTheClockConfiguration = noClasses()

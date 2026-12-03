@@ -1,5 +1,6 @@
 package dev.velma.security.login;
 
+import dev.velma.web.ApplicationRelativeUrl;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.jspecify.annotations.Nullable;
@@ -11,16 +12,10 @@ public final class LoginRedirect {
 
     private static final String DEFAULT = "/";
 
-    private static final String DOUBLE_SLASH = "//";
-
-    private static final String SCHEME_SEPARATOR = "://";
-
-    private static final char BACKSLASH = '\\';
-
     private LoginRedirect() {}
 
     public static String sanitize(@Nullable String target) {
-        if (target != null && isSafe(target)) {
+        if (target != null && ApplicationRelativeUrl.isSafe(target)) {
             return target;
         }
         return DEFAULT;
@@ -33,17 +28,5 @@ public final class LoginRedirect {
         }
         Object stored = session.getAttribute(SESSION_ATTRIBUTE);
         return stored instanceof String target ? sanitize(target) : DEFAULT;
-    }
-
-    private static boolean isSafe(String target) {
-        if (target.isEmpty() || !target.startsWith(DEFAULT) || target.contains(DOUBLE_SLASH)) {
-            return false;
-        }
-        boolean scriptFree = target.indexOf(BACKSLASH) < 0 && !target.contains(SCHEME_SEPARATOR);
-        return scriptFree && !containsControl(target);
-    }
-
-    private static boolean containsControl(String target) {
-        return target.chars().anyMatch(Character::isISOControl);
     }
 }
