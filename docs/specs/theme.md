@@ -4,7 +4,7 @@ Motyw jest standardem aplikacji ([0009-theme.md](../decisions/0009-theme.md)). T
 wartości tokenów użyte w makietach etapu 1 ([screens/](screens/)) i wynik sprawdzenia kontrastu.
 Wartości pochodzą z motywu wakey ([theme.md](https://github.com/CaffeinatedPinguin/wakey/blob/main/docs/specs/theme.md),
 [theme-preview.html](https://github.com/CaffeinatedPinguin/wakey/blob/main/docs/specs/theme-preview.html)),
-z odstępstwami opisanymi w sekcji 3. Kod w `frontend/src/shared/theme/` powstaje w fali 1e.
+z odstępstwami opisanymi w sekcji 3. Kod żyje w `frontend/src/shared/theme/` (fala 1e).
 
 ## 1. Tokeny kolorów
 
@@ -41,8 +41,8 @@ Kolor `--danger` jest zarezerwowany dla akcji destrukcyjnych i błędów; stan n
 - Trafienie na dotyku: minimum 44 × 44 px; wizualny element może być mniejszy (32 px) pod warunkiem,
   że obszar trafienia nie zachodzi na sąsiednie akcje.
 - Tekst: 14 px w panelu desktop, 15–16 px na telefonie w polach i wierszach; liczby z `tabular-nums`.
-- Czcionka: Geist (zależność do zatwierdzenia, patrz sekcja 4); w makietach stos `Geist, Inter, "Segoe UI", sans-serif`.
-- Dane i kody: JetBrains Mono (zależność do zatwierdzenia).
+- Czcionka: Geist (`@fontsource/geist`, już w zależnościach); stos `Geist, Inter, "Segoe UI", sans-serif`.
+- Dane i kody: JetBrains Mono (`@fontsource/jetbrains-mono`, już w zależnościach).
 
 ## 3. Odstępstwa od wakey
 
@@ -94,8 +94,6 @@ przeglądarce, patrz [ui-ux.md](ui-ux.md), sekcja 6).
 
 ## 6. Otwarte kwestie
 
-1. **Geist i JetBrains Mono** — zależności `@fontsource/*` wymagają zgody właściciela przed dodaniem do
-   projektu ([AGENTS.md](../../AGENTS.md), ADR 0001). Do czasu zgody makiety używają stosu systemowego.
-2. Wybór układu edytora jest zamknięty: przyciski tekstowe w inspektorze, stopka w ustawieniach. Brak otwartych wariantów.
-3. Test kontrastu w `pnpm test` (ADR 0009) powstaje w fali 1e razem z kodem motywu; wynik z sekcji 5 jest
-   punktem odniesienia.
+1. Wybór układu edytora jest zamknięty: przyciski tekstowe w inspektorze, stopka w ustawieniach. Brak otwartych wariantów.
+2. Test kontrastu w `pnpm test` (ADR 0009) sprawdza pary z sekcji 5 na tokenach z
+   `frontend/src/shared/theme/`; wynik z sekcji 5 jest punktem odniesienia.

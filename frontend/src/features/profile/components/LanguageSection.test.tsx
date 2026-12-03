@@ -16,6 +16,10 @@ import { ProfileScreen } from './ProfileScreen'
 
 const LANGUAGE_PATH = ['', 'api', 'v1', 'profile', 'language'].join('/')
 
+function radio(name: string): HTMLInputElement {
+  return screen.getByRole<HTMLInputElement>('radio', { name })
+}
+
 function renderLanguage(overrides: Partial<LanguageSectionProps> = {}) {
   const onSelect = vi.fn()
   const onReset = vi.fn()
@@ -72,17 +76,15 @@ describe('LanguageSection options', () => {
   it('shows both languages with the active one checked', () => {
     renderLanguage()
 
-    const polish = screen.getByRole('radio', { name: 'Polski' })
-    const english = screen.getByRole('radio', { name: 'English' })
-    expect(polish.getAttribute('aria-checked')).toBe('true')
-    expect(english.getAttribute('aria-checked')).toBe('false')
+    expect(radio('Polski').checked).toBe(true)
+    expect(radio('English').checked).toBe(false)
     expect(screen.getByText('Domyślnie: język przeglądarki (Polski)')).toBeTruthy()
   })
 
   it('asks for the chosen language', () => {
     const { onSelect } = renderLanguage()
 
-    fireEvent.click(screen.getByRole('radio', { name: 'English' }))
+    fireEvent.click(radio('English'))
 
     expect(onSelect).toHaveBeenCalledWith(Language.EN)
   })
@@ -92,11 +94,9 @@ describe('LanguageSection pending save', () => {
   it('disables every option and the reset action while a save is pending', () => {
     renderLanguage({ hasOwnChoice: true, disabled: true })
 
-    const polish = screen.getByRole('radio', { name: 'Polski' })
-    const english = screen.getByRole('radio', { name: 'English' })
     const reset = screen.getByRole('button', { name: 'Przywróć domyślne' })
-    expect(polish.hasAttribute('disabled')).toBe(true)
-    expect(english.hasAttribute('disabled')).toBe(true)
+    expect(radio('Polski').disabled).toBe(true)
+    expect(radio('English').disabled).toBe(true)
     expect(reset.hasAttribute('disabled')).toBe(true)
   })
 })
@@ -149,11 +149,10 @@ describe('ProfileScreen pending language save', () => {
     fireEvent.click(await screen.findByRole('radio', { name: 'English' }))
 
     await waitFor(() => {
-      expect(screen.getByRole('radio', { name: 'English' }).hasAttribute('disabled')).toBe(true)
+      expect(radio('English').disabled).toBe(true)
     })
-    const polish = screen.getByRole('radio', { name: 'Polski' })
     const reset = screen.getByRole('button', { name: 'Przywróć domyślne' })
-    expect(polish.hasAttribute('disabled')).toBe(true)
+    expect(radio('Polski').disabled).toBe(true)
     expect(reset.hasAttribute('disabled')).toBe(true)
   })
 })
