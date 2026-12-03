@@ -1,6 +1,6 @@
 package dev.velma.identity.web;
 
-import dev.velma.identity.TimeZoneNames;
+import dev.velma.identity.profile.TimeZoneNames;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 import org.jspecify.annotations.Nullable;

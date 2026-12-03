@@ -8,6 +8,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import dev.velma.audit.SecurityEventKind;
 import dev.velma.audit.SecurityEventReason;
 import dev.velma.identity.Person;
+import dev.velma.security.events.ForbiddenRequestLog;
+import dev.velma.security.events.SecurityEventRecorder;
+import dev.velma.security.login.LoginFailureRedirect;
+import dev.velma.security.login.LoginSuccessRedirect;
+import dev.velma.security.session.SessionMetadata;
+import dev.velma.security.session.UserSessions;
 import dev.velma.testsupport.SecurityIntegrationTest;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;

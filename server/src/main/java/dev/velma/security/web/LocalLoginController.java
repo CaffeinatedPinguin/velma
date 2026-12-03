@@ -1,7 +1,7 @@
 package dev.velma.security.web;
 
-import dev.velma.security.LocalLogin;
-import dev.velma.security.LocalLoginSession;
+import dev.velma.security.local.LocalLogin;
+import dev.velma.security.local.LocalLoginSession;
 import dev.velma.web.ApiPaths;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;

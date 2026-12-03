@@ -70,7 +70,7 @@ z wakey, zmieniając `dev.wakey` na `dev.velma`.
   i NullAway.
 
 ### ArchUnit (`ArchitectureTest`, `ServerConventionsTest`, `ExceptionNamingTest`)
-- Mapa modułów `MODULE_DEPENDENCIES` i brak cykli; dostęp do modułu tylko przez jego pakiet główny
+- Mapa modułów `MODULE_DEPENDENCIES` i brak cykli; dostęp do modułu tylko przez jego publiczne pakiety
   ([0002](0002-server-architecture.md)).
 - Czas tylko z wstrzykniętego `Clock` (zakaz `Instant.now()`, `LocalDate.now()`, `LocalDateTime.now()`,
   `ZonedDateTime.now()`, `Clock.systemUTC()` poza `config`).

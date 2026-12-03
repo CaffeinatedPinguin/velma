@@ -17,8 +17,12 @@ w grill-me 2026-11-30.
 ### Moduły
 - Kod dzielimy według funkcji: `dev.velma.<moduł>`. Bez globalnych `controller/`, `service/`,
   `repository/` i bez worków `common`/`shared`/`util`.
-- **Publiczny jest tylko pakiet główny modułu; każdy podpakiet jest prywatny** (`internal`, `web`,
-  `domain`).
+- **Publiczny jest pakiet główny modułu i podpakiety wpisane w `PUBLIC_MODULE_CLASSES`
+  w `ArchitectureTest`** (dziś tylko `identity.profile`); każdy inny podpakiet jest prywatny
+  (`internal`, `web`, `domain` i tematyczne).
+- Gdy w pakiecie zbiera się kilka tematów, dzielimy go na podpakiety tematyczne, np. `security`:
+  `local`, `oidc`, `login` (wspólne dla obu logowań), `session`, `events`; `identity`: `profile`
+  (język i strefa czasowa).
 - `domain/` powstaje tylko przy realnej, czystej logice (np. kalkulator powtarzania). CRUD zostaje
   płaski.
 
@@ -76,7 +80,7 @@ notes/
 - **ArchUnit** (`ArchitectureTest`), bez Spring Modulith. Mapa dozwolonych zależności to stała
   `MODULE_DEPENDENCIES` w `ArchitectureTest`, odpowiadająca tabeli wyżej. Mapy ról nie ma
   (jedna rola).
-- ArchUnit pilnuje: braku cykli, dostępu do innego modułu tylko przez jego pakiet główny i tylko
+- ArchUnit pilnuje: braku cykli, dostępu do innego modułu tylko przez jego publiczne pakiety i tylko
   po krawędzi z mapy. Nowy moduł albo nowa krawędź to świadomy wpis w `MODULE_DEPENDENCIES`,
   widoczny w diffie testu, oraz wiersz w tabeli tego ADR w tym samym pull requeście.
 - Pozostałe reguły kodu: [0006-static-checks.md](0006-static-checks.md).

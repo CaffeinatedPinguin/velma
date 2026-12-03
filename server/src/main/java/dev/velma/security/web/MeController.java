@@ -1,12 +1,12 @@
 package dev.velma.security.web;
 
-import dev.velma.identity.Language;
 import dev.velma.identity.Person;
 import dev.velma.identity.PersonId;
 import dev.velma.identity.PersonService;
-import dev.velma.identity.ProfileService;
-import dev.velma.security.LocalPersonUser;
-import dev.velma.security.LoginMethod;
+import dev.velma.identity.profile.Language;
+import dev.velma.identity.profile.ProfileService;
+import dev.velma.security.local.LocalPersonUser;
+import dev.velma.security.login.LoginMethod;
 import dev.velma.web.ApiException;
 import dev.velma.web.ApiPaths;
 import dev.velma.web.CommonError;

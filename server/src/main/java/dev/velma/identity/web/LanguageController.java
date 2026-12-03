@@ -1,7 +1,7 @@
 package dev.velma.identity.web;
 
 import dev.velma.identity.PersonId;
-import dev.velma.identity.ProfileService;
+import dev.velma.identity.profile.ProfileService;
 import dev.velma.web.CurrentUser;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;

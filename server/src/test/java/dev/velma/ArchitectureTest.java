@@ -1,6 +1,6 @@
 package dev.velma;
 
-import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.modules.syntax.AllowedModuleDependencies.allow;
@@ -42,8 +42,12 @@ class ArchitectureTest {
             dependencyEntry("files", "web", "identity"),
             dependencyEntry("security", "web", "identity", "audit"));
 
-    /** A module is visible to the others only through its main package. */
-    private static final DescribedPredicate<JavaClass> PUBLIC_MODULE_CLASSES = resideInAPackage("dev.velma.*");
+    /**
+     * A module is visible to the others through its main package and the subpackages listed here; a new public
+     * subpackage is a deliberate change. Every other subpackage is private.
+     */
+    private static final DescribedPredicate<JavaClass> PUBLIC_MODULE_CLASSES =
+            resideInAnyPackage("dev.velma.*", "dev.velma.identity.profile");
 
     private static final String[] DECLARED_MODULE_PACKAGES = MODULE_DEPENDENCIES.keySet().stream()
             .map(module -> ROOT_PACKAGE + "." + module + "..")

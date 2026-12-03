@@ -5,6 +5,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 
 import dev.velma.identity.Person;
+import dev.velma.security.session.SessionMetadata;
+import dev.velma.security.session.UserSessions;
 import dev.velma.testsupport.HttpSessionClient;
 import dev.velma.testsupport.SecurityIntegrationTest;
 import dev.velma.web.CommonError;

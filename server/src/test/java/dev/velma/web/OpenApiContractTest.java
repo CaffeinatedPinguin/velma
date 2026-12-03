@@ -3,7 +3,7 @@ package dev.velma.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
-import dev.velma.identity.Language;
+import dev.velma.identity.profile.Language;
 import dev.velma.testsupport.ContractFile;
 import dev.velma.testsupport.PostgresIntegrationTest;
 import java.nio.file.Files;
