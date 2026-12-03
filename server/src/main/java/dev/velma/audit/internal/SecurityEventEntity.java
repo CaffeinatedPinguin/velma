@@ -21,6 +21,10 @@ import org.jspecify.annotations.Nullable;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 class SecurityEventEntity {
 
+    private static final int CATEGORY_MAX_LENGTH = 32;
+
+    private static final int CLIENT_ADDRESS_MAX_LENGTH = 45;
+
     @Id
     private UUID id;
 
@@ -31,14 +35,14 @@ class SecurityEventEntity {
     private @Nullable UUID personId;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "kind", nullable = false)
+    @Column(name = "kind", nullable = false, length = CATEGORY_MAX_LENGTH)
     private SecurityEventKind kind;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "reason", nullable = false)
+    @Column(name = "reason", nullable = false, length = CATEGORY_MAX_LENGTH)
     private SecurityEventReason reason;
 
-    @Column(name = "client_address")
+    @Column(name = "client_address", length = CLIENT_ADDRESS_MAX_LENGTH)
     private @Nullable String clientAddress;
 
     SecurityEventEntity(UUID id, Instant occurredAt, SecurityEvent event) {

@@ -14,4 +14,5 @@
   <include file="db/changelog/changes/0005-person-language.xml"/>
   <include file="db/changelog/changes/0006-stored-file.xml"/>
   <include file="db/changelog/changes/0007-notification-delivery.xml"/>
+  <include file="db/changelog/changes/0008-base-entity-audit.xml"/>
 </databaseChangeLog>

@@ -37,12 +37,13 @@ class ArchitectureTest {
     private static final Map<String, Set<String>> MODULE_DEPENDENCIES = Map.ofEntries(
             dependencyEntry("config"),
             dependencyEntry("web"),
+            dependencyEntry("persistence"),
             dependencyEntry("audit", "web"),
-            dependencyEntry("identity", "web"),
-            dependencyEntry("files", "web", "identity"),
+            dependencyEntry("identity", "web", "persistence"),
+            dependencyEntry("files", "web", "identity", "persistence"),
             dependencyEntry("security", "web", "identity", "audit"),
             dependencyEntry("background"),
-            dependencyEntry("notifications", "identity", "background", "web"));
+            dependencyEntry("notifications", "identity", "background", "web", "persistence"));
 
     /**
      * A module is visible to the others through its main package and the subpackages listed here; a new public
@@ -87,6 +88,13 @@ class ArchitectureTest {
             };
 
     private static final String SMART_LIFECYCLE = "org.springframework.context.SmartLifecycle";
+
+    private static final String ENTITY = "jakarta.persistence.Entity";
+
+    private static final String BASE_ENTITY = "dev.velma.persistence.BaseEntity";
+
+    /** The append-only security log owns its event time instead of the shared audit columns. */
+    private static final String SECURITY_EVENT_ENTITY = "dev.velma.audit.internal.SecurityEventEntity";
 
     private static final String[] BACKGROUND_PACKAGES = {"dev.velma.background", "dev.velma.background.."};
 
@@ -288,6 +296,17 @@ class ArchitectureTest {
             .dependOnClassesThat()
             .resideInAPackage("jakarta.persistence..")
             .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule entitiesInheritTheSharedBaseEntity = classes()
+            .that()
+            .areAnnotatedWith(ENTITY)
+            .and()
+            .doNotHaveFullyQualifiedName(SECURITY_EVENT_ENTITY)
+            .should()
+            .beAssignableTo(BASE_ENTITY)
+            .because("the shared id and audit columns live in BaseEntity; the append-only security log is the"
+                    + " named exception (ADR 0003)");
 
     @ArchTest
     static final ArchRule modulesFollowTheirAllowedDependencies = modules()

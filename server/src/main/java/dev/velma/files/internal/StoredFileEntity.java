@@ -2,11 +2,10 @@ package dev.velma.files.internal;
 
 import dev.velma.files.FileLimits;
 import dev.velma.files.StoredFile;
+import dev.velma.persistence.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import java.time.Instant;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -17,10 +16,7 @@ import lombok.NoArgsConstructor;
 @Entity
 @Table(name = "stored_file")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-class StoredFileEntity {
-
-    @Id
-    private UUID id;
+class StoredFileEntity extends BaseEntity {
 
     @Column(name = "person_id", nullable = false)
     private UUID personId;
@@ -40,17 +36,13 @@ class StoredFileEntity {
     @Column(name = "storage_key", nullable = false, unique = true)
     private UUID storageKey;
 
-    @Column(name = "created_at", nullable = false)
-    private Instant createdAt;
-
     StoredFileEntity(StoredFile file) {
-        this.id = file.id();
+        super(file.id());
         this.personId = file.owner().value();
         this.originalName = file.originalName();
         this.contentType = file.contentType();
         this.sizeBytes = file.sizeBytes();
         this.sha256 = file.sha256();
         this.storageKey = file.storageKey();
-        this.createdAt = file.createdAt();
     }
 }

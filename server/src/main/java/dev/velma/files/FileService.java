@@ -64,9 +64,9 @@ public class FileService {
                     clock.instant());
             boolean saved = false;
             try {
-                store.save(file, link);
+                StoredFile stored = store.save(file, link);
                 saved = true;
-                return file;
+                return stored;
             } finally {
                 if (!saved) {
                     deleteQuietly(storageKey);

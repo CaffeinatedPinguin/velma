@@ -2,13 +2,13 @@ package dev.velma.notifications.internal;
 
 import dev.velma.notifications.NotificationLimits;
 import dev.velma.notifications.NotificationMessage;
+import dev.velma.persistence.BaseEntity;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.MapKeyColumn;
 import jakarta.persistence.Table;
@@ -29,12 +29,9 @@ import org.jspecify.annotations.Nullable;
 @Entity
 @Table(name = "notification_delivery")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-class NotificationDeliveryEntity {
+class NotificationDeliveryEntity extends BaseEntity {
 
     private static final int STATUS_MAX_LENGTH = 16;
-
-    @Id
-    private UUID id;
 
     @Column(name = "person_id", nullable = false)
     private UUID personId;
@@ -75,7 +72,7 @@ class NotificationDeliveryEntity {
     private Map<String, String> parameters = new HashMap<>();
 
     NotificationDeliveryEntity(UUID id, NotificationMessage message, Instant fireAt, String deduplicationKey) {
-        this.id = id;
+        super(id);
         this.personId = message.person().value();
         this.deduplicationKey = deduplicationKey;
         this.messageKey = message.messageKey();
