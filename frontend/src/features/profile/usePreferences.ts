@@ -15,16 +15,21 @@ import {
 } from './api/profile.queries'
 import { toProfileLanguage } from './model'
 
-export interface ProfileScreenModel {
+export interface RegionalPreferencesModel {
   readonly timeZone: UseQueryResult<GetTimeZoneResponse>
-  readonly language: UseQueryResult<GetLanguageResponse>
   readonly zoneError: string | undefined
-  readonly saveError: boolean
+  readonly saveFailed: boolean
   readonly zoneRestoreKey: number
-  readonly languageDisabled: boolean
   readonly retry: () => void
   readonly selectZone: (zone: string) => void
   readonly resetZone: () => void
+}
+
+export interface LanguagePreferencesModel {
+  readonly language: UseQueryResult<GetLanguageResponse>
+  readonly saveFailed: boolean
+  readonly disabled: boolean
+  readonly retry: () => void
   readonly selectLanguage: (language: Language) => void
   readonly resetLanguage: () => void
 }
@@ -37,9 +42,9 @@ function hasFieldError(error: unknown, field: string): boolean {
 }
 
 // The zone settings: a rejected zone stays in its field so the person can correct
-// it; any other failed zone save sends the time zone section back to the value the
-// server confirmed (the restore key remounts only that section).
-function useZoneSettings() {
+// it; any other failed zone save sends the section back to the value the server
+// confirmed (the restore key remounts only that section).
+export function useRegionalPreferences(): RegionalPreferencesModel {
   const { t } = useTranslation()
   const timeZone = useTimeZone()
   const setTimeZone = useSetTimeZone()
@@ -50,8 +55,11 @@ function useZoneSettings() {
   return {
     timeZone,
     zoneError: zoneRejected ? t('profile.timeZone.unknown') : undefined,
-    zoneSaveFailed: (setTimeZone.isError && !zoneRejected) || resetTimeZone.isError,
+    saveFailed: (setTimeZone.isError && !zoneRejected) || resetTimeZone.isError,
     zoneRestoreKey,
+    retry: () => {
+      void timeZone.refetch()
+    },
     selectZone: (zone: string) => {
       setTimeZone.mutate(
         { zone },
@@ -72,7 +80,7 @@ function useZoneSettings() {
 
 // The language settings: a saved choice changes the interface at once, and the
 // reset returns the interface to the browser language.
-function useLanguageSettings() {
+export function useLanguagePreferences(): LanguagePreferencesModel {
   const { i18n } = useTranslation()
   const language = useLanguage()
   const setLanguage = useSetLanguage()
@@ -80,8 +88,11 @@ function useLanguageSettings() {
 
   return {
     language,
-    languageFailed: setLanguage.isError || resetLanguage.isError,
-    languageDisabled: setLanguage.isPending || resetLanguage.isPending,
+    saveFailed: setLanguage.isError || resetLanguage.isError,
+    disabled: setLanguage.isPending || resetLanguage.isPending,
+    retry: () => {
+      void language.refetch()
+    },
     selectLanguage: (next: Language) => {
       setLanguage.mutate(
         { language: toProfileLanguage(next) },
@@ -99,27 +110,5 @@ function useLanguageSettings() {
         },
       })
     },
-  }
-}
-
-export function useProfileScreen(): ProfileScreenModel {
-  const zone = useZoneSettings()
-  const language = useLanguageSettings()
-
-  return {
-    timeZone: zone.timeZone,
-    language: language.language,
-    zoneError: zone.zoneError,
-    saveError: zone.zoneSaveFailed || language.languageFailed,
-    zoneRestoreKey: zone.zoneRestoreKey,
-    languageDisabled: language.languageDisabled,
-    retry: () => {
-      void zone.timeZone.refetch()
-      void language.language.refetch()
-    },
-    selectZone: zone.selectZone,
-    resetZone: zone.resetZone,
-    selectLanguage: language.selectLanguage,
-    resetLanguage: language.resetLanguage,
   }
 }

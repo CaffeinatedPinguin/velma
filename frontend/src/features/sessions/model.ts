@@ -22,4 +22,5 @@ export interface SessionsViewProps {
   readonly onEndSession: (id: string) => void
   readonly onEndOtherSessions: () => void
   readonly onRetry?: (() => void) | undefined
+  readonly showHeading?: boolean | undefined
 }

@@ -9,6 +9,8 @@ import { renderApp } from '../../test/renderApp'
 const ME_PATH = ['', 'api', 'v1', 'me'].join('/')
 const SESSIONS_PATH = ['', 'api', 'v1', 'me', 'sessions'].join('/')
 const OTHER_SESSION_PATH = `${SESSIONS_PATH}/other`
+const LANGUAGE_PATH = ['', 'api', 'v1', 'profile', 'language'].join('/')
+const TIME_ZONE_PATH = ['', 'api', 'v1', 'profile', 'timezone'].join('/')
 
 const PERSON = {
   id: '3f1d1c4e-0000-4000-8000-000000000001',
@@ -60,13 +62,19 @@ function respondWith(replies: Readonly<Record<string, ApiReply>> = {}): ApiRespo
     if (key === apiKey('GET', SESSIONS_PATH)) {
       return { status: 200, data: [CURRENT_SESSION, OTHER_SESSION] }
     }
+    if (key === apiKey('GET', LANGUAGE_PATH)) {
+      return { status: 200, data: { effectiveLanguage: 'PL', language: null } }
+    }
+    if (key === apiKey('GET', TIME_ZONE_PATH)) {
+      return { status: 200, data: { effectiveZone: 'Europe/Warsaw', zone: null } }
+    }
     return { status: 204 }
   }
 }
 
 async function renderSessions(): Promise<ApiRequest[]> {
   const requests = mockApi(respondWith())
-  renderApp('/settings/sessions')
+  renderApp('/settings')
   expect(await screen.findByText('Firefox · Windows')).toBeTruthy()
   return requests
 }

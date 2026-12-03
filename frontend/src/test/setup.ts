@@ -18,16 +18,18 @@ class ResizeObserverStub {
   }
 }
 
-window.matchMedia = (query: string): MediaQueryList => {
-  const mediaQueryList = {
-    matches: false,
-    media: query,
-    onchange: null,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-    dispatchEvent: () => false,
+if (typeof window !== 'undefined') {
+  window.matchMedia = (query: string): MediaQueryList => {
+    const mediaQueryList = {
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    }
+    return mediaQueryList as unknown as MediaQueryList
   }
-  return mediaQueryList as unknown as MediaQueryList
 }
 
 globalThis.ResizeObserver = ResizeObserverStub

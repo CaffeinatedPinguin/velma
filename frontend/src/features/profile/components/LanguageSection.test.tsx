@@ -12,7 +12,7 @@ import type { ApiReply, ApiResponder } from '../../../test/apiAdapter'
 import { renderWithProviders } from '../../../test/providers'
 import type { LanguageSectionProps } from '../model'
 import { LanguageSection } from './LanguageSection'
-import { ProfileScreen } from './ProfileScreen'
+import { LanguageThemeCard } from './LanguageThemeCard'
 
 const LANGUAGE_PATH = ['', 'api', 'v1', 'profile', 'language'].join('/')
 
@@ -52,12 +52,12 @@ function respondWith(replies: Readonly<Record<string, ApiReply>> = {}): ApiRespo
   }
 }
 
-function renderProfile(respond: ApiResponder): ReturnType<typeof render> {
+function renderLanguageTheme(respond: ApiResponder): ReturnType<typeof render> {
   mockApi(respond)
   return render(
     <MantineProvider>
       <QueryClientProvider client={createQueryClient()}>
-        <ProfileScreen />
+        <LanguageThemeCard />
       </QueryClientProvider>
     </MantineProvider>,
   )
@@ -114,9 +114,9 @@ describe('LanguageSection reset', () => {
   })
 })
 
-describe('ProfileScreen save error', () => {
+describe('LanguageThemeCard save error', () => {
   it('shows a translated message when saving the language fails', async () => {
-    renderProfile(respondWith({ [apiKey('PUT', LANGUAGE_PATH)]: { status: 500 } }))
+    renderLanguageTheme(respondWith({ [apiKey('PUT', LANGUAGE_PATH)]: { status: 500 } }))
 
     fireEvent.click(await screen.findByRole('radio', { name: 'English' }))
 
@@ -124,7 +124,7 @@ describe('ProfileScreen save error', () => {
   })
 })
 
-describe('ProfileScreen pending language save', () => {
+describe('LanguageThemeCard pending language save', () => {
   it('disables the language options until the save settles', async () => {
     mockApi(respondWith())
     const baseAdapter = serverClient.defaults.adapter
@@ -141,7 +141,7 @@ describe('ProfileScreen pending language save', () => {
     render(
       <MantineProvider>
         <QueryClientProvider client={createQueryClient()}>
-          <ProfileScreen />
+          <LanguageThemeCard />
         </QueryClientProvider>
       </MantineProvider>,
     )

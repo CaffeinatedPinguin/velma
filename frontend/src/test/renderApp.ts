@@ -5,9 +5,8 @@ import { RouterProvider, createMemoryHistory } from '@tanstack/react-router'
 import { render } from '@testing-library/react'
 import type { RenderResult } from '@testing-library/react'
 import { createElement } from 'react'
-import { createQueryClient } from '../app/queryClient'
+import { createApp } from '../app/createApp'
 import type { AppRouter } from '../app/router'
-import { createAppRouter } from '../app/router'
 
 export interface RenderedApp extends RenderResult {
   queryClient: QueryClient
@@ -21,8 +20,7 @@ export interface RenderAppOptions {
 }
 
 export function renderApp(path = '/', options: RenderAppOptions = {}): RenderedApp {
-  const queryClient = createQueryClient()
-  const router = createAppRouter(queryClient, createMemoryHistory({ initialEntries: [path] }))
+  const { queryClient, router } = createApp(createMemoryHistory({ initialEntries: [path] }))
   options.beforeRender?.(router)
   const app = createElement(MantineProvider, {
     children: createElement(
