@@ -7,6 +7,7 @@ import { TOUCH_TARGET_REM } from '../../../shared/ui'
 import type { ProfileScreenModel } from '../useProfileScreen'
 import { toI18nLanguage } from '../model'
 import { LanguageSection } from './LanguageSection'
+import { ThemeSection } from './ThemeSection'
 import { TimeZoneSection } from './TimeZoneSection'
 
 interface ProfileViewProps {
@@ -43,6 +44,7 @@ function ProfileSettings({ model, timeZone, language }: ProfileSettingsProps): R
         onSelect={model.selectLanguage}
         onReset={model.resetLanguage}
       />
+      <ThemeSection />
     </Stack>
   )
 }
