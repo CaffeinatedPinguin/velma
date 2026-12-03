@@ -14,14 +14,18 @@ lidera (D18). Kanały powiadomień przyjdą później; na start wystarczy log (D
 
 ## Decision
 
-### Runner
-- Wątki ma wyłącznie `dev.velma.background.BackgroundRunner`: jeden `ScheduledExecutorService`
-  (ArchUnit, [0006](0006-static-checks.md)).
-- Moduł dostarcza bean `BackgroundTask` z nazwą, okresem i metodą `run()`. Runner uruchamia każde
-  zadanie co okres, łapie i loguje jego błędy (WARN z wyjątkiem) i nie pozwala na dwa równoległe
-  przebiegi tego samego zadania w jednym procesie.
-- Wyłącznik per zadanie: `velma.background.<zadanie>.enabled` (domyślnie `true`). W testach
-  integracyjnych wszystkie zadania są wyłączone, a test woła `run()` jawnie z `TestClock`.
+### Harmonogram
+- Harmonogram dostarcza autokonfiguracja Spring Boota (`spring.task.scheduling.*`: prefiks wątku
+  i limit czasu zamykania; rozmiar puli domyślny). `background.internal.BackgroundSchedulingConfiguration`
+  (`@EnableScheduling`, `SchedulingConfigurer`) rejestruje każdy włączony bean `BackgroundTask`
+  jako zadanie o stałym opóźnieniu równym `period()`; moduł nie tworzy własnego executora.
+- Wyjątek zadania trafia do domyślnej obsługi błędów Springa dla zadań powtarzalnych: jest
+  logowany, a kolejne przebiegi trwają. Stałe opóźnienie nie pozwala, by jedno zadanie nałożyło
+  się na siebie.
+- Wyłącznik globalny `velma.background.enabled` (domyślnie `true`) usuwa konfigurację przez warunek
+  Springa Boota. Wyłącznik per zadanie `velma.background.tasks.<zadanie>.enabled` (domyślnie
+  `true`) zostaje. Zduplikowana nazwa zadania zatrzymuje start aplikacji.
+- W testach integracyjnych wszystkie zadania są wyłączone, a test woła `run()` jawnie z `TestClock`.
 
 ### Wzorzec roszczenia
 Jeden wzorzec dla przypomnień zadań, przypomnień płatności i dostaw powiadomień; wspólny kod
@@ -68,7 +72,8 @@ w module `background`, test równoległych roszczeń na PostgreSQL.
   `SENT`. Przy kanale log to bez znaczenia; kanały zewnętrzne muszą to uwzględnić.
 - Czas reakcji zależy od okresu zadania (np. co minutę); przypomnienie może przyjść do jednego
   okresu później niż `fire_at`.
-- Jeden wątek runnera wymusza krótkie przebiegi; praca jest dzielona na partie po 100.
+- Zadania o stałym opóźnieniu dzielą wątek harmonogramu, co wymusza krótkie przebiegi; praca jest
+  dzielona na partie po 100.
 
 ## Links
 

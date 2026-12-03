@@ -33,7 +33,7 @@ w grill-me 2026-11-30.
 | `audit` | zdarzenia bezpieczeństwa (zapis, odczyt dla „Moje sesje”) | web |
 | `identity` | `Person`, powiązania tożsamości (issuer + wartość claimu), strefa czasowa i język osoby; pierwsze logowanie zakłada tylko osobę | web |
 | `security` | łańcuchy filtrów, OIDC, konta lokalne, sesje, CSRF, nagłówki, łańcuch tokenów API (etap 6) | web, identity, audit, tokens |
-| `background` | `BackgroundRunner` (jedyne miejsce z wątkami), interfejs `BackgroundTask`, wspólny kod roszczeń | config |
+| `background` | harmonogram zadań na schedulerze Spring Boota, interfejs `BackgroundTask`, wspólny kod roszczeń | config |
 | `notifications` | port `NotificationChannel`, `LogNotificationChannel`, tabela dostaw z roszczeniem, anulowanie oczekujących dostaw po prefiksie klucza | web, identity, background |
 | `files` | port `FileStorage` + `LocalDiskFileStorage`, metadane plików, wzorzec załącznika | web, identity |
 | `tags` | katalog tagów osoby, port `TagUsage` i suma liczników użycia | web |
@@ -114,8 +114,12 @@ notes/
   wiersza listy do zablokowania. Rozstrzyga ją właściciel przed falą 3g i zapisuje w tym ADR.
 
 ### Zadania w tle
-- Wątki ma wyłącznie `background.BackgroundRunner`: jeden `ScheduledExecutorService`. ArchUnit
-  zabrania `Executors`, `Thread.of*`, `new Thread` i `SmartLifecycle` poza modułem `background`.
+- Harmonogram zadań pochodzi z autokonfiguracji Spring Boota (`spring.task.scheduling.*`);
+  `background.internal.BackgroundSchedulingConfiguration` rejestruje każdy bean `BackgroundTask`
+  jako zadanie o stałym opóźnieniu. Moduł nie tworzy własnego executora ani wątków.
+- ArchUnit zabrania `@Scheduled` w całym kodzie oraz typów `TaskScheduler`/`TaskExecutor`,
+  `@EnableScheduling` i `SchedulingConfigurer` poza modułem `background`; reguła o `Executors`,
+  `Thread.of*`, `new Thread` i `SmartLifecycle` zostaje.
 - Moduły dostarczają beany `BackgroundTask` (nazwa, okres, `run()`). Szczegóły i wzorzec roszczeń:
   [0010](0010-background-and-notifications.md).
 
@@ -141,8 +145,8 @@ notes/
 - Bez Spring Modulith tracimy diagramy i `@ApplicationModuleTest`; regułę modułów piszemy sami
   w ArchUnit (kilkadziesiąt linii testu).
 - Każdy moduł ma tę samą budowę, więc słabszy model znajduje kod bez szukania.
-- Jeden runner wątków oznacza, że zadanie w tle nie może blokować na długo; długie prace dzielimy
-  na partie ([0010](0010-background-and-notifications.md)).
+- Zadania o stałym opóźnieniu dzielą wątek harmonogramu, więc zadanie w tle nie może blokować na
+  długo; długie prace dzielimy na partie ([0010](0010-background-and-notifications.md)).
 
 ## Links
 
