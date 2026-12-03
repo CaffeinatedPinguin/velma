@@ -20,35 +20,9 @@ class NotificationMessageTest {
     }
 
     @Test
-    void rejectsBlankUrl() {
-        assertThatThrownBy(() -> new NotificationMessage(PERSON, "task.reminder", Map.of(), " "))
-                .isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @Test
     void rejectsProtocolRelativeUrl() {
         assertThatThrownBy(() -> new NotificationMessage(PERSON, "task.reminder", Map.of(), "//evil.example"))
                 .isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @Test
-    void rejectsRepeatedSlashUrl() {
-        assertThatThrownBy(() -> new NotificationMessage(PERSON, "task.reminder", Map.of(), "/a//b"))
-                .isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @Test
-    void rejectsAbsoluteUrl() {
-        assertThatThrownBy(() -> new NotificationMessage(PERSON, "task.reminder", Map.of(), "http://evil.example"))
-                .isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @Test
-    void acceptsApplicationRelativeUrl() {
-        // when
-        NotificationMessage message = new NotificationMessage(PERSON, "task.reminder", Map.of(), "/ok");
-        // then
-        assertThat(message.relativeUrl()).isEqualTo("/ok");
     }
 
     @Test

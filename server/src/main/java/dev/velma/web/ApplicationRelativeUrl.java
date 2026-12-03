@@ -1,19 +1,19 @@
 package dev.velma.web;
 
 import org.jspecify.annotations.Nullable;
-import org.springframework.util.StringUtils;
 
 /**
- * The single rule for a URL that stays inside this application (ADR 0005): one leading '/', no
- * '//' anywhere, no backslash, no scheme separator and no control character.
+ * The single rule for a URL that stays inside this application (ADR 0005): it starts with '/', the
+ * second character is neither '/' nor '\' (browsers read both as the start of a host) and it holds
+ * no control character (browsers drop tabs and line breaks before parsing).
+ *
+ * <p>The conditions are those of {@code Url.IsLocalUrl} in ASP.NET Core; neither the JDK nor Spring
+ * offers such a check:
+ * https://github.com/dotnet/aspnetcore/blob/main/src/Shared/ResultsHelpers/SharedUrlHelper.cs
  */
 public final class ApplicationRelativeUrl {
 
-    private static final String SLASH = "/";
-
-    private static final String DOUBLE_SLASH = "//";
-
-    private static final String SCHEME_SEPARATOR = "://";
+    private static final char SLASH = '/';
 
     private static final char BACKSLASH = '\\';
 
@@ -21,17 +21,13 @@ public final class ApplicationRelativeUrl {
 
     /** Whether the value is a safe path of this origin. */
     public static boolean isSafe(@Nullable String value) {
-        if (!StringUtils.hasText(value)
-                || !value.startsWith(SLASH)
-                || value.contains(DOUBLE_SLASH)
-                || value.contains(SCHEME_SEPARATOR)) {
+        if (value == null || value.isEmpty() || value.charAt(0) != SLASH) {
             return false;
         }
-        boolean scriptFree = value.indexOf(BACKSLASH) < 0;
-        return scriptFree && !containsControl(value);
+        return !startsAHost(value) && value.chars().noneMatch(Character::isISOControl);
     }
 
-    private static boolean containsControl(String value) {
-        return value.chars().anyMatch(Character::isISOControl);
+    private static boolean startsAHost(String value) {
+        return value.length() > 1 && (value.charAt(1) == SLASH || value.charAt(1) == BACKSLASH);
     }
 }

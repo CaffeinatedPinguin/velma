@@ -2,7 +2,6 @@ package dev.velma.notifications;
 
 import dev.velma.identity.PersonId;
 import dev.velma.web.ApplicationRelativeUrl;
-import java.net.URI;
 import java.util.Map;
 import org.springframework.util.StringUtils;
 
@@ -21,15 +20,6 @@ public record NotificationMessage(
             throw new IllegalArgumentException(
                     "A notification URL must be application-relative, start with one '/', and carry no scheme.");
         }
-        requireParseable(relativeUrl);
         parameters = Map.copyOf(parameters);
-    }
-
-    private static void requireParseable(String relativeUrl) {
-        try {
-            URI.create(relativeUrl);
-        } catch (IllegalArgumentException exception) {
-            throw new IllegalArgumentException("A notification URL must be a valid relative URL.", exception);
-        }
     }
 }

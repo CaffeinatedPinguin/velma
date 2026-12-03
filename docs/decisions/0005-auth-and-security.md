@@ -51,8 +51,10 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
 - Żadnych tokenów w przeglądarce: przeglądarka dostaje tylko ciasteczko sesji, a frontend nic nie
   wie o OIDC.
 - Po logowaniu serwer przekierowuje wyłącznie na ścieżkę względną tego samego originu: zaczyna się
-  od jednego `/`, nie zawiera `//`, ukośnika wstecznego, schematu ani hosta; inaczej na `/`. Frontend robi to samo
-  (`sanitizeInternalRedirect`). Błąd logowania: przekierowanie na `/login?error` bez szczegółów.
+  od `/`, drugi znak nie jest `/` ani `\`, bez znaków sterujących; inaczej na `/`. Reguła
+  (`web.ApplicationRelativeUrl`) ma warunki `Url.IsLocalUrl` z ASP.NET Core, bo JDK i Spring nie
+  dają takiego sprawdzenia. Frontend (`sanitizeInternalRedirect`) jest ostrzejszy. Błąd
+  logowania: przekierowanie na `/login?error` bez szczegółów.
 
 ### Sesje
 - **Spring Session JDBC** w PostgreSQL; tabele tworzy Liquibase. Ciasteczko `SESSION` ma
