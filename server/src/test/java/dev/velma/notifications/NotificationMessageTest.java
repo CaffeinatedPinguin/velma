@@ -32,6 +32,12 @@ class NotificationMessageTest {
     }
 
     @Test
+    void rejectsRepeatedSlashUrl() {
+        assertThatThrownBy(() -> new NotificationMessage(PERSON, "task.reminder", Map.of(), "/a//b"))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void rejectsAbsoluteUrl() {
         assertThatThrownBy(() -> new NotificationMessage(PERSON, "task.reminder", Map.of(), "http://evil.example"))
                 .isInstanceOf(IllegalArgumentException.class);

@@ -1,28 +1,31 @@
 package dev.velma.notifications;
 
+import org.jspecify.annotations.Nullable;
+
 /** The outcome of a {@link NotificationChannel#send(NotificationMessage)} call: success or a reason. */
-public sealed interface SendResult permits SendResult.Success, SendResult.Failure {
+public record SendResult(@Nullable String failureReason) {
+
+    public SendResult {
+        if (failureReason != null && failureReason.isBlank()) {
+            throw new IllegalArgumentException("A failed send needs a reason.");
+        }
+    }
 
     /** The channel accepted the message. */
-    static SendResult success() {
-        return new Success();
+    public static SendResult success() {
+        return new SendResult(null);
     }
 
     /** The channel rejected the message; {@code reason} is short and carries no personal data. */
-    static SendResult failure(String reason) {
-        return new Failure(reason);
+    public static SendResult failure(String reason) {
+        if (reason == null) {
+            throw new IllegalArgumentException("A failed send needs a reason.");
+        }
+        return new SendResult(reason);
     }
 
-    /** The message was accepted. */
-    record Success() implements SendResult {}
-
-    /** The message was rejected; the reason is safe to log. */
-    record Failure(String reason) implements SendResult {
-
-        public Failure {
-            if (reason == null || reason.isBlank()) {
-                throw new IllegalArgumentException("A failed send needs a reason.");
-            }
-        }
+    /** Whether the channel accepted the message. */
+    public boolean accepted() {
+        return failureReason == null;
     }
 }

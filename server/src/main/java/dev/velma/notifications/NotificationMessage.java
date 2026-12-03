@@ -1,8 +1,10 @@
 package dev.velma.notifications;
 
 import dev.velma.identity.PersonId;
+import dev.velma.web.ApplicationRelativeUrl;
 import java.net.URI;
 import java.util.Map;
+import org.springframework.util.StringUtils;
 
 /**
  * One notification for one person: an i18n key with its parameters and the relative in-app URL the
@@ -12,26 +14,20 @@ public record NotificationMessage(
         PersonId person, String messageKey, Map<String, String> parameters, String relativeUrl) {
 
     public NotificationMessage {
-        if (messageKey == null || messageKey.isBlank()) {
+        if (!StringUtils.hasText(messageKey)) {
             throw new IllegalArgumentException("A notification message needs a key.");
         }
-        requireApplicationRelativeUrl(relativeUrl);
-        parameters = Map.copyOf(parameters);
-    }
-
-    private static void requireApplicationRelativeUrl(String relativeUrl) {
-        boolean singleSlash = relativeUrl != null && relativeUrl.startsWith("/") && !relativeUrl.startsWith("//");
-        boolean scheme = relativeUrl != null && hasScheme(relativeUrl);
-        boolean backslash = relativeUrl != null && relativeUrl.indexOf('\\') >= 0;
-        if (!singleSlash || scheme || backslash) {
+        if (!ApplicationRelativeUrl.isSafe(relativeUrl)) {
             throw new IllegalArgumentException(
                     "A notification URL must be application-relative, start with one '/', and carry no scheme.");
         }
+        requireParseable(relativeUrl);
+        parameters = Map.copyOf(parameters);
     }
 
-    private static boolean hasScheme(String value) {
+    private static void requireParseable(String relativeUrl) {
         try {
-            return URI.create(value).getScheme() != null;
+            URI.create(relativeUrl);
         } catch (IllegalArgumentException exception) {
             throw new IllegalArgumentException("A notification URL must be a valid relative URL.", exception);
         }

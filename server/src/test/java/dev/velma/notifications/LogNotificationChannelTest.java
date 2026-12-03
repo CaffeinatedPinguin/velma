@@ -20,5 +20,6 @@ class LogNotificationChannelTest {
         SendResult result = new LogNotificationChannel().send(message);
         // then
         assertThat(result).isEqualTo(SendResult.success());
+        assertThat(result.accepted()).isTrue();
     }
 }

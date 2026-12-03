@@ -13,7 +13,9 @@ public class LogNotificationChannel implements NotificationChannel {
 
     @Override
     public SendResult send(NotificationMessage message) {
-        log.info("Sending notification {}", message.messageKey());
-        return SendResult.success();
+        log.debug("Sending notification {}", message.messageKey());
+        SendResult result = SendResult.success();
+        log.info("Sent notification {}", message.messageKey());
+        return result;
     }
 }
