@@ -1,9 +1,17 @@
 package dev.velma.security.session;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
+import dev.velma.security.events.SecurityEventRecorder;
+import dev.velma.web.CurrentUser;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.session.FindByIndexNameSessionRepository;
+import org.springframework.session.Session;
 
 class UserSessionsTest {
 
@@ -25,5 +33,22 @@ class UserSessionsTest {
                 .isNotEqualTo(sessionId)
                 .isNotEqualTo(UserSessions.opaqueId(otherSessionId))
                 .matches("[A-Za-z0-9_-]+");
+    }
+
+    @Test
+    void endingNoOtherSessionIsNotAudited() {
+        // given
+        @SuppressWarnings("unchecked")
+        FindByIndexNameSessionRepository<Session> sessions = mock(FindByIndexNameSessionRepository.class);
+        SecurityEventRecorder events = mock(SecurityEventRecorder.class);
+        CurrentUser user = new CurrentUser(UUID.randomUUID());
+        String principalName = user.personId().toString();
+        when(sessions.findByPrincipalName(principalName)).thenReturn(Map.of());
+
+        // when
+        new UserSessions(sessions, events).revokeOthers(user, "current-session", "192.0.2.10");
+
+        // then
+        verifyNoInteractions(events);
     }
 }

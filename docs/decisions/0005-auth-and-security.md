@@ -58,7 +58,9 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
 
 ### Sesje
 - **Spring Session JDBC** w PostgreSQL; tabele tworzy Liquibase. Ciasteczko `SESSION` ma
-  `HttpOnly; Secure; SameSite=Lax`. Id sesji zmienia się przy logowaniu (`changeSessionId`).
+  `HttpOnly; Secure; SameSite=Lax`. Id sesji zmienia się przy logowaniu przez Springowe
+  `SessionAuthenticationStrategy` (`ChangeSessionIdAuthenticationStrategy` + rotacja tokenu CSRF
+  z tego samego repozytorium co `csrf.spa()`); logowanie lokalne używa tej samej strategii.
 - Limity: 30 min bezczynności (`spring.session.timeout`) i 12 h całkowicie
   (`velma.security.session-max-age`, filtr `SessionMaxAgeFilter` jak w wakey, bo Spring Session nie
   ma bezwzględnego wieku).
@@ -73,7 +75,9 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
 - `@Order(2)` — **użytkownik**: `/api/v1/**`, `/oauth2/**`, `/login/**`, `/logout`. `csrf.spa()`
   (ciasteczko `XSRF-TOKEN`, nagłówek `X-XSRF-TOKEN`); `/api/v1/**` bez sesji dostaje 401 zamiast
   przekierowania.
-- `@Order(3)` — **domyślny**: `/healthz` i zasoby SPA publiczne, reszta `denyAll`.
+- `@Order(3)` — **domyślny**: `/healthz` i zasoby SPA publiczne, reszta `denyAll`. CSRF jest tu
+  wyłączony: łańcuch nie loguje, więc anonimowy POST nie zakłada sesji i nie zostawia wiersza
+  sesji w bazie.
 - Request cache wyłączony.
 
 ### Dostęp tylko właściciela (D5)
@@ -84,9 +88,16 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
   automatycznie.
 
 ### Audyt (D16)
-- W bazie zapisujemy **tylko zdarzenia bezpieczeństwa**: logowanie udane i nieudane, wylogowanie,
-  unieważnienie sesji, odmowa dostępu (403, odrzucony CSRF). Wpis ma czas, osobę (gdy znana),
+- W bazie zapisujemy **tylko zdarzenia bezpieczeństwa z rozpoznaną osobą**: logowanie udane,
+  wylogowanie, unieważnienie sesji, odmowa dostępu (403, odrzucony CSRF). Wpis ma czas, osobę,
   rodzaj, powód z zamkniętej listy i adres klienta.
+- Zdarzenie bez osoby (anonimowe 403/CSRF, nieudane logowanie lokalne lub OIDC, także
+  `AnonymousAuthenticationToken`) **nie trafia do bazy**. Zostaje w logu jako WARN z powodem
+  i adresem klienta, bez loginu, hasła i tokenów. Odrzucenie żądania (403) ma dokładnie jeden WARN
+  `request rejected` z powodem (`missing-csrf-token`, `invalid-csrf-token`, `forbidden`), metodą,
+  ścieżką i adresem klienta — także wtedy, gdy osobę rozpoznano i wpis trafia do bazy. Decyzję
+  o zapisie podejmuje jedno miejsce, `SecurityEventRecorder`, więc to samo odrzucenie nie daje
+  dwóch WARN-ów.
 - Powody (`reason`): `OIDC` dla logowania OIDC — udanego i nieudanego (rodzaj zdarzenia mówi, czy
   się udało; lokalne odrzucenie callbacku i błąd dostawcy mają ten sam powód), `LOCAL` i
   `BAD_CREDENTIALS` dla logowania kontem lokalnym, `USER_REQUEST` dla wylogowania, `ONE_SESSION`

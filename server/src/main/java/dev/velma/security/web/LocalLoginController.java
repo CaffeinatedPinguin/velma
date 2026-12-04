@@ -32,6 +32,8 @@ final class LocalLoginController {
 
     private final LocalLogin localLogin;
 
+    private final LocalLoginSession localLoginSession;
+
     private final ObjectProvider<ClientRegistrationRepository> registrations;
 
     @GetLoginOptionsOperation
@@ -55,7 +57,7 @@ final class LocalLoginController {
             @RequestBody LoginRequest request, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
         Authentication authentication =
                 localLogin.authenticate(request.username(), request.password(), httpRequest.getRemoteAddr());
-        LocalLoginSession.establish(authentication, httpRequest, httpResponse);
+        localLoginSession.establish(authentication, httpRequest, httpResponse);
     }
 
     record LoginOptionsResponse(

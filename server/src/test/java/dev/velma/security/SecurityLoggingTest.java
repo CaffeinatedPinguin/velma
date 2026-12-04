@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-import dev.velma.identity.Person;
 import dev.velma.testsupport.SecurityIntegrationTest;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,20 +38,21 @@ class SecurityLoggingTest extends SecurityIntegrationTest {
     }
 
     @Test
-    void forbiddenRequestIsLoggedWithReason() throws Exception {
+    void anAnonymousForbiddenRequestIsLoggedWithReason() throws Exception {
         // given
-        Person person = person("gina");
-        MockHttpServletRequestBuilder request = post("/logout").with(login(person));
+        MockHttpServletRequestBuilder request = post("/logout");
 
         // when
         MvcResult result = perform(request);
 
         // then
-        List<String> entries = logEntries("request rejected: reason=csrf-token-missing method=POST path=/logout");
+        List<String> entries =
+                logEntries("request rejected: reason=missing-csrf-token method=POST path=/logout client=127.0.0.1");
         int status = statusOf(result);
         assertThat(status).isEqualTo(403);
         assertThat(entries).hasSize(1);
         assertThat(entries.getFirst()).contains("WARN");
+        assertThat(logEntries("kind=ACCESS_DENIED")).isEmpty();
     }
 
     private List<String> logEntries(String fragment) {

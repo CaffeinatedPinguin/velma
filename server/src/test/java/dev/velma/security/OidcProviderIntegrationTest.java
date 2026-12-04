@@ -2,8 +2,6 @@ package dev.velma.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.velma.audit.SecurityEventKind;
-import dev.velma.audit.SecurityEventReason;
 import dev.velma.testsupport.SecurityIntegrationTest;
 import java.io.IOException;
 import java.net.URI;
@@ -11,7 +9,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Objects;
-import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -193,7 +190,7 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
-    void aCallbackWithoutAStoredRequestIsAuditedAsAFailedLogin() throws Exception {
+    void aCallbackWithoutAStoredRequestIsNotAudited() throws Exception {
         // given
         HttpClient client = noRedirectClient();
         long before = securityEventCount();
@@ -205,11 +202,8 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
         // then
         assertThat(callback.statusCode()).isEqualTo(HttpStatus.FOUND.value());
         assertThat(location(callback)).isEqualTo("/login?error");
-        assertThat(securityEventCount()).isEqualTo(before + 1);
-        EventRow row = latestSecurityEvent();
-        assertThat(row.kind()).isEqualTo(SecurityEventKind.LOGIN_FAILED.name());
-        assertThat(row.reason()).isEqualTo(SecurityEventReason.OIDC.name());
-        assertThat(row.personId()).isNull();
+        // The failure has no person, so it only reaches the log (point 2 of the review).
+        assertThat(securityEventCount()).isEqualTo(before);
     }
 
     private long securityEventCount() {
@@ -217,23 +211,6 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
                 .query(Long.class)
                 .single();
     }
-
-    private EventRow latestSecurityEvent() {
-        return jdbc().sql("""
-                        SELECT kind, reason, person_id
-                        FROM security_event
-                        ORDER BY occurred_at DESC, id DESC
-                        LIMIT 1
-                        """)
-                .query((resultSet, rowNumber) -> new EventRow(
-                        resultSet.getString("kind"),
-                        resultSet.getString("reason"),
-                        resultSet.getObject("person_id", UUID.class)))
-                .single();
-    }
-
-    private record EventRow(
-            String kind, String reason, @Nullable UUID personId) {}
 
     private HttpResponse<String> completeLogin(HttpClient client, String authorizationUrl)
             throws IOException, InterruptedException {

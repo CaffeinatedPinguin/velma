@@ -66,7 +66,9 @@ public class UserSessions {
 
     public void revokeOthers(CurrentUser user, @Nullable String currentSessionId, String clientAddress) {
         int ended = deleteWhere(user, session -> !Objects.equals(session.getId(), currentSessionId));
-        recordRevocation(user, SecurityEventReason.OTHER_SESSIONS, clientAddress);
+        if (ended > 0) {
+            recordRevocation(user, SecurityEventReason.OTHER_SESSIONS, clientAddress);
+        }
         log.info("Ended {} other sessions of person {}", ended, user.personId());
     }
 

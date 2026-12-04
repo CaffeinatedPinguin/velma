@@ -7,10 +7,10 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 enum RejectReason {
-    ACCESS_DENIED("access-denied"),
-    CSRF_TOKEN_MISSING("csrf-token-missing"),
-    CSRF_TOKEN_INVALID("csrf-token-invalid"),
-    MISSING_AUTHENTICATION("missing-authentication");
+    MISSING_AUTHENTICATION("missing-authentication"),
+    MISSING_CSRF_TOKEN("missing-csrf-token"),
+    INVALID_CSRF_TOKEN("invalid-csrf-token"),
+    FORBIDDEN("forbidden");
 
     private final String wireName;
 }
