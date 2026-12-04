@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makieta: Lista, wariant B (etap 2a, szkic)</title>
+<style>
+/* Tokeny: docs/specs/theme.md. Wariant B: lista w karcie z nagłówkiem sekcji. Kolejność zmienia się przeciąganiem za uchwyt ⋮⋮ (desktop). Menu „···” ma zawsze „Przenieś wyżej” i „Przenieś niżej” dla klawiatury i dotyku. */
+.t-dark{--page:#121316;--surface:#1B1B1F;--raised:#232328;--subtle:#17171B;--sidebar:#18191D;--heading:#EDEDF1;--body:#C6C6CE;--muted:#93939F;--soft:#2D2D34;--border:#74747F;--chip:#26272E;--accent:#7367F0;--accent-text:#8E84F5;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.12);--danger:#FF8586;--focus:#8E84F5;--scrim:rgba(0,0,0,.55)}
+.t-light{--page:#F6F6F8;--surface:#FFFFFF;--raised:#FFFFFF;--subtle:#F1F1F4;--sidebar:#FBFBFC;--heading:#1C1C23;--body:#3D3D48;--muted:#62626F;--soft:#E3E3E9;--border:#8A8A97;--chip:#EEF0F4;--accent:#7367F0;--accent-text:#5B4FD3;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.10);--danger:#B22F31;--focus:#5B4FD3;--scrim:rgba(20,20,30,.35)}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#E9E9EE;font:14px/20px Geist,Inter,"Segoe UI",sans-serif;color:#1C1C23}
+h1{font-size:20px;margin:0 0 4px}
+.note{color:#444;margin:0 0 20px;max-width:1100px}
+.lbl{font-weight:600;margin:0 0 8px;color:#333}
+.frame{border:1px solid #C9C9D1;border-radius:10px;overflow:hidden;background:var(--page);color:var(--body);margin-bottom:24px}
+.t-dark.frame,.t-dark.phone{border-color:#000}
+.app{height:600px;display:grid;grid-template-columns:240px 1fr}
+.side{background:var(--sidebar);border-right:1px solid var(--soft);padding:12px 10px;font-size:14px}
+.side .brand{font-weight:600;color:var(--heading);padding:6px 8px 12px}
+.side .nav{height:32px;display:flex;align-items:center;padding:0 8px;border-radius:5px}
+.side .nav.on{background:var(--selected);color:var(--accent-text)}
+.side .sec{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:14px 8px 6px}
+.col{display:flex;flex-direction:column;min-width:0}
+.top{height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--soft);background:var(--surface)}
+.search{flex:1;max-width:360px;height:32px;border:1px solid var(--soft);border-radius:5px;background:var(--subtle);padding:0 10px;display:flex;align-items:center;color:var(--muted);font-size:13px}
+.btn{height:32px;padding:0 12px;border-radius:5px;border:1px solid var(--border);background:transparent;color:var(--heading);font:600 13px/1 Geist,Inter,sans-serif;margin-left:auto}
+.btn.p{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.content{padding:18px 24px;overflow:hidden}
+.ph{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.ph h2{margin:0;font-size:21px;line-height:28px;color:var(--heading);font-weight:600}
+.ph .cnt{color:var(--muted);font-size:14px}
+.ph .seg{margin-left:auto;display:flex;border:1px solid var(--soft);border-radius:6px;overflow:hidden;background:var(--subtle)}
+.ph .seg div{padding:0 12px;height:28px;line-height:28px;font-size:12px;color:var(--muted)}
+.ph .seg .on{background:var(--selected);color:var(--accent-text);font-weight:600}
+.sub{color:var(--muted);font-size:13px;margin-bottom:14px}
+.alert{border:1px solid var(--danger);border-radius:8px;padding:10px 12px;margin-bottom:12px;color:var(--heading);font-size:13px;background:var(--subtle)}
+.alert b{display:block;color:var(--danger);margin-bottom:2px}
+.alert .ab{margin-top:8px;display:inline-block;height:28px;line-height:26px;padding:0 10px;border-radius:5px;border:1px solid var(--border);font-size:12px;font-weight:600;color:var(--heading)}
+.card{border:1px solid var(--soft);border-radius:10px;background:var(--surface);overflow:hidden;margin-bottom:12px}
+.card .hd{height:34px;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--subtle);border-bottom:1px solid var(--soft);font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.card .hd .tg{margin-left:auto;text-transform:none;letter-spacing:0;color:var(--accent-text);font-weight:500}
+.row{height:42px;display:flex;align-items:center;gap:10px;padding:0 6px 0 4px;border-bottom:1px solid var(--soft);color:var(--heading);font-size:14px}
+.row:last-child{border-bottom:0}
+.row.moving{background:var(--selected);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.row.drop{box-shadow:inset 0 2px 0 var(--accent-text)}
+.grip{width:16px;color:var(--border);text-align:center;font-size:13px;letter-spacing:-2px;flex:none;cursor:grab}
+.box{width:16px;height:16px;border:1.5px solid var(--border);border-radius:4px;flex:none}
+.row .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .meta{font-size:12px;color:var(--muted);white-space:nowrap}
+.row .meta.od{color:var(--danger);font-weight:600}
+.row .tag{font-size:11px;color:var(--muted);border:1px solid var(--soft);border-radius:4px;padding:0 5px;line-height:16px}
+.menu{width:28px;height:28px;border-radius:5px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:16px;flex:none}
+.pri{width:3px;align-self:stretch;margin:8px 0;border-radius:2px;background:var(--danger)}
+.pri.m{background:#D9A400}.pri.l{background:var(--accent-text)}
+.states{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 24px}
+.statebox{background:#fff;border:1px solid #C9C9D1;border-radius:8px;padding:12px;color:#1C1C23;font-size:13px}
+.statebox b{display:block;margin-bottom:4px}
+.phones{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+.phone{width:390px;height:780px;position:relative;overflow:hidden;background:var(--page);color:var(--body);border:1px solid #C9C9D1;border-radius:24px}
+.phone .ptop{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:var(--surface);color:var(--heading);font-weight:600;font-size:18px;border-bottom:1px solid var(--soft)}
+.phone .pb{padding:12px 16px}
+.phone .pseg{display:flex;border:1px solid var(--soft);border-radius:6px;overflow:hidden;background:var(--subtle);margin-bottom:10px}
+.phone .pseg div{flex:1;text-align:center;height:36px;line-height:36px;font-size:13px;color:var(--muted)}
+.phone .pseg .on{background:var(--selected);color:var(--accent-text);font-weight:600}
+.prow{min-height:56px;display:flex;align-items:center;gap:12px;padding:0 4px 0 16px;border-bottom:1px solid var(--soft);color:var(--heading);font-size:15px}
+.prow:last-child{border-bottom:0}
+.prow.moving{background:var(--selected);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.prow.drop{box-shadow:inset 0 2px 0 var(--accent-text)}
+.ph44{width:44px;height:44px;margin-left:-8px;display:flex;align-items:center;justify-content:center;color:var(--border);font-size:13px;letter-spacing:-2px;flex:none;touch-action:none}
+.prow .box{width:22px;height:22px}
+.prow .tt{flex:1;min-width:0}
+.prow .tt small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.prow .pm{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:20px}
+.pfoot{position:absolute;left:0;right:0;bottom:0;height:64px;background:var(--surface);border-top:1px solid var(--soft);display:flex;justify-content:space-around;align-items:center}
+.pfoot div{width:96px;height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--muted)}
+.pfoot .on{color:var(--accent-text)}
+.pfoot .addb{width:44px;height:44px;border-radius:22px;background:var(--primary);color:var(--on-primary);font-size:22px;line-height:44px;text-align:center}
+.sheet{position:absolute;left:0;right:0;bottom:64px;background:var(--raised);border-radius:16px 16px 0 0;border-top:1px solid var(--soft);padding:8px 0 16px;box-shadow:0 -8px 24px rgba(0,0,0,.3)}
+.sheet .grab{width:36px;height:4px;border-radius:2px;background:var(--border);margin:0 auto 8px}
+.sheet div.it{height:48px;display:flex;align-items:center;padding:0 16px;color:var(--heading);font-size:15px}
+</style>
+</head>
+<body>
+<h1>Lista — wariant B: karta z przeciąganiem</h1>
+<p class="note">Lista w karcie z nagłówkiem sekcji. Kolejność zmienia się przeciągnięciem za uchwyt ⋮⋮ na desktopie: wiersz unosi się, a linia pokazuje miejsce upuszczenia. Menu „···” ma zawsze „Przenieś wyżej” i „Przenieś niżej”, więc kolejność da się zmienić klawiaturą i na telefonie. Ukończone w zwiniętej sekcji na dole. Tekst PL.</p>
+
+<div class="lbl">1. Desktop, ciemny: przeciąganie wiersza w trakcie</div>
+<div class="frame t-dark">
+  <div class="app">
+    <aside class="side">
+      <div class="brand">Velma <span style="font-weight:400;color:var(--muted)">▾ Zadania</span></div>
+      <div class="nav">Dziś</div><div class="nav">Nadchodzące</div>
+      <div class="sec">Moje listy</div><div class="nav">Skrzynka</div><div class="nav on">Praca</div><div class="nav">Dom</div>
+      <div class="sec">Ogólne</div><div class="nav">Tagi</div><div class="nav">Ustawienia</div>
+    </aside>
+    <div class="col">
+      <div class="top"><div class="search">Szukaj zadań, notatek, tagów…</div><button class="btn p">+ Dodaj</button></div>
+      <div class="content">
+        <div class="ph"><h2>Praca</h2><span class="cnt">(4)</span>
+          <span class="seg"><div class="on">Lista</div><div>Kanban</div></span></div>
+        <div class="sub">Otwarte zadania na tej liście. Przeciągnij za ⋮⋮, aby zmienić kolejność.</div>
+        <div class="card">
+          <div class="hd">Otwarte <span class="tg">4</span></div>
+          <div class="row"><span class="grip">⋮⋮</span><span class="pri"></span><span class="box"></span><span class="t">Wysłać fakturę klientowi</span><span class="tag">pilne</span><span class="meta od">wczoraj</span><span class="menu">···</span></div>
+          <div class="row drop"><span class="grip">⋮⋮</span><span class="pri m"></span><span class="box"></span><span class="t">Przygotować ofertę</span><span class="meta">pt, 18:00</span><span class="menu">···</span></div>
+          <div class="row moving"><span class="grip">⋮⋮</span><span class="pri l"></span><span class="box"></span><span class="t">Umówić spotkanie</span><span class="meta">bez terminu</span><span class="menu">···</span></div>
+          <div class="row"><span class="grip">⋮⋮</span><span class="pri"></span><span class="box"></span><span class="t">Zaktualizować umowę</span><span class="meta">pon</span><span class="menu">···</span></div>
+        </div>
+        <div class="card">
+          <div class="hd">Ukończone <span class="tg">2 · Pokaż ▸</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="lbl">Jasny motyw (ten sam układ, skrócony)</div>
+<div class="frame t-light" style="height:300px">
+  <div class="content">
+    <div class="ph"><h2>Praca</h2><span class="cnt">(4)</span>
+      <span class="seg"><div class="on">Lista</div><div>Kanban</div></span></div>
+    <div class="sub">Otwarte zadania na tej liście. Przeciągnij za ⋮⋮, aby zmienić kolejność.</div>
+    <div class="card">
+      <div class="hd">Otwarte <span class="tg">2</span></div>
+      <div class="row"><span class="grip">⋮⋮</span><span class="pri"></span><span class="box"></span><span class="t">Wysłać fakturę klientowi</span><span class="meta od">wczoraj</span><span class="menu">···</span></div>
+      <div class="row"><span class="grip">⋮⋮</span><span class="pri l"></span><span class="box"></span><span class="t">Umówić spotkanie</span><span class="meta">bez terminu</span><span class="menu">···</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="lbl">2. Stany</div>
+<div class="states">
+  <div class="statebox"><b>Przeciąganie w trakcie</b>Wiersz unosi się z cieniem, linia pokazuje miejsce upuszczenia. Pozostałe wiersze nie reagują na kliknięcia do końca zmiany.</div>
+  <div class="statebox"><b>Zmiana kolejności się nie udała</b>Wiersz wraca na poprzednie miejsce; nad kartą „Nie udało się zmienić kolejności.” i „Ponów zmianę kolejności”.</div>
+  <div class="statebox"><b>Zmiana przez menu</b>„Przenieś wyżej” przy pierwszym wierszu i „Przenieś niżej” przy ostatnim są nieaktywne; etykieta pozostaje widoczna, bez ukrywania pozycji.</div>
+  <div class="statebox"><b>Pusta lista</b>„Ta lista jest pusta” + „Dodaj pierwsze zadanie, aby zacząć.”</div>
+</div>
+
+<div class="lbl">3. Telefon, ciemny i jasny: przytrzymaj wiersz, aby go przesunąć (bez uchwytu); menu „⋯” jako dostępna alternatywa</div>
+<div class="phones">
+  <div class="phone t-dark">
+    <div class="ptop"><span>Praca</span><span style="color:var(--muted);font-size:13px">(4)</span></div>
+    <div class="pb">
+      <div class="pseg"><div class="on">Lista</div><div>Kanban</div></div>
+    </div>
+    <div class="card" style="margin:0 16px">
+      <div class="hd">Otwarte</div>
+      <div class="prow"><span class="box"></span><span class="tt">Wysłać fakturę klientowi<small style="color:var(--danger);font-weight:600">wczoraj · pilne</small></span><span class="pm">⋯</span></div>
+      <div class="prow moving"><span class="box"></span><span class="tt">Przygotować ofertę<small>pt, 18:00</small></span><span class="pm">⋯</span></div>
+      <div class="prow drop"><span class="box"></span><span class="tt">Umówić spotkanie<small>bez terminu</small></span><span class="pm">⋯</span></div>
+      <div class="prow"><span class="box"></span><span class="tt">Zaktualizować umowę<small>pon</small></span><span class="pm">⋯</span></div>
+    </div>
+    <div class="pfoot"><div class="on">▣<br>Dziś</div><div class="addb">+</div><div>⋯<br>Więcej</div></div>
+    <div class="sheet">
+      <div class="grab"></div>
+      <div class="it">Przenieś wyżej</div>
+      <div class="it">Przenieś niżej</div>
+      <div class="it">Edytuj</div>
+      <div class="it" style="color:var(--danger)">Usuń</div>
+    </div>
+  </div>
+  <div class="phone t-light">
+    <div class="ptop"><span>Praca</span><span style="color:var(--muted);font-size:13px">(0)</span></div>
+    <div class="pb">
+      <div class="pseg"><div class="on">Lista</div><div>Kanban</div></div>
+      <div class="alert" style="margin:0 0 10px"><b>Nie udało się zmienić kolejności</b>Wiersz wrócił na poprzednie miejsce.<span class="ab">Ponów zmianę kolejności</span></div>
+      <div style="text-align:center;color:var(--muted);padding:40px 16px">Ta lista jest pusta. Dodaj pierwsze zadanie, aby zacząć.</div>
+    </div>
+    <div class="pfoot"><div class="on">▣<br>Dziś</div><div class="addb">+</div><div>⋯<br>Więcej</div></div>
+  </div>
+</div>
+</body>
+</html>
