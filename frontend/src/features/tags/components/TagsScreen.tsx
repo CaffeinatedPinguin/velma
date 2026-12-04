@@ -10,7 +10,7 @@ import { MOBILE_QUERY, TagsStatus } from '../model'
 import styles from '../tags.module.css'
 import { TagCatalog } from './TagCatalog'
 import { TagDeleteDialog } from './TagDeleteDialog'
-import { TagEditor } from './TagEditor'
+import { TagEditor } from './editor/TagEditor'
 
 const NEW_TAG = 'new'
 

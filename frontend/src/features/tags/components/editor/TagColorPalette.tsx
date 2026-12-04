@@ -2,10 +2,10 @@ import { Radio } from '@mantine/core'
 import { IconCheck } from '@tabler/icons-react'
 import type { CSSProperties, ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { TagColor } from '../../../shared/api/generated/enums'
-import { TAG_COLORS, TAG_NO_COLOR, tagColorToken } from '../model'
-import type { TagColorChoice } from '../model'
-import styles from '../tags.module.css'
+import type { TagColor } from '../../../../shared/api/generated/enums'
+import { TAG_COLORS, TAG_NO_COLOR, tagColorToken } from '../../model'
+import type { TagColorChoice } from '../../model'
+import styles from '../../tags.module.css'
 
 function swatchStyle(color: TagColor): CSSProperties {
   return { '--tag-swatch': tagColorToken(color) } as CSSProperties
