@@ -15,15 +15,22 @@ import dev.velma.security.login.LoginSuccessRedirect;
 import dev.velma.security.session.SessionMetadata;
 import dev.velma.security.session.UserSessions;
 import dev.velma.testsupport.SecurityIntegrationTest;
+import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
@@ -34,6 +41,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /** Every security event of ADR 0005 reaches the audit table with its kind, reason, person and address. */
+@ExtendWith(OutputCaptureExtension.class)
 class SecurityAuditIntegrationTest extends SecurityIntegrationTest {
 
     private static final String ADDRESS = "192.0.2.10";
@@ -65,7 +73,7 @@ class SecurityAuditIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
-    void aFailedLoginIsAudited() throws Exception {
+    void aFailedLoginWithoutAPersonIsNotAudited() throws Exception {
         // given
         MockHttpServletRequest request = request();
         MockHttpServletResponse response = new MockHttpServletResponse();
@@ -76,7 +84,7 @@ class SecurityAuditIntegrationTest extends SecurityIntegrationTest {
         new LoginFailureRedirect(bean(SecurityEventRecorder.class)).onAuthenticationFailure(request, response, failure);
 
         // then
-        assertSingleEvent(SecurityEventKind.LOGIN_FAILED, SecurityEventReason.OIDC, null, before, ADDRESS);
+        assertThat(eventCount()).isEqualTo(before);
     }
 
     @Test
@@ -143,7 +151,7 @@ class SecurityAuditIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
-    void aRejectedCsrfIsAudited() throws Exception {
+    void aRejectedCsrfIsAudited(CapturedOutput output) throws Exception {
         // given
         Person person = person("csrf-" + UUID.randomUUID());
         UUID personId = person.id().value();
@@ -160,6 +168,10 @@ class SecurityAuditIntegrationTest extends SecurityIntegrationTest {
         assertThat(contentType).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         assertSingleEvent(
                 SecurityEventKind.ACCESS_DENIED, SecurityEventReason.CSRF_REJECTED, personId, before, ADDRESS);
+        assertThat(logEntries(
+                        output,
+                        "request rejected: reason=missing-csrf-token method=POST path=/logout client=" + ADDRESS))
+                .hasSize(1);
     }
 
     @Test
@@ -181,6 +193,31 @@ class SecurityAuditIntegrationTest extends SecurityIntegrationTest {
 
         // then
         assertSingleEvent(SecurityEventKind.ACCESS_DENIED, SecurityEventReason.FORBIDDEN, personId, before, ADDRESS);
+    }
+
+    @Test
+    void anAnonymousForbiddenRequestIsNotAudited() {
+        // given
+        MockHttpServletRequest request = request();
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        Authentication anonymous = new AnonymousAuthenticationToken(
+                "key", "anonymousUser", List.of(new SimpleGrantedAuthority("ROLE_ANONYMOUS")));
+        SecurityContextHolder.getContext().setAuthentication(anonymous);
+        long before = eventCount();
+
+        try {
+            // when
+            bean(ForbiddenRequestLog.class).handle(request, response, new AccessDeniedException("denied"));
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+
+        // then
+        assertThat(eventCount()).isEqualTo(before);
+    }
+
+    private static List<String> logEntries(CapturedOutput output, String fragment) {
+        return output.getOut().lines().filter(line -> line.contains(fragment)).toList();
     }
 
     private void assertSingleEvent(

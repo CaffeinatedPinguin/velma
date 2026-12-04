@@ -8,8 +8,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.servlet.HandlerExecutionChain;
+import org.springframework.web.servlet.HandlerMapping;
+import org.springframework.web.servlet.resource.CachingResourceResolver;
+import org.springframework.web.servlet.resource.CachingResourceTransformer;
+import org.springframework.web.servlet.resource.ResourceHttpRequestHandler;
 
 class SpaFallbackTest extends PostgresIntegrationTest {
 
@@ -68,6 +74,25 @@ class SpaFallbackTest extends PostgresIntegrationTest {
         // then
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(body).contains("\"status\":\"UP\"");
+    }
+
+    @Test
+    void theResourceChainDoesNotCacheTheSpaOrStaticResources() throws Exception {
+        // given
+        responseOf("/notes/missing-one");
+        responseOf("/payments/missing-two");
+        HandlerMapping mapping = applicationContext().getBean("resourceHandlerMapping", HandlerMapping.class);
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/notes/missing-one");
+
+        // when
+        HandlerExecutionChain chain = Objects.requireNonNull(mapping.getHandler(request));
+
+        // then
+        Object handler = Objects.requireNonNull(chain.getHandler());
+        assertThat(handler).isInstanceOf(ResourceHttpRequestHandler.class);
+        ResourceHttpRequestHandler resourceHandler = (ResourceHttpRequestHandler) handler;
+        assertThat(resourceHandler.getResourceResolvers()).noneMatch(CachingResourceResolver.class::isInstance);
+        assertThat(resourceHandler.getResourceTransformers()).noneMatch(CachingResourceTransformer.class::isInstance);
     }
 
     @Test

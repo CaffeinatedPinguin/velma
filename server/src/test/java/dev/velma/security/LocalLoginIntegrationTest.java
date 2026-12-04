@@ -81,6 +81,7 @@ class LocalLoginIntegrationTest extends LocalAccountsIntegrationTest {
     void aWrongUsernameAndAWrongPasswordHaveTheSameResponse() throws Exception {
         // given
         TestHttpClient client = http();
+        long before = eventCount();
 
         // when
         HttpResponse<String> wrongUsername = login(client, "missing-account", LOCAL_PASSWORD);
@@ -95,7 +96,8 @@ class LocalLoginIntegrationTest extends LocalAccountsIntegrationTest {
         assertThat(contentType).startsWith(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         assertThat(code).isEqualTo("invalid_credentials");
         assertThat(wrongUsername.body()).doesNotContain(LOCAL_USERNAME, LOCAL_PASSWORD, "wrong-password");
-        assertAuditWithoutCredentials(SecurityEventKind.LOGIN_FAILED, SecurityEventReason.BAD_CREDENTIALS);
+        // An unknown login is anonymous, so it stays in the log and never reaches the audit table.
+        assertThat(eventCount()).isEqualTo(before);
     }
 
     @Test
@@ -150,6 +152,41 @@ class LocalLoginIntegrationTest extends LocalAccountsIntegrationTest {
 
         // then
         assertThat(statusOf(result)).isEqualTo(403);
+    }
+
+    @Test
+    void aLocalLoginRotatesTheCsrfToken() throws Exception {
+        // given
+        TestHttpClient client = http();
+        HttpResponse<String> options = client.get(ApiPaths.AUTH_OPTIONS);
+        String previousToken = client.cookie("XSRF-TOKEN");
+
+        // when
+        HttpResponse<String> login = client.post(ApiPaths.AUTH_LOGIN, loginBody(LOCAL_USERNAME, LOCAL_PASSWORD));
+        String rotatedToken = client.cookie("XSRF-TOKEN");
+
+        // then
+        assertThat(options.statusCode()).isEqualTo(200);
+        assertThat(login.statusCode()).isEqualTo(204);
+        assertThat(previousToken).isNotBlank();
+        assertThat(rotatedToken).isNotBlank().isNotEqualTo(previousToken);
+        HttpResponse<String> logout = client.post(ApiPaths.LOGOUT, "{}");
+        assertThat(logout.statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void anAnonymousPostToTheDefaultChainCreatesNoSessionOrAuditRow() throws Exception {
+        // given
+        long sessionsBefore = sessionCount();
+        long eventsBefore = eventCount();
+
+        // when
+        MvcResult result = perform(post("/notes/anonymous-post"));
+
+        // then
+        assertThat(statusOf(result)).isEqualTo(401);
+        assertThat(sessionCount()).isEqualTo(sessionsBefore);
+        assertThat(eventCount()).isEqualTo(eventsBefore);
     }
 
     private StoredLanguage languageAfterLogin(String username, @Nullable String acceptLanguage) throws Exception {
@@ -207,6 +244,18 @@ class LocalLoginIntegrationTest extends LocalAccountsIntegrationTest {
         return jdbc().sql("""
                         SELECT person_id FROM person_identity WHERE issuer = 'local' AND subject = ?
                         """).param(username).query(UUID.class).single();
+    }
+
+    private long eventCount() {
+        return jdbc().sql("SELECT count(*) FROM security_event")
+                .query(Long.class)
+                .single();
+    }
+
+    private long sessionCount() {
+        return jdbc().sql("SELECT count(*) FROM spring_session")
+                .query(Long.class)
+                .single();
     }
 
     private void assertAuditWithoutCredentials(SecurityEventKind kind, SecurityEventReason reason) {

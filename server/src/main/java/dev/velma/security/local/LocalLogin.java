@@ -44,7 +44,7 @@ public final class LocalLogin {
         }
         Optional<LocalAccount> account = accountOf(username);
         if (account.isEmpty()) {
-            passwords.matches(password, LocalPassword.DUMMY_HASH);
+            passwords.matches(password, passwords.dummyHash());
             throw failed(clientAddress);
         }
         LocalAccount local = account.get();

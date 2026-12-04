@@ -27,7 +27,8 @@ class SpaWebConfiguration implements WebMvcConfigurer {
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         registry.addResourceHandler("/**")
                 .addResourceLocations(STATIC_LOCATION)
-                .resourceChain(true)
+                // The application keeps no resource cache; static assets belong to the web server.
+                .resourceChain(false)
                 .addResolver(new SpaResourceResolver());
     }
 

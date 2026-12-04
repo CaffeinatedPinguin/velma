@@ -1,11 +1,9 @@
 package dev.velma.security.events;
 
-import dev.velma.audit.SecurityEventKind;
 import dev.velma.audit.SecurityEventReason;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -14,8 +12,10 @@ import org.springframework.security.web.csrf.InvalidCsrfTokenException;
 import org.springframework.security.web.csrf.MissingCsrfTokenException;
 import org.springframework.stereotype.Component;
 
-/** Logs and audits every 403 with a fixed reason and renders it through the single MVC exception advice. */
-@Slf4j
+/**
+ * Audits every 403 with a fixed reason and renders it through the single MVC exception advice. The
+ * recorder logs the rejection and decides whether the event is stored or only logged (ADR 0005).
+ */
 @Component
 @RequiredArgsConstructor
 public final class ForbiddenRequestLog implements AccessDeniedHandler {
@@ -26,29 +26,28 @@ public final class ForbiddenRequestLog implements AccessDeniedHandler {
 
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException exception) {
-        String reason = reasonFor(exception).getWireName();
-        log.warn("request rejected: reason={} method={} path={}", reason, request.getMethod(), request.getRequestURI());
         record(exception, request);
         responder.render(request, response, exception);
     }
 
     private void record(AccessDeniedException exception, HttpServletRequest request) {
-        SecurityEventReason reason =
-                isCsrfRejected(exception) ? SecurityEventReason.CSRF_REJECTED : SecurityEventReason.FORBIDDEN;
+        RejectReason rejectReason = rejectReasonOf(exception);
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        events.record(SecurityEventKind.ACCESS_DENIED, reason, authentication, request.getRemoteAddr());
+        events.recordRejection(rejectReason, eventReasonOf(rejectReason), authentication, request);
     }
 
-    private static boolean isCsrfRejected(AccessDeniedException exception) {
-        return exception instanceof MissingCsrfTokenException || exception instanceof InvalidCsrfTokenException;
-    }
-
-    private static RejectReason reasonFor(AccessDeniedException exception) {
+    private static RejectReason rejectReasonOf(AccessDeniedException exception) {
         if (exception instanceof MissingCsrfTokenException) {
-            return RejectReason.CSRF_TOKEN_MISSING;
+            return RejectReason.MISSING_CSRF_TOKEN;
         }
         return exception instanceof InvalidCsrfTokenException
-                ? RejectReason.CSRF_TOKEN_INVALID
-                : RejectReason.ACCESS_DENIED;
+                ? RejectReason.INVALID_CSRF_TOKEN
+                : RejectReason.FORBIDDEN;
+    }
+
+    private static SecurityEventReason eventReasonOf(RejectReason rejectReason) {
+        return rejectReason == RejectReason.FORBIDDEN
+                ? SecurityEventReason.FORBIDDEN
+                : SecurityEventReason.CSRF_REJECTED;
     }
 }
