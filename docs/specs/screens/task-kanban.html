@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makieta: Kanban, wariant B (etap 2a, szkic)</title>
+<style>
+/* Tokeny: docs/specs/theme.md. Wariant B: kolumny w równej siatce na desktopie; na telefonie przełącznik kolumn u góry jako cele upuszczenia i jedna kolumna na pełną szerokość. */
+.t-dark{--page:#121316;--surface:#1B1B1F;--raised:#232328;--subtle:#17171B;--sidebar:#18191D;--heading:#EDEDF1;--body:#C6C6CE;--muted:#93939F;--soft:#2D2D34;--border:#74747F;--chip:#26272E;--accent:#7367F0;--accent-text:#8E84F5;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.14);--danger:#FF8586;--scrim:rgba(0,0,0,.55)}
+.t-light{--page:#F6F6F8;--surface:#FFFFFF;--raised:#FFFFFF;--subtle:#F1F1F4;--sidebar:#FBFBFC;--heading:#1C1C23;--body:#3D3D48;--muted:#62626F;--soft:#E3E3E9;--border:#8A8A97;--chip:#EEF0F4;--accent:#7367F0;--accent-text:#5B4FD3;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.10);--danger:#B22F31;--scrim:rgba(20,20,30,.35)}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#E9E9EE;font:15px/22px Geist,Inter,"Segoe UI",sans-serif;color:#1C1C23}
+h1{font-size:22px;margin:0 0 6px}
+.note{color:#333;margin:0 0 22px;max-width:1100px;font-size:14px}
+.lbl{font-weight:600;margin:0 0 8px;color:#333;font-size:14px}
+.frame{border:1px solid #C9C9D1;border-radius:10px;overflow:hidden;background:var(--page);color:var(--body);margin-bottom:26px;position:relative;height:620px}
+.t-dark.frame,.t-dark.phone{border-color:#000}
+.app{height:100%;display:grid;grid-template-columns:220px 1fr}
+.side{background:var(--sidebar);border-right:1px solid var(--soft);padding:14px 10px;font-size:15px}
+.side .brand{font-weight:600;color:var(--heading);padding:6px 8px 14px}
+.side .nav{height:36px;display:flex;align-items:center;padding:0 10px;border-radius:6px}
+.side .nav.on{background:var(--selected);color:var(--accent-text);font-weight:600}
+.side .sec{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:16px 10px 6px}
+.col{display:flex;flex-direction:column;min-width:0}
+.top{height:60px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--soft);background:var(--surface)}
+.search{flex:1;max-width:360px;height:36px;border:1px solid var(--soft);border-radius:6px;background:var(--subtle);padding:0 12px;display:flex;align-items:center;color:var(--muted);font-size:14px}
+.btn{height:36px;padding:0 14px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--heading);font:600 14px/1 Geist,Inter,sans-serif;margin-left:auto}
+.btn.p{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.content{padding:18px 22px;flex:1;overflow:hidden}
+.ph{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.ph h2{margin:0;font-size:24px;line-height:30px;color:var(--heading);font-weight:600}
+.ph .cnt{color:var(--muted);font-size:15px}
+.ph .seg{margin-left:auto;display:flex;border:1px solid var(--soft);border-radius:6px;overflow:hidden;background:var(--subtle)}
+.ph .seg div{padding:0 14px;height:32px;line-height:32px;font-size:14px;color:var(--muted)}
+.ph .seg .on{background:var(--selected);color:var(--accent-text);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.column{background:var(--subtle);border:1px solid var(--soft);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;min-height:400px}
+.column.drop{border-color:var(--accent-text);background:var(--selected)}
+.column.sys{border-style:dashed;background:transparent}
+.ch{display:flex;align-items:center;gap:8px;color:var(--heading);font-weight:600;font-size:16px;padding:0 2px 8px;border-bottom:1px solid var(--soft)}
+.ch .cnt{color:var(--muted);font-weight:500}
+.ch .m{margin-left:auto;color:var(--muted);font-size:18px}
+.card{background:var(--surface);border:1px solid var(--soft);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;color:var(--heading)}
+.card.drag{border-color:var(--accent-text);box-shadow:0 8px 18px rgba(0,0,0,.35)}
+.card .ttl{font-size:15px;line-height:21px}
+.card .meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.card .meta .od{color:var(--danger);font-weight:600}
+.card .meta .dot{width:8px;height:8px;border-radius:4px;background:var(--danger)}
+.card .meta .dot.m{background:#D9A400}
+.card .meta .dot.l{background:var(--accent-text)}
+.tag{font-size:12px;color:var(--muted);border:1px solid var(--soft);border-radius:5px;padding:0 6px;line-height:20px}
+.add{height:36px;display:flex;align-items:center;padding:0 12px;border-radius:8px;color:var(--muted);font-size:14px;border:1px dashed var(--border)}
+.done{margin-top:16px;font-size:14px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.done .tg{margin-left:auto;color:var(--accent-text);font-weight:600}
+.states{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 26px}
+.statebox{background:#fff;border:1px solid #C9C9D1;border-radius:8px;padding:14px;color:#1C1C23;font-size:14px}
+.statebox b{display:block;margin-bottom:4px}
+.phones{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.phone{width:390px;height:780px;position:relative;overflow:hidden;background:var(--page);color:var(--body);border:1px solid #C9C9D1;border-radius:24px}
+.phone .ptop{height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:var(--surface);color:var(--heading);font-weight:600;font-size:19px;border-bottom:1px solid var(--soft)}
+.phone .ptop small{color:var(--muted);font-size:14px;font-weight:500}
+.pchips{display:flex;gap:8px;padding:12px 16px;overflow:hidden}
+.pchips span{height:40px;line-height:38px;padding:0 14px;border-radius:20px;border:1px solid var(--soft);background:var(--chip);color:var(--body);font-size:15px;white-space:nowrap}
+.pchips span.on{border-color:var(--accent-text);color:var(--accent-text);background:var(--selected);font-weight:600}
+.pchips span.drop{border:2px dashed var(--accent-text);color:var(--accent-text);font-weight:600}
+.pbody{padding:4px 16px;display:flex;flex-direction:column;gap:10px}
+.pcard{min-height:64px;background:var(--surface);border:1px solid var(--soft);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px;color:var(--heading)}
+.pcard.drag{border-color:var(--accent-text);box-shadow:0 12px 24px rgba(0,0,0,.45)}
+.pcard .ttl{font-size:16px;line-height:22px}
+.pcard .meta{font-size:13px;color:var(--muted)}
+.pcard .more{position:absolute;right:4px;top:4px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:20px}
+.pbar{position:absolute;left:0;right:0;bottom:0;height:64px;background:var(--surface);border-top:1px solid var(--soft);display:flex;justify-content:space-around;align-items:center}
+.pbar div{width:96px;height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--muted)}
+.pbar .on{color:var(--accent-text)}
+.pbar .addb{width:44px;height:44px;border-radius:22px;background:var(--primary);color:var(--on-primary);font-size:22px;line-height:44px;text-align:center}
+</style>
+</head>
+<body>
+<h1>Kanban — wariant B: siatka kolumn</h1>
+<p class="note">Kolumny w równej siatce bez przewijania poziomego na desktopie, nowa kolumna przez przycisk w nagłówku. Karty przeciąga się między kolumnami. „Bez kolumny” zawsze na końcu, bez menu. Karta: tytuł, termin, priorytet, znacznik powtarzania, najwyżej dwa tagi i „+N”. Telefon: u góry przełącznik kolumn, a pod nim karty wybranej kolumny; na razie bez przenoszenia kart. Tekst PL.</p>
+
+<div class="lbl">1. Desktop, ciemny: przeciąganie karty do kolumny „W realizacji”</div>
+<div class="frame t-dark">
+  <div class="app">
+    <aside class="side">
+      <div class="brand">Velma <span style="font-weight:400;color:var(--muted)">▾ Zadania</span></div>
+      <div class="nav">Dziś</div><div class="nav">Nadchodzące</div>
+      <div class="sec">Moje listy</div><div class="nav">Skrzynka</div><div class="nav on">Projekt</div><div class="nav">Dom</div>
+      <div class="sec">Ogólne</div><div class="nav">Tagi</div><div class="nav">Ustawienia</div>
+    </aside>
+    <div class="col">
+      <div class="top"><div class="search">Szukaj zadań, notatek, tagów…</div><button class="btn p">+ Dodaj</button></div>
+      <div class="content">
+        <div class="ph"><h2>Projekt</h2><span class="cnt">(7)</span>
+          <span class="seg"><div>Lista</div><div class="on">Kanban</div></span></div>
+        <div class="grid">
+          <div class="column">
+            <div class="ch">Plan <span class="cnt">2</span><span class="m">⋯</span></div>
+            <div class="card"><div class="ttl">Przygotować specyfikację wymagań dla klienta</div><div class="meta"><span class="od">pt, 18:00</span><span class="tag">pilne</span></div></div>
+            <div class="card"><div class="ttl">Umówić spotkanie</div><div class="meta"><span class="dot m"></span><span class="tag">spotkanie</span></div></div>
+            <div class="add">+ Dodaj zadanie</div>
+          </div>
+          <div class="column drop">
+            <div class="ch">W realizacji <span class="cnt">2</span><span class="m">⋯</span></div>
+            <div class="card drag"><div class="ttl">Przegląd postępów i blokad</div><div class="meta"><span class="dot"></span><span class="od">wczoraj</span><span class="tag">cykl</span></div></div>
+            <div class="card"><div class="ttl">Przygotować ofertę</div></div>
+            <div class="add">+ Dodaj zadanie</div>
+          </div>
+          <div class="column sys">
+            <div class="ch">Bez kolumny <span class="cnt">1</span></div>
+            <div class="card"><div class="ttl">Zamówić materiały</div><div class="meta">18:00</div></div>
+          </div>
+        </div>
+        <div class="done">Ukończone poza tablicą <span class="tg">2 · Pokaż ▸</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="lbl">Jasny motyw (ten sam układ, skrócony)</div>
+<div class="frame t-light" style="height:340px">
+  <div class="content">
+    <div class="ph"><h2>Projekt</h2><span class="cnt">(7)</span>
+      <span class="seg"><div>Lista</div><div class="on">Kanban</div></span></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+      <div class="column"><div class="ch">Plan <span class="cnt">1</span></div>
+        <div class="card"><div class="ttl">Przygotować specyfikację wymagań dla klienta</div><div class="meta"><span class="od">pt, 18:00</span></div></div>
+      </div>
+      <div class="column sys"><div class="ch">Bez kolumny <span class="cnt">1</span></div>
+        <div class="card"><div class="ttl">Zamówić materiały</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="lbl">2. Stany</div>
+<div class="states">
+  <div class="statebox"><b>Brak kolumn</b>Tablica pokazuje tylko „Bez kolumny” i „+ Dodaj kolumnę” z podpowiedzią: „Dodaj pierwszą kolumnę, aby uporządkować zadania.”</div>
+  <div class="statebox"><b>Pusta kolumna</b>Nagłówek z licznikiem 0 i tekst „Brak zadań w tej kolumnie.”</div>
+  <div class="statebox"><b>Błąd przeniesienia</b>Karta wraca do poprzedniej kolumny. Nad tablicą: „Nie udało się przenieść zadania.” i „Ponów przeniesienie”.</div>
+  <div class="statebox"><b>Ładowanie</b>Szkielet kolumn z kartami zamiast spinnera na pustej stronie.</div>
+</div>
+
+<div class="lbl">3. Telefon, ciemny i jasny: tylko podgląd kolumn; na razie bez przenoszenia kart</div>
+<div class="phones">
+  <div class="phone t-dark">
+    <div class="ptop"><span>Projekt</span><small>Kanban</small></div>
+    <div class="pchips"><span>Plan · 2</span><span>W realizacji · 2</span><span>Bez kolumny · 1</span></div>
+    <div class="pbody">
+      <div class="pcard"><div class="ttl">Przygotować specyfikację wymagań dla klienta</div><div class="meta">pt, 18:00 · pilne</div></div>
+    </div>
+    <div class="pbar"><div class="on">▣<br>Dziś</div><div class="addb">+</div><div>⋯<br>Więcej</div></div>
+  </div>
+  <div class="phone t-light">
+    <div class="ptop"><span>Projekt</span><small>Kanban</small></div>
+    <div class="pchips"><span class="on">Bez kolumny · 1</span><span>Plan · 1</span></div>
+    <div class="pbody">
+      <div class="pcard"><div class="ttl">Zamówić materiały</div><div class="meta">18:00</div></div>
+    </div>
+    <div style="margin:14px 16px 0;padding:12px;border:1px solid var(--danger);border-radius:10px;color:var(--heading);font-size:14px">
+      <b style="color:var(--danger)">Nie udało się przenieść zadania</b><br>Zadanie wróciło do kolumny „Bez kolumny”.
+      <div style="margin-top:8px;display:inline-block;height:36px;line-height:34px;padding:0 12px;border-radius:6px;border:1px solid var(--border);font-weight:600">Ponów przeniesienie</div>
+    </div>
+    <div class="pbar"><div class="on">▣<br>Dziś</div><div class="addb">+</div><div>⋯<br>Więcej</div></div>
+  </div>
+</div>
+</body>
+</html>
