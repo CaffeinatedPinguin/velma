@@ -51,13 +51,13 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<ProblemDetail> apiException(ApiException exception) {
         ErrorCode error = exception.getErrorCode();
         ProblemDetail detail = ApiExceptionBodies.of(error, exception.getFieldErrors());
-        return errorResponse(error.getStatus(), detail, retryAfter(exception));
+        return errorResponse(error.getStatus(), detail);
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
     ResponseEntity<ProblemDetail> constraintViolation(ConstraintViolationException exception) {
         ProblemDetail detail = ApiExceptionBodies.of(CommonError.VALIDATION_FAILED, ApiFieldErrors.of(exception));
-        return errorResponse(CommonError.VALIDATION_FAILED.getStatus(), detail, null);
+        return errorResponse(CommonError.VALIDATION_FAILED.getStatus(), detail);
     }
 
     @ExceptionHandler(AccessDeniedException.class)
@@ -74,14 +74,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<ProblemDetail> unexpected(Exception exception) {
         log.error("unexpected request failure", exception);
         ErrorCode error = CommonError.INTERNAL_ERROR;
-        return errorResponse(error.getStatus(), ApiExceptionBodies.of(error), null);
-    }
-
-    private static @Nullable String retryAfter(ApiException exception) {
-        if (exception instanceof TooManyRequestsException limited) {
-            return Long.toString(limited.getRetryAfterSeconds());
-        }
-        return null;
+        return errorResponse(error.getStatus(), ApiExceptionBodies.of(error));
     }
 
     private static boolean isUnknownField(HttpMessageNotReadableException exception) {
@@ -96,13 +89,9 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                 .body(detail);
     }
 
-    private static ResponseEntity<ProblemDetail> errorResponse(
-            HttpStatus status, ProblemDetail detail, @Nullable String retryAfter) {
-        ResponseEntity.BodyBuilder builder =
-                ResponseEntity.status(status).contentType(MediaType.APPLICATION_PROBLEM_JSON);
-        if (retryAfter != null) {
-            builder = builder.header(HttpHeaders.RETRY_AFTER, retryAfter);
-        }
-        return builder.body(detail);
+    private static ResponseEntity<ProblemDetail> errorResponse(HttpStatus status, ProblemDetail detail) {
+        return ResponseEntity.status(status)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(detail);
     }
 }

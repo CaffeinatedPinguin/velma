@@ -4,8 +4,10 @@ import dev.velma.identity.IdentityLimits;
 import dev.velma.identity.IdentityLink;
 import dev.velma.identity.Person;
 import dev.velma.identity.PersonService;
+import dev.velma.identity.profile.Language;
 import dev.velma.security.SecurityProperties;
-import dev.velma.security.login.RequestLanguage;
+import dev.velma.web.RequestLanguage;
+import dev.velma.web.RequestLanguageResolver;
 import java.net.URL;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -46,10 +48,10 @@ final class PersonOidcUserService implements OAuth2UserService<OidcUserRequest, 
         if (issuer == null || IdentityLimits.isTooLong(issuer.toString(), IdentityLimits.ISSUER_MAX_LENGTH)) {
             throw failedLogin();
         }
-        Person person = persons.signIn(
-                new IdentityLink(issuer.toString(), identity),
-                displayNameOf(user, identity),
-                RequestLanguage.current());
+        RequestLanguage requestLanguage = RequestLanguageResolver.current();
+        Language requested = Language.fromAcceptLanguage(requestLanguage.header());
+        Person person =
+                persons.signIn(new IdentityLink(issuer.toString(), identity), displayNameOf(user, identity), requested);
         UUID personId = person.id().value();
         return new PersonOidcUser(user.getAuthorities(), user.getIdToken(), personId);
     }

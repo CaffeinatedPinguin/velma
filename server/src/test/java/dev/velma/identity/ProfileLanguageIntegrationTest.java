@@ -12,6 +12,7 @@ import jakarta.servlet.http.Cookie;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -114,6 +115,40 @@ class ProfileLanguageIntegrationTest extends ProfileIntegrationBase {
     }
 
     @Test
+    void resettingTheLanguageFallsBackToTheRequestLanguage() throws Exception {
+        // given
+        Person person = person("language-request-" + UUID.randomUUID());
+        String cookie = authenticatedCookie(person);
+        setLanguage(cookie, "{\"language\":\"PL\"}");
+
+        // when
+        MvcResult reset = resetLanguage(cookie);
+        MvcResult language = getLanguage(cookie, "en-US,en;q=0.9");
+        MvcResult me = meWithLanguage(cookie, "en");
+
+        // then
+        assertThat(statusOf(reset)).isEqualTo(204);
+        assertThat(textOf(language, "effectiveLanguage")).isEqualTo("EN");
+        JsonNode languageBody = jsonOf(language);
+        assertThat(isNull(languageBody, "language")).isTrue();
+        assertThat(textOf(me, "language")).isEqualTo("EN");
+    }
+
+    @Test
+    void aStoredLanguageWinsOverTheRequestLanguage() throws Exception {
+        // given
+        Person person = person("language-stored-" + UUID.randomUUID());
+        String cookie = authenticatedCookie(person);
+        setLanguage(cookie, "{\"language\":\"PL\"}");
+
+        // when
+        MvcResult me = meWithLanguage(cookie, "en");
+
+        // then
+        assertThat(textOf(me, "language")).isEqualTo("PL");
+    }
+
+    @Test
     void onePersonsLanguageDoesNotChangeAnotherPersonsLanguage() throws Exception {
         // given
         Person first = person("language-first-" + UUID.randomUUID());
@@ -138,7 +173,7 @@ class ProfileLanguageIntegrationTest extends ProfileIntegrationBase {
         Person person = person("language-effective-" + UUID.randomUUID());
 
         // when
-        Language effective = bean(ProfileService.class).effectiveLanguage(person.id());
+        Language effective = bean(ProfileService.class).effectiveLanguage(person.id(), null);
 
         // then
         assertThat(effective).isEqualTo(Language.PL);
@@ -152,6 +187,20 @@ class ProfileLanguageIntegrationTest extends ProfileIntegrationBase {
     private MvcResult getLanguage(String cookie) throws Exception {
         Cookie session = sessionCookie(cookie);
         MockHttpServletRequestBuilder request = get(LANGUAGE).cookie(session);
+        return perform(request);
+    }
+
+    private MvcResult getLanguage(String cookie, String acceptLanguage) throws Exception {
+        Cookie session = sessionCookie(cookie);
+        MockHttpServletRequestBuilder request =
+                get(LANGUAGE).cookie(session).header(HttpHeaders.ACCEPT_LANGUAGE, acceptLanguage);
+        return perform(request);
+    }
+
+    private MvcResult meWithLanguage(String cookie, String acceptLanguage) throws Exception {
+        Cookie session = sessionCookie(cookie);
+        MockHttpServletRequestBuilder request =
+                get(ME).cookie(session).header(HttpHeaders.ACCEPT_LANGUAGE, acceptLanguage);
         return perform(request);
     }
 

@@ -1,17 +1,19 @@
 package dev.velma.web;
 
 import io.swagger.v3.oas.models.Operation;
-import io.swagger.v3.oas.models.headers.Header;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
-import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
+import java.util.Arrays;
 import java.util.Map;
+import java.util.Set;
 import org.springdoc.core.customizers.GlobalOperationCustomizer;
-import org.springframework.http.HttpHeaders;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.method.HandlerMethod;
 
 /** Documents every error answer of the public contract as one RFC 9457 body. */
@@ -19,11 +21,13 @@ public final class OpenApiErrorResponses implements GlobalOperationCustomizer {
 
     private static final String UNAUTHORIZED = statusCode(CommonError.UNAUTHENTICATED);
 
-    private static final String TOO_MANY_REQUESTS = statusCode(CommonError.TOO_MANY_REQUESTS);
-
-    private static final String RETRY_AFTER_DESCRIPTION = "Seconds to wait before retrying.";
+    private static final String FORBIDDEN = statusCode(CommonError.FORBIDDEN);
 
     private static final int STATUS_CODE_LENGTH = 3;
+
+    /** The methods RFC 9110 defines as safe; only unsafe methods carry a CSRF token. */
+    private static final Set<RequestMethod> SAFE_METHODS =
+            Set.of(RequestMethod.GET, RequestMethod.HEAD, RequestMethod.OPTIONS, RequestMethod.TRACE);
 
     private final String errorSchemaRef;
 
@@ -34,12 +38,29 @@ public final class OpenApiErrorResponses implements GlobalOperationCustomizer {
     @Override
     public Operation customize(Operation operation, HandlerMethod handlerMethod) {
         ApiResponses responses = ensureResponses(operation);
-        addMissingError(responses, UNAUTHORIZED, CommonError.UNAUTHENTICATED.getDetail());
-        ensureTooManyRequests(responses);
+        if (!handlerMethod.hasMethodAnnotation(PublicEndpoint.class)) {
+            addMissingError(responses, UNAUTHORIZED, CommonError.UNAUTHENTICATED.getDetail());
+        }
+        // The user chain protects every unsafe method with CSRF; a safe method never carries a token.
+        if (!isSafeMethod(handlerMethod)) {
+            addMissingError(responses, FORBIDDEN, CommonError.FORBIDDEN.getDetail());
+        }
         for (Map.Entry<String, ApiResponse> response : responses.entrySet()) {
             documentError(response.getKey(), response.getValue());
         }
         return operation;
+    }
+
+    /**
+     * Reads the methods through the merged {@link RequestMapping}, so a plain
+     * {@code @RequestMapping(method = GET)} counts as safe just like {@code @GetMapping}.
+     */
+    private static boolean isSafeMethod(HandlerMethod handlerMethod) {
+        RequestMapping mapping =
+                AnnotatedElementUtils.findMergedAnnotation(handlerMethod.getMethod(), RequestMapping.class);
+        return mapping != null
+                && mapping.method().length > 0
+                && Arrays.stream(mapping.method()).allMatch(SAFE_METHODS::contains);
     }
 
     private static ApiResponses ensureResponses(Operation operation) {
@@ -55,19 +76,6 @@ public final class OpenApiErrorResponses implements GlobalOperationCustomizer {
         if (!responses.containsKey(code)) {
             responses.addApiResponse(code, errorResponse(description));
         }
-    }
-
-    private void ensureTooManyRequests(ApiResponses responses) {
-        ApiResponse response = responses.get(TOO_MANY_REQUESTS);
-        if (response == null) {
-            response = errorResponse(CommonError.TOO_MANY_REQUESTS.getDetail());
-            responses.addApiResponse(TOO_MANY_REQUESTS, response);
-        }
-        response.addHeaderObject(HttpHeaders.RETRY_AFTER, retryAfterHeader());
-    }
-
-    private static Header retryAfterHeader() {
-        return new Header().description(RETRY_AFTER_DESCRIPTION).schema(new StringSchema());
     }
 
     private void documentError(String code, ApiResponse response) {

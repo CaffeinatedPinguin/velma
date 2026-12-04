@@ -3,7 +3,9 @@ import type {
   GetLanguageResponse,
   GetTimeZoneResponse,
   SetLanguageRequest,
+  SetLanguageResponse,
   SetTimeZoneRequest,
+  SetTimeZoneResponse,
 } from '../../../shared/api/generated/types'
 
 export async function getTimeZone(): Promise<GetTimeZoneResponse> {
@@ -11,8 +13,8 @@ export async function getTimeZone(): Promise<GetTimeZoneResponse> {
   return response.data
 }
 
-export async function setTimeZone(request: SetTimeZoneRequest): Promise<GetTimeZoneResponse> {
-  const response = await serverClient.put<GetTimeZoneResponse>(
+export async function setTimeZone(request: SetTimeZoneRequest): Promise<SetTimeZoneResponse> {
+  const response = await serverClient.put<SetTimeZoneResponse>(
     operationPath('setTimeZone', {}),
     request,
   )
@@ -28,8 +30,8 @@ export async function getLanguage(): Promise<GetLanguageResponse> {
   return response.data
 }
 
-export async function setLanguage(request: SetLanguageRequest): Promise<GetLanguageResponse> {
-  const response = await serverClient.put<GetLanguageResponse>(
+export async function setLanguage(request: SetLanguageRequest): Promise<SetLanguageResponse> {
+  const response = await serverClient.put<SetLanguageResponse>(
     operationPath('setLanguage', {}),
     request,
   )

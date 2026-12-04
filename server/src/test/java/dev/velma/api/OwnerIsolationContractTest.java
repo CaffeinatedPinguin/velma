@@ -11,10 +11,14 @@ import dev.velma.files.StoredFile;
 import dev.velma.identity.Person;
 import dev.velma.security.session.UserSessions;
 import dev.velma.testsupport.ContractFile;
+import dev.velma.testsupport.ContractOperations;
+import dev.velma.testsupport.ContractOperations.ContractOperation;
+import dev.velma.testsupport.ContractRequests;
 import dev.velma.testsupport.SecurityIntegrationTest;
+import dev.velma.web.CommonError;
+import dev.velma.web.PublicEndpoint;
 import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -29,23 +33,21 @@ import org.springframework.session.Session;
 import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.web.method.HandlerMethod;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The contract-driven owner isolation test: every public operation must answer 401 without a
- * session, and every operation with a path variable must declare how another person sees 404.
+ * The contract-driven owner isolation test: every operation that is not public must answer 401
+ * without a session, every public operation must pass the chain anonymously, and every operation
+ * with a path variable must declare how another person sees 404.
  */
 class OwnerIsolationContractTest extends SecurityIntegrationTest {
 
     private static final ObjectMapper MAPPER = JsonMapper.builder().build();
 
-    private static final List<String> HTTP_METHODS = List.of("get", "post", "put", "patch", "delete");
-
     private static final Set<String> WRITE_METHODS = Set.of("post", "put", "patch", "delete");
-
-    private static final Set<String> PUBLIC_OPERATIONS = Set.of("getLoginOptions", "logInLocally");
 
     private static final Pattern PATH_VARIABLE = Pattern.compile("\\{[^}]+}");
 
@@ -55,17 +57,42 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
 
     @Test
     void everyOperationRejectsAnUnauthenticatedCaller() throws Exception {
-        // when
+        // given
         List<ContractOperation> operations = operations();
+        Map<String, HandlerMethod> handlers = ContractOperations.handlerMethods(applicationContext());
 
+        // when
         // then
         for (ContractOperation operation : operations) {
-            if (PUBLIC_OPERATIONS.contains(operation.operationId())) {
+            String key = ContractOperations.operationKey(operation.method(), operation.path());
+            HandlerMethod handler = handlers.get(key);
+            if (handler != null && handler.hasMethodAnnotation(PublicEndpoint.class)) {
                 continue;
             }
             MvcResult result = perform(requestFor(operation));
             int status = statusOf(result);
             assertThat(status).as(operation.operationId()).isEqualTo(401);
+        }
+    }
+
+    @Test
+    void everyPublicOperationIsNotRejectedAsUnauthenticated() throws Exception {
+        // given
+        List<ContractOperation> operations = operations();
+        Map<String, HandlerMethod> handlers = ContractOperations.handlerMethods(applicationContext());
+
+        // when
+        // then
+        for (ContractOperation operation : operations) {
+            String key = ContractOperations.operationKey(operation.method(), operation.path());
+            HandlerMethod handler = handlers.get(key);
+            if (handler == null || !handler.hasMethodAnnotation(PublicEndpoint.class)) {
+                continue;
+            }
+            MvcResult result = perform(ContractRequests.anonymous(operation));
+            assertThat(isUnauthenticatedRejection(result))
+                    .as("%s is @PublicEndpoint but the chain rejects an anonymous call", operation.operationId())
+                    .isFalse();
         }
     }
 
@@ -141,6 +168,15 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         return builder.with(csrf());
     }
 
+    private static boolean isUnauthenticatedRejection(MvcResult result) throws Exception {
+        if (statusOf(result) != 401) {
+            return false;
+        }
+        JsonNode body = MAPPER.readTree(bodyOf(result));
+        String code = body.path("code").asString();
+        return CommonError.UNAUTHENTICATED.getCode().equals(code);
+    }
+
     private static String concretePath(String template) {
         String id = UUID.randomUUID().toString();
         return PATH_VARIABLE.matcher(template).replaceAll(id);
@@ -153,25 +189,8 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
     private static List<ContractOperation> operations() throws Exception {
         String contract = Files.readString(ContractFile.path());
         JsonNode paths = MAPPER.readTree(contract).path("paths");
-        List<ContractOperation> operations = new ArrayList<>();
-        for (String path : paths.propertyNames()) {
-            addOperations(path, paths.path(path), operations);
-        }
-        return operations;
+        return ContractOperations.read(paths);
     }
-
-    private static void addOperations(String path, JsonNode methods, List<ContractOperation> operations) {
-        for (String method : HTTP_METHODS) {
-            JsonNode operation = methods.path(method);
-            if (operation.isObject()) {
-                String operationId = operation.path("operationId").asString();
-                operations.add(new ContractOperation(method, path, operationId));
-            }
-        }
-    }
-
-    /** An operation as described by the committed contract. */
-    record ContractOperation(String method, String path, String operationId) {}
 
     /** A check that another person receives 404 on the operation's own resource. */
     @FunctionalInterface

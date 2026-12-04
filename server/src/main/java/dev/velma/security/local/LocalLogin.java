@@ -4,11 +4,13 @@ import dev.velma.audit.SecurityEventKind;
 import dev.velma.audit.SecurityEventReason;
 import dev.velma.identity.Person;
 import dev.velma.identity.PersonService;
+import dev.velma.identity.profile.Language;
 import dev.velma.security.SecurityProperties;
 import dev.velma.security.events.SecurityEventRecorder;
-import dev.velma.security.login.RequestLanguage;
 import dev.velma.web.ApiException;
 import dev.velma.web.CommonError;
+import dev.velma.web.RequestLanguage;
+import dev.velma.web.RequestLanguageResolver;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -51,7 +53,9 @@ public final class LocalLogin {
         if (!passwords.matches(password, local.passwordHash())) {
             throw failed(clientAddress);
         }
-        Person person = persons.signIn(local.identityLink(), local.username(), RequestLanguage.current());
+        RequestLanguage requestLanguage = RequestLanguageResolver.current();
+        Language requested = Language.fromAcceptLanguage(requestLanguage.header());
+        Person person = persons.signIn(local.identityLink(), local.username(), requested);
         UUID personId = person.id().value();
         Authentication authentication =
                 UsernamePasswordAuthenticationToken.authenticated(new LocalPersonUser(personId), null, List.of());

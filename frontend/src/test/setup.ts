@@ -1,9 +1,3 @@
-import { vi } from 'vitest'
-
-// The ESLint API tests load the whole typescript-eslint project on first use;
-// the cold start exceeds the 5 s default on a loaded worker.
-vi.setConfig({ testTimeout: 15_000 })
-
 class ResizeObserverStub {
   observe(): void {
     return undefined

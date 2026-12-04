@@ -69,11 +69,20 @@ final class MySessionsController {
     }
 
     record SessionResponse(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
             String id,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
             Instant createdAt,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
             Instant lastUsedAt,
+
             @Nullable String ipAddress,
+
             @Nullable String userAgent,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
             boolean current) {
 
         static SessionResponse from(UserSessions.SessionView view) {

@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiFieldErrors } from '../../shared/api'
 import type { GetLanguageResponse, GetTimeZoneResponse } from '../../shared/api/generated/types'
-import { detectLanguage } from '../../shared/i18n/language'
 import type { Language } from '../../shared/i18n/language'
 import {
   useLanguage,
@@ -79,7 +78,7 @@ export function useRegionalPreferences(): RegionalPreferencesModel {
 }
 
 // The language settings: a saved choice changes the interface at once, and the
-// reset returns the interface to the browser language.
+// reset returns the interface to the language the refreshed `me` reports.
 export function useLanguagePreferences(): LanguagePreferencesModel {
   const { i18n } = useTranslation()
   const language = useLanguage()
@@ -104,11 +103,7 @@ export function useLanguagePreferences(): LanguagePreferencesModel {
       )
     },
     resetLanguage: () => {
-      resetLanguage.mutate(undefined, {
-        onSuccess: () => {
-          void i18n.changeLanguage(detectLanguage())
-        },
-      })
+      resetLanguage.mutate()
     },
   }
 }

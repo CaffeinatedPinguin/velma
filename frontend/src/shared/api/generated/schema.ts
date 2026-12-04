@@ -202,8 +202,8 @@ export interface components {
             oidc: boolean;
         };
         LoginRequest: {
-            password?: string;
-            username?: string;
+            password: string;
+            username: string;
         };
         MeResponse: {
             /** @description The display name stored at the first login */
@@ -228,12 +228,12 @@ export interface components {
         };
         SessionResponse: {
             /** Format: date-time */
-            createdAt?: string;
-            current?: boolean;
-            id?: string;
+            createdAt: string;
+            current: boolean;
+            id: string;
             ipAddress?: string | null;
             /** Format: date-time */
-            lastUsedAt?: string;
+            lastUsedAt: string;
             userAgent?: string | null;
         };
         TimeZoneRequest: {
@@ -287,8 +287,8 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ApiException"];
                 };
             };
-            /** @description Local accounts are not configured. */
-            404: {
+            /** @description Access is denied. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -296,11 +296,9 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ApiException"];
                 };
             };
-            /** @description Too many requests. */
-            429: {
+            /** @description Local accounts are not configured. */
+            404: {
                 headers: {
-                    /** @description Seconds to wait before retrying. */
-                    "Retry-After"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -325,26 +323,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LoginOptionsResponse"];
-                };
-            };
-            /** @description Authentication is required. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiException"];
-                };
-            };
-            /** @description Too many requests. */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before retrying. */
-                    "Retry-After"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiException"];
                 };
             };
         };
@@ -392,17 +370,6 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ApiException"];
                 };
             };
-            /** @description Too many requests. */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before retrying. */
-                    "Retry-After"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiException"];
-                };
-            };
         };
     };
     getMe: {
@@ -426,17 +393,6 @@ export interface operations {
             /** @description Authentication is required. */
             401: {
                 headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiException"];
-                };
-            };
-            /** @description Too many requests. */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before retrying. */
-                    "Retry-After"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -472,17 +428,6 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ApiException"];
                 };
             };
-            /** @description Too many requests. */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before retrying. */
-                    "Retry-After"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiException"];
-                };
-            };
         };
     };
     revokeMyOtherSessions: {
@@ -510,11 +455,9 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ApiException"];
                 };
             };
-            /** @description Too many requests. */
-            429: {
+            /** @description Access is denied. */
+            403: {
                 headers: {
-                    /** @description Seconds to wait before retrying. */
-                    "Retry-After"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -550,8 +493,8 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ApiException"];
                 };
             };
-            /** @description The session was not found. */
-            404: {
+            /** @description Access is denied. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -559,11 +502,9 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ApiException"];
                 };
             };
-            /** @description Too many requests. */
-            429: {
+            /** @description The session was not found. */
+            404: {
                 headers: {
-                    /** @description Seconds to wait before retrying. */
-                    "Retry-After"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -599,17 +540,6 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ApiException"];
                 };
             };
-            /** @description Too many requests. */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before retrying. */
-                    "Retry-After"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiException"];
-                };
-            };
         };
     };
     setLanguage: {
@@ -625,6 +555,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description The stored and effective language. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanguageResponse"];
+                };
+            };
             /** @description The language is invalid. */
             400: {
                 headers: {
@@ -643,11 +582,9 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ApiException"];
                 };
             };
-            /** @description Too many requests. */
-            429: {
+            /** @description Access is denied. */
+            403: {
                 headers: {
-                    /** @description Seconds to wait before retrying. */
-                    "Retry-After"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -681,11 +618,9 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ApiException"];
                 };
             };
-            /** @description Too many requests. */
-            429: {
+            /** @description Access is denied. */
+            403: {
                 headers: {
-                    /** @description Seconds to wait before retrying. */
-                    "Retry-After"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -721,17 +656,6 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ApiException"];
                 };
             };
-            /** @description Too many requests. */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before retrying. */
-                    "Retry-After"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiException"];
-                };
-            };
         };
     };
     setTimeZone: {
@@ -747,6 +671,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description The stored and effective time zone. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeZoneResponse"];
+                };
+            };
             /** @description The time zone is invalid. */
             400: {
                 headers: {
@@ -765,11 +698,9 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ApiException"];
                 };
             };
-            /** @description Too many requests. */
-            429: {
+            /** @description Access is denied. */
+            403: {
                 headers: {
-                    /** @description Seconds to wait before retrying. */
-                    "Retry-After"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -803,11 +734,9 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ApiException"];
                 };
             };
-            /** @description Too many requests. */
-            429: {
+            /** @description Access is denied. */
+            403: {
                 headers: {
-                    /** @description Seconds to wait before retrying. */
-                    "Retry-After"?: string;
                     [name: string]: unknown;
                 };
                 content: {

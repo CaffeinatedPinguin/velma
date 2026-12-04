@@ -24,7 +24,7 @@ frontend/src/
   routes/    definicje tras w kodzie (createRoute), walidacja search params, guard sesji
   features/  auth, settings, tags, notes, search, tasks, payments
   shared/    api/ (axios, ApiException, formErrors, operationPath, generated/),
-             config/ (jedyny import.meta.env), theme/ (tokeny), ui/ (neutralne komponenty)
+             config/ (appConfig), theme/ (tokeny), ui/ (neutralne komponenty)
   test/      renderApp, mockApi, builders, testy konwencji
 ```
 
@@ -35,8 +35,9 @@ frontend/src/
   (klucze i `queryOptions`), komponenty, `i18n.ts` + `translations.ts`, testy.
 - `shared/` nie importuje `app`, `routes` ani `features`; `features` nie importują `app`
   ani `routes`.
-- `shared/config` jako jedyny czyta `import.meta.env`, waliduje go Zodem i eksportuje zamrożony
-  `appConfig`.
+- `shared/config` eksportuje zamrożony `appConfig`. Tylko ten katalog może czytać `import.meta.env`
+  (reguła ESLint); dziś aplikacja nie czyta żadnej zmiennej, a pierwsza taka zmienna dostaje
+  walidację Zodem.
 - Bez `zustand`, `oidc-client-ts` i workspace pnpm; stan serwera trzyma TanStack Query, stan
   nawigacji URL (TanStack Router), stan lokalny komponenty.
 
