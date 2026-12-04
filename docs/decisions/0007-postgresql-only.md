@@ -61,6 +61,9 @@ bez zmian (D3, D20).
 | Natywny `TIMESTAMPTZ` kolumny audytu w tabeli plików | `server/src/main/resources/db/changelog/changes/0008-base-entity-audit.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
 | Natywny `TIMESTAMPTZ` kolumn audytu w tabeli dostaw powiadomień | `server/src/main/resources/db/changelog/changes/0008-base-entity-audit.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
 | Roszczenia `FOR UPDATE SKIP LOCKED` w repozytorium dostaw powiadomień | `server/src/main/java/dev/velma/notifications/internal/NotificationDeliveryRepository.java` | Zastąp roszczenia `SKIP LOCKED` mechanizmem nowej bazy i uruchom test równoległych roszczeń. |
+| Natywny `UUID` w tabeli tagów | `server/src/main/resources/db/changelog/changes/0010-tag.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `UUID` właściciela w tabeli tagów | `server/src/main/resources/db/changelog/changes/0010-tag.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `TIMESTAMPTZ` kolumn audytu w tabeli tagów | `server/src/main/resources/db/changelog/changes/0010-tag.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
 
 ## Migracja na inną bazę
 

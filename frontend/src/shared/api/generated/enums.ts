@@ -15,6 +15,9 @@ export const ErrorCode = {
   NOT_ACCEPTABLE: 'not_acceptable',
   NOT_FOUND: 'not_found',
   PAYLOAD_TOO_LARGE: 'payload_too_large',
+  TAG_NAME_INVALID: 'tag_name_invalid',
+  TAG_NAME_TAKEN: 'tag_name_taken',
+  TAG_NOT_FOUND: 'tag_not_found',
   TOO_MANY_REQUESTS: 'too_many_requests',
   UNAUTHENTICATED: 'unauthenticated',
   UNKNOWN_FIELD: 'unknown_field',
@@ -31,3 +34,16 @@ export const Language = {
 } as const
 
 export type Language = (typeof Language)[keyof typeof Language]
+
+export const TagColor = {
+  BLUE: 'BLUE',
+  GREEN: 'GREEN',
+  INDIGO: 'INDIGO',
+  ORANGE: 'ORANGE',
+  PINK: 'PINK',
+  RED: 'RED',
+  TEAL: 'TEAL',
+  VIOLET: 'VIOLET',
+} as const
+
+export type TagColor = (typeof TagColor)[keyof typeof TagColor]

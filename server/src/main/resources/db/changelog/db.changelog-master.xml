@@ -16,4 +16,5 @@
   <include file="db/changelog/changes/0007-notification-delivery.xml"/>
   <include file="db/changelog/changes/0008-base-entity-audit.xml"/>
   <include file="db/changelog/changes/0009-notification-deduplication-per-person.xml"/>
+  <include file="db/changelog/changes/0010-tag.xml"/>
 </databaseChangeLog>

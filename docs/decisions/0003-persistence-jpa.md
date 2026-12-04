@@ -30,6 +30,10 @@ zapadły w grill-me 2026-11-30.
 - Relacje JPA (`@OneToMany`, `@ManyToOne`, `@ManyToMany`) tylko między encjami jednego modułu.
   Między modułami wyłącznie skalarne id (`person_id`, `tag_id`, `file_id`). Klucze obce w bazie
   mogą łączyć tabele różnych modułów; kasowanie relacji robi `ON DELETE CASCADE`.
+- Każda tabela przypisań tagów (`*_tag`) ma własne `person_id` i złożony klucz obcy
+  `(person_id, tag_id) → tag(person_id, id)` z `ON DELETE CASCADE`. Wymaga to unikalnego klucza
+  `tag(person_id, id)`; baza pilnuje wtedy, że przypisanie nie łączy tagu innej osoby, a usunięcie
+  tagu kasuje jego przypisania.
 - Encje mają `@NoArgsConstructor(access = PROTECTED)` (wymóg JPA, świadomy wyjątek w
   `lombok.config`, [0006](0006-static-checks.md)).
 - Każde zapytanie o dane użytkownika zawęża `person_id` ([0005](0005-auth-and-security.md)).

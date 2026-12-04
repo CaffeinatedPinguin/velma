@@ -37,7 +37,7 @@ w grill-me 2026-11-30.
 | `background` | harmonogram zadań na schedulerze Spring Boota, interfejs `BackgroundTask` | — |
 | `notifications` | port `NotificationChannel`, `LogNotificationChannel`, tabela dostaw z roszczeniem, zadania dostaw i retencji, anulowanie oczekujących dostaw po prefiksie klucza | web, identity, background, persistence |
 | `files` | port `FileStorage` + `LocalDiskFileStorage`, metadane plików, wzorzec załącznika | web, identity, persistence |
-| `tags` | katalog tagów osoby, port `TagUsage` i suma liczników użycia | web |
+| `tags` | katalog tagów osoby, port `TagUsage` i suma liczników użycia | web, identity, persistence |
 | `notes` | notatki, dopisywanie, flagi, załączniki notatek, `TagUsage` dla notatek | web, tags, files |
 | `tasks` | listy (Skrzynka jako lista wirtualna), zadania, harmonogram, powtarzanie, wystąpienia, kolumny kanban, kolejność, przypomnienia, załączniki zadań, `TagUsage` dla zadań | web, identity, tags, files, notifications, background |
 | `payments` | metody, usługi, wystąpienia, materializacja, auto-rozliczenie, dashboard, prognoza, przypomnienia, ustawienia, załączniki, `TagUsage` dla płatności | web, identity, tags, files, notifications, background |

@@ -10,6 +10,9 @@ import dev.velma.files.FileUpload;
 import dev.velma.files.StoredFile;
 import dev.velma.identity.Person;
 import dev.velma.security.session.UserSessions;
+import dev.velma.tags.Tag;
+import dev.velma.tags.TagDraft;
+import dev.velma.tags.TagService;
 import dev.velma.testsupport.ContractFile;
 import dev.velma.testsupport.ContractOperations;
 import dev.velma.testsupport.ContractOperations.ContractOperation;
@@ -52,8 +55,17 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
     private static final Pattern PATH_VARIABLE = Pattern.compile("\\{[^}]+}");
 
     /** One fixture per operation with a path variable; a missing entry fails the test by operationId. */
-    private final Map<String, IsolationFixture> fixtures =
-            Map.of("revokeMySession", this::revokeMySession, "downloadFile", this::downloadFile);
+    private final Map<String, IsolationFixture> fixtures = Map.of(
+            "revokeMySession",
+            this::revokeMySession,
+            "downloadFile",
+            this::downloadFile,
+            "getTag",
+            this::getTag,
+            "updateTag",
+            this::updateTag,
+            "deleteTag",
+            this::deleteTag);
 
     @Test
     void everyOperationRejectsAnUnauthenticatedCaller() throws Exception {
@@ -155,6 +167,75 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         boolean stored = files.find(owner.id(), file.id()).isPresent();
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(stored).isTrue();
+    }
+
+    private void getTag(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("tag-owner-" + UUID.randomUUID());
+        Person other = person("tag-other-" + UUID.randomUUID());
+        Tag tag = tagOf(owner);
+        String tagId = tag.id().toString();
+        String path = operation.path().replace("{id}", tagId);
+        MockHttpServletRequestBuilder read = get(path).with(login(other));
+
+        // when
+        MvcResult result = perform(read);
+
+        // then
+        Tag stillThere = tagService().find(owner.id(), tag.id()).orElseThrow();
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(stillThere.id()).isEqualTo(tag.id());
+    }
+
+    private void updateTag(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("tag-owner-" + UUID.randomUUID());
+        Person other = person("tag-other-" + UUID.randomUUID());
+        Tag tag = tagOf(owner);
+        String tagId = tag.id().toString();
+        String path = operation.path().replace("{id}", tagId);
+        String body = "{\"name\":\"renamed-" + UUID.randomUUID() + "\"}";
+        MockHttpServletRequestBuilder update = request(HttpMethod.PUT, path)
+                .with(login(other))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body);
+
+        // when
+        MvcResult result = perform(update);
+
+        // then
+        Tag unchanged = tagService().find(owner.id(), tag.id()).orElseThrow();
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(unchanged.name()).isEqualTo(tag.name());
+    }
+
+    private void deleteTag(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("tag-owner-" + UUID.randomUUID());
+        Person other = person("tag-other-" + UUID.randomUUID());
+        Tag tag = tagOf(owner);
+        String tagId = tag.id().toString();
+        String path = operation.path().replace("{id}", tagId);
+        MockHttpServletRequestBuilder deletion =
+                request(HttpMethod.DELETE, path).with(login(other)).with(csrf());
+
+        // when
+        MvcResult result = perform(deletion);
+
+        // then
+        boolean stored = tagService().find(owner.id(), tag.id()).isPresent();
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(stored).isTrue();
+    }
+
+    private Tag tagOf(Person owner) {
+        String name = "tag-" + UUID.randomUUID();
+        return tagService().create(owner.id(), new TagDraft(name, null));
+    }
+
+    private TagService tagService() {
+        return bean(TagService.class);
     }
 
     private MockHttpServletRequestBuilder requestFor(ContractOperation operation) {

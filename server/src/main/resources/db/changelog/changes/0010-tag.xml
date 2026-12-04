@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="tag" author="velma">
+    <createTable tableName="tag">
+      <!-- postgres-only: identifiers use the native PostgreSQL UUID type. -->
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="tag_pk" nullable="false"/>
+      </column>
+      <!-- postgres-only: the owner id is a scalar with the native PostgreSQL UUID type. -->
+      <column name="person_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="name" type="VARCHAR(60)">
+        <constraints nullable="false"/>
+      </column>
+      <!-- Lower-casing can double the length of a name (U+0130), so the key needs twice the room. -->
+      <column name="normalized_name" type="VARCHAR(120)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="color" type="VARCHAR(20)">
+        <constraints nullable="true"/>
+      </column>
+      <!-- postgres-only: the audit timestamps use the native PostgreSQL TIMESTAMPTZ type. -->
+      <column name="created_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+      <column name="updated_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+
+    <addUniqueConstraint tableName="tag"
+                         columnNames="person_id, normalized_name"
+                         constraintName="tag_person_normalized_name_uk"/>
+
+    <!-- Assignment tables (*_tag) reference a tag through this owner-scoped key. -->
+    <addUniqueConstraint tableName="tag"
+                         columnNames="person_id, id"
+                         constraintName="tag_person_id_id_uk"/>
+  </changeSet>
+</databaseChangeLog>
