@@ -13,6 +13,7 @@ import dev.velma.security.session.UserSessions;
 import dev.velma.testsupport.ContractFile;
 import dev.velma.testsupport.ContractOperations;
 import dev.velma.testsupport.ContractOperations.ContractOperation;
+import dev.velma.testsupport.ContractRequests;
 import dev.velma.testsupport.SecurityIntegrationTest;
 import dev.velma.web.CommonError;
 import dev.velma.web.PublicEndpoint;
@@ -49,10 +50,6 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
     private static final Set<String> WRITE_METHODS = Set.of("post", "put", "patch", "delete");
 
     private static final Pattern PATH_VARIABLE = Pattern.compile("\\{[^}]+}");
-
-    /** A request body for every public operation that documents one; a missing entry fails the test. */
-    private static final Map<String, String> PUBLIC_REQUEST_BODIES =
-            Map.of("logInLocally", "{\"username\":\"anonymous\",\"password\":\"wrong\"}");
 
     /** One fixture per operation with a path variable; a missing entry fails the test by operationId. */
     private final Map<String, IsolationFixture> fixtures =
@@ -92,7 +89,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
             if (handler == null || !handler.hasMethodAnnotation(PublicEndpoint.class)) {
                 continue;
             }
-            MvcResult result = perform(anonymousRequestFor(operation));
+            MvcResult result = perform(ContractRequests.anonymous(operation));
             assertThat(isUnauthenticatedRejection(result))
                     .as("%s is @PublicEndpoint but the chain rejects an anonymous call", operation.operationId())
                     .isFalse();
@@ -169,22 +166,6 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
             builder = builder.contentType(MediaType.APPLICATION_JSON).content("{}");
         }
         return builder.with(csrf());
-    }
-
-    private MockHttpServletRequestBuilder anonymousRequestFor(ContractOperation operation) {
-        String methodName = operation.method().toUpperCase(Locale.ROOT);
-        HttpMethod method = HttpMethod.valueOf(methodName);
-        MockHttpServletRequestBuilder builder = request(method, operation.path());
-        if (operation.operation().has("requestBody")) {
-            String fixture = PUBLIC_REQUEST_BODIES.get(operation.operationId());
-            String body = Objects.requireNonNull(
-                    fixture, () -> "public operation " + operation.operationId() + " needs a body fixture");
-            builder = builder.contentType(MediaType.APPLICATION_JSON).content(body);
-        }
-        if (WRITE_METHODS.contains(operation.method())) {
-            builder = builder.with(csrf());
-        }
-        return builder;
     }
 
     private static boolean isUnauthenticatedRejection(MvcResult result) throws Exception {

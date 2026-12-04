@@ -56,11 +56,6 @@ public class ProfileService {
         store.setLanguage(personId, null);
     }
 
-    /** The language that notifications and messages use for the person; there is no request there. */
-    public Language effectiveLanguage(PersonId personId) {
-        return effectiveLanguage(personId, null);
-    }
-
     /** The effective language, with the request language as the fallback when nothing is stored. */
     public Language effectiveLanguage(PersonId personId, @Nullable Language requested) {
         return effectiveLanguageOf(storedLanguage(personId), requested);

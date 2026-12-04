@@ -4,9 +4,7 @@ import dev.velma.identity.PersonId;
 import dev.velma.identity.profile.Language;
 import dev.velma.identity.profile.ProfileService;
 import dev.velma.web.CurrentUser;
-import dev.velma.web.RequestLanguage;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -29,17 +27,12 @@ final class LanguageController {
 
     @GetLanguageOperation
     @GetMapping(path = ProfilePaths.LANGUAGE, produces = MediaType.APPLICATION_JSON_VALUE)
-    LanguageResponse getLanguage(CurrentUser user) {
+    LanguageResponse getLanguage(CurrentUser user, @Parameter(hidden = true) Language requested) {
         PersonId personId = personIdOf(user);
-        Language requested = Language.fromAcceptLanguage(RequestLanguage.header());
         return LanguageResponse.from(profiles.getLanguage(personId, requested));
     }
 
     @SetLanguageOperation
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "The stored and effective language."),
-        @ApiResponse(responseCode = "400", description = "The language is invalid.")
-    })
     @PutMapping(
             path = ProfilePaths.LANGUAGE,
             consumes = MediaType.APPLICATION_JSON_VALUE,

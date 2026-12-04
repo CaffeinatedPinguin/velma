@@ -173,7 +173,7 @@ class ProfileLanguageIntegrationTest extends ProfileIntegrationBase {
         Person person = person("language-effective-" + UUID.randomUUID());
 
         // when
-        Language effective = bean(ProfileService.class).effectiveLanguage(person.id());
+        Language effective = bean(ProfileService.class).effectiveLanguage(person.id(), null);
 
         // then
         assertThat(effective).isEqualTo(Language.PL);

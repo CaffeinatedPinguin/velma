@@ -6,10 +6,14 @@ import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
+import java.util.Arrays;
 import java.util.Map;
+import java.util.Set;
 import org.springdoc.core.customizers.GlobalOperationCustomizer;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.http.HttpStatusCode;
-import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.method.HandlerMethod;
 
 /** Documents every error answer of the public contract as one RFC 9457 body. */
@@ -20,6 +24,10 @@ public final class OpenApiErrorResponses implements GlobalOperationCustomizer {
     private static final String FORBIDDEN = statusCode(CommonError.FORBIDDEN);
 
     private static final int STATUS_CODE_LENGTH = 3;
+
+    /** The methods RFC 9110 defines as safe; only unsafe methods carry a CSRF token. */
+    private static final Set<RequestMethod> SAFE_METHODS =
+            Set.of(RequestMethod.GET, RequestMethod.HEAD, RequestMethod.OPTIONS, RequestMethod.TRACE);
 
     private final String errorSchemaRef;
 
@@ -33,14 +41,26 @@ public final class OpenApiErrorResponses implements GlobalOperationCustomizer {
         if (!handlerMethod.hasMethodAnnotation(PublicEndpoint.class)) {
             addMissingError(responses, UNAUTHORIZED, CommonError.UNAUTHENTICATED.getDetail());
         }
-        // The user chain protects every unsafe method with CSRF; a GET never carries a token.
-        if (!handlerMethod.hasMethodAnnotation(GetMapping.class)) {
+        // The user chain protects every unsafe method with CSRF; a safe method never carries a token.
+        if (!isSafeMethod(handlerMethod)) {
             addMissingError(responses, FORBIDDEN, CommonError.FORBIDDEN.getDetail());
         }
         for (Map.Entry<String, ApiResponse> response : responses.entrySet()) {
             documentError(response.getKey(), response.getValue());
         }
         return operation;
+    }
+
+    /**
+     * Reads the methods through the merged {@link RequestMapping}, so a plain
+     * {@code @RequestMapping(method = GET)} counts as safe just like {@code @GetMapping}.
+     */
+    private static boolean isSafeMethod(HandlerMethod handlerMethod) {
+        RequestMapping mapping =
+                AnnotatedElementUtils.findMergedAnnotation(handlerMethod.getMethod(), RequestMapping.class);
+        return mapping != null
+                && mapping.method().length > 0
+                && Arrays.stream(mapping.method()).allMatch(SAFE_METHODS::contains);
     }
 
     private static ApiResponses ensureResponses(Operation operation) {

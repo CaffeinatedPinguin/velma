@@ -63,7 +63,7 @@ zamiast kursora (D12) i brak wersjonowania rekordów (D11). Decyzje zapadły w g
 | 413 | za duży plik |
 | 429 | limit; zawsze z nagłówkiem `Retry-After` |
 
-Aplikacja nie ma własnego limitera, więc kontrakt dokumentuje 401 tylko dla operacji wymagających sesji i 403 dla metod innych niż GET chronionych CSRF, a 429 pojawia się wyłącznie jako odpowiedź proxy.
+Aplikacja nie ma własnego limitera, więc kontrakt dokumentuje 401 dla operacji wymagających sesji oraz dla publicznego logowania, które samo odpowiada 401, 403 dla metod innych niż bezpieczne chronionych CSRF, a 429 wyłącznie jako odpowiedź proxy.
 
 - Testy: `ErrorCodeWireFormatTest` (kody na drucie), `ConstraintErrorCodesTest` (ograniczenia
   bazy mapowane na kody), `ControllersUseSpringHttpStatusTest`.

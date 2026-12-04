@@ -11,7 +11,7 @@ import dev.velma.web.ApiException;
 import dev.velma.web.ApiPaths;
 import dev.velma.web.CommonError;
 import dev.velma.web.CurrentUser;
-import dev.velma.web.RequestLanguage;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.UUID;
@@ -34,11 +34,10 @@ final class MeController {
 
     @GetMeOperation
     @GetMapping(path = ME_PATH, produces = MediaType.APPLICATION_JSON_VALUE)
-    MeResponse me(CurrentUser user, Authentication authentication) {
+    MeResponse me(CurrentUser user, Authentication authentication, @Parameter(hidden = true) Language requested) {
         Person person = persons.find(new PersonId(user.personId())).orElseThrow(MeController::unauthenticated);
         UUID personId = person.id().value();
         String timeZone = profiles.effectiveZone(person.id()).getId();
-        Language requested = Language.fromAcceptLanguage(RequestLanguage.header());
         Language language = profiles.effectiveLanguage(person.id(), requested);
         return new MeResponse(personId, person.displayName(), loginMethodOf(authentication), timeZone, language);
     }

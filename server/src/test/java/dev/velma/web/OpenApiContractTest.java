@@ -7,14 +7,14 @@ import dev.velma.identity.profile.Language;
 import dev.velma.testsupport.ContractFile;
 import dev.velma.testsupport.ContractOperations;
 import dev.velma.testsupport.ContractOperations.ContractOperation;
+import dev.velma.testsupport.ContractRequests;
 import dev.velma.testsupport.PostgresIntegrationTest;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +27,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -48,6 +51,14 @@ class OpenApiContractTest extends PostgresIntegrationTest {
 
     private static final String ERROR_SCHEMA_REF = SCHEMA_REF_PREFIX + OpenApiSchemas.EXCEPTION_NAME;
 
+    private static final String LOCAL_USERNAME = "contract-local";
+
+    private static final String LOCAL_PASSWORD = "correct horse battery staple";
+
+    private static final String PASSWORD_HASH = new BCryptPasswordEncoder().encode(LOCAL_PASSWORD);
+
+    private static final Set<String> SAFE_METHODS = Set.of("get", "head", "options", "trace");
+
     private static final ObjectMapper MAPPER = JsonMapper.builder()
             .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
             .build();
@@ -64,6 +75,12 @@ class OpenApiContractTest extends PostgresIntegrationTest {
     @BeforeEach
     void createDocsMockMvc() {
         docsMockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
+    }
+
+    @DynamicPropertySource
+    static void localAccount(DynamicPropertyRegistry registry) {
+        registry.add("velma.security.local-accounts[0].username", () -> LOCAL_USERNAME);
+        registry.add("velma.security.local-accounts[0].password-hash", () -> PASSWORD_HASH);
     }
 
     @Test
@@ -183,6 +200,32 @@ class OpenApiContractTest extends PostgresIntegrationTest {
     }
 
     @Test
+    void theResolvedRequestLanguageIsNotPartOfTheContract() throws Exception {
+        // given
+        JsonNode contract = MAPPER.readTree(generatedContract());
+        JsonNode schemas = contract.path("components").path("schemas");
+
+        // when
+        List<String> offenders = new ArrayList<>();
+        for (ContractOperation operation : ContractOperations.read(contract.path("paths"))) {
+            boolean takesRequestLanguage =
+                    "getMe".equals(operation.operationId()) || "getLanguage".equals(operation.operationId());
+            boolean documentsParameter =
+                    operation.operation().path("parameters").isArray();
+            boolean documentsBody = operation.operation().has("requestBody");
+            if (takesRequestLanguage && (documentsParameter || documentsBody)) {
+                offenders.add(operation.operationId());
+            }
+        }
+
+        // then
+        assertThat(schemas.has("RequestLanguage"))
+                .as("the request language is resolved by the server, not sent by the client")
+                .isFalse();
+        assertThat(offenders).isEmpty();
+    }
+
+    @Test
     void everyOperationHasExactlyOneSuccessResponseWithItsSchema() throws Exception {
         // given
         List<ContractOperation> operations = allOperations();
@@ -231,6 +274,36 @@ class OpenApiContractTest extends PostgresIntegrationTest {
 
         // then
         assertThat(offenders).isEmpty();
+    }
+
+    @Test
+    void publicOperationsDocumentUnauthorizedExactlyWhenTheyAnswerIt() throws Exception {
+        // given
+        List<ContractOperation> operations = allOperations();
+        Map<String, HandlerMethod> handlers = ContractOperations.handlerMethods(webApplicationContext);
+        Map<String, Integer> statuses = new LinkedHashMap<>();
+
+        // when
+        for (ContractOperation operation : operations) {
+            String key = ContractOperations.operationKey(operation.method(), operation.path());
+            HandlerMethod handler = handlers.get(key);
+            if (handler == null || !handler.hasMethodAnnotation(PublicEndpoint.class)) {
+                continue;
+            }
+            MvcResult result =
+                    docsMockMvc.perform(ContractRequests.anonymous(operation)).andReturn();
+            int status = result.getResponse().getStatus();
+            statuses.put(operation.operationId(), status);
+            boolean documented = operation.operation().path("responses").has("401");
+            assertThat(documented)
+                    .as(
+                            "%s answers %d anonymously, so its 401 documentation must follow behaviour",
+                            operation.operationId(), status)
+                    .isEqualTo(status == 401);
+        }
+
+        // then
+        assertThat(statuses).containsEntry("logInLocally", 401);
     }
 
     private static void collectOperationId(ContractOperation operation, Set<String> operationIds) {
@@ -319,32 +392,18 @@ class OpenApiContractTest extends PostgresIntegrationTest {
         if (responses.has("429")) {
             offenders.add(label + " documents a 429 although no limiter exists");
         }
-        boolean unsafe = !"get".equals(operation.method());
-        if (unsafe && !responses.has("403")) {
+        boolean safe = SAFE_METHODS.contains(operation.method());
+        if (!safe && !responses.has("403")) {
             offenders.add(label + " does not document the CSRF rejection");
         }
-        boolean publicEndpoint = handler.hasMethodAnnotation(PublicEndpoint.class);
-        boolean expectsUnauthorized = !publicEndpoint || documentsUnauthorized(handler);
-        if (expectsUnauthorized && !responses.has("401")) {
+        if (safe && responses.has("403")) {
+            offenders.add(label + " documents the CSRF rejection of a safe method");
+        }
+        // The 401 of a public operation is a promise of the operation itself, so only the
+        // behavioural test above may decide whether the contract documents it.
+        if (!handler.hasMethodAnnotation(PublicEndpoint.class) && !responses.has("401")) {
             offenders.add(label + " does not document the missing session");
         }
-        if (!expectsUnauthorized && responses.has("401")) {
-            offenders.add(label + " documents a 401 without requiring a session");
-        }
-    }
-
-    /** A public operation keeps its 401 only when it declares that answer for its own semantics. */
-    private static boolean documentsUnauthorized(HandlerMethod handler) {
-        ApiResponses container = handler.getMethodAnnotation(ApiResponses.class);
-        if (container != null) {
-            for (ApiResponse response : container.value()) {
-                if ("401".equals(response.responseCode())) {
-                    return true;
-                }
-            }
-        }
-        ApiResponse single = handler.getMethodAnnotation(ApiResponse.class);
-        return single != null && "401".equals(single.responseCode());
     }
 
     private static List<String> successCodes(JsonNode responses) {
