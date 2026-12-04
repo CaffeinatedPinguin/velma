@@ -1,6 +1,6 @@
 # Specyfikacja UI/UX velmy
 
-Reguły interfejsu dla wszystkich ekranów. Makiety etapu 1 są w [screens/](screens/); motyw i tokeny w
+Reguły interfejsu dla wszystkich ekranów. Makiety etapów 1 i 2 są w [screens/](screens/); motyw i tokeny w
 [theme.md](theme.md). Zasada nadrzędna: ekran powstaje dopiero z zaakceptowanej makiety, a zmiana
 zachowania ekranu zaczyna się od zmiany makiety ([0008-frontend.md](../decisions/0008-frontend.md), sekcja Makiety).
 
@@ -73,3 +73,25 @@ nieistniejący), **brak uprawnień** (ten sam komunikat co nie znaleziono). Stan
 Przed akceptacją każda makieta jest sprawdzona: desktop 1440 px i telefon 390 px, jasny i ciemny; cele dotyku
 ≥ 44 px na telefonie; przyciski edytora 32 px na desktopie; kontrast zgodnie z [theme.md](theme.md); brak tekstów
 spoza PL w ekranach.
+
+## 9. Decyzje z makiet etapu 2
+
+Rozstrzygnięcia właściciela z partii 1–4. Każda ma makietę w [screens/](screens/), chyba że wskazano inaczej.
+
+- **Nadchodzące:** ta sama lista co Dziś, z innymi etykietami i zakresem dni. Osobnej makiety nie ma.
+- **Skrzynka:** zawsze pierwsza na liście list, bez uchwytu, bez menu i bez widoku kanban.
+- **Listy:** karta i wiersze jak lista zadań ([task-lists-manage.html](screens/task-lists-manage.html)). Usunięcie
+  niepustej listy jest blokowane (409) z komunikatem.
+- **Tagi:** osobne miejsce „Tagi” w menu ([tags.html](screens/tags.html)). Kolor tagu to pasek z lewej, z zamkniętej
+  palety z [theme.md](theme.md) (sekcja 1a). Duplikat nazwy (409) pokazuje komunikat pod polem.
+- **Lista i kanban:** przełącznik Lista | Kanban. Na desktopie przeciąganie uchwytem ⋮⋮. Na telefonie w widoku listy
+  zadania przesuwa się przytrzymaniem, w kanbanie na telefonie przenoszenia nie ma.
+- **Edytor zadania:** przyciski tekstowe 32 px na desktopie; na telefonie wszystkie właściwości są przypięte
+  na dole (rozwijany przycisk „Wszystkie właściwości”).
+- **Termin:** kalendarz z `@mantine/dates` (zatwierdzony w [ADR 0001](../decisions/0001-stack.md)). Zakres dat i
+  przypomnienia wielokrotnego wyboru z własnymi wpisami.
+- **Dodaj (telefon):** arkusz „Szybkie dodawanie” bez przycisku „Anuluj”; zamyka się uchwytem albo dotknięciem tła.
+
+**Do uzgodnienia z issue [#21](https://github.com/CaffeinatedPinguin/velma/issues/21):** issue wymaga na telefonie
+dialogu „Przenieś do kolumny”. Właściciel zdecydował, że na telefonie w kanbanie przenoszenia nie ma. Zanim
+powstanie PR, treść issue albo ta decyzja musi zostać zgodna.

@@ -6,8 +6,8 @@
 <title>Makieta: Moje listy (etap 2a, szkic)</title>
 <style>
 /* Tokeny: docs/specs/theme.md. Wiersze i karta jak w task-list.html (ten sam komponent). */
-.t-dark{--page:#121316;--surface:#1B1B1F;--raised:#232328;--subtle:#17171B;--sidebar:#18191D;--heading:#EDEDF1;--body:#C6C6CE;--muted:#93939F;--soft:#2D2D34;--border:#74747F;--accent:#7367F0;--accent-text:#8E84F5;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.14);--danger:#FF8586}
-.t-light{--page:#F6F6F8;--surface:#FFFFFF;--raised:#FFFFFF;--subtle:#F1F1F4;--sidebar:#FBFBFC;--heading:#1C1C23;--body:#3D3D48;--muted:#62626F;--soft:#E3E3E9;--border:#8A8A97;--accent:#7367F0;--accent-text:#5B4FD3;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.10);--danger:#B22F31}
+.t-dark{--page:#121316;--surface:#1B1B1F;--raised:#232328;--subtle:#17171B;--sidebar:#18191D;--heading:#EDEDF1;--body:#C6C6CE;--muted:#93939F;--soft:#2D2D34;--border:#74747F;--accent:#7367F0;--accent-text:#8E84F5;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.14);--danger:#FF8586;--tag-indigo:#8E84F5;--tag-blue:#3B82F6;--tag-green:#10B981;--tag-orange:#F59E0B;--tag-red:#E5484D;--tag-teal:#12A594;--tag-violet:#8E4EC6;--tag-pink:#D6409F}
+.t-light{--page:#F6F6F8;--surface:#FFFFFF;--raised:#FFFFFF;--subtle:#F1F1F4;--sidebar:#FBFBFC;--heading:#1C1C23;--body:#3D3D48;--muted:#62626F;--soft:#E3E3E9;--border:#8A8A97;--accent:#7367F0;--accent-text:#5B4FD3;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.10);--danger:#B22F31;--tag-indigo:#5B4FD3;--tag-blue:#2563EB;--tag-green:#059669;--tag-orange:#CC6F05;--tag-red:#CE2C31;--tag-teal:#0C8C7E;--tag-violet:#8347B0;--tag-pink:#C2338A}
 *{box-sizing:border-box}
 body{margin:0;padding:24px;background:#E9E9EE;font:14px/20px Geist,Inter,"Segoe UI",sans-serif;color:#1C1C23}
 h1{font-size:20px;margin:0 0 4px}
@@ -92,7 +92,7 @@ h1{font-size:20px;margin:0 0 4px}
         <div class="card">
           <div class="hd">Listy <span class="tg">Przeciągnij ⋮⋮, aby zmienić kolejność</span></div>
           <div class="row fixed"><span class="dot"></span><span class="grip"></span><span class="t">Skrzynka</span><span class="meta">domyślna</span><span style="width:28px"></span></div>
-          <div class="row"><span class="dot" style="background:var(--tag-amber)"></span><span class="grip">⋮⋮</span><span class="t">Praca</span><span class="meta">12 otwartych</span><span class="menu">⋯</span></div>
+          <div class="row"><span class="dot" style="background:var(--tag-orange)"></span><span class="grip">⋮⋮</span><span class="t">Praca</span><span class="meta">12 otwartych</span><span class="menu">⋯</span></div>
           <div class="row moving"><span class="dot" style="background:var(--tag-blue)"></span><span class="grip">⋮⋮</span><span class="t">Dom</span><span class="meta">4 otwarte</span><span class="menu">⋯</span></div>
           <div class="row"><span class="dot" style="background:var(--tag-green)"></span><span class="grip">⋮⋮</span><span class="t">Projekt Alfa</span><span class="meta">0 otwartych</span><span class="menu">⋯</span></div>
         </div>
@@ -134,7 +134,7 @@ h1{font-size:20px;margin:0 0 4px}
     <div class="card">
       <div class="hd">Listy</div>
       <div class="row fixed"><span class="dot"></span><span class="t">Skrzynka</span><span class="meta">domyślna</span></div>
-      <div class="row"><span class="dot" style="background:var(--tag-amber)"></span><span class="t">Praca</span><span class="meta">12</span><span class="menu">⋯</span></div>
+      <div class="row"><span class="dot" style="background:var(--tag-orange)"></span><span class="t">Praca</span><span class="meta">12</span><span class="menu">⋯</span></div>
       <div class="row"><span class="dot" style="background:var(--tag-blue)"></span><span class="t">Dom</span><span class="meta">4</span><span class="menu">⋯</span></div>
       <div class="row"><span class="dot" style="background:var(--tag-green)"></span><span class="t">Projekt Alfa</span><span class="meta">0</span><span class="menu">⋯</span></div>
     </div>
@@ -151,7 +151,7 @@ h1{font-size:20px;margin:0 0 4px}
     <div class="card">
       <div class="hd">Listy</div>
       <div class="row fixed"><span class="dot"></span><span class="t">Skrzynka</span><span class="meta">domyślna</span></div>
-      <div class="row"><span class="dot" style="background:var(--tag-amber)"></span><span class="t">Praca</span><span class="meta">12</span><span class="menu">⋯</span></div>
+      <div class="row"><span class="dot" style="background:var(--tag-orange)"></span><span class="t">Praca</span><span class="meta">12</span><span class="menu">⋯</span></div>
       <div class="row moving"><span class="dot" style="background:var(--tag-blue)"></span><span class="t">Dom</span><span class="meta">przeciągasz</span><span class="menu">≡</span></div>
     </div>
     <div class="pbar"><div>▣<br>Dziś</div><div class="addb">+</div><div class="on">⋯<br>Więcej</div></div>
