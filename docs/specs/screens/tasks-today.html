@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makieta: Dziś, wariant B (etap 2a, szkic)</title>
+<style>
+/* Tokeny: docs/specs/theme.md. Wariant B: zadania w jednej karcie, grupy jako pasy z licznikiem. */
+.t-dark{--page:#121316;--surface:#1B1B1F;--raised:#232328;--subtle:#17171B;--sidebar:#18191D;--heading:#EDEDF1;--body:#C6C6CE;--muted:#93939F;--soft:#2D2D34;--border:#74747F;--accent:#7367F0;--accent-text:#8E84F5;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.12);--danger:#FF8586;--danger-bg:rgba(244,63,94,.16)}
+.t-light{--page:#F6F6F8;--surface:#FFFFFF;--raised:#FFFFFF;--subtle:#F1F1F4;--sidebar:#FBFBFC;--heading:#1C1C23;--body:#3D3D48;--muted:#62626F;--soft:#E3E3E9;--border:#8A8A97;--accent:#7367F0;--accent-text:#5B4FD3;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.10);--danger:#B22F31;--danger-bg:#FEE2E2}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#E9E9EE;font:14px/20px Geist,Inter,"Segoe UI",sans-serif;color:#1C1C23}
+h1{font-size:20px;margin:0 0 4px}
+.note{color:#444;margin:0 0 20px;max-width:1100px}
+.lbl{font-weight:600;margin:0 0 8px;color:#333}
+.frame{border:1px solid #C9C9D1;border-radius:10px;overflow:hidden;background:var(--page);color:var(--body);margin-bottom:24px}
+.t-dark.frame,.t-dark.phone{border-color:#000}
+.app{height:720px;display:grid;grid-template-columns:240px 1fr}
+.side{background:var(--sidebar);border-right:1px solid var(--soft);padding:12px 10px;font-size:14px}
+.side .brand{font-weight:600;color:var(--heading);padding:6px 8px 12px}
+.side .nav{height:32px;display:flex;align-items:center;padding:0 8px;border-radius:5px}
+.side .nav.on{background:var(--selected);color:var(--accent-text)}
+.side .sec{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:14px 8px 6px}
+.col{display:flex;flex-direction:column;min-width:0}
+.top{height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--soft);background:var(--surface)}
+.search{flex:1;max-width:360px;height:32px;border:1px solid var(--soft);border-radius:5px;background:var(--subtle);padding:0 10px;display:flex;align-items:center;color:var(--muted);font-size:13px}
+.btn{height:32px;padding:0 12px;border-radius:5px;border:0;background:var(--primary);color:var(--on-primary);font:600 13px/1 Geist,Inter,sans-serif;margin-left:auto}
+.content{padding:20px 24px;overflow:hidden}
+.ttl{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
+.ttl h2{margin:0;font-size:21px;line-height:28px;color:var(--heading);font-weight:600}
+.ttl span{color:var(--muted);font-size:13px}
+/* Szybkie dodawanie jako pole z przyciskiem, a nie pasek */
+.quick{display:flex;gap:8px;margin-bottom:16px}
+.quick .in{flex:1;height:36px;border:1px solid var(--border);border-radius:5px;background:var(--surface);display:flex;align-items:center;padding:0 12px;color:var(--muted);font-size:14px}
+.quick .ok{height:36px;padding:0 14px;border-radius:5px;border:1px solid var(--border);background:var(--surface);color:var(--body);font:500 13px/1 Geist,Inter,sans-serif}
+.card{border:1px solid var(--soft);border-radius:8px;background:var(--surface);overflow:hidden;margin-bottom:14px}
+.pas{height:32px;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--subtle);font-size:12px;font-weight:600;color:var(--heading);border-bottom:1px solid var(--soft)}
+.pas .cnt{color:var(--muted);font-weight:500}
+.pas .act{margin-left:auto;color:var(--accent-text);font-weight:500}
+.pas.od{color:var(--danger)}
+.row{height:40px;display:flex;align-items:center;gap:10px;padding:0 12px 0 0;border-bottom:1px solid var(--soft);font-size:14px;color:var(--heading)}
+.row:last-child{border-bottom:0}
+.row .box{width:16px;height:16px;border:1.5px solid var(--border);border-radius:4px;flex:none}
+.row .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .meta{font-size:12px;color:var(--muted);white-space:nowrap}
+.row .meta.od{color:var(--danger);font-weight:600}
+.row .dot{width:3px;align-self:stretch;background:var(--danger);flex:none}
+.row .dot.m{background:#D9A400}.row .dot.l{background:var(--accent-text)}.done .t{text-decoration:line-through;color:var(--muted)}
+.statebox{background:#fff;border:1px solid #C9C9D1;border-radius:8px;padding:12px;margin-top:12px;color:#1C1C23;font-size:13px}
+.statebox b{display:block;margin-bottom:6px}
+.phones{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+.phone{width:390px;height:780px;position:relative;overflow:hidden;background:var(--page);color:var(--body);border:1px solid #C9C9D1;border-radius:24px;display:flex;flex-direction:column}
+.phone .ptop{height:56px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:var(--surface);color:var(--heading);font-weight:600;font-size:18px}
+.pbody{padding:12px 16px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.pq{height:44px;border:1px solid var(--border);border-radius:6px;background:var(--surface);display:flex;align-items:center;padding:0 12px;color:var(--muted);font-size:15px}
+.pcard{border:1px solid var(--soft);border-radius:8px;background:var(--surface);overflow:hidden}
+.phd{height:32px;display:flex;align-items:center;padding:0 12px;background:var(--subtle);font-size:12px;font-weight:600;color:var(--heading);border-bottom:1px solid var(--soft)}
+.phd.od{color:var(--danger)}
+.prow{min-height:56px;display:flex;align-items:center;gap:12px;padding:0 12px;border-bottom:1px solid var(--soft);color:var(--heading);font-size:15px}
+.prow:last-child{border-bottom:0}
+.prow .box{width:22px;height:22px;border:1.5px solid var(--border);border-radius:5px;flex:none}
+.prow .tt{flex:1;min-width:0}
+.prow .tt small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.pbar{position:absolute;left:0;right:0;bottom:0;height:64px;background:var(--surface);border-top:1px solid var(--soft);display:flex;justify-content:space-around;align-items:center}
+.pbar div{width:96px;height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--muted)}
+.pbar .on{color:var(--accent-text)}
+.pbar .add{width:44px;height:44px;border-radius:22px;background:var(--primary);color:var(--on-primary);font-size:22px;line-height:44px;text-align:center}
+</style>
+</head>
+<body>
+<h1>Dziś — wariant B: karty grup</h1>
+<p class="note">Ten sam zakres co wariant A. Różnica: każda grupa to karta z nagłówkiem-pasem i licznikiem; szybkie dodawanie to pole z przyciskiem „Dodaj” zamiast paska. Przeterminowanie zaznaczone kropką i tekstem, nie tłem. Tekst PL.</p>
+
+<div class="lbl">1. Desktop z zadaniami (ciemny)</div>
+<div class="frame t-dark"><div class="app">
+  <aside class="side">
+    <div class="brand">Velma <span style="font-weight:400;color:var(--muted)">▾ Zadania</span></div>
+    <div class="nav on">Dziś</div><div class="nav">Nadchodzące</div>
+    <div class="sec">Moje listy</div><div class="nav">Skrzynka</div><div class="nav">Praca</div>
+    <div class="sec">Ogólne</div><div class="nav">Tagi</div><div class="nav">Ustawienia</div>
+  </aside>
+  <div class="col">
+    <div class="top"><div class="search">Szukaj zadań, notatek, tagów…</div><button class="btn">+ Dodaj</button></div>
+    <div class="content">
+      <div class="ttl"><h2>Dziś</h2><span>Środa, 2 grudnia · 4 zadania</span></div>
+      <div class="quick"><div class="in">Tytuł zadania na dziś…</div><button class="ok">Dodaj</button></div>
+
+      <div class="card">
+        <div class="pas od">Przeterminowane <span class="cnt">2</span><span class="act">Przełóż na dziś</span></div>
+        <div class="row"><span class="dot"></span><span class="box"></span><span class="t">Wysłać fakturę klientowi</span><span class="meta od">Wczoraj, 17:00 · praca</span></div>
+        <div class="row"><span class="dot m"></span><span class="box"></span><span class="t">Odnowić domenę</span><span class="meta od">Przedwczoraj</span></div>
+      </div>
+
+      <div class="card">
+        <div class="pas">Dziś <span class="cnt">2</span></div>
+        <div class="row"><span class="dot"></span><span class="box"></span><span class="t">Przegląd kopii zapasowej</span><span class="meta">09:00 – 10:00 · ↻ tygodniowo</span></div>
+        <div class="row"><span class="dot l"></span><span class="box"></span><span class="t">Zamówić materiały</span><span class="meta">18:00</span></div>
+      </div>
+
+      <div class="card">
+        <div class="pas">Ukończone dziś <span class="cnt">1</span><span class="act" style="color:var(--muted)">Pokaż</span></div>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<div class="lbl">Jasny motyw (ten sam układ)</div>
+<div class="frame t-light"><div class="app">
+  <aside class="side">
+    <div class="brand">Velma <span style="font-weight:400;color:var(--muted)">▾ Zadania</span></div>
+    <div class="nav on">Dziś</div><div class="nav">Nadchodzące</div>
+    <div class="sec">Moje listy</div><div class="nav">Skrzynka</div><div class="nav">Praca</div>
+    <div class="sec">Ogólne</div><div class="nav">Tagi</div><div class="nav">Ustawienia</div>
+  </aside>
+  <div class="col">
+    <div class="top"><div class="search">Szukaj zadań, notatek, tagów…</div><button class="btn">+ Dodaj</button></div>
+    <div class="content">
+      <div class="ttl"><h2>Dziś</h2><span>Środa, 2 grudnia · 4 zadania</span></div>
+      <div class="quick"><div class="in">Tytuł zadania na dziś…</div><button class="ok">Dodaj</button></div>
+      <div class="card">
+        <div class="pas od">Przeterminowane <span class="cnt">2</span><span class="act">Przełóż na dziś</span></div>
+        <div class="row"><span class="dot"></span><span class="box"></span><span class="t">Wysłać fakturę klientowi</span><span class="meta od">Wczoraj, 17:00 · praca</span></div>
+      </div>
+      <div class="card">
+        <div class="pas">Dziś <span class="cnt">1</span></div>
+        <div class="row"><span class="dot l"></span><span class="box"></span><span class="t">Zamówić materiały</span><span class="meta">18:00</span></div>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<div class="lbl">2. Stany (ciemny)</div>
+<div class="statebox"><b>Nic na dziś</b>Karta z jednym zdaniem: „Nic na dziś. Dodaj zadanie w polu u góry.” Szkielet przy ładowaniu.</div>
+<div class="statebox"><b>Błąd szybkiego dodawania</b>Tytuł zostaje w polu; pod polem „Nie udało się dodać zadania.” i „Ponów”. W trakcie zapisu przycisk „Dodaj” z wskaźnikiem.</div>
+<div class="statebox"><b>Błąd ładowania</b>„Nie udało się wczytać zadań.” + „Spróbuj ponownie”.</div>
+
+<div class="lbl">3. Telefon (ciemny), dolny pasek: Dziś · Dodaj · Więcej</div>
+<div class="phones">
+  <div class="phone t-dark">
+    <div class="ptop"><span>Dziś</span><span style="color:var(--muted);font-size:13px">Śr, 2 gru</span></div>
+    <div class="pbody">
+      <div class="pq">Tytuł zadania na dziś…</div>
+      <div class="pcard">
+        <div class="phd od">Przeterminowane · 2</div>
+        <div class="prow"><span class="box"></span><span class="tt">Wysłać fakturę klientowi<small style="color:var(--danger);font-weight:600">wczoraj 17:00</small></span></div>
+        <div class="prow"><span class="box"></span><span class="tt">Odnowić domenę<small style="color:var(--danger);font-weight:600">przedwczoraj</small></span></div>
+      </div>
+      <div class="pcard">
+        <div class="phd">Dziś · 2</div>
+        <div class="prow"><span class="box"></span><span class="tt">Przegląd kopii zapasowej<small>09:00 – 10:00</small></span></div>
+        <div class="prow"><span class="box"></span><span class="tt">Zamówić materiały<small>18:00</small></span></div>
+      </div>
+    </div>
+    <div class="pbar"><div class="on">▣<br>Dziś</div><div class="add">+</div><div>⋯<br>Więcej</div></div>
+  </div>
+  <div class="phone t-dark">
+    <div class="ptop"><span>Dziś</span><span></span></div>
+    <div class="pbody">
+      <div class="pq">Tytuł zadania na dziś…</div>
+      <div class="pcard" style="padding:24px 16px;text-align:center;color:var(--muted);font-size:14px">
+        <b style="color:var(--heading);display:block;margin-bottom:6px">Nic na dziś</b>Dodaj zadanie w polu u góry albo przyciskiem +.
+      </div>
+    </div>
+    <div class="pbar"><div class="on">▣<br>Dziś</div><div class="add">+</div><div>⋯<br>Więcej</div></div>
+  </div>
+</div>
+</body>
+</html>

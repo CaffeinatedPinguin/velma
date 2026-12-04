@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makieta: edytor zadania, wariant D (etap 2a, szkic)</title>
+<style>
+/* Tokeny: docs/specs/theme.md. Wariant D: rząd ikon właściwości przypięty do dołu; wartość tylko przy ustawionych polach. */
+.t-dark{--page:#121316;--surface:#1B1B1F;--raised:#232328;--subtle:#17171B;--sidebar:#18191D;--heading:#EDEDF1;--body:#C6C6CE;--muted:#93939F;--soft:#2D2D34;--border:#74747F;--chip:#26272E;--accent:#7367F0;--accent-text:#8E84F5;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.12);--danger:#FF8586;--focus:#8E84F5;--scrim:rgba(0,0,0,.56)}
+.t-light{--page:#F6F6F8;--surface:#FFFFFF;--raised:#FFFFFF;--subtle:#F1F1F4;--sidebar:#FBFBFC;--heading:#1C1C23;--body:#3D3D48;--muted:#62626F;--soft:#E3E3E9;--border:#8A8A97;--chip:#EEF0F4;--accent:#7367F0;--accent-text:#5B4FD3;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.10);--danger:#B22F31;--focus:#5B4FD3;--scrim:rgba(16,16,24,.32)}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#E9E9EE;font:14px/20px Geist,Inter,"Segoe UI",sans-serif;color:#1C1C23}
+h1{font-size:20px;margin:0 0 4px}
+.note{color:#444;margin:0 0 20px;max-width:1100px}
+.lbl{font-weight:600;margin:0 0 8px;color:#333}
+.frame{border:1px solid #C9C9D1;border-radius:10px;overflow:hidden;background:var(--page);color:var(--body);margin-bottom:24px}
+.t-dark.frame,.t-dark.phone{border-color:#000}
+.desk{height:720px;display:grid;grid-template-columns:240px 1fr minmax(0,min(50%,640px))}
+.side{background:var(--sidebar);border-right:1px solid var(--soft);padding:12px 10px;font-size:14px}
+.side .brand{font-weight:600;color:var(--heading);padding:6px 8px 12px}
+.side .nav{height:32px;display:flex;align-items:center;padding:0 8px;border-radius:5px}
+.side .nav.on{background:var(--selected);color:var(--accent-text)}
+.side .sec{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:14px 8px 6px}
+.main{padding:16px 20px;min-width:0;opacity:.55}
+.main h2{margin:0 0 12px;font-size:18px;color:var(--heading)}
+.row{height:40px;border-bottom:1px solid var(--soft);display:flex;align-items:center;font-size:14px}
+.insp{background:var(--surface);border-left:1px solid var(--soft);display:flex;flex-direction:column;min-width:0}
+.insp-h{height:56px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid var(--soft)}
+.insp-h h3{margin:0;font-size:13px;font-weight:600;color:var(--heading)}
+.insp-b{flex:1;min-height:0;display:flex;flex-direction:column}
+.scroll{flex:1;min-height:0;overflow:auto;padding:16px 20px;display:flex;flex-direction:column;gap:12px}
+.ibtn{height:32px;min-width:32px;padding:0 10px;border-radius:5px;border:1px solid transparent;background:transparent;color:var(--body);font:500 13px/1 Geist,Inter,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.ibtn.ghost{border-color:var(--border);background:var(--surface)}
+.ibtn.primary{background:var(--primary);color:var(--on-primary);font-weight:600}
+.ibtn.danger{color:var(--danger);font-weight:600}
+.ibtn[disabled]{opacity:.45}
+.title{border:0;background:transparent;font:600 20px/26px Geist,Inter,sans-serif;color:var(--heading);width:100%;padding:0;outline:none}
+.title::placeholder,.desc::placeholder{color:var(--muted)}
+.desc{border:0;background:transparent;font:400 14px/20px Geist,Inter,sans-serif;color:var(--body);width:100%;min-height:44px;padding:0;resize:none;outline:none;flex:1}
+/* Pas ikon: 32 px przyciski, wartość obok ikony tylko gdy pole jest ustawione */
+.pin{flex:none;border-top:1px solid var(--soft);background:var(--surface);padding:10px 16px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ic{height:32px;min-width:32px;padding:0 8px;border:1px solid var(--soft);border-radius:5px;background:var(--subtle);color:var(--body);display:inline-flex;align-items:center;gap:6px;font:500 12px/1 Geist,Inter,sans-serif}
+.ic svg{width:16px;height:16px;color:var(--muted);flex:none}
+.ic.set{border-color:var(--border);color:var(--heading)}
+.ic.set svg{color:var(--accent-text)}
+.ic.bad{color:var(--danger);border-color:var(--danger)}
+.ic.bad svg{color:var(--danger)}
+.ic .badge{min-width:16px;height:16px;border-radius:8px;background:var(--primary);color:var(--on-primary);font-size:10px;line-height:16px;text-align:center;padding:0 4px}
+.sp{flex:1}
+.foot{height:56px;flex:none;border-top:1px solid var(--soft);display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:var(--surface)}
+.foot .r{display:flex;gap:8px}
+.states{margin-top:20px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.state{background:#fff;border:1px solid #C9C9D1;border-radius:8px;padding:12px;color:#1C1C23;font-size:13px}
+.state b{display:block;margin-bottom:6px}
+.phones{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+.phone{width:390px;height:780px;position:relative;overflow:hidden;background:var(--page);color:var(--body);border:1px solid #C9C9D1;border-radius:24px;display:flex;flex-direction:column}
+.phone .top{height:56px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 8px;border-bottom:1px solid var(--soft);background:var(--surface);color:var(--heading);font-weight:600;font-size:15px}
+.touch{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--body);border-radius:5px}
+.touch svg{width:20px;height:20px}
+.touch.danger{color:var(--danger)}
+.pbody{flex:1;overflow:hidden;padding:16px;display:flex;flex-direction:column;gap:12px}
+.psum{margin-top:auto;font-size:13px;color:var(--muted)}
+.disc{height:44px;width:100%;display:flex;align-items:center;justify-content:space-between;padding:0 4px;border:0;background:none;color:var(--accent-text);font:600 15px/1 Geist,Inter,sans-serif}
+.picons{margin-top:auto}
+.picons .ic.set{padding:0 10px}
+.picons{display:flex;gap:6px;flex-wrap:wrap}
+.picons .ic{height:44px;min-width:44px;justify-content:center;padding:0 10px}
+.picons .ic svg{width:18px;height:18px}
+.pfoot{height:72px;flex:none;border-top:1px solid var(--soft);display:flex;gap:8px;align-items:center;padding:0 16px;background:var(--surface)}
+.pfoot .ibtn{flex:1;height:44px;font-size:15px}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:85%;background:var(--surface);border-radius:14px 14px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.2);padding:8px 16px 16px;display:flex;flex-direction:column;gap:6px}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--border);margin:0 auto 8px}
+.srow{min-height:44px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--soft);color:var(--body);font-size:15px}
+.scrim{position:absolute;inset:0;background:var(--scrim)}
+</style>
+</head>
+<body>
+<h1>Edytor zadania — wariant D: rząd ikon</h1>
+<p class="note">Tytuł i opis przewijają się w górnej części. Na dole, nad stopką, jeden rząd ikon 32 px: termin, lista, priorytet, powtarzanie, przypomnienia, tagi, załączniki. Ustawione pole pokazuje krótką wartość przy ikonie, puste są same ikony. Spinacz ma licznik załączników. Przy długim opisie rząd ikon zostaje na miejscu. Tekst PL.</p>
+
+<div class="lbl">1. Desktop, zadanie istniejące, szkic zmieniony (ciemny)</div>
+<div class="frame t-dark"><div class="desk">
+  <aside class="side">
+    <div class="brand">Velma <span style="font-weight:400;color:var(--muted)">▾ Zadania</span></div>
+    <div class="nav on">Dziś</div><div class="nav">Nadchodzące</div>
+    <div class="sec">Moje listy</div><div class="nav">Skrzynka</div><div class="nav">Praca</div>
+    <div class="sec">Ogólne</div><div class="nav">Tagi</div><div class="nav">Ustawienia</div>
+  </aside>
+  <main class="main"><h2>Dziś</h2><div class="row">Przykładowy wiersz</div><div class="row">Przykładowy wiersz</div></main>
+  <section class="insp">
+    <div class="insp-h"><h3>Zadanie</h3><div style="display:flex;gap:6px"><button class="ibtn" aria-label="Więcej">···</button><button class="ibtn" aria-label="Zamknij">✕</button></div></div>
+    <div class="insp-b">
+      <div class="scroll">
+        <input class="title" value="&lt;script&gt;alert(1)&lt;/script&gt; Aktualizacja reguł" aria-label="Tytuł">
+        <textarea class="desc" aria-label="Opis">Opis czystym tekstem. Znaki &lt;b&gt; wyświetlane dosłownie. Ten opis jest celowo długi, żeby sprawdzić przewijanie: rząd ikon na dole zostaje na miejscu. Kolejne zdanie wydłuża treść, aż przewijanie zacznie działać.</textarea>
+      </div>
+      <div class="pin">
+        <button class="ic set" aria-label="Termin: Jutro, 09:00"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Jutro 09:00</button>
+        <button class="ic set" aria-label="Lista: Praca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Praca</button>
+        <button class="ic bad" aria-label="Priorytet: Wysoki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>Wysoki</button>
+        <button class="ic" aria-label="Powtarzanie: brak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12a8 8 0 0114-5.3L20 9M20 12a8 8 0 01-14 5.3L4 15"/></svg></button>
+        <button class="ic" aria-label="Przypomnienia: brak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4"/></svg></button>
+        <button class="ic" aria-label="Tagi: brak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1"/></svg></button>
+        <span class="sp"></span>
+        <button class="ic" aria-label="Załączniki: 2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.5l-8.5 8.5a5 5 0 01-7-7L14 5.5a3.5 3.5 0 015 5L10.5 19a2 2 0 01-3-3L16 8.5"/></svg><span class="badge">2</span></button>
+      </div>
+    </div>
+    <div class="foot">
+      <button class="ibtn danger">Usuń</button>
+      <div class="r"><button class="ibtn ghost">Anuluj</button><button class="ibtn primary">Zapisz</button></div>
+    </div>
+  </section>
+</div></div>
+
+<div class="lbl">Jasny motyw (nowe zadanie, Zapisz nieaktywny dla czystego szkicu)</div>
+<div class="frame t-light"><div class="desk">
+  <aside class="side">
+    <div class="brand">Velma <span style="font-weight:400;color:var(--muted)">▾ Zadania</span></div>
+    <div class="nav on">Dziś</div><div class="nav">Nadchodzące</div>
+    <div class="sec">Moje listy</div><div class="nav">Skrzynka</div><div class="nav">Praca</div>
+    <div class="sec">Ogólne</div><div class="nav">Tagi</div><div class="nav">Ustawienia</div>
+  </aside>
+  <main class="main"><h2>Dziś</h2><div class="row">Przykładowy wiersz</div><div class="row">Przykładowy wiersz</div></main>
+  <section class="insp">
+    <div class="insp-h"><h3>Nowe zadanie</h3><div style="display:flex;gap:6px"><button class="ibtn" aria-label="Zamknij">✕</button></div></div>
+    <div class="insp-b">
+      <div class="scroll">
+        <input class="title" placeholder="Tytuł zadania" aria-label="Tytuł">
+        <textarea class="desc" placeholder="Dodaj opis…" aria-label="Opis"></textarea>
+      </div>
+      <div class="pin">
+        <button class="ic" aria-label="Termin: brak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Bez terminu</button>
+        <button class="ic set" aria-label="Lista: Skrzynka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Skrzynka</button>
+        <button class="ic" aria-label="Priorytet: brak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>Bez priorytetu</button>
+        <button class="ic" aria-label="Powtarzanie: brak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12a8 8 0 0114-5.3L20 9M20 12a8 8 0 01-14 5.3L4 15"/></svg></button>
+        <button class="ic" aria-label="Przypomnienia: brak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4"/></svg></button>
+        <button class="ic" aria-label="Tagi: brak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1"/></svg></button>
+        <span class="sp"></span>
+        <button class="ic" aria-label="Załączniki: brak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.5l-8.5 8.5a5 5 0 01-7-7L14 5.5a3.5 3.5 0 015 5L10.5 19a2 2 0 01-3-3L16 8.5"/></svg></button>
+      </div>
+    </div>
+    <div class="foot">
+      <span></span>
+      <div class="r"><button class="ibtn ghost">Anuluj</button><button class="ibtn primary" disabled>Utwórz zadanie</button></div>
+    </div>
+  </section>
+</div></div>
+
+<div class="lbl">2. Stany (ciemny)</div>
+<div class="states">
+  <div class="state"><b>Długi opis</b>Treść przewija się nad rzędem ikon. Rząd i stopka stoją w miejscu, spinacz zawsze widoczny.</div>
+  <div class="state"><b>Błąd walidacji</b>Koniec przed początkiem: ikona terminu w kolorze błędu i komunikat „Koniec musi być po początku” nad rzędem.</div>
+  <div class="state"><b>Błąd zapisu</b>„Nie udało się zapisać. Spróbuj ponownie” nad stopką; edytor otwarty, dane zostają.</div>
+</div>
+
+<div class="lbl">3. Telefon: strona zadania i arkusz „Wszystkie właściwości” (ciemny)</div>
+<div class="phones">
+  <div class="phone t-dark">
+    <div class="top"><button class="touch" aria-label="Wstecz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 6l-6 6 6 6"/></svg></button><span>Edytuj zadanie</span><button class="touch danger" aria-label="Usuń zadanie"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>
+    <div class="pbody">
+      <input class="title" value="Aktualizacja reguł firewalla" aria-label="Tytuł">
+      <textarea class="desc" placeholder="Dodaj opis…" aria-label="Opis"></textarea>
+      <div class="picons">
+        <button class="ic set" aria-label="Termin: Jutro, 09:00"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Jutro 09:00</button>
+        <button class="ic set" aria-label="Lista: Praca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Praca</button>
+        <button class="ic bad" aria-label="Priorytet: Wysoki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>Wysoki</button>
+        <button class="ic" aria-label="Powtarzanie"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12a8 8 0 0114-5.3L20 9M20 12a8 8 0 01-14 5.3L4 15"/></svg></button>
+        <button class="ic" aria-label="Przypomnienia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4"/></svg></button>
+        <button class="ic" aria-label="Tagi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1"/></svg></button>
+        <button class="ic set" aria-label="Załączniki: 2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.5l-8.5 8.5a5 5 0 01-7-7L14 5.5a3.5 3.5 0 015 5L10.5 19a2 2 0 01-3-3L16 8.5"/></svg><span class="badge">2</span></button>
+      </div>
+      <button class="disc" aria-expanded="false">Wszystkie właściwości <span>▾</span></button>
+    </div>
+    <div class="pfoot"><button class="ibtn ghost">Anuluj</button><button class="ibtn primary">Zapisz zmiany</button></div>
+  </div>
+
+  <div class="phone t-dark">
+    <div class="top"><span></span><span>Edytuj zadanie</span><span></span></div>
+    <div class="pbody" style="overflow:auto">
+      <input class="title" value="Aktualizacja reguł firewalla" aria-label="Tytuł">
+      <textarea class="desc" placeholder="Dodaj opis…" aria-label="Opis"></textarea>
+      <div class="picons">
+        <button class="ic set" aria-label="Termin: Jutro, 09:00"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Jutro 09:00</button>
+        <button class="ic set" aria-label="Lista: Praca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Praca</button>
+        <button class="ic bad" aria-label="Priorytet: Wysoki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>Wysoki</button>
+        <button class="ic" aria-label="Powtarzanie: brak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12a8 8 0 0114-5.3L20 9M20 12a8 8 0 01-14 5.3L4 15"/></svg></button>
+        <button class="ic" aria-label="Przypomnienia: brak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4"/></svg></button>
+        <button class="ic" aria-label="Tagi: brak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1"/></svg></button>
+        <button class="ic set" aria-label="Załączniki: 2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.5l-8.5 8.5a5 5 0 01-7-7L14 5.5a3.5 3.5 0 015 5L10.5 19a2 2 0 01-3-3L16 8.5"/></svg><span class="badge">2</span></button>
+      </div>
+      <button class="disc" aria-expanded="true">Wszystkie właściwości <span>▴</span></button>
+      <div class="srow">Termin<span style="color:var(--muted)">Jutro, 09:00</span></div>
+      <div class="srow">Lista<span style="color:var(--muted)">Praca</span></div>
+      <div class="srow">Priorytet<span style="color:var(--muted)">Wysoki</span></div>
+      <div class="srow">Powtarzanie<span style="color:var(--muted)">Brak</span></div>
+      <div class="srow">Przypomnienia<span style="color:var(--muted)">Brak</span></div>
+      <div class="srow">Tagi<span style="color:var(--muted)">dom</span></div>
+      <div class="srow">Kolumna<span style="color:var(--muted)">W trakcie</span></div>
+    </div>
+    <div class="pfoot"><button class="ibtn ghost">Anuluj</button><button class="ibtn primary">Zapisz zmiany</button></div>
+  </div>
+</div>
+</body>
+</html>
