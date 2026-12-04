@@ -21,7 +21,7 @@ interface NotificationDeliveryRepository extends JpaRepository<NotificationDeliv
     /** Hibernate's {@code Timeouts.SKIP_LOCKED_MILLI} value (ADR 0010). */
     String SKIP_LOCKED = "-2";
 
-    boolean existsByDeduplicationKey(String deduplicationKey);
+    boolean existsByPersonIdAndDeduplicationKey(UUID personId, String deduplicationKey);
 
     // postgres-only: PESSIMISTIC_WRITE with the SKIP_LOCKED hint becomes FOR UPDATE SKIP LOCKED.
     @Lock(LockModeType.PESSIMISTIC_WRITE)

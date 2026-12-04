@@ -17,8 +17,9 @@ public class NotificationService {
     private final NotificationDeliveryStore store;
 
     /**
-     * Schedules one delivery. The same deduplication key never creates a second row, and the unique
-     * index is the final protection when two callers race.
+     * Schedules one delivery. The same deduplication key never creates a second row for the same
+     * person, and the unique index is the final protection when two callers race. The row is
+     * written in its own transaction, so a duplicate cannot roll back the caller's transaction.
      */
     public void schedule(NotificationMessage message, Instant fireAt, String deduplicationKey) {
         requireKey(deduplicationKey, "A delivery needs a deduplication key.");

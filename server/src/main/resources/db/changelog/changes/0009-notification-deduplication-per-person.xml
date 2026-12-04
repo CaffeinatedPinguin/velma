@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <!-- The deduplication key is unique per recipient, not globally, so two people may share a key. -->
+  <changeSet id="notification-deduplication-per-person" author="velma">
+    <dropUniqueConstraint tableName="notification_delivery"
+                          constraintName="notification_delivery_deduplication_key_uk"/>
+    <addUniqueConstraint tableName="notification_delivery"
+                         columnNames="person_id, deduplication_key"
+                         constraintName="notification_delivery_person_deduplication_key_uk"/>
+  </changeSet>
+</databaseChangeLog>

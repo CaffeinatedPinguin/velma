@@ -2,6 +2,7 @@ package dev.velma.files;
 
 import dev.velma.files.internal.FileStore;
 import dev.velma.files.internal.FileTypeDetector;
+import dev.velma.files.internal.StoredFileDraft;
 import dev.velma.identity.PersonId;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -10,7 +11,6 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.time.Clock;
 import java.util.HexFormat;
 import java.util.Optional;
 import java.util.UUID;
@@ -36,8 +36,6 @@ public class FileService {
 
     private final FileProperties properties;
 
-    private final Clock clock;
-
     /**
      * Validates and stores the content with no database transaction active, then writes the metadata
      * and runs {@code link} in one transaction. A failed link removes the stored content again. The
@@ -53,18 +51,11 @@ public class FileService {
             String sha256 = sha256(bytes);
             UUID storageKey = UUID.randomUUID();
             storage.store(storageKey, new ByteArrayInputStream(bytes));
-            StoredFile file = new StoredFile(
-                    UUID.randomUUID(),
-                    owner,
-                    originalName,
-                    contentType,
-                    bytes.length,
-                    sha256,
-                    storageKey,
-                    clock.instant());
+            StoredFileDraft draft =
+                    new StoredFileDraft(owner, originalName, contentType, bytes.length, sha256, storageKey);
             boolean saved = false;
             try {
-                StoredFile stored = store.save(file, link);
+                StoredFile stored = store.save(draft, link);
                 saved = true;
                 return stored;
             } finally {

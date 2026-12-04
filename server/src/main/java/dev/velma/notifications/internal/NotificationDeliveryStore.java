@@ -10,14 +10,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * The persistence steps of the delivery queue; each call is its own short transaction. The work
  * itself runs outside any transaction (ADR 0010).
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class NotificationDeliveryStore {
@@ -28,12 +31,18 @@ public class NotificationDeliveryStore {
 
     private final NotificationProperties properties;
 
-    @Transactional
+    /**
+     * Inserts one row in a transaction of its own, so a duplicate never marks the caller's
+     * transaction rollback-only and never leaks an exception when that transaction commits. The
+     * unique {@code (person_id, deduplication_key)} constraint is the final protection.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void schedule(NotificationMessage message, Instant fireAt, String deduplicationKey) {
-        if (deliveries.existsByDeduplicationKey(deduplicationKey)) {
+        UUID personId = message.person().value();
+        if (deliveries.existsByPersonIdAndDeduplicationKey(personId, deduplicationKey)) {
             return;
         }
-        deliveries.save(new NotificationDeliveryEntity(UUID.randomUUID(), message, fireAt, deduplicationKey));
+        deliveries.saveAndFlush(new NotificationDeliveryEntity(UUID.randomUUID(), message, fireAt, deduplicationKey));
     }
 
     /** Takes the next due batch, marks it claimed and returns the snapshots to send. */
@@ -51,8 +60,12 @@ public class NotificationDeliveryStore {
             UUID deliveryId = delivery.getId();
             Map<String, String> deliveryParameters = parameters.getOrDefault(deliveryId, Map.of());
             delivery.claim(now);
-            ClaimedDelivery snapshot = new ClaimedDelivery(deliveryId, toMessage(delivery, deliveryParameters));
-            snapshots.add(snapshot);
+            try {
+                snapshots.add(new ClaimedDelivery(deliveryId, toMessage(delivery, deliveryParameters)));
+            } catch (IllegalArgumentException invalid) {
+                delivery.markUnrecoverable();
+                log.warn("Notification delivery {} cannot be rebuilt and is marked FAILED.", deliveryId, invalid);
+            }
         }
         return snapshots;
     }

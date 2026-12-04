@@ -20,8 +20,13 @@ zapadły w grill-me 2026-11-30.
 - Encje (`@Entity`) tylko w `dev.velma.<moduł>.internal`. Publiczne sygnatury (pakiet główny
   modułu, `web`) nigdy nie zawierają encji — pilnuje ArchUnit.
 - Encje dziedziczą po `dev.velma.persistence.BaseEntity`, które nadaje `UUID` z aplikacji i prowadzi
-  `created_at`/`updated_at` przez audyt Spring Data z `Clock`. Jedyny wyjątek to dziennik tylko do
-  dopisywania `SecurityEventEntity` z własnym `occurred_at`; wyjątek jest nazwany w regule ArchUnit.
+  `created_at`/`updated_at` przez audyt Spring Data z `Clock`. `BaseEntity` implementuje
+  `Persistable<UUID>`: flaga `isNew` (pole `@Transient`) jest prawdziwa dla nowej encji, a `@PostPersist`
+  i `@PostLoad` ją zdejmują. Dzięki temu `save` nowej encji z id nadanym przez aplikację woła
+  `persist` (INSERT bez wcześniejszego SELECT), a nie `merge`. Encja nie przekazuje czasu utworzenia
+  do zapisu — `created_at` nadaje audyt przy INSERT, a rekord zwracany przez moduł czyta go z encji.
+  Jedyny wyjątek to dziennik tylko do dopisywania `SecurityEventEntity` z własnym `occurred_at`;
+  wyjątek jest nazwany w regule ArchUnit.
 - Relacje JPA (`@OneToMany`, `@ManyToOne`, `@ManyToMany`) tylko między encjami jednego modułu.
   Między modułami wyłącznie skalarne id (`person_id`, `tag_id`, `file_id`). Klucze obce w bazie
   mogą łączyć tabele różnych modułów; kasowanie relacji robi `ON DELETE CASCADE`.

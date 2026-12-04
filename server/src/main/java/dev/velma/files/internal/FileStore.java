@@ -17,8 +17,8 @@ public class FileStore {
     private final StoredFileRepository files;
 
     @Transactional
-    public StoredFile save(StoredFile file, Consumer<StoredFile> link) {
-        StoredFileEntity saved = files.save(new StoredFileEntity(file));
+    public StoredFile save(StoredFileDraft draft, Consumer<StoredFile> link) {
+        StoredFileEntity saved = files.saveAndFlush(new StoredFileEntity(draft));
         StoredFile stored = toStoredFile(saved);
         link.accept(stored);
         return stored;

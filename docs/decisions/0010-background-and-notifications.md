@@ -46,14 +46,23 @@ trzyma własny store i repozytorium w `internal`, a `background` daje tylko harm
      równym rozmiarowi listy + 1 kończy się `FAILED`. W obu przypadkach `claimed_at = null`.
 - Wyjątek kanału przy jednym wierszu zapisuje nieudaną próbę w `finally`, przerywa bieżący przebieg,
   a pozostałe roszczone wiersze wracają do puli po dzierżawie i wysyła je następny przebieg.
+- Wiersz, którego nie da się odtworzyć do `NotificationMessage` (np. po zaostrzeniu walidacji), nie
+  blokuje partii: przebieg oznacza go `FAILED` i loguje WARN bez treści parametrów, a pozostałe
+  wiersze wysyła dalej.
 - Dzierżawa `velma.notifications.lease` (domyślnie 5 min): wiersz z `claimed_at` starszym niż
   dzierżawa (proces padł) wraca do puli.
 - Retencja: wiersze `SENT` i `FAILED` starsze niż `velma.notifications.retention` (domyślnie 30 dni)
   kasuje osobne zadanie `notification-retention`. Okresy zadań ustawiają
   `velma.notifications.delivery-period` i `velma.notifications.retention-period`.
-- Unikalny klucz deduplikacji sprawia, że ponowne wygenerowanie tego samego przypomnienia nie
-  tworzy drugiego wiersza (wstawienie z pominięciem duplikatu przez sprawdzenie klucza w tej samej
-  transakcji i unikalny indeks jako ostateczna ochrona).
+- Klucz deduplikacji jest unikalny w parze (osoba, klucz), nie globalnie (`changeset` 0009 zmienia
+  ograniczenie na `(person_id, deduplication_key)`). Dwie osoby mogą więc mieć ten sam klucz, a ta
+  sama osoba nie dostaje drugiego wiersza; ponowne wygenerowanie tego samego przypomnienia nie
+  tworzy duplikatu.
+- Planowanie dostawy (`NotificationService.schedule`) zapisuje wiersz w osobnej transakcji
+  (`REQUIRES_NEW` + `flush`). Dzięki temu duplikat z unikalnego ograniczenia nie oznacza transakcji
+  wołającego jako rollback-only i nie wycieka przy jej zatwierdzeniu; moduły `tasks` i `payments`
+  mogą planować z własnych operacji transakcyjnych. Wiersz planowany przeżyje wycofanie transakcji
+  wołającego — klucz deduplikacji chroni przed powtórzeniem.
 - Bez lidera: dwie instancje mogą działać jednocześnie, bo `SKIP LOCKED` daje każdej inne wiersze.
 
 ### Powiadomienia (D14)

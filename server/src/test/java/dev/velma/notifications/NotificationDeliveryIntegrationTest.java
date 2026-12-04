@@ -1,6 +1,7 @@
 package dev.velma.notifications;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.velma.identity.PersonId;
@@ -16,9 +17,17 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 class NotificationDeliveryIntegrationTest extends PostgresIntegrationTest {
 
@@ -34,6 +43,10 @@ class NotificationDeliveryIntegrationTest extends PostgresIntegrationTest {
     private static final Instant AFTER_LEASE = BASE.plus(Duration.ofMinutes(6));
 
     private static final Instant SIX_MINUTES_BEFORE_BASE = BASE.minus(Duration.ofMinutes(6));
+
+    private static final int WAIT_SECONDS = 30;
+
+    private static final int OUTER_TRANSACTION_ATTEMPTS = 10;
 
     @BeforeEach
     void reset() {
@@ -126,6 +139,51 @@ class NotificationDeliveryIntegrationTest extends PostgresIntegrationTest {
         assertThat(count("deduplicated")).isEqualTo(1);
         assertThat(sends("/first")).isEqualTo(1);
         assertThat(sends("/second")).isZero();
+    }
+
+    @Test
+    void twoPersonsMayShareADeduplicationKey() {
+        // given
+        clock().pinAt(BASE);
+        PersonId first = new PersonId(UUID.randomUUID());
+        PersonId second = new PersonId(UUID.randomUUID());
+        schedule(first, "shared", "/first", BASE);
+        schedule(second, "shared", "/second", BASE);
+        schedule(first, "shared", "/first-again", BASE);
+        // when
+        runDelivery();
+        // then
+        assertThat(rowsOf(first)).isEqualTo(1);
+        assertThat(rowsOf(second)).isEqualTo(1);
+        assertThat(sends("/first")).isEqualTo(1);
+        assertThat(sends("/second")).isEqualTo(1);
+        assertThat(sends("/first-again")).isZero();
+    }
+
+    @Test
+    void aDuplicateInsideCallerTransactionsDoesNotFailTheirCommits() throws Exception {
+        // given
+        clock().pinAt(BASE);
+        NotificationService service = bean(NotificationService.class);
+        TransactionTemplate transaction = new TransactionTemplate(bean(PlatformTransactionManager.class));
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            for (int index = 0; index < OUTER_TRANSACTION_ATTEMPTS; index++) {
+                String key = "outer-" + index;
+                String url = "/outer/" + index;
+                CountDownLatch start = new CountDownLatch(1);
+                Future<Void> first = executor.submit(scheduleInTransaction(service, transaction, key, url, start));
+                Future<Void> second = executor.submit(scheduleInTransaction(service, transaction, key, url, start));
+                // when both caller transactions schedule the same key
+                start.countDown();
+                assertThatCode(() -> first.get(WAIT_SECONDS, TimeUnit.SECONDS)).doesNotThrowAnyException();
+                assertThatCode(() -> second.get(WAIT_SECONDS, TimeUnit.SECONDS)).doesNotThrowAnyException();
+            }
+        } finally {
+            executor.shutdownNow();
+        }
+        // then neither commit leaked the duplicate and the unique pair kept one row per key
+        assertThat(countPrefix("outer-")).isEqualTo(OUTER_TRANSACTION_ATTEMPTS);
     }
 
     @Test
@@ -235,6 +293,21 @@ class NotificationDeliveryIntegrationTest extends PostgresIntegrationTest {
         bean(NotificationRetentionTask.class).run();
     }
 
+    private static Callable<Void> scheduleInTransaction(
+            NotificationService service,
+            TransactionTemplate transaction,
+            String key,
+            String url,
+            CountDownLatch start) {
+        return () -> {
+            start.await();
+            NotificationMessage message =
+                    new NotificationMessage(PERSON, "task.reminder", Map.of("title", "Task"), url);
+            transaction.executeWithoutResult(status -> service.schedule(message, BASE, key));
+            return null;
+        };
+    }
+
     private NotificationChannelProbe probe() {
         return bean(NotificationChannelProbe.class);
     }
@@ -277,6 +350,13 @@ class NotificationDeliveryIntegrationTest extends PostgresIntegrationTest {
     private long count(String key) {
         return jdbc().sql("select count(*) from notification_delivery where deduplication_key = ?")
                 .param(key)
+                .query(Long.class)
+                .single();
+    }
+
+    private long countPrefix(String prefix) {
+        return jdbc().sql("select count(*) from notification_delivery where deduplication_key like ?")
+                .param(prefix + "%")
                 .query(Long.class)
                 .single();
     }
