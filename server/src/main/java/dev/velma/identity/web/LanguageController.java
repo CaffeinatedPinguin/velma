@@ -1,17 +1,17 @@
 package dev.velma.identity.web;
 
 import dev.velma.identity.PersonId;
+import dev.velma.identity.profile.Language;
 import dev.velma.identity.profile.ProfileService;
 import dev.velma.web.CurrentUser;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
+import dev.velma.web.RequestLanguage;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -31,17 +31,15 @@ final class LanguageController {
     @GetMapping(path = ProfilePaths.LANGUAGE, produces = MediaType.APPLICATION_JSON_VALUE)
     LanguageResponse getLanguage(CurrentUser user) {
         PersonId personId = personIdOf(user);
-        return LanguageResponse.from(profiles.getLanguage(personId));
+        Language requested = Language.fromAcceptLanguage(RequestLanguage.header());
+        return LanguageResponse.from(profiles.getLanguage(personId, requested));
     }
 
     @SetLanguageOperation
-    @ApiResponse(
-            responseCode = "400",
-            description = "The language is invalid.",
-            content =
-                    @Content(
-                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                            schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "The stored and effective language."),
+        @ApiResponse(responseCode = "400", description = "The language is invalid.")
+    })
     @PutMapping(
             path = ProfilePaths.LANGUAGE,
             consumes = MediaType.APPLICATION_JSON_VALUE,

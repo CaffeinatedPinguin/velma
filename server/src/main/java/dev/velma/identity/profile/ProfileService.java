@@ -42,9 +42,9 @@ public class ProfileService {
         return stored == null ? properties.zone() : stored;
     }
 
-    public LanguageSetting getLanguage(PersonId personId) {
+    public LanguageSetting getLanguage(PersonId personId, @Nullable Language requested) {
         @Nullable Language stored = storedLanguage(personId);
-        return new LanguageSetting(stored, effectiveLanguageOf(stored));
+        return new LanguageSetting(stored, effectiveLanguageOf(stored, requested));
     }
 
     public LanguageSetting setLanguage(PersonId personId, Language language) {
@@ -56,9 +56,14 @@ public class ProfileService {
         store.setLanguage(personId, null);
     }
 
-    /** The language that notifications and messages use for the person. */
+    /** The language that notifications and messages use for the person; there is no request there. */
     public Language effectiveLanguage(PersonId personId) {
-        return effectiveLanguageOf(storedLanguage(personId));
+        return effectiveLanguage(personId, null);
+    }
+
+    /** The effective language, with the request language as the fallback when nothing is stored. */
+    public Language effectiveLanguage(PersonId personId, @Nullable Language requested) {
+        return effectiveLanguageOf(storedLanguage(personId), requested);
     }
 
     private @Nullable ZoneId storedZone(PersonId personId) {
@@ -72,7 +77,10 @@ public class ProfileService {
         return store.findLanguage(personId).flatMap(Language::parse).orElse(null);
     }
 
-    private static Language effectiveLanguageOf(@Nullable Language language) {
-        return language == null ? Language.PL : language;
+    private static Language effectiveLanguageOf(@Nullable Language stored, @Nullable Language requested) {
+        if (stored != null) {
+            return stored;
+        }
+        return requested == null ? Language.PL : requested;
     }
 }

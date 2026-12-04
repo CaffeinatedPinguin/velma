@@ -5,7 +5,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import dev.velma.identity.profile.Language;
 import dev.velma.testsupport.ContractFile;
+import dev.velma.testsupport.ContractOperations;
+import dev.velma.testsupport.ContractOperations.ContractOperation;
 import dev.velma.testsupport.PostgresIntegrationTest;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -13,9 +17,11 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +31,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+import org.springframework.web.method.HandlerMethod;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.SerializationFeature;
@@ -36,9 +43,6 @@ import tools.jackson.databind.json.JsonMapper;
 class OpenApiContractTest extends PostgresIntegrationTest {
 
     private static final String DOCS_PATH = "/v3/api-docs/public";
-
-    private static final List<String> HTTP_METHODS =
-            List.of("get", "put", "post", "delete", "patch", "head", "options", "trace");
 
     private static final String SCHEMA_REF_PREFIX = "#/components/schemas/";
 
@@ -114,6 +118,7 @@ class OpenApiContractTest extends PostgresIntegrationTest {
                     "password" : { "type" : "string" },
                     "username" : { "type" : "string" }
                   },
+                  "required" : [ "password", "username" ],
                   "type" : "object"
                 }
                 """);
@@ -162,65 +167,204 @@ class OpenApiContractTest extends PostgresIntegrationTest {
     }
 
     @Test
-    void everyOperationHasAnOperationIdAndErrorResponses() throws Exception {
+    void everyOperationIdIsUniqueAndEveryErrorResponseUsesTheProblemSchema() throws Exception {
         // given
-        JsonNode paths = MAPPER.readTree(generatedContract()).path("paths");
+        List<ContractOperation> operations = allOperations();
         Set<String> operationIds = new LinkedHashSet<>();
-        int operationCount = 0;
 
         // when
-        for (String path : paths.propertyNames()) {
-            JsonNode pathItem = paths.path(path);
-            for (String method : HTTP_METHODS) {
-                JsonNode operation = pathItem.path(method);
-                if (!operation.isMissingNode()) {
-                    operationCount++;
-                    collectOperation(path, method, operation, operationIds);
-                }
+        for (ContractOperation operation : operations) {
+            collectOperationId(operation, operationIds);
+            assertEveryErrorResponseUsesTheProblemSchema(operation);
+        }
+
+        // then
+        assertThat(operationIds).hasSize(operations.size());
+    }
+
+    @Test
+    void everyOperationHasExactlyOneSuccessResponseWithItsSchema() throws Exception {
+        // given
+        List<ContractOperation> operations = allOperations();
+        Map<String, HandlerMethod> handlers = ContractOperations.handlerMethods(webApplicationContext);
+
+        // when
+        List<String> offenders = new ArrayList<>();
+        for (ContractOperation operation : operations) {
+            collectSuccessOffenders(operation, handlers, offenders);
+        }
+
+        // then
+        assertThat(offenders).isEmpty();
+    }
+
+    @Test
+    void everyResponseSchemaRequiresEveryNonNullableField() throws Exception {
+        // given
+        JsonNode schemas = generatedSchemas();
+
+        // when
+        Set<String> offenders = new LinkedHashSet<>();
+        for (String name : schemas.propertyNames()) {
+            if (name.endsWith("Response")) {
+                collectMissingRequired(name, schemas.path(name), schemas, offenders);
             }
         }
 
         // then
-        assertThat(operationIds).hasSize(operationCount);
+        assertThat(offenders).isEmpty();
     }
 
-    private static void collectOperation(String path, String method, JsonNode operation, Set<String> operationIds) {
-        String operationId = operation.path("operationId").asString();
-        String label = method + " " + path;
+    @Test
+    void errorResponsesFollowTheSecurityChain() throws Exception {
+        // given
+        List<ContractOperation> operations = allOperations();
+        Map<String, HandlerMethod> handlers = ContractOperations.handlerMethods(webApplicationContext);
+
+        // when
+        List<String> offenders = new ArrayList<>();
+        for (ContractOperation operation : operations) {
+            String key = ContractOperations.operationKey(operation.method(), operation.path());
+            HandlerMethod handler = handlers.get(key);
+            collectErrorCodeOffenders(operation, handler, offenders);
+        }
+
+        // then
+        assertThat(offenders).isEmpty();
+    }
+
+    private static void collectOperationId(ContractOperation operation, Set<String> operationIds) {
+        String operationId = operation.operationId();
+        String label = operation.method() + " " + operation.path();
         assertThat(operationId).as(label).isNotBlank();
         operationIds.add(operationId);
-        JsonNode responses = operation.path("responses");
-        assertThat(hasErrorResponse(responses)).as(label).isTrue();
-        for (String code : responses.propertyNames()) {
-            assertErrorMediaType(path, method, code, responses.path(code));
-        }
     }
 
-    private static boolean hasErrorResponse(JsonNode responses) {
+    private static void assertEveryErrorResponseUsesTheProblemSchema(ContractOperation operation) {
+        JsonNode responses = operation.operation().path("responses");
         for (String code : responses.propertyNames()) {
-            if (isErrorCode(code)) {
-                return true;
+            if (isErrorStatus(code)) {
+                assertProblemSchema(operation, code, responses.path(code));
             }
         }
-        return false;
     }
 
-    private static void assertErrorMediaType(String path, String method, String code, JsonNode response) {
-        if (!isErrorCode(code)) {
-            return;
-        }
-        JsonNode content = response.path("content");
-        JsonNode problem = content.path(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+    private static void assertProblemSchema(ContractOperation operation, String code, JsonNode response) {
+        JsonNode problem = response.path("content").path(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         String reference = problem.path("schema").path("$ref").asString();
-        assertThat(reference).as(method + " " + path + " " + code).isEqualTo(ERROR_SCHEMA_REF);
+        String label = operation.method() + " " + operation.path() + " " + code;
+        assertThat(reference).as(label).isEqualTo(ERROR_SCHEMA_REF);
     }
 
-    private static boolean isErrorCode(String code) {
+    private static boolean isErrorStatus(String code) {
         if (code.length() != 3 || !code.chars().allMatch(Character::isDigit)) {
             return false;
         }
         int value = Integer.parseInt(code);
         return value >= 400;
+    }
+
+    private static void collectSuccessOffenders(
+            ContractOperation operation, Map<String, HandlerMethod> handlers, List<String> offenders) {
+        String label = operation.method() + " " + operation.path();
+        String key = ContractOperations.operationKey(operation.method(), operation.path());
+        HandlerMethod handler = handlers.get(key);
+        if (handler == null) {
+            offenders.add(label + " has no controller method");
+            return;
+        }
+        JsonNode responses = operation.operation().path("responses");
+        List<String> successCodes = successCodes(responses);
+        if (successCodes.size() != 1) {
+            offenders.add(label + " has " + successCodes.size() + " success responses");
+            return;
+        }
+        if (isVoid(handler)) {
+            return;
+        }
+        JsonNode content = responses.path(successCodes.getFirst()).path("content");
+        if (content.isEmpty()) {
+            offenders.add(label + " returns a value without a documented schema");
+            return;
+        }
+        for (String mediaType : content.propertyNames()) {
+            if (!content.path(mediaType).path("schema").isObject()) {
+                offenders.add(label + " " + mediaType + " has no schema");
+            }
+        }
+    }
+
+    private static void collectMissingRequired(String name, JsonNode schema, JsonNode schemas, Set<String> offenders) {
+        Set<String> required = new LinkedHashSet<>();
+        for (JsonNode field : schema.path("required")) {
+            required.add(field.asString());
+        }
+        JsonNode properties = schema.path("properties");
+        for (String property : properties.propertyNames()) {
+            boolean nullable = allowsNull(properties.path(property), schemas);
+            if (!nullable && !required.contains(property)) {
+                offenders.add(name + "." + property);
+            }
+        }
+    }
+
+    private static void collectErrorCodeOffenders(
+            ContractOperation operation, @Nullable HandlerMethod handler, List<String> offenders) {
+        String label = operation.method() + " " + operation.path();
+        if (handler == null) {
+            offenders.add(label + " has no controller method");
+            return;
+        }
+        JsonNode responses = operation.operation().path("responses");
+        if (responses.has("429")) {
+            offenders.add(label + " documents a 429 although no limiter exists");
+        }
+        boolean unsafe = !"get".equals(operation.method());
+        if (unsafe && !responses.has("403")) {
+            offenders.add(label + " does not document the CSRF rejection");
+        }
+        boolean publicEndpoint = handler.hasMethodAnnotation(PublicEndpoint.class);
+        boolean expectsUnauthorized = !publicEndpoint || documentsUnauthorized(handler);
+        if (expectsUnauthorized && !responses.has("401")) {
+            offenders.add(label + " does not document the missing session");
+        }
+        if (!expectsUnauthorized && responses.has("401")) {
+            offenders.add(label + " documents a 401 without requiring a session");
+        }
+    }
+
+    /** A public operation keeps its 401 only when it declares that answer for its own semantics. */
+    private static boolean documentsUnauthorized(HandlerMethod handler) {
+        ApiResponses container = handler.getMethodAnnotation(ApiResponses.class);
+        if (container != null) {
+            for (ApiResponse response : container.value()) {
+                if ("401".equals(response.responseCode())) {
+                    return true;
+                }
+            }
+        }
+        ApiResponse single = handler.getMethodAnnotation(ApiResponse.class);
+        return single != null && "401".equals(single.responseCode());
+    }
+
+    private static List<String> successCodes(JsonNode responses) {
+        List<String> codes = new ArrayList<>();
+        for (String code : responses.propertyNames()) {
+            boolean statusCode = code.length() == 3 && code.chars().allMatch(Character::isDigit);
+            if (statusCode && code.charAt(0) == '2') {
+                codes.add(code);
+            }
+        }
+        return codes;
+    }
+
+    private static boolean isVoid(HandlerMethod handler) {
+        return handler.getMethod().getReturnType() == void.class;
+    }
+
+    private List<ContractOperation> allOperations() throws Exception {
+        JsonNode paths = MAPPER.readTree(generatedContract()).path("paths");
+        return ContractOperations.read(paths);
     }
 
     private static void updateContract(Path contract, String generated) throws Exception {

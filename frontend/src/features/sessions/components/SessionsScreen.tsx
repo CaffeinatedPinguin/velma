@@ -24,12 +24,12 @@ function statusOf(query: UseQueryResult<ListMySessionsResponse>): SessionsStatus
 
 function toSummary(session: SessionResponse): SessionSummary {
   return {
-    id: session.id ?? '',
-    createdAt: session.createdAt ?? '',
-    lastUsedAt: session.lastUsedAt ?? '',
+    id: session.id,
+    createdAt: session.createdAt,
+    lastUsedAt: session.lastUsedAt,
     ipAddress: session.ipAddress ?? '',
     userAgent: session.userAgent ?? '',
-    current: session.current === true,
+    current: session.current,
   }
 }
 

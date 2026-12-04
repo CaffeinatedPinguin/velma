@@ -1,6 +1,10 @@
 // @vitest-environment node
 import { ESLint } from 'eslint'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+
+// Loading the whole typescript-eslint project on first use exceeds the 5 s
+// default on a loaded worker; only the ESLint-running test files need this.
+vi.setConfig({ testTimeout: 15_000 })
 
 const fixturePath = 'src/app/eslint-fixture.ts'
 const eslint = new ESLint()

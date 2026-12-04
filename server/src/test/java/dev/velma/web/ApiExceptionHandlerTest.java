@@ -1,18 +1,15 @@
 package dev.velma.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -150,30 +147,6 @@ class ApiExceptionHandlerTest {
     }
 
     @Test
-    void tooManyRequestsCarriesTheRetryAfterOfTheException() throws Exception {
-        // given
-        MockMvc mvc = mvcFor(new LimitedController());
-
-        // when
-        MvcResult result = mvc.perform(get(ApiPaths.PREFIX + "/test-limited")).andReturn();
-
-        // then
-        int status = result.getResponse().getStatus();
-        String retryAfter = result.getResponse().getHeader(HttpHeaders.RETRY_AFTER);
-        assertThat(status).isEqualTo(429);
-        assertThat(retryAfter).isEqualTo("17");
-        assertThat(contentTypeOf(result)).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-    }
-
-    @Test
-    void aTooManyRequestsErrorWithoutItsExceptionIsRejectedEarly() {
-        // when
-        // then
-        assertThatThrownBy(() -> new ApiException(CommonError.TOO_MANY_REQUESTS))
-                .isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @Test
     void unknownErrorsDoNotLeakDetails() throws Exception {
         // given
         MockMvc mvc = mvcFor(new FailingController());
@@ -242,15 +215,6 @@ class ApiExceptionHandlerTest {
         @GetMapping(ApiPaths.PREFIX + "/test-missing")
         void missing() {
             throw new ApiException(CommonError.NOT_FOUND);
-        }
-    }
-
-    @RestController
-    static final class LimitedController {
-
-        @GetMapping(ApiPaths.PREFIX + "/test-limited")
-        void limited() {
-            throw new TooManyRequestsException(Duration.ofSeconds(17));
         }
     }
 

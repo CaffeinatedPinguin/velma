@@ -13,7 +13,6 @@ const envSchema = z.object({
 const apiOrigin = ''
 
 interface AppConfig {
-  readonly apiBaseUrl: string
   readonly apiOrigin: string
 }
 
@@ -27,7 +26,6 @@ export function parseAppConfig(input: unknown): AppConfig {
   }
 
   return Object.freeze({
-    apiBaseUrl: result.data.VITE_API_BASE_PATH,
     apiOrigin,
   })
 }

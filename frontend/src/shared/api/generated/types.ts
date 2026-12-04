@@ -24,5 +24,7 @@ export type GetTimeZoneResponse = operations['getTimeZone']['responses'][200]['c
 export type ListMySessionsResponse = operations['listMySessions']['responses'][200]['content']['application/json']
 export type LogInLocallyRequest = operations['logInLocally']['requestBody']['content']['application/json']
 export type RevokeMySessionPath = NonNullable<operations['revokeMySession']['parameters']['path']>
+export type SetLanguageResponse = operations['setLanguage']['responses'][200]['content']['application/json']
 export type SetLanguageRequest = operations['setLanguage']['requestBody']['content']['application/json']
+export type SetTimeZoneResponse = operations['setTimeZone']['responses'][200]['content']['application/json']
 export type SetTimeZoneRequest = operations['setTimeZone']['requestBody']['content']['application/json']
