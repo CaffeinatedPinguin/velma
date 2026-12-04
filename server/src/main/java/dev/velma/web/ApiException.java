@@ -1,6 +1,7 @@
 package dev.velma.web;
 
 import java.util.List;
+import java.util.Map;
 import lombok.Getter;
 
 /** A domain error that the HTTP layer renders as an RFC 9457 error response. */
@@ -19,5 +20,11 @@ public class ApiException extends RuntimeException {
         super(errorCode.getCode());
         this.errorCode = errorCode;
         this.fieldErrors = List.copyOf(fieldErrors);
+    }
+
+    /** An error of the given code that points at one field of the request. */
+    public static ApiException atField(ErrorCode errorCode, String pointer) {
+        ApiFieldError fieldError = new ApiFieldError(pointer, errorCode.getCode(), Map.of());
+        return new ApiException(errorCode, List.of(fieldError));
     }
 }

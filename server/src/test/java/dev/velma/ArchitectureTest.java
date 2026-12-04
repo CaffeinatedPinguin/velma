@@ -43,7 +43,8 @@ class ArchitectureTest {
             dependencyEntry("files", "web", "identity", "persistence"),
             dependencyEntry("security", "web", "identity", "audit"),
             dependencyEntry("background"),
-            dependencyEntry("notifications", "identity", "background", "web", "persistence"));
+            dependencyEntry("notifications", "identity", "background", "web", "persistence"),
+            dependencyEntry("tags", "web", "identity", "persistence"));
 
     /**
      * A module is visible to the others through its main package and the subpackages listed here; a new public

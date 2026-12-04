@@ -90,16 +90,11 @@ class ServerConventionsTest {
             Set.of("dev.velma.web.ApiFieldErrors#codeOf#" + GET_NAME);
 
     /**
-     * The paging contract is accepted in ADR 0004 and exercised by PageQueryTest; the first list
-     * endpoint that consumes it arrives later, so these two public DTOs have no production caller yet.
      * Path classes hold compile-time constants that javac inlines, so their production callers leave
      * no bytecode dependency even though the controllers and the tests use them.
      */
-    private static final Set<String> ALLOWED_UNUSED_PRODUCTION_CLASSES = Set.of(
-            "dev.velma.web.PageQuery",
-            "dev.velma.web.PageResponse",
-            "dev.velma.web.ApiPaths",
-            "dev.velma.identity.web.ProfilePaths");
+    private static final Set<String> ALLOWED_UNUSED_PRODUCTION_CLASSES =
+            Set.of("dev.velma.web.ApiPaths", "dev.velma.identity.web.ProfilePaths");
 
     private static final Set<String> SPRING_BEAN_ANNOTATIONS = Set.of(
             "org.springframework.stereotype.Component",
