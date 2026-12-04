@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makieta: Ustaw termin, wariant A (etap 2a, szkic)</title>
+<style>
+/* Tokeny: docs/specs/theme.md. Wariant A: kafelki Data i Czas jak w obecnej aplikacji; kalendarz w zagnieżdżonym panelu obok (desktop) albo arkuszu (telefon), wzorowanym na DatePicker z @mantine/dates. */
+.t-dark{--page:#121316;--surface:#1B1B1F;--raised:#232328;--subtle:#17171B;--sidebar:#18191D;--heading:#EDEDF1;--body:#C6C6CE;--muted:#93939F;--soft:#2D2D34;--border:#74747F;--chip:#26272E;--accent:#7367F0;--accent-text:#8E84F5;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.12);--danger:#FF8586;--focus:#8E84F5;--scrim:rgba(0,0,0,.55)}
+.t-light{--page:#F6F6F8;--surface:#FFFFFF;--raised:#FFFFFF;--subtle:#F1F1F4;--sidebar:#FBFBFC;--heading:#1C1C23;--body:#3D3D48;--muted:#62626F;--soft:#E3E3E9;--border:#8A8A97;--chip:#EEF0F4;--accent:#7367F0;--accent-text:#5B4FD3;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.10);--danger:#B22F31;--focus:#5B4FD3;--scrim:rgba(20,20,30,.35)}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#E9E9EE;font:14px/20px Geist,Inter,"Segoe UI",sans-serif;color:#1C1C23}
+h1{font-size:20px;margin:0 0 4px}
+.note{color:#444;margin:0 0 20px;max-width:1100px}
+.lbl{font-weight:600;margin:0 0 8px;color:#333}
+.frame{border:1px solid #C9C9D1;border-radius:10px;overflow:hidden;background:var(--page);color:var(--body);margin-bottom:24px;position:relative;height:640px}
+.t-dark.frame,.t-dark.phone{border-color:#000}
+.bg{position:absolute;inset:0;padding:20px 24px}
+.bg .ghost{height:24px;border-radius:4px;background:var(--soft);margin-bottom:12px;opacity:.6}
+.scrim{position:absolute;inset:0;background:var(--scrim)}
+.main{position:absolute;top:24px;left:calc(50% - 300px);width:360px;background:var(--raised);border:1px solid var(--soft);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.4);color:var(--body);font-size:14px;display:flex;flex-direction:column}
+.nest{position:absolute;top:24px;left:calc(50% + 72px);width:320px;background:var(--surface);border:1px solid var(--soft);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.45);color:var(--body);font-size:14px;display:flex;flex-direction:column}
+.mh2{padding:14px 16px 6px;font-size:16px;font-weight:600;color:var(--heading);display:flex;justify-content:space-between;align-items:center}
+.mh2 span{font-size:13px;color:var(--muted);font-weight:400}
+.presets{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 10px}
+.presets span{height:30px;line-height:28px;padding:0 10px;border-radius:6px;border:1px solid var(--soft);background:var(--chip);color:var(--body);font-size:13px}
+.presets span.on{border-color:var(--accent-text);color:var(--accent-text);background:var(--selected);font-weight:600}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px 10px}
+.tile{border:1px solid var(--soft);border-radius:8px;padding:10px;background:var(--subtle)}
+.tile.on{border-color:var(--accent-text)}
+.tile .th{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);font-weight:600}
+.tile .th i{margin-left:auto;font-style:normal}
+.tile .tv{font-size:14px;color:var(--heading);font-weight:600;margin-top:4px}
+.tile .td{font-size:12px;color:var(--muted)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px;min-height:42px;border-top:1px solid var(--soft);color:var(--heading)}
+.row .k{color:var(--body)}
+.row .v{color:var(--heading);font-weight:500;font-size:13px}
+.row.dis{opacity:.5}
+.sw{width:34px;height:20px;border-radius:10px;background:var(--soft);position:relative;display:inline-block}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:8px;background:var(--body)}
+.sw.on{background:var(--primary)}
+.sw.on::after{left:16px;background:#fff}
+.ms{margin:0 16px 8px;min-height:40px;border:1px solid var(--border);border-radius:6px;background:var(--subtle);padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ms span.t{height:24px;line-height:22px;padding:0 8px;border-radius:12px;background:var(--selected);color:var(--accent-text);font-size:12px;font-weight:600}
+.ms span.t::after{content:" ×";color:var(--muted)}
+.ms span.ph{color:var(--muted);font-size:13px}
+.own{margin:0 16px 8px;color:var(--accent-text);font-size:13px}
+.err{padding:0 16px 8px;color:var(--danger);font-size:12px}
+.foot{display:flex;align-items:center;gap:8px;padding:12px 16px;border-top:1px solid var(--soft);margin-top:auto}
+.btn{height:34px;padding:0 12px;border-radius:5px;border:1px solid var(--border);background:transparent;color:var(--heading);font:600 13px/1 Geist,Inter,sans-serif}
+.btn.p{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.btn.t{border-color:transparent;color:var(--muted);padding:0 6px}
+.btn.dis{opacity:.5}
+.spacer{flex:1}
+.cal{padding:0 14px 10px}
+.cal .mh{display:flex;justify-content:space-between;height:30px;align-items:center;font-weight:600;color:var(--heading)}
+.cal .mh span{color:var(--accent-text);font-weight:500;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.grid .wd{font-size:11px;color:var(--muted);height:22px;line-height:22px}
+.grid .d{height:34px;line-height:34px;border-radius:17px;font-size:13px;color:var(--body);position:relative}
+.grid .d.out{color:var(--border)}
+.grid .d.rng{background:var(--selected);border-radius:0;color:var(--heading)}
+.grid .d.sel{background:var(--primary);color:var(--on-primary);font-weight:600}
+.grid .d.today::after{content:"";position:absolute;left:50%;bottom:3px;width:4px;height:4px;margin-left:-2px;border-radius:2px;background:var(--accent-text)}
+.grid .d.sel.today::after{background:var(--on-primary)}
+.mini{display:flex;margin:0 14px 10px;border:1px solid var(--soft);border-radius:6px;overflow:hidden;background:var(--subtle)}
+.mini div{flex:1;text-align:center;height:30px;line-height:30px;font-size:13px;color:var(--muted)}
+.mini .on{background:var(--selected);color:var(--accent-text);font-weight:600}
+.tchips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:0 14px 12px}
+.tchips span{height:36px;line-height:34px;text-align:center;border-radius:6px;border:1px solid var(--soft);background:var(--chip);color:var(--body);font-size:13px}
+.tchips span.on{border-color:var(--accent-text);color:var(--accent-text);background:var(--selected);font-weight:600}
+.states{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 24px}
+.statebox{background:#fff;border:1px solid #C9C9D1;border-radius:8px;padding:12px;color:#1C1C23;font-size:13px}
+.statebox b{display:block;margin-bottom:4px}
+.phones{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+.phone{width:390px;height:780px;position:relative;overflow:hidden;background:var(--page);color:var(--body);border:1px solid #C9C9D1;border-radius:24px}
+.phone .ptop{height:56px;display:flex;align-items:center;padding:0 16px;background:var(--surface);color:var(--heading);font-weight:600;font-size:18px;border-bottom:1px solid var(--soft)}
+.phone .pbg{padding:16px}
+.phone .pbg .ghost{height:44px;border-radius:6px;background:var(--surface);margin-bottom:10px;opacity:.7}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:16px 16px 0 0;border-top:1px solid var(--soft);display:flex;flex-direction:column;box-shadow:0 -8px 24px rgba(0,0,0,.3)}
+.sheet .grab{width:36px;height:4px;border-radius:2px;background:var(--border);margin:8px auto 4px}
+.sheet .sh{padding:4px 16px 6px;font-weight:600;color:var(--heading);font-size:17px}
+.sheet .sfoot{display:flex;gap:8px;padding:10px 16px 20px;border-top:1px solid var(--soft)}
+.sheet .sfoot .btn{height:44px;flex:1;font-size:15px}
+.m44{min-height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-top:1px solid var(--soft);color:var(--heading);font-size:15px}
+.m44 .v{color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<h1>Ustaw termin — wariant A: kafelki i zagnieżdżony kalendarz</h1>
+<p class="note">Jak w obecnej aplikacji: na górze dwa kafelki „Data” i „Czas”, pod nimi presety, „Cały dzień”, przypomnienia (multi-select z wpisami własnymi) i powtarzanie. Kliknięcie „Data” otwiera zagnieżdżony panel z kalendarzem (dzień albo zakres), a „Czas” panel z godziną. Na desktopie panel stoi obok głównego okna; na telefonie wysuwa się nad nim. Tekst PL.</p>
+
+<div class="lbl">1. Desktop, ciemny: główne okno z kafelkami i otwarty panel „Data” (zakres dat)</div>
+<div class="frame t-dark">
+  <div class="bg"><div class="ghost" style="width:40%"></div><div class="ghost"></div><div class="ghost" style="width:70%"></div></div>
+  <div class="scrim"></div>
+  <div class="main">
+    <div class="mh2">Ustaw termin</div>
+    <div class="presets"><span>Dziś</span><span>Jutro</span><span class="on">Ten weekend</span><span>Następny tydzień</span></div>
+    <div class="tiles">
+      <div class="tile on"><div class="th">Data <i>›</i></div><div class="tv">8–11 gru</div><div class="td">Zakres dat</div></div>
+      <div class="tile"><div class="th">Czas <i>›</i></div><div class="tv">Cały dzień</div><div class="td">Bez ustawionej godziny</div></div>
+    </div>
+    <div class="row"><span class="k">Cały dzień</span><span class="sw on"></span></div>
+    <div class="row"><span class="k">Przypomnienia</span><span class="v">Niedostępne</span></div>
+    <div class="err">Przypomnienia wymagają pojedynczego dnia lub godziny. Zmień termin albo usuń przypomnienia.</div>
+    <div class="row dis"><span class="k">Powtarzanie</span><span class="v">Nigdy ▾</span></div>
+    <div class="err">Powtarzanie wymaga pojedynczego dnia lub zakresu godzin w tym samym dniu. Ustaw „Nigdy”.</div>
+    <div class="foot"><button class="btn">Anuluj</button><span class="spacer"></span><button class="btn p dis">Gotowe</button></div>
+  </div>
+  <div class="nest">
+    <div class="mh2">Data <span>Wybierz zakres</span></div>
+    <div class="presets" style="padding-bottom:4px"><span>Pojedynczy dzień</span><span class="on">Zakres dat</span></div>
+    <div class="cal">
+      <div class="mh"><span>‹</span>Grudzień 2026<span>›</span></div>
+      <div class="grid">
+        <div class="wd">Pn</div><div class="wd">Wt</div><div class="wd">Śr</div><div class="wd">Cz</div><div class="wd">Pt</div><div class="wd">So</div><div class="wd">Nd</div>
+        <div class="d out">30</div><div class="d">1</div><div class="d today">2</div><div class="d">3</div><div class="d">4</div><div class="d">5</div><div class="d">6</div>
+        <div class="d">7</div><div class="d sel">8</div><div class="d rng">9</div><div class="d rng">10</div><div class="d sel">11</div><div class="d">12</div><div class="d">13</div>
+        <div class="d">14</div><div class="d">15</div><div class="d">16</div><div class="d">17</div><div class="d">18</div><div class="d">19</div><div class="d">20</div>
+      </div>
+    </div>
+    <div class="foot"><button class="btn">Anuluj</button><span class="spacer"></span><button class="btn p">Gotowe</button></div>
+  </div>
+</div>
+
+<div class="lbl">2. Desktop, ciemny: główne okno z przypomnieniami, panel „Czas” z godziną pojedynczą</div>
+<div class="frame t-dark">
+  <div class="bg"><div class="ghost" style="width:40%"></div><div class="ghost"></div></div>
+  <div class="scrim"></div>
+  <div class="main">
+    <div class="mh2">Ustaw termin</div>
+    <div class="presets"><span class="on">Dziś</span><span>Jutro</span></div>
+    <div class="tiles">
+      <div class="tile on"><div class="th">Data <i>›</i></div><div class="tv">Śr, 9 gru</div><div class="td">Pojedynczy dzień</div></div>
+      <div class="tile on"><div class="th">Czas <i>›</i></div><div class="tv">09:00</div><div class="td">Godzina terminu</div></div>
+    </div>
+    <div class="row"><span class="k">Cały dzień</span><span class="sw"></span></div>
+    <div class="row"><span class="k">Przypomnienia</span><span class="v">3 ▾</span></div>
+    <div class="ms"><span class="t">15 min przed</span><span class="t">Własne: 2 godz. przed</span><span class="t">Własne: 45 min przed</span></div>
+    <div class="own">+ Dodaj własne przypomnienie</div>
+    <div class="row"><span class="k">Powtarzanie</span><span class="v">Nigdy ▾</span></div>
+    <div class="foot"><button class="btn">Anuluj</button><span class="spacer"></span><button class="btn p">Gotowe</button></div>
+  </div>
+  <div class="nest" style="top:24px">
+    <div class="mh2">Czas <span>Godzina terminu</span></div>
+    <div class="mini"><div class="on">Godzina</div><div>Zakres</div></div>
+    <div class="tchips"><span class="on">09:00</span><span>12:00</span><span>18:00</span><span>21:00</span></div>
+    <div class="row"><span class="k">Inna godzina</span><span class="field" style="height:30px;line-height:28px;border:1px solid var(--border);border-radius:6px;padding:0 10px;width:90px;color:var(--muted)">HH:MM</span></div>
+    <div class="foot"><button class="btn">Anuluj</button><span class="spacer"></span><button class="btn p">Gotowe</button></div>
+  </div>
+</div>
+
+<div class="lbl">3. Stany błędów (w głównym oknie, przy polu, którego dotyczą)</div>
+<div class="states">
+  <div class="statebox"><b>Wybierz datę dla ustawionej godziny</b>Pod kafelkami, gdy jest „Czas” bez „Data”.</div>
+  <div class="statebox"><b>Wybierz początek i koniec zakresu</b>W panelu „Data”, gdy zaznaczono tylko początek.</div>
+  <div class="statebox"><b>Przypomnienia dla zakresu</b>„Przypomnienia wymagają pojedynczego dnia lub godziny. Zmień termin albo usuń przypomnienia.”</div>
+  <div class="statebox"><b>Powtarzanie dla zakresu</b>„Powtarzanie wymaga pojedynczego dnia lub zakresu godzin w tym samym dniu. Ustaw „Nigdy”.”</div>
+  <div class="statebox"><b>Koniec przed początkiem i godzina w zmianie czasu</b>W panelu „Czas”: „Koniec nie może być przed początkiem.” oraz „Ta godzina nie istnieje tego dnia (zmiana czasu).”</div>
+</div>
+
+<div class="lbl">4. Telefon, ciemny: główny arkusz i zagnieżdżony arkusz „Data”</div>
+<div class="phones">
+  <div class="phone t-dark">
+    <div class="ptop">Zadanie</div>
+    <div class="pbg"><div class="ghost"></div><div class="ghost" style="width:60%"></div></div>
+    <div class="scrim"></div>
+    <div class="sheet" style="top:70px">
+      <div class="grab"></div>
+      <div class="sh">Ustaw termin</div>
+      <div class="presets"><span class="on">Dziś</span><span>Jutro</span><span>Ten weekend</span></div>
+      <div class="tiles">
+        <div class="tile on"><div class="th">Data <i>›</i></div><div class="tv">Śr, 9 gru</div><div class="td">Pojedynczy dzień</div></div>
+        <div class="tile"><div class="th">Czas <i>›</i></div><div class="tv">09:00</div><div class="td">Godzina terminu</div></div>
+      </div>
+      <div class="m44"><span>Cały dzień</span><span class="sw"></span></div>
+      <div class="m44"><span>Przypomnienia</span><span class="v">3 ▾</span></div>
+      <div class="ms"><span class="t">15 min przed</span><span class="t">Własne: 2 godz. przed</span></div>
+      <div class="m44"><span>Powtarzanie</span><span class="v">Nigdy ▾</span></div>
+      <div class="sfoot" style="position:absolute;left:0;right:0;bottom:0"><button class="btn t" style="flex:0 0 auto">Wyczyść</button><button class="btn">Anuluj</button><button class="btn p">Gotowe</button></div>
+    </div>
+  </div>
+  <div class="phone t-dark">
+    <div class="ptop">Zadanie</div>
+    <div class="pbg"><div class="ghost"></div></div>
+    <div class="scrim"></div>
+    <div class="sheet" style="top:56px;height:auto;bottom:0">
+      <div class="grab"></div>
+      <div class="sh">Data</div>
+      <div class="presets"><span>Pojedynczy dzień</span><span class="on">Zakres dat</span></div>
+      <div class="cal">
+        <div class="mh"><span>‹</span>Grudzień 2026<span>›</span></div>
+        <div class="grid">
+          <div class="wd">Pn</div><div class="wd">Wt</div><div class="wd">Śr</div><div class="wd">Cz</div><div class="wd">Pt</div><div class="wd">So</div><div class="wd">Nd</div>
+          <div class="d out">30</div><div class="d">1</div><div class="d today">2</div><div class="d">3</div><div class="d">4</div><div class="d">5</div><div class="d">6</div>
+          <div class="d">7</div><div class="d sel">8</div><div class="d rng">9</div><div class="d rng">10</div><div class="d sel">11</div><div class="d">12</div><div class="d">13</div>
+        </div>
+      </div>
+      <div class="sfoot"><button class="btn">Anuluj</button><button class="btn p">Gotowe</button></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

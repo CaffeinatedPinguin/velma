@@ -34,6 +34,28 @@ Nazwy tokenów są takie jak w makietach (`--page`, `--surface`, …); w kodzie 
 Kolor `--danger` jest zarezerwowany dla akcji destrukcyjnych i błędów; stan nigdy nie jest tylko kolorem
 (ikona lub tekst obok).
 
+## 1a. Tokeny tagów
+
+Tag ma kolor z zamkniętego zbioru ośmiu tokenów albo jest „bez koloru”. Kolor pokazuje się jako pionowy
+pasek z lewej strony wiersza (3–4 px, pełna wysokość), tak jak priorytet zadania. Nazwa tagu jest zawsze tekstem.
+Pierwsze cztery kolory to serie wykresów z wakey (`--app-chart-series-1` do `-4`, te same wartości); cztery
+pozostałe dobrano tak, żeby nie myliły się z nimi.
+
+| Token | Jasny | Ciemny | Źródło |
+|---|---|---|---|
+| `--tag-indigo` | `#5B4FD3` | `#8E84F5` | seria 1 (akcent) |
+| `--tag-blue` | `#2563EB` | `#3B82F6` | seria 2 |
+| `--tag-green` | `#059669` | `#10B981` | seria 3 |
+| `--tag-orange` | `#CC6F05` | `#F59E0B` | seria 4 |
+| `--tag-red` | `#CE2C31` | `#E5484D` | dobrany |
+| `--tag-teal` | `#0C8C7E` | `#12A594` | dobrany |
+| `--tag-violet` | `#8347B0` | `#8E4EC6` | dobrany |
+| `--tag-pink` | `#C2338A` | `#D6409F` | dobrany |
+| `--on-tag` (znacznik ✓ w próbce palety) | `#FFFFFF` | `#121316` | — |
+
+Tagi bez koloru nie mają paska. Wybór w palecie pokazuje znacznik ✓ w próbce, nie sam kolor. Kolory tagów
+nie są używane do stanów (błąd, ostrzeżenie, priorytet).
+
 ## 2. Geometria i typografia
 
 - Radius: kontrolki 5 px, karty 8 px, okna i arkusze 10–14 px (decyzja jak w wakey, sekcja 3).
@@ -87,6 +109,10 @@ Obliczone wzorem WCAG 2.x dla par użytych w makietach (`docs/specs/screens/`).
 | ciemny | `--on-primary` `#FFFFFF` / `--primary` `#665AD8` | 5,23 | 4,5 | ✅ |
 | ciemny | `--border` `#74747F` / `--surface` `#1B1B1F` | 3,72 | 3 | ✅ |
 | ciemny | `--danger` `#FF8586` / `--surface` `#1B1B1F` | 7,32 | 4,5 | ✅ |
+| jasny | `--tag-orange` `#CC6F05` (najsłabszy pasek) / `--surface` `#FFFFFF` | 3,59 | 3 | ✅ pasek |
+| ciemny | `--tag-violet` `#8E4EC6` (najsłabszy pasek) / `--surface` `#1B1B1F` | 3,32 | 3 | ✅ pasek |
+| jasny | `--on-tag` `#FFFFFF` / najsłabszy tag `--tag-orange` `#CC6F05` | 3,59 | 3 | ✅ znacznik |
+| ciemny | `--on-tag` `#121316` / najsłabszy tag `--tag-violet` `#8E4EC6` | 3,59 | 3 | ✅ znacznik |
 
 Kontrast jest liczony dla kolorów pełnych; tła z `color-mix` (`--selected`, `--danger-bg` i
 `--warning-bg` w ciemnym) test rozwija do koloru pełnego (mieszanie w sRGB). `--selected` pozostaje

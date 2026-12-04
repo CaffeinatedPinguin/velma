@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makieta: Moje listy (etap 2a, szkic)</title>
+<style>
+/* Tokeny: docs/specs/theme.md. Wiersze i karta jak w task-list.html (ten sam komponent). */
+.t-dark{--page:#121316;--surface:#1B1B1F;--raised:#232328;--subtle:#17171B;--sidebar:#18191D;--heading:#EDEDF1;--body:#C6C6CE;--muted:#93939F;--soft:#2D2D34;--border:#74747F;--accent:#7367F0;--accent-text:#8E84F5;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.14);--danger:#FF8586;--tag-indigo:#8E84F5;--tag-blue:#3B82F6;--tag-green:#10B981;--tag-orange:#F59E0B;--tag-red:#E5484D;--tag-teal:#12A594;--tag-violet:#8E4EC6;--tag-pink:#D6409F}
+.t-light{--page:#F6F6F8;--surface:#FFFFFF;--raised:#FFFFFF;--subtle:#F1F1F4;--sidebar:#FBFBFC;--heading:#1C1C23;--body:#3D3D48;--muted:#62626F;--soft:#E3E3E9;--border:#8A8A97;--accent:#7367F0;--accent-text:#5B4FD3;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.10);--danger:#B22F31;--tag-indigo:#5B4FD3;--tag-blue:#2563EB;--tag-green:#059669;--tag-orange:#CC6F05;--tag-red:#CE2C31;--tag-teal:#0C8C7E;--tag-violet:#8347B0;--tag-pink:#C2338A}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#E9E9EE;font:14px/20px Geist,Inter,"Segoe UI",sans-serif;color:#1C1C23}
+h1{font-size:20px;margin:0 0 4px}
+.note{color:#333;margin:0 0 20px;max-width:1000px}
+.lbl{font-weight:600;margin:0 0 8px;color:#333}
+.frame{border:1px solid #C9C9D1;border-radius:10px;overflow:hidden;background:var(--page);color:var(--body);margin-bottom:24px;position:relative;height:440px}
+.t-dark.frame,.t-dark.phone{border-color:#000}
+.app{height:100%;display:grid;grid-template-columns:220px 1fr}
+.side{background:var(--sidebar);border-right:1px solid var(--soft);padding:12px 10px;font-size:14px}
+.side .nav{height:32px;display:flex;align-items:center;padding:0 10px;border-radius:6px}
+.side .nav.on{background:var(--selected);color:var(--accent-text);font-weight:600}
+.side .sec{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:14px 10px 6px}
+.col{display:flex;flex-direction:column;min-width:0}
+.top{height:52px;flex:none;display:flex;align-items:center;gap:10px;padding:0 18px;border-bottom:1px solid var(--soft);background:var(--surface)}
+.btn{height:32px;padding:0 12px;border-radius:5px;border:1px solid var(--border);background:transparent;color:var(--heading);font:600 13px/1 Geist,Inter,sans-serif;margin-left:auto}
+.btn.p{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.content{padding:16px 20px;flex:1;overflow:hidden;position:relative}
+.ph{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.ph h2{margin:0;font-size:22px;line-height:28px;color:var(--heading);font-weight:600}
+.ph .btn{margin-left:auto}
+.card{border:1px solid var(--soft);border-radius:10px;background:var(--surface);overflow:hidden;max-width:720px}
+.card .hd{height:34px;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--subtle);border-bottom:1px solid var(--soft);font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.card .hd .tg{margin-left:auto;text-transform:none;letter-spacing:0;color:var(--accent-text);font-weight:500}
+.row{height:42px;display:flex;align-items:center;gap:10px;padding:0 6px 0 0;border-bottom:1px solid var(--soft);color:var(--heading);font-size:14px}
+.row:last-child{border-bottom:0}
+.row .dot{width:3px;align-self:stretch;flex:none;background:transparent}
+.row .grip{width:14px;color:var(--muted);font-size:13px;flex:none;text-align:center}
+.row .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .meta{font-size:12px;color:var(--muted);white-space:nowrap}
+.row .tag{font-size:11px;color:var(--muted);border:1px solid var(--soft);border-radius:4px;padding:0 5px;line-height:16px}
+.row.fixed{color:var(--muted)}
+.row.moving{background:var(--selected);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.menu{width:28px;height:28px;border-radius:5px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:16px;flex:none}
+.pop{position:absolute;width:220px;background:var(--raised);border:1px solid var(--soft);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.35);padding:6px;font-size:14px;color:var(--heading)}
+.pop div{height:36px;display:flex;align-items:center;padding:0 10px;border-radius:5px}
+.pop div.on{background:var(--selected)}
+.pop div.dng{color:var(--danger)}
+.alert{max-width:720px;margin-top:10px;border:1px solid var(--danger);border-radius:8px;padding:8px 12px;font-size:13px;color:var(--heading);display:flex;gap:10px;align-items:center}
+.alert .b{margin-left:auto;color:var(--accent-text);font-weight:600}
+.dlg{position:absolute;left:50%;top:50px;transform:translateX(-50%);width:380px;background:var(--raised);border:1px solid var(--soft);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.4);padding:18px;color:var(--heading)}
+.dlg h3{margin:0 0 10px;font-size:17px;line-height:22px;font-weight:600}
+.dlg .help{color:var(--muted);font-size:13px}
+.dlg .err-t{color:var(--danger);font-size:13px;margin-top:8px}
+.foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.foot .btn{margin-left:0}
+.foot .dng{background:var(--danger);border-color:var(--danger);color:#fff}
+.states{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 24px}
+.statebox{background:#fff;border:1px solid #C9C9D1;border-radius:8px;padding:12px;color:#1C1C23;font-size:13px}
+.statebox b{display:block;margin-bottom:4px}
+.phones{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+.phone{width:390px;height:780px;position:relative;overflow:hidden;background:var(--page);color:var(--body);border:1px solid #C9C9D1;border-radius:24px}
+.phone .ptop{height:56px;display:flex;align-items:center;padding:0 16px;background:var(--surface);color:var(--heading);font-weight:600;font-size:18px;border-bottom:1px solid var(--soft)}
+.phone .card{margin:12px;max-width:none}
+.phone .row{height:52px;padding-right:4px;font-size:16px}
+.phone .row .menu{width:40px;height:40px}
+.pbar{position:absolute;left:0;right:0;bottom:0;height:64px;background:var(--surface);border-top:1px solid var(--soft);display:flex;justify-content:space-around;align-items:center}
+.pbar div{width:96px;height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--muted)}
+.pbar .on{color:var(--accent-text)}
+.pbar .addb{width:44px;height:44px;border-radius:22px;background:var(--primary);color:var(--on-primary);font-size:22px;line-height:44px;text-align:center}
+.sheet{position:absolute;left:0;right:0;bottom:64px;background:var(--raised);border-radius:16px 16px 0 0;border-top:1px solid var(--soft);padding:10px 16px 14px;box-shadow:0 -8px 24px rgba(0,0,0,.3);color:var(--heading)}
+.sheet .grab{width:36px;height:4px;border-radius:2px;background:var(--border);margin:0 auto 8px}
+.sheet .it{height:48px;display:flex;align-items:center;font-size:16px;border-bottom:1px solid var(--soft)}
+.sheet .it.dng{color:var(--danger)}
+</style>
+</head>
+<body>
+<h1>Moje listy</h1>
+<p class="note">Zarządzanie listami na tym samym komponencie co lista zadań: karta z nagłówkiem, wiersze 42 px z paskiem koloru z lewej i menu „⋯”. Skrzynka zawsze pierwsza, bez uchwytu i menu. Uchwyt ⋮⋮ przeciąga listy (desktop); na telefonie przytrzymanie. Usunięcie niepustej listy jest blokowane (409). Tekst PL.</p>
+
+<div class="lbl">Desktop, ciemny</div>
+<div class="frame t-dark">
+  <div class="app">
+    <aside class="side">
+      <div class="nav">Dziś</div><div class="nav">Nadchodzące</div>
+      <div class="sec">Moje listy</div><div class="nav on">Praca</div><div class="nav">Dom</div><div class="nav">Projekt Alfa</div>
+      <div class="sec">Ogólne</div><div class="nav">Tagi</div>
+    </aside>
+    <div class="col">
+      <div class="top"><button class="btn p" style="margin-left:0">Nowa lista</button></div>
+      <div class="content">
+        <div class="ph"><h2>Moje listy</h2></div>
+        <div class="card">
+          <div class="hd">Listy <span class="tg">Przeciągnij ⋮⋮, aby zmienić kolejność</span></div>
+          <div class="row fixed"><span class="dot"></span><span class="grip"></span><span class="t">Skrzynka</span><span class="meta">domyślna</span><span style="width:28px"></span></div>
+          <div class="row"><span class="dot" style="background:var(--tag-orange)"></span><span class="grip">⋮⋮</span><span class="t">Praca</span><span class="meta">12 otwartych</span><span class="menu">⋯</span></div>
+          <div class="row moving"><span class="dot" style="background:var(--tag-blue)"></span><span class="grip">⋮⋮</span><span class="t">Dom</span><span class="meta">4 otwarte</span><span class="menu">⋯</span></div>
+          <div class="row"><span class="dot" style="background:var(--tag-green)"></span><span class="grip">⋮⋮</span><span class="t">Projekt Alfa</span><span class="meta">0 otwartych</span><span class="menu">⋯</span></div>
+        </div>
+        <div class="alert">Nie udało się zmienić kolejności list. <span class="b">Ponów zmianę kolejności</span></div>
+        <div class="pop" style="top:150px;left:520px">
+          <div class="on">Zmień nazwę</div>
+          <div>Archiwizuj</div>
+          <div class="dng">Usuń listę</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="lbl">Usuwanie niepustej listy (desktop, jasny)</div>
+<div class="frame t-light" style="height:230px">
+  <div class="content" style="padding:0">
+    <div class="dlg" style="top:20px">
+      <h3>Usunąć listę „Projekt Alfa”?</h3>
+      <div class="help">Lista ma 3 zadania. Usunięcie listy usuwa jej zadania i nie da się tego cofnąć.</div>
+      <div class="err-t">Nie udało się usunąć: lista nie jest pusta. Przenieś zadania albo zarchiwizuj listę.</div>
+      <div class="foot"><button class="btn">Anuluj</button><button class="btn dng">Usuń</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="lbl">Stany</div>
+<div class="states">
+  <div class="statebox"><b>Brak list</b>„Nie masz jeszcze list.” + „Nowa lista”. Skrzynka nadal widoczna.</div>
+  <div class="statebox"><b>Kolejność nie zapisana</b>Alert nad kartą + „Ponów zmianę kolejności”; ostatni porządek zostaje.</div>
+  <div class="statebox"><b>Usuwanie niepustej (409)</b>Komunikat w oknie; lista i zadania zostają.</div>
+  <div class="statebox"><b>Nazwa już istnieje</b>„Lista o tej nazwie już istnieje.” pod polem; okno zostaje otwarte.</div>
+</div>
+
+<div class="lbl">Telefon, ciemny i jasny</div>
+<div class="phones">
+  <div class="phone t-dark">
+    <div class="ptop">Moje listy</div>
+    <div class="card">
+      <div class="hd">Listy</div>
+      <div class="row fixed"><span class="dot"></span><span class="t">Skrzynka</span><span class="meta">domyślna</span></div>
+      <div class="row"><span class="dot" style="background:var(--tag-orange)"></span><span class="t">Praca</span><span class="meta">12</span><span class="menu">⋯</span></div>
+      <div class="row"><span class="dot" style="background:var(--tag-blue)"></span><span class="t">Dom</span><span class="meta">4</span><span class="menu">⋯</span></div>
+      <div class="row"><span class="dot" style="background:var(--tag-green)"></span><span class="t">Projekt Alfa</span><span class="meta">0</span><span class="menu">⋯</span></div>
+    </div>
+    <div class="sheet">
+      <div class="grab"></div>
+      <div class="it">Zmień nazwę</div>
+      <div class="it">Archiwizuj</div>
+      <div class="it dng">Usuń listę</div>
+    </div>
+    <div class="pbar"><div>▣<br>Dziś</div><div class="addb">+</div><div class="on">⋯<br>Więcej</div></div>
+  </div>
+  <div class="phone t-light">
+    <div class="ptop">Moje listy</div>
+    <div class="card">
+      <div class="hd">Listy</div>
+      <div class="row fixed"><span class="dot"></span><span class="t">Skrzynka</span><span class="meta">domyślna</span></div>
+      <div class="row"><span class="dot" style="background:var(--tag-orange)"></span><span class="t">Praca</span><span class="meta">12</span><span class="menu">⋯</span></div>
+      <div class="row moving"><span class="dot" style="background:var(--tag-blue)"></span><span class="t">Dom</span><span class="meta">przeciągasz</span><span class="menu">≡</span></div>
+    </div>
+    <div class="pbar"><div>▣<br>Dziś</div><div class="addb">+</div><div class="on">⋯<br>Więcej</div></div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makieta: Tagi, wariant A (etap 2a, szkic)</title>
+<style>
+/* Tokeny: docs/specs/theme.md. Tokeny tagów (--tag-*) są proponowane tutaj i wymagają dopisania do theme.md. Wariant A: lista alfabetyczna w tabeli, edycja w jednym oknie dialogowym. */
+.t-dark{--page:#121316;--surface:#1B1B1F;--raised:#232328;--subtle:#17171B;--sidebar:#18191D;--heading:#EDEDF1;--body:#C6C6CE;--muted:#93939F;--soft:#2D2D34;--border:#74747F;--chip:#26272E;--accent:#7367F0;--accent-text:#8E84F5;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.14);--danger:#FF8586;--scrim:rgba(0,0,0,.55);
+;--tag-indigo:#8E84F5;--tag-blue:#3B82F6;--tag-green:#10B981;--tag-orange:#F59E0B;--tag-red:#E5484D;--tag-teal:#12A594;--tag-violet:#8E4EC6;--tag-pink:#D6409F}
+.t-light{--page:#F6F6F8;--surface:#FFFFFF;--raised:#FFFFFF;--subtle:#F1F1F4;--sidebar:#FBFBFC;--heading:#1C1C23;--body:#3D3D48;--muted:#62626F;--soft:#E3E3E9;--border:#8A8A97;--chip:#EEF0F4;--accent:#7367F0;--accent-text:#5B4FD3;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.10);--danger:#B22F31;--scrim:rgba(20,20,30,.35);
+;--tag-indigo:#5B4FD3;--tag-blue:#2563EB;--tag-green:#059669;--tag-orange:#CC6F05;--tag-red:#CE2C31;--tag-teal:#0C8C7E;--tag-violet:#8347B0;--tag-pink:#C2338A}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#E9E9EE;font:15px/22px Geist,Inter,"Segoe UI",sans-serif;color:#1C1C23}
+h1{font-size:22px;margin:0 0 6px}
+.note{color:#333;margin:0 0 22px;max-width:1100px;font-size:14px}
+.lbl{font-weight:600;margin:0 0 8px;color:#333;font-size:14px}
+.frame{border:1px solid #C9C9D1;border-radius:10px;overflow:hidden;background:var(--page);color:var(--body);margin-bottom:26px;position:relative;height:620px}
+.t-dark.frame,.t-dark.phone{border-color:#000}
+.app{height:100%;display:grid;grid-template-columns:220px 1fr}
+.side{background:var(--sidebar);border-right:1px solid var(--soft);padding:14px 10px;font-size:15px}
+.side .brand{font-weight:600;color:var(--heading);padding:6px 8px 14px}
+.side .nav{height:36px;display:flex;align-items:center;padding:0 10px;border-radius:6px}
+.side .nav.on{background:var(--selected);color:var(--accent-text);font-weight:600}
+.side .sec{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:16px 10px 6px}
+.col{display:flex;flex-direction:column;min-width:0}
+.top{height:60px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--soft);background:var(--surface)}
+.search{flex:1;max-width:360px;height:36px;border:1px solid var(--soft);border-radius:6px;background:var(--subtle);padding:0 12px;display:flex;align-items:center;color:var(--muted);font-size:14px}
+.btn{height:36px;padding:0 14px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--heading);font:600 14px/1 Geist,Inter,sans-serif;margin-left:auto}
+.btn.p{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.content{padding:18px 22px;flex:1;overflow:hidden}
+.ph{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.ph h2{margin:0;font-size:24px;line-height:30px;color:var(--heading);font-weight:600}
+.ph .btn{margin-left:auto}
+.sub{color:var(--muted);font-size:14px;margin-bottom:14px}
+.card{background:var(--surface);border:1px solid var(--soft);border-radius:10px;overflow:hidden;max-width:720px}
+.trow{height:52px;display:flex;align-items:center;gap:12px;padding:0 6px 0 16px;border-bottom:1px solid var(--soft);color:var(--heading);font-size:15px}
+.trow:last-child{border-bottom:0}
+.dot{width:4px;align-self:stretch;margin:0 12px 0 -16px;border-radius:0;flex:none;border:0;background:transparent}
+.trow .n{flex:1}
+.trow .c{color:var(--muted);font-size:14px}
+.trow .menu{width:36px;height:36px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:18px}
+.trow.on{background:var(--selected)}
+.dlg{position:absolute;left:50%;top:70px;transform:translateX(-50%);width:420px;background:var(--raised);border:1px solid var(--soft);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.4);padding:20px;color:var(--heading)}
+.dlg h3{margin:0 0 14px;font-size:18px;line-height:24px;font-weight:600}
+.lab{font-size:12px;color:var(--muted);margin:12px 0 6px}
+.inp{height:40px;border:1px solid var(--border);border-radius:6px;background:var(--subtle);padding:0 12px;display:flex;align-items:center;color:var(--heading);font-size:15px}
+.inp.err{border-color:var(--danger)}
+.err-t{color:var(--danger);font-size:13px;margin-top:6px}
+.help{color:var(--muted);font-size:12px;margin-top:4px}
+.pal{display:grid;grid-template-columns:repeat(9,1fr);gap:8px}
+.sw{width:32px;height:32px;border-radius:50%;border:1px solid var(--border);position:relative}
+.sw.on:after{content:"✓";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px}
+.sw.none{background:transparent;border-style:dashed;color:var(--muted);font-size:12px;display:flex;align-items:center;justify-content:center}
+.foot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.foot .btn{margin-left:0}
+.foot .dng{color:var(--danger);border-color:var(--danger);margin-right:auto}
+.states{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 26px}
+.statebox{background:#fff;border:1px solid #C9C9D1;border-radius:8px;padding:14px;color:#1C1C23;font-size:14px}
+.statebox b{display:block;margin-bottom:4px}
+.phones{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.phone{width:390px;height:780px;position:relative;overflow:hidden;background:var(--page);color:var(--body);border:1px solid #C9C9D1;border-radius:24px}
+.phone .ptop{height:60px;display:flex;align-items:center;padding:0 16px;background:var(--surface);color:var(--heading);font-weight:600;font-size:19px;border-bottom:1px solid var(--soft)}
+.prow{min-height:56px;display:flex;align-items:center;gap:12px;padding:0 4px 0 16px;border-bottom:1px solid var(--soft);color:var(--heading);font-size:16px;background:var(--surface)}
+.prow .n{flex:1}
+.prow .c{color:var(--muted);font-size:14px}
+.prow .pm{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:20px}
+.pbar{position:absolute;left:0;right:0;bottom:0;height:64px;background:var(--surface);border-top:1px solid var(--soft);display:flex;justify-content:space-around;align-items:center}
+.pbar div{width:96px;height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--muted)}
+.pbar .on{color:var(--accent-text)}
+.pbar .addb{width:44px;height:44px;border-radius:22px;background:var(--primary);color:var(--on-primary);font-size:22px;line-height:44px;text-align:center}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--raised);border-radius:16px 16px 0 0;border-top:1px solid var(--soft);padding:10px 16px 16px;box-shadow:0 -8px 24px rgba(0,0,0,.3);color:var(--heading)}
+.sheet .grab{width:36px;height:4px;border-radius:2px;background:var(--border);margin:0 auto 10px}
+.sheet h3{margin:0 0 10px;font-size:18px;font-weight:600}
+.sheet .inp{height:48px}
+.sheet .pal{grid-template-columns:repeat(9,1fr);gap:6px}
+.sheet .sw{width:30px;height:30px}
+.sheet .foot{margin-top:14px}
+.sheet .foot .btn{height:44px;flex:1;margin:0}
+</style>
+</head>
+<body>
+<h1>Tagi — wariant A: tabela i jedno okno</h1>
+<p class="note">Tagi w osobnym miejscu „Tagi” w menu. Lista alfabetyczna z licznikiem zadań, pasek koloru z lewej (przy tagu bez koloru brak paska). Menu „⋯” daje Zmień nazwę i Usuń. „Nowy tag” i edycja otwierają to samo okno: nazwa, paleta, przyciski. Paleta to 8 tokenów --tag-* plus „bez koloru”; wybór pokazuje znacznik ✓, nie sam kolor. Tekst PL.</p>
+
+<div class="lbl">1. Desktop, ciemny: lista z otwartym oknem „Zmień nazwę”</div>
+<div class="frame t-dark">
+  <div class="app">
+    <aside class="side">
+      <div class="brand">Velma <span style="font-weight:400;color:var(--muted)">▾ Zadania</span></div>
+      <div class="nav">Dziś</div><div class="nav">Nadchodzące</div>
+      <div class="sec">Moje listy</div><div class="nav">Skrzynka</div><div class="nav">Praca</div>
+      <div class="sec">Ogólne</div><div class="nav on">Tagi</div><div class="nav">Ustawienia</div>
+    </aside>
+    <div class="col">
+      <div class="top"><div class="search">Szukaj zadań, notatek, tagów…</div><button class="btn p">+ Dodaj</button></div>
+      <div class="content">
+        <div class="ph"><h2>Tagi</h2><button class="btn p" style="height:34px">Nowy tag</button></div>
+        <div class="sub">Tagi porządkują zadania. Usunięcie tagu odłącza go od zadań, zadania zostają.</div>
+        <div class="card">
+          <div class="trow"><span class="dot" style="background:var(--tag-blue)"></span><span class="n">Dom</span><span class="c">4 zadania</span><span class="menu">⋯</span></div>
+          <div class="trow"><span class="dot" style="background:var(--tag-green)"></span><span class="n">Finanse</span><span class="c">7 zadań</span><span class="menu">⋯</span></div>
+          <div class="trow on"><span class="dot" style="background:var(--tag-orange)"></span><span class="n">Praca</span><span class="c">12 zadań</span><span class="menu">⋯</span></div>
+          <div class="trow"><span class="dot"></span><span class="n">Bez koloru: Zdrowie</span><span class="c">2 zadania</span><span class="menu">⋯</span></div>
+        </div>
+
+        <div class="dlg">
+          <h3>Zmień nazwę tagu</h3>
+          <div class="lab">Nazwa (do 40 znaków)</div>
+          <div class="inp err">Praca</div>
+          <div class="err-t">Tag o tej nazwie już istnieje.</div>
+          <div class="lab">Kolor</div>
+          <div class="pal">
+            <span class="sw" style="background:var(--tag-red)"></span>
+            <span class="sw" style="background:var(--tag-orange)"></span>
+            <span class="sw" style="background:var(--tag-indigo)"></span>
+            <span class="sw" style="background:var(--tag-green)"></span>
+            <span class="sw" style="background:var(--tag-teal)"></span>
+            <span class="sw" style="background:var(--tag-blue)"></span>
+            <span class="sw on" style="background:var(--tag-violet)"></span>
+            <span class="sw" style="background:var(--tag-pink)"></span>
+            <span class="sw none">brak</span>
+          </div>
+          <div class="foot"><button class="btn dng">Usuń tag</button><button class="btn">Anuluj</button><button class="btn p">Zapisz</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="lbl">Jasny motyw (skrócony, samo okno nowego tagu)</div>
+<div class="frame t-light" style="height:420px">
+  <div class="content" style="padding:0">
+    <div class="dlg" style="top:24px">
+      <h3>Nowy tag</h3>
+      <div class="lab">Nazwa (do 40 znaków)</div>
+      <div class="inp">Zdrowie i sport, bardzo długa nazwa, która nie mieści się w jednym wierszu tego pola</div>
+      <div class="err-t">Nazwa jest za długa: najwyżej 40 znaków.</div>
+      <div class="lab">Kolor</div>
+      <div class="pal">
+        <span class="sw" style="background:var(--tag-red)"></span>
+        <span class="sw" style="background:var(--tag-orange)"></span>
+        <span class="sw" style="background:var(--tag-indigo)"></span>
+        <span class="sw" style="background:var(--tag-green)"></span>
+        <span class="sw on" style="background:var(--tag-teal)"></span>
+        <span class="sw" style="background:var(--tag-blue)"></span>
+        <span class="sw" style="background:var(--tag-violet)"></span>
+        <span class="sw" style="background:var(--tag-pink)"></span>
+        <span class="sw none">brak</span>
+      </div>
+      <div class="foot"><button class="btn">Anuluj</button><button class="btn p">Utwórz</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="lbl">2. Potwierdzenie usunięcia (desktop, jasny)</div>
+<div class="frame t-light" style="height:260px">
+  <div class="content" style="padding:0">
+    <div class="dlg" style="top:24px">
+      <h3>Usunąć tag „Finanse”?</h3>
+      <div class="help">Tag zostanie odłączony od 7 zadań. Same zadania nie zostaną usunięte.</div>
+      <div class="foot"><button class="btn">Anuluj</button><button class="btn p" style="background:var(--danger);border-color:var(--danger)">Usuń tag</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="lbl">3. Stany</div>
+<div class="states">
+  <div class="statebox"><b>Brak tagów</b>„Nie masz jeszcze tagów.” + „Nowy tag”.</div>
+  <div class="statebox"><b>Duplikat nazwy (409)</b>„Tag o tej nazwie już istnieje.” pod polem; okno zostaje otwarte z wpisaną nazwą.</div>
+  <div class="statebox"><b>Błąd zapisu</b>„Nie udało się zapisać tagu.” + „Ponów”; wpisane dane zostają.</div>
+  <div class="statebox"><b>Ładowanie</b>Trzy szare wiersze tabeli; bez spinnera na pustej stronie.</div>
+</div>
+
+<div class="lbl">4. Telefon, ciemny: lista i arkusz edycji (paleta w jednym wierszu)</div>
+<div class="phones">
+  <div class="phone t-dark">
+    <div class="ptop">Tagi</div>
+    <div class="prow"><span class="dot" style="background:var(--tag-blue)"></span><span class="n">Dom</span><span class="c">4</span><span class="pm">⋯</span></div>
+    <div class="prow"><span class="dot" style="background:var(--tag-green)"></span><span class="n">Finanse</span><span class="c">7</span><span class="pm">⋯</span></div>
+    <div class="prow"><span class="dot" style="background:var(--tag-orange)"></span><span class="n">Praca</span><span class="c">12</span><span class="pm">⋯</span></div>
+    <div class="prow"><span class="dot"></span><span class="n">Zdrowie</span><span class="c">2</span><span class="pm">⋯</span></div>
+    <div class="sheet" style="bottom:64px">
+      <div class="grab"></div>
+      <h3>Zmień nazwę tagu</h3>
+      <div class="inp">Praca</div>
+      <div class="err-t">Tag o tej nazwie już istnieje.</div>
+      <div class="pal" style="margin-top:10px">
+        <span class="sw" style="background:var(--tag-red)"></span>
+        <span class="sw" style="background:var(--tag-orange)"></span>
+        <span class="sw" style="background:var(--tag-indigo)"></span>
+        <span class="sw" style="background:var(--tag-green)"></span>
+        <span class="sw" style="background:var(--tag-teal)"></span>
+        <span class="sw" style="background:var(--tag-blue)"></span>
+        <span class="sw on" style="background:var(--tag-violet)"></span>
+        <span class="sw" style="background:var(--tag-pink)"></span>
+        <span class="sw none">brak</span>
+      </div>
+      <div class="foot"><button class="btn">Anuluj</button><button class="btn p">Zapisz</button></div>
+    </div>
+    <div class="pbar"><div>▣<br>Dziś</div><div class="addb">+</div><div class="on">⋯<br>Więcej</div></div>
+  </div>
+  <div class="phone t-light">
+    <div class="ptop">Tagi</div>
+    <div class="prow"><span class="dot" style="background:var(--tag-blue)"></span><span class="n">Dom</span><span class="c">4</span><span class="pm">⋯</span></div>
+    <div class="prow"><span class="dot" style="background:var(--tag-green)"></span><span class="n">Finanse</span><span class="c">7</span><span class="pm">⋯</span></div>
+    <div class="prow"><span class="dot"></span><span class="n">Zdrowie</span><span class="c">2</span><span class="pm">⋯</span></div>
+    <div class="sheet" style="bottom:64px">
+      <div class="grab"></div>
+      <h3>Usunąć tag „Finanse”?</h3>
+      <div class="help">Tag zostanie odłączony od 7 zadań. Same zadania nie zostaną usunięte.</div>
+      <div class="foot"><button class="btn">Anuluj</button><button class="btn p" style="background:var(--danger);border-color:var(--danger)">Usuń tag</button></div>
+    </div>
+    <div class="pbar"><div>▣<br>Dziś</div><div class="addb">+</div><div class="on">⋯<br>Więcej</div></div>
+  </div>
+</div>
+</body>
+</html>
