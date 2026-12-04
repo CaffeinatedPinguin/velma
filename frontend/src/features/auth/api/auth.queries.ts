@@ -35,7 +35,12 @@ export function useLocalLogin(): UseMutationResult<void, Error, LogInLocallyRequ
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: logInLocally,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: meQueryKey }),
+    // A successful sign-in may start a different person's session in the same
+    // tab, so no cached name or session list may survive. This mirrors the
+    // sign-out path and covers both the route guard and the central 401 handler.
+    onSuccess: () => {
+      queryClient.clear()
+    },
   })
 }
 

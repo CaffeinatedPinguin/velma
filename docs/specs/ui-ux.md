@@ -57,8 +57,10 @@ nieistniejący), **brak uprawnień** (ten sam komunikat co nie znaleziono). Stan
 - Fokus widoczny: pierścień 2 px z odstępem 2 px, kolor `--focus` (≥ 3:1 na tle).
 - Pełna obsługa klawiaturą: kolejność fokusu zgodna z układem, `Esc` zamyka arkusz i menu, fokus wraca do
   elementu, który je otworzył.
-- Menu `Więcej` i `Dodaj` na telefonie: nienatywny dialog z nazwą (`aria-modal="false"`), dolny pasek nadal
+- Menu `Dodaj` na telefonie: nienatywny dialog z nazwą (`aria-modal="false"`), dolny pasek nadal
   dostępny klawiaturą; obszar pod arkuszem jest nieaktywny.
+- Menu `Więcej` na telefonie: modalny arkusz z biblioteki komponentów z nazwą; fokus zostaje w arkuszu,
+  a dolny pasek jest niedostępny, dopóki arkusz jest otwarty.
 - Stan nigdy tylko kolorem (ikona lub tekst obok). Kontrast WCAG 2.2 AA w obu motywach (wyniki w [theme.md](theme.md)).
 - `prefers-reduced-motion`: animacje arkuszy wyłączone.
 

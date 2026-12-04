@@ -34,8 +34,6 @@ export const resources = {
       },
       home: {
         heading: 'Witaj, {{name}}',
-        sessions: 'Moje sesje',
-        logout: 'Wyloguj',
       },
     },
   },
@@ -73,8 +71,6 @@ export const resources = {
       },
       home: {
         heading: 'Welcome, {{name}}',
-        sessions: 'My sessions',
-        logout: 'Sign out',
       },
     },
   },

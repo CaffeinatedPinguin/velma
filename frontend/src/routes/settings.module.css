@@ -1,0 +1,4 @@
+/* The mockup's settings column is 760 px wide on a 16 px root (in rem, ADR 0009). */
+.page {
+  max-width: 47.5rem;
+}

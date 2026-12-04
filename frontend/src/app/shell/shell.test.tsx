@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { DEFAULT_LANGUAGE } from '../../shared/i18n/language'
 import { apiKey, mockApi, restoreApi } from '../../test/apiAdapter'
@@ -8,6 +8,9 @@ import { DESKTOP_WIDTH, PHONE_WIDTH, viewport } from '../../test/viewport'
 import i18n from '../i18n'
 
 const ME_PATH = ['', 'api', 'v1', 'me'].join('/')
+const LANGUAGE_PATH = ['', 'api', 'v1', 'profile', 'language'].join('/')
+const TIME_ZONE_PATH = ['', 'api', 'v1', 'profile', 'timezone'].join('/')
+const SESSIONS_PATH = ['', 'api', 'v1', 'me', 'sessions'].join('/')
 
 const PERSON = {
   id: '3f1d1c4e-0000-4000-8000-000000000001',
@@ -17,10 +20,28 @@ const PERSON = {
   language: 'PL',
 }
 
+// AppShell publishes its geometry as inline CSS on :root; the shell only
+// passes references to the custom properties from shell.module.css.
+function inlineStyles(): string {
+  return Array.from(document.querySelectorAll('style[data-mantine-styles="inline"]'))
+    .map((style) => style.textContent)
+    .join('\n')
+}
+
 function respondWith(): ApiResponder {
   return (request) => {
-    if (apiKey(request.method, request.url) === apiKey('GET', ME_PATH)) {
+    const key = apiKey(request.method, request.url)
+    if (key === apiKey('GET', ME_PATH)) {
       return { status: 200, data: PERSON }
+    }
+    if (key === apiKey('GET', LANGUAGE_PATH)) {
+      return { status: 200, data: { effectiveLanguage: 'PL', language: null } }
+    }
+    if (key === apiKey('GET', TIME_ZONE_PATH)) {
+      return { status: 200, data: { effectiveZone: 'Europe/Warsaw', zone: null } }
+    }
+    if (key === apiKey('GET', SESSIONS_PATH)) {
+      return { status: 200, data: [] }
     }
     return { status: 204 }
   }
@@ -46,29 +67,50 @@ describe('desktop shell', () => {
     expect(screen.getByRole('link', { name: 'Ustawienia' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Wyloguj' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Więcej' })).toBeNull()
+
+    const css = inlineStyles()
+    expect(css).toContain('--app-shell-header-height:var(--shell-header-height)')
+    expect(css).toContain('--app-shell-navbar-width:var(--shell-navbar-width)')
   })
 })
 
 describe('phone footer', () => {
-  it('reserves the bottom safe area in the footer height and page offset', async () => {
+  it('takes the footer height from the stylesheet without duplicating the safe area', async () => {
     viewport(PHONE_WIDTH)
     mockApi(respondWith())
     renderApp('/')
 
     await screen.findByRole('link', { name: 'Dziś' })
 
-    const inlineCss = Array.from(document.querySelectorAll('style[data-mantine-styles="inline"]'))
-      .map((style) => style.textContent)
-      .join('\n')
+    // AppShell offsets the page by --app-shell-footer-offset and adds the
+    // bottom inset to the fixed footer itself, so our footer height must not
+    // carry it again. The value lives in shell.module.css; the inline CSS only
+    // references it.
+    const css = inlineStyles()
+    expect(css).toContain('--app-shell-footer-height:var(--shell-footer-height)')
+    expect(css).toContain('--app-shell-footer-offset:var(--shell-footer-height)')
 
-    // The configured footer height must carry the inset; otherwise AppShell
-    // offsets the page by less than the fixed footer actually covers.
-    expect(inlineCss).toContain(
-      '--app-shell-footer-height:calc(4.5rem + env(safe-area-inset-bottom))',
-    )
-    expect(inlineCss).toContain(
-      '--app-shell-footer-offset:calc(4.5rem + env(safe-area-inset-bottom))',
-    )
+    // The inset rules live in the CSS Module: no appearance values inline.
+    expect(screen.getByRole('contentinfo').style.paddingBottom).toBe('')
+  })
+})
+
+describe('layout switch', () => {
+  it('keeps the time-zone draft when the viewport turns into the phone shell', async () => {
+    mockApi(respondWith())
+    renderApp('/settings')
+
+    const zone = await screen.findByRole<HTMLInputElement>('combobox')
+    fireEvent.change(zone, { target: { value: 'America/New_York' } })
+    expect(zone.value).toBe('America/New_York')
+
+    act(() => {
+      viewport(PHONE_WIDTH)
+    })
+
+    expect(await screen.findByRole('button', { name: 'Więcej' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Dziś' })).toBeTruthy()
+    expect(screen.getByRole<HTMLInputElement>('combobox').value).toBe('America/New_York')
   })
 })
 

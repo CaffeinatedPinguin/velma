@@ -7,6 +7,7 @@ import { ProfileSettings } from '../features/profile'
 import { SessionsScreen } from '../features/sessions'
 import { RoutePath } from '../shared/routing/paths'
 import { appLayoutRoute } from './app'
+import styles from './settings.module.css'
 
 function SettingsPage(): ReactElement {
   const { t } = useTranslation()
@@ -14,7 +15,7 @@ function SettingsPage(): ReactElement {
   const me = useMe()
 
   return (
-    <Stack gap="lg">
+    <Stack gap="lg" className={styles.page}>
       <Title order={1} size="h2">
         {t('shell.settingsHeading')}
       </Title>

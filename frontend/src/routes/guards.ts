@@ -1,4 +1,5 @@
 import { redirect } from '@tanstack/react-router'
+import { SESSION_PROBE_META } from '../app/queryClient'
 import { isUnauthorizedException } from '../shared/api'
 import { meQueryOptions } from '../features/auth'
 import { RoutePath } from '../shared/routing/paths'
@@ -22,7 +23,7 @@ function rethrowSessionError(error: unknown): never {
 
 export async function requireSession({ context, location }: SessionGuardArgs): Promise<void> {
   try {
-    await context.queryClient.query(meQueryOptions)
+    await context.queryClient.query({ ...meQueryOptions, meta: SESSION_PROBE_META })
   } catch (error) {
     if (!isUnauthorizedException(error)) {
       rethrowSessionError(error)
