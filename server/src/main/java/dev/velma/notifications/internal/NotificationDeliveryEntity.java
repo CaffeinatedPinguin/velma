@@ -36,11 +36,7 @@ class NotificationDeliveryEntity extends BaseEntity {
     @Column(name = "person_id", nullable = false)
     private UUID personId;
 
-    @Column(
-            name = "deduplication_key",
-            nullable = false,
-            unique = true,
-            length = NotificationLimits.DEDUPLICATION_KEY_MAX_LENGTH)
+    @Column(name = "deduplication_key", nullable = false, length = NotificationLimits.DEDUPLICATION_KEY_MAX_LENGTH)
     private String deduplicationKey;
 
     @Column(name = "message_key", nullable = false, length = NotificationLimits.MESSAGE_KEY_MAX_LENGTH)
@@ -102,5 +98,11 @@ class NotificationDeliveryEntity extends BaseEntity {
         } else {
             this.nextAttemptAt = nextAttemptAt;
         }
+    }
+
+    /** Ends a delivery whose stored state no longer passes the message validation. */
+    void markUnrecoverable() {
+        this.status = DeliveryStatus.FAILED;
+        this.claimedAt = null;
     }
 }

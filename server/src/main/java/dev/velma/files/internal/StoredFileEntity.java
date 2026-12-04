@@ -1,7 +1,6 @@
 package dev.velma.files.internal;
 
 import dev.velma.files.FileLimits;
-import dev.velma.files.StoredFile;
 import dev.velma.persistence.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -36,8 +35,8 @@ class StoredFileEntity extends BaseEntity {
     @Column(name = "storage_key", nullable = false, unique = true)
     private UUID storageKey;
 
-    StoredFileEntity(StoredFile file) {
-        super(file.id());
+    StoredFileEntity(StoredFileDraft file) {
+        super(UUID.randomUUID());
         this.personId = file.owner().value();
         this.originalName = file.originalName();
         this.contentType = file.contentType();
