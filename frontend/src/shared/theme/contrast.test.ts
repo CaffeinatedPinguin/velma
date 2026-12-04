@@ -20,6 +20,10 @@ const PAIRS = [
   ['--app-color-danger', '--app-color-danger-bg', 4.5, null],
   ['--app-color-danger', '--app-color-surface', 4.5, ['dark']],
   ['--app-color-warning-text', '--app-color-warning-bg', 4.5, null],
+  ['--app-color-tag-orange', '--app-color-surface', 3, ['light']],
+  ['--app-color-tag-violet', '--app-color-surface', 3, ['dark']],
+  ['--app-color-on-tag', '--app-color-tag-orange', 3, ['light']],
+  ['--app-color-on-tag', '--app-color-tag-violet', 3, ['dark']],
 ] as const
 
 const CASES = PAIRS.flatMap(([foreground, background, minimum, only]) =>

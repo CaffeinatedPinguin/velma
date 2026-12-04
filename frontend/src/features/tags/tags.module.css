@@ -1,0 +1,170 @@
+/* The mockup's catalog card is 720 px at the 16 px root (in rem, ADR 0009). */
+.page {
+  max-width: 45rem;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+}
+
+.subtitle {
+  color: var(--app-color-text-muted);
+}
+
+.catalog {
+  overflow: hidden;
+  border: 1px solid var(--app-color-border-soft);
+  border-radius: var(--app-radius-card);
+  background: var(--app-color-surface);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-height: 3.25rem;
+  padding-inline: var(--mantine-spacing-md) var(--mantine-spacing-xs);
+  border-bottom: 1px solid var(--app-color-border-soft);
+  color: var(--app-color-text-heading);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.row[data-phone] {
+  min-height: 3.5rem;
+  font-size: 1rem;
+}
+
+.bar {
+  flex: none;
+  align-self: stretch;
+  width: 0.25rem;
+  margin-inline-start: calc(-1 * var(--mantine-spacing-md));
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.count {
+  color: var(--app-color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.skeletonRow {
+  display: flex;
+  align-items: center;
+  min-height: 3.25rem;
+  padding-inline: var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--app-color-border-soft);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+
+.palette {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: var(--mantine-spacing-xs);
+  justify-items: center;
+}
+
+/* The circle is the visual swatch; the card around it is the hit area, so it
+   can grow to the touch token on the phone without enlarging the circle. */
+.swatch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.swatch::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--app-color-border-default);
+  border-radius: 50%;
+  background: var(--tag-swatch, transparent);
+}
+
+.swatch[data-no-color]::before {
+  border-style: dashed;
+}
+
+.swatch[data-no-color] {
+  color: var(--app-color-text-muted);
+  font-size: 0.75rem;
+}
+
+.swatch > span {
+  position: relative;
+}
+
+.check {
+  position: relative;
+  width: 1rem;
+  height: 1rem;
+  color: var(--app-color-on-tag);
+}
+
+.swatch[data-no-color] .check {
+  color: var(--app-color-text-muted);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--mantine-spacing-sm);
+}
+
+.footerDelete {
+  margin-inline-end: auto;
+}
+
+@media (max-width: 47.99em) {
+  /* Nine 44 px targets do not fit the sheet's content width, so the palette
+     wraps into two rows and every swatch keeps the full touch target. */
+  .palette {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .swatch {
+    width: var(--app-size-control-touch);
+    height: var(--app-size-control-touch);
+  }
+
+  .swatch::before {
+    inset: calc((var(--app-size-control-touch) - 2rem) / 2);
+  }
+
+  .footer > * {
+    flex: 1;
+  }
+
+  .footerDelete {
+    margin-inline-end: 0;
+  }
+}
