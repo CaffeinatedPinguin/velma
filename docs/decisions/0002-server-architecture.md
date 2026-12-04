@@ -39,7 +39,7 @@ w grill-me 2026-11-30.
 | `files` | port `FileStorage` + `LocalDiskFileStorage`, metadane plików, wzorzec załącznika | web, identity, persistence |
 | `tags` | katalog tagów osoby, port `TagUsage` i suma liczników użycia | web, identity, persistence |
 | `notes` | notatki, dopisywanie, flagi, załączniki notatek, `TagUsage` dla notatek | web, tags, files |
-| `tasks` | listy (Skrzynka jako lista wirtualna), zadania, harmonogram, powtarzanie, wystąpienia, kolumny kanban, kolejność, przypomnienia, załączniki zadań, `TagUsage` dla zadań | web, identity, tags, files, notifications, background |
+| `tasks` | listy zadań osoby (Skrzynka jako lista wirtualna); zadania, harmonogram, powtarzanie, wystąpienia, kolumny kanban, przypomnienia, załączniki zadań i `TagUsage` dla zadań dochodzą w kolejnych falach | web, identity, persistence |
 | `payments` | metody, usługi, wystąpienia, materializacja, auto-rozliczenie, dashboard, prognoza, przypomnienia, ustawienia, załączniki, `TagUsage` dla płatności | web, identity, tags, files, notifications, background |
 | `search` | wyszukiwanie złożone z publicznych operacji modułów | web, notes, tasks, tags |
 | `tokens` (etap 6) | tokeny API: wydawanie, lista, unieważnianie, sprawdzenie tokenu dla `security` | web, identity, audit |

@@ -36,4 +36,12 @@ public class PersonService {
     public Optional<Person> find(PersonId id) {
         return store.find(id);
     }
+
+    /**
+     * Locks the person row until the caller's transaction ends; modules use it as the per-person
+     * write mutex. The caller must already run in a transaction.
+     */
+    public void lock(PersonId id) {
+        store.lock(id);
+    }
 }

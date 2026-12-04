@@ -2,17 +2,23 @@
 // Source: api/openapi/public.json
 
 export const contract = {
+  archiveTaskList: { method: 'patch', path: '/api/v1/task-lists/{id}' },
   createTag: { method: 'post', path: '/api/v1/tags' },
+  createTaskList: { method: 'post', path: '/api/v1/task-lists' },
   deleteTag: { method: 'delete', path: '/api/v1/tags/{id}' },
+  deleteTaskList: { method: 'delete', path: '/api/v1/task-lists/{id}' },
   downloadFile: { method: 'get', path: '/api/v1/files/{fileId}' },
   getLanguage: { method: 'get', path: '/api/v1/profile/language' },
   getLoginOptions: { method: 'get', path: '/api/v1/auth/options' },
   getMe: { method: 'get', path: '/api/v1/me' },
   getTag: { method: 'get', path: '/api/v1/tags/{id}' },
   getTags: { method: 'get', path: '/api/v1/tags' },
+  getTaskList: { method: 'get', path: '/api/v1/task-lists/{id}' },
+  getTaskLists: { method: 'get', path: '/api/v1/task-lists' },
   getTimeZone: { method: 'get', path: '/api/v1/profile/timezone' },
   listMySessions: { method: 'get', path: '/api/v1/me/sessions' },
   logInLocally: { method: 'post', path: '/api/v1/auth/login' },
+  moveTaskList: { method: 'put', path: '/api/v1/task-lists/{id}/position' },
   resetLanguage: { method: 'delete', path: '/api/v1/profile/language' },
   resetTimeZone: { method: 'delete', path: '/api/v1/profile/timezone' },
   revokeMyOtherSessions: { method: 'delete', path: '/api/v1/me/sessions' },
@@ -20,6 +26,7 @@ export const contract = {
   setLanguage: { method: 'put', path: '/api/v1/profile/language' },
   setTimeZone: { method: 'put', path: '/api/v1/profile/timezone' },
   updateTag: { method: 'put', path: '/api/v1/tags/{id}' },
+  updateTaskList: { method: 'put', path: '/api/v1/task-lists/{id}' },
 } as const
 
 export type OperationId = keyof typeof contract

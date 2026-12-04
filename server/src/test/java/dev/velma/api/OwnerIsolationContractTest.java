@@ -13,6 +13,9 @@ import dev.velma.security.session.UserSessions;
 import dev.velma.tags.Tag;
 import dev.velma.tags.TagDraft;
 import dev.velma.tags.TagService;
+import dev.velma.tasks.TaskList;
+import dev.velma.tasks.TaskListDraft;
+import dev.velma.tasks.TaskListService;
 import dev.velma.testsupport.ContractFile;
 import dev.velma.testsupport.ContractOperations;
 import dev.velma.testsupport.ContractOperations.ContractOperation;
@@ -65,7 +68,17 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
             "updateTag",
             this::updateTag,
             "deleteTag",
-            this::deleteTag);
+            this::deleteTag,
+            "getTaskList",
+            this::getTaskList,
+            "updateTaskList",
+            this::updateTaskList,
+            "archiveTaskList",
+            this::archiveTaskList,
+            "deleteTaskList",
+            this::deleteTaskList,
+            "moveTaskList",
+            this::moveTaskList);
 
     @Test
     void everyOperationRejectsAnUnauthenticatedCaller() throws Exception {
@@ -227,6 +240,121 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         boolean stored = tagService().find(owner.id(), tag.id()).isPresent();
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(stored).isTrue();
+    }
+
+    private void getTaskList(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("task-list-owner-" + UUID.randomUUID());
+        Person other = person("task-list-other-" + UUID.randomUUID());
+        TaskList list = taskListOf(owner, "Lista");
+        String listId = list.id().toString();
+        String path = operation.path().replace("{id}", listId);
+        MockHttpServletRequestBuilder read = get(path).with(login(other));
+
+        // when
+        MvcResult result = perform(read);
+
+        // then
+        TaskList stillThere = taskListService().get(owner.id(), list.id());
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(stillThere.id()).isEqualTo(list.id());
+    }
+
+    private void updateTaskList(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("task-list-owner-" + UUID.randomUUID());
+        Person other = person("task-list-other-" + UUID.randomUUID());
+        TaskList list = taskListOf(owner, "Lista");
+        String listId = list.id().toString();
+        String path = operation.path().replace("{id}", listId);
+        String body = "{\"name\":\"renamed-" + UUID.randomUUID() + "\"}";
+        MockHttpServletRequestBuilder update = request(HttpMethod.PUT, path)
+                .with(login(other))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body);
+
+        // when
+        MvcResult result = perform(update);
+
+        // then
+        TaskList unchanged = taskListService().get(owner.id(), list.id());
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(unchanged.name()).isEqualTo(list.name());
+    }
+
+    private void archiveTaskList(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("task-list-owner-" + UUID.randomUUID());
+        Person other = person("task-list-other-" + UUID.randomUUID());
+        TaskList list = taskListOf(owner, "Lista");
+        String listId = list.id().toString();
+        String path = operation.path().replace("{id}", listId);
+        String body = "{\"archived\":true}";
+        MockHttpServletRequestBuilder archive = request(HttpMethod.PATCH, path)
+                .with(login(other))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body);
+
+        // when
+        MvcResult result = perform(archive);
+
+        // then
+        TaskList unchanged = taskListService().get(owner.id(), list.id());
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(unchanged.archived()).isFalse();
+    }
+
+    private void deleteTaskList(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("task-list-owner-" + UUID.randomUUID());
+        Person other = person("task-list-other-" + UUID.randomUUID());
+        TaskList list = taskListOf(owner, "Lista");
+        String listId = list.id().toString();
+        String path = operation.path().replace("{id}", listId);
+        MockHttpServletRequestBuilder deletion =
+                request(HttpMethod.DELETE, path).with(login(other)).with(csrf());
+
+        // when
+        MvcResult result = perform(deletion);
+
+        // then
+        boolean stored = taskListService().find(owner.id(), list.id()).isPresent();
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(stored).isTrue();
+    }
+
+    private void moveTaskList(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("task-list-owner-" + UUID.randomUUID());
+        Person other = person("task-list-other-" + UUID.randomUUID());
+        TaskList first = taskListOf(owner, "Pierwsza");
+        taskListOf(owner, "Druga");
+        String firstId = first.id().toString();
+        String path = operation.path().replace("{id}", firstId);
+        String body = "{\"targetPosition\":2}";
+        MockHttpServletRequestBuilder move = request(HttpMethod.PUT, path)
+                .with(login(other))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body);
+
+        // when
+        MvcResult result = perform(move);
+
+        // then
+        TaskList unchanged = taskListService().get(owner.id(), first.id());
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(unchanged.position()).isEqualTo(1);
+    }
+
+    private TaskList taskListOf(Person owner, String name) {
+        return taskListService().create(owner.id(), new TaskListDraft(name));
+    }
+
+    private TaskListService taskListService() {
+        return bean(TaskListService.class);
     }
 
     private Tag tagOf(Person owner) {
