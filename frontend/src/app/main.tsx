@@ -11,8 +11,7 @@ import { createRoot } from 'react-dom/client'
 import { createAppTheme } from '../shared/theme'
 import '../shared/theme/base.css'
 import './i18n'
-import { createQueryClient } from './queryClient'
-import { createAppRouter } from './router'
+import { createApp } from './createApp'
 
 const rootElement = document.getElementById('root')
 
@@ -20,8 +19,7 @@ if (!rootElement) {
   throw new Error('Root element not found')
 }
 
-const queryClient = createQueryClient()
-const router = createAppRouter(queryClient)
+const { queryClient, router } = createApp()
 const appTheme = createAppTheme()
 
 createRoot(rootElement).render(

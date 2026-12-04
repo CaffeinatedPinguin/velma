@@ -5,6 +5,16 @@ export const commonResources = {
       tagline: 'Twoje centrum pracy, zadań i notatek.',
       loading: 'Ładowanie…',
       tryAgain: 'Spróbuj ponownie',
+      close: 'Zamknij',
+    },
+    shell: {
+      nav: {
+        today: 'Dziś',
+        more: 'Więcej',
+        settings: 'Ustawienia',
+      },
+      logout: 'Wyloguj',
+      settingsHeading: 'Ustawienia',
     },
   },
   en: {
@@ -13,6 +23,16 @@ export const commonResources = {
       tagline: 'Your hub for work, tasks and notes.',
       loading: 'Loading…',
       tryAgain: 'Try again',
+      close: 'Close',
+    },
+    shell: {
+      nav: {
+        today: 'Today',
+        more: 'More',
+        settings: 'Settings',
+      },
+      logout: 'Sign out',
+      settingsHeading: 'Settings',
     },
   },
 } as const

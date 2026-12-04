@@ -9,7 +9,7 @@ import { apiKey, mockApi, restoreApi } from '../../../test/apiAdapter'
 import type { ApiReply } from '../../../test/apiAdapter'
 import { renderWithProviders } from '../../../test/providers'
 import type { TimeZoneSectionProps } from '../model'
-import { ProfileScreen } from './ProfileScreen'
+import { RegionalPreferencesCard } from './RegionalPreferencesCard'
 import { TimeZoneSection } from './TimeZoneSection'
 
 const LANGUAGE_PATH = ['', 'api', 'v1', 'profile', 'language'].join('/')
@@ -44,7 +44,7 @@ async function pickVienna(): Promise<void> {
   fireEvent.change(zoneInput(), { target: { value: 'Europe/Vienna' } })
 }
 
-function renderProfileWithZoneReply(reply: ApiReply): void {
+function renderRegionalPreferences(reply: ApiReply): void {
   mockApi((request) => {
     const key = apiKey(request.method, request.url)
     if (key === apiKey('PUT', TIME_ZONE_PATH)) {
@@ -58,7 +58,7 @@ function renderProfileWithZoneReply(reply: ApiReply): void {
   render(
     <MantineProvider>
       <QueryClientProvider client={createQueryClient()}>
-        <ProfileScreen />
+        <RegionalPreferencesCard />
       </QueryClientProvider>
     </MantineProvider>,
   )
@@ -134,7 +134,7 @@ describe('TimeZoneSection draft', () => {
 
 describe('TimeZoneSection save failure', () => {
   it('restores the confirmed zone and shows the save error after a failed save', async () => {
-    renderProfileWithZoneReply({ status: 500, data: { code: 'internal_error' } })
+    renderRegionalPreferences({ status: 500, data: { code: 'internal_error' } })
 
     await pickVienna()
     fireEvent.click(await screen.findByRole('button', { name: SAVE_LABEL }))
@@ -146,7 +146,7 @@ describe('TimeZoneSection save failure', () => {
   })
 
   it('keeps the rejected draft and marks the field as invalid', async () => {
-    renderProfileWithZoneReply({
+    renderRegionalPreferences({
       status: 400,
       data: {
         code: 'validation_failed',

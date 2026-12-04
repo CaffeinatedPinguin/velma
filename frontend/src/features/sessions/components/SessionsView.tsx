@@ -170,7 +170,7 @@ export function SessionsView(props: SessionsViewProps): ReactElement {
   const { t } = useTranslation()
   return (
     <Stack gap="md">
-      <Title order={2}>{t('sessions.heading')}</Title>
+      {props.showHeading === false ? null : <Title order={2}>{t('sessions.heading')}</Title>}
       <SessionsContent {...props} />
     </Stack>
   )

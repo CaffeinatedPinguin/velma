@@ -15,6 +15,7 @@ import { useProfileLanguage } from './useProfileLanguage'
 const ME_PATH = ['', 'api', 'v1', 'me'].join('/')
 const LANGUAGE_PATH = ['', 'api', 'v1', 'profile', 'language'].join('/')
 const TIME_ZONE_PATH = ['', 'api', 'v1', 'profile', 'timezone'].join('/')
+const SESSIONS_PATH = ['', 'api', 'v1', 'me', 'sessions'].join('/')
 
 function profileResponder(language: ProfileLanguageCode): ApiResponder {
   return (request) => {
@@ -36,6 +37,9 @@ function profileResponder(language: ProfileLanguageCode): ApiResponder {
     }
     if (key === apiKey('GET', TIME_ZONE_PATH)) {
       return { status: 200, data: { effectiveZone: 'Europe/Warsaw', zone: null } }
+    }
+    if (key === apiKey('GET', SESSIONS_PATH)) {
+      return { status: 200, data: [] }
     }
     return { status: 200, data: {} }
   }
@@ -85,10 +89,10 @@ describe('useProfileLanguage', () => {
   })
 })
 
-describe('profile route', () => {
-  it('renders the profile screen at the settings profile path', async () => {
+describe('settings route', () => {
+  it('renders the profile section at the settings path', async () => {
     mockApi(profileResponder('PL'))
-    renderApp(RoutePath.PROFILE)
+    renderApp(RoutePath.SETTINGS)
 
     expect(await screen.findByRole('heading', { name: 'Profil' })).toBeTruthy()
     const input = await screen.findByRole<HTMLInputElement>('combobox')

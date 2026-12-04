@@ -5,6 +5,14 @@ export const resources = {
       loading: 'Ładowanie profilu…',
       loadError: 'Nie udało się wczytać profilu.',
       saveError: 'Nie udało się zapisać zmian. Spróbuj ponownie.',
+      displayName: 'Nazwa wyświetlana',
+      regionalHeading: 'Preferencje regionalne',
+      languageThemeHeading: 'Język i motyw',
+      loginMethod: {
+        label: 'Sposób logowania',
+        local: 'Konto lokalne',
+        oidc: 'Konto SSO',
+      },
       timeZone: {
         label: 'Strefa czasowa',
         default: 'Domyślnie: {{zone}}',
@@ -39,6 +47,14 @@ export const resources = {
       loading: 'Loading the profile…',
       loadError: 'Could not load the profile.',
       saveError: 'Could not save the changes. Try again.',
+      displayName: 'Display name',
+      regionalHeading: 'Regional preferences',
+      languageThemeHeading: 'Language and theme',
+      loginMethod: {
+        label: 'Sign-in method',
+        local: 'Local account',
+        oidc: 'SSO account',
+      },
       timeZone: {
         label: 'Time zone',
         default: 'Default: {{zone}}',
