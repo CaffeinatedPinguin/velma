@@ -7,6 +7,7 @@ export interface ApiRequest {
   readonly url: string
   readonly xsrf: string | null
   readonly data: unknown
+  readonly params: unknown
 }
 
 export interface ApiReply {
@@ -14,7 +15,7 @@ export interface ApiReply {
   readonly data?: unknown
 }
 
-export type ApiResponder = (request: ApiRequest) => ApiReply
+export type ApiResponder = (request: ApiRequest) => ApiReply | Promise<ApiReply>
 
 const originalAdapter = serverClient.defaults.adapter
 
@@ -22,16 +23,17 @@ const originalAdapter = serverClient.defaults.adapter
 // they assert the method, path, CSRF header and body instead of mocking modules.
 export function mockApi(respond: ApiResponder): ApiRequest[] {
   const requests: ApiRequest[] = []
-  serverClient.defaults.adapter = (config): Promise<AxiosResponse> => {
+  serverClient.defaults.adapter = async (config): Promise<AxiosResponse> => {
     const xsrfHeader = config.headers.get('X-XSRF-TOKEN')
     const request: ApiRequest = {
       method: (config.method ?? 'get').toUpperCase(),
       url: config.url ?? '',
       xsrf: typeof xsrfHeader === 'string' ? xsrfHeader : null,
       data: config.data,
+      params: config.params,
     }
     requests.push(request)
-    const reply = respond(request)
+    const reply = await respond(request)
     const response: AxiosResponse = {
       data: reply.data ?? null,
       status: reply.status,
@@ -40,10 +42,10 @@ export function mockApi(respond: ApiResponder): ApiRequest[] {
       config,
     }
     if (reply.status >= 200 && reply.status < 300) {
-      return Promise.resolve(response)
+      return response
     }
     const errorCode = 'ERR_BAD_RESPONSE'
-    return Promise.reject(new AxiosError('Request failed', errorCode, config, null, response))
+    throw new AxiosError('Request failed', errorCode, config, null, response)
   }
   return requests
 }

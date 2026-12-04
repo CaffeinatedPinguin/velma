@@ -1,5 +1,5 @@
 import { Anchor, Button, Drawer, Group, NavLink, Stack, Text, UnstyledButton } from '@mantine/core'
-import { IconCalendar, IconDots, IconLogout, IconSettings } from '@tabler/icons-react'
+import { IconCalendar, IconDots, IconLogout, IconSettings, IconTag } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -40,6 +40,28 @@ function MoreButton({ onOpen }: { readonly onOpen: () => void }): ReactElement {
   )
 }
 
+interface MoreSheetNavProps {
+  readonly to: RoutePath
+  readonly label: string
+  readonly icon: ReactNode
+  readonly active: boolean
+  readonly onClose: () => void
+}
+
+function MoreSheetNav({ to, label, icon, active, onClose }: MoreSheetNavProps): ReactElement {
+  return (
+    <NavLink
+      component={Link}
+      to={to}
+      active={active}
+      label={label}
+      leftSection={icon}
+      onClick={onClose}
+      className={styles.touchTarget}
+    />
+  )
+}
+
 interface MoreSheetProps {
   readonly opened: boolean
   readonly pathname: string
@@ -59,14 +81,19 @@ export function MoreSheet({ opened, pathname, onClose, onLogout }: MoreSheetProp
       padding="md"
     >
       <Stack gap="sm" className={styles.sheet}>
-        <NavLink
-          component={Link}
+        <MoreSheetNav
+          to={RoutePath.TAGS}
+          label={t('shell.nav.tags')}
+          icon={<IconTag className={styles.icon} aria-hidden />}
+          active={pathname === RoutePath.TAGS}
+          onClose={onClose}
+        />
+        <MoreSheetNav
           to={RoutePath.SETTINGS}
-          active={pathname === RoutePath.SETTINGS}
           label={t('shell.nav.settings')}
-          leftSection={<IconSettings className={styles.icon} aria-hidden />}
-          onClick={onClose}
-          className={styles.touchTarget}
+          icon={<IconSettings className={styles.icon} aria-hidden />}
+          active={pathname === RoutePath.SETTINGS}
+          onClose={onClose}
         />
         <Button
           variant="subtle"
