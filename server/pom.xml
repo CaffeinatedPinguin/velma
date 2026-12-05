@@ -106,17 +106,6 @@
 
   <build>
     <finalName>velma-server</finalName>
-    <resources>
-      <resource>
-        <directory>src/main/resources</directory>
-      </resource>
-      <!-- The built frontend ships inside the server jar, so the image needs one artifact only.
-           A missing directory (no frontend build yet) is skipped by Maven. -->
-      <resource>
-        <directory>${project.basedir}/../frontend/dist</directory>
-        <targetPath>static</targetPath>
-      </resource>
-    </resources>
     <plugins>
       <plugin>
         <groupId>org.springframework.boot</groupId>

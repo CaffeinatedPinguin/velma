@@ -34,8 +34,13 @@ class SecurityFilterChainTest extends SecurityIntegrationTest {
     }
 
     @Test
-    void spaRootIsPublic() throws Exception {
-        mockMvc().perform(get("/")).andExpect(OK);
+    void nonApiPathsArePubliclyReadableAsNotFound() throws Exception {
+        // when
+        MvcResult result = perform(get("/"));
+
+        // then
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(bodyOf(result)).contains("\"code\":\"not_found\"");
     }
 
     @Test
@@ -112,17 +117,17 @@ class SecurityFilterChainTest extends SecurityIntegrationTest {
     }
 
     @Test
-    void securityHeadersArePresentOnTheSpaAndApi() throws Exception {
+    void securityHeadersArePresentOnNonApiPathsAndApi() throws Exception {
         // given
         Person person = person("erin");
         MockHttpServletRequestBuilder apiRequest = get("/api/v1/me").with(login(person));
 
         // when
-        MvcResult spa = perform(get("/"));
+        MvcResult nonApi = perform(get("/"));
         MvcResult api = perform(apiRequest);
 
         // then
-        assertHeaders(spa);
+        assertHeaders(nonApi);
         assertHeaders(api);
     }
 
