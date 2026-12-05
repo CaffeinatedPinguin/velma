@@ -61,13 +61,20 @@ zapadły w grill-me 2026-11-30.
   blokada wiersza rodzica: `@Lock(LockModeType.PESSIMISTIC_WRITE)` na metodzie repozytorium, która
   czyta wiersz usługi (`SELECT … FOR UPDATE`), oraz unikalne klucze (np.
   `(service_id, expected_date)`). Każdy taki wyścig ma test współbieżności na PostgreSQL.
+- **Globalna kolejność blokad:** zawsze osoba → lista → zadanie/kolumna; Skrzynka (brak wiersza
+  listy) bierze wiersz osoby. Kolejność obowiązuje każdy kod, który bierze więcej niż jedną blokadę.
+- **Kolejność list zadań osoby:** każda zmiana katalogu list (utworzenie, usunięcie, zmiana
+  kolejności, nazwa, archiwizacja) bierze `@Lock(PESSIMISTIC_WRITE)` na wierszu osoby, bo ona jest
+  rodzicem katalogu. Gęstość pozycji 1..N, także z listami archiwalnymi, pilnuje transakcja z tą
+  blokadą oraz unikalny constraint `(person_id, list_position)` na tabeli list, odroczony do końca
+  transakcji. Wiersza Skrzynki nie ma, więc bierze ona wiersz osoby.
 - Ta sama blokada wiersza rodzica zamyka wyścigi, w których „ostatni zapis wygrywa” zgubiłby dane
   albo zepsuł pozycje:
   - równoległe dopisywanie do notatki: blokada wiersza notatki przed odczytem treści, więc oba
     fragmenty trafiają do notatki po kolei;
   - zmiana kolejności zadań na liście i przeniesienia w kanbanie: blokada wiersza listy (kolejność
-    na liście; sposób blokady w Skrzynce, która nie ma wiersza, to otwarta decyzja z ADR 0002) albo kolumny (przeniesienie
-    w kanbanie; między kolumnami obie), więc pozycje zostają gęste 1..N.
+    na liście; w Skrzynce wiersz osoby) albo kolumny (przeniesienie w kanbanie; między kolumnami
+    obie), więc pozycje zostają gęste 1..N.
 - **Roszczenia zadań w tle:** `@Lock(PESSIMISTIC_WRITE)` +
   `@QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "-2"))`. Hibernate
   generuje wtedy `FOR UPDATE SKIP LOCKED` na PostgreSQL. **Przed użyciem sprawdź to w dokumentacji

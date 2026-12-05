@@ -8,6 +8,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** The persistence steps of the identity module; each call is its own transaction. */
@@ -27,6 +28,17 @@ public class PersonStore {
     @Transactional(readOnly = true)
     public Optional<Person> find(PersonId id) {
         return persons.findById(id.value()).map(PersonStore::toPerson);
+    }
+
+    /**
+     * Locks the person row until the caller's transaction ends. The caller must own that
+     * transaction; every authenticated request has its person row, so a missing row is an error.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lock(PersonId id) {
+        if (persons.findByIdForUpdate(id.value()).isEmpty()) {
+            throw new IllegalStateException("No person " + id.value() + " to lock.");
+        }
     }
 
     @Transactional(readOnly = true)

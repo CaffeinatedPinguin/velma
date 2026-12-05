@@ -64,6 +64,10 @@ bez zmian (D3, D20).
 | Natywny `UUID` w tabeli tagów | `server/src/main/resources/db/changelog/changes/0010-tag.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
 | Natywny `UUID` właściciela w tabeli tagów | `server/src/main/resources/db/changelog/changes/0010-tag.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
 | Natywny `TIMESTAMPTZ` kolumn audytu w tabeli tagów | `server/src/main/resources/db/changelog/changes/0010-tag.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
+| Natywny `UUID` w tabeli list zadań | `server/src/main/resources/db/changelog/changes/0011-task-list.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `UUID` właściciela w tabeli list zadań | `server/src/main/resources/db/changelog/changes/0011-task-list.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `TIMESTAMPTZ` kolumn audytu w tabeli list zadań | `server/src/main/resources/db/changelog/changes/0011-task-list.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
+| Unikalny constraint `(person_id, list_position)` odroczony do końca transakcji | `server/src/main/resources/db/changelog/changes/0011-task-list.xml` | Użyj unikalnego klucza nowej bazy albo pilnuj gęstości pozycji w transakcji; bez odroczenia zmiana kolejności musi omijać przejściowe duplikaty. |
 
 ## Migracja na inną bazę
 

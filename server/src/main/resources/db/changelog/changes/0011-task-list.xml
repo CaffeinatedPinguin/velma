@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="task-list" author="velma">
+    <createTable tableName="task_list">
+      <!-- postgres-only: identifiers use the native PostgreSQL UUID type. -->
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="task_list_pk" nullable="false"/>
+      </column>
+      <!-- postgres-only: the owner id is a scalar with the native PostgreSQL UUID type. -->
+      <column name="person_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="name" type="VARCHAR(120)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="archived" type="BOOLEAN">
+        <constraints nullable="false"/>
+      </column>
+      <column name="list_position" type="INTEGER">
+        <constraints nullable="false"/>
+      </column>
+      <!-- postgres-only: the audit timestamps use the native PostgreSQL TIMESTAMPTZ type. -->
+      <column name="created_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+      <column name="updated_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+
+    <!-- postgres-only: the unique position constraint is deferred to commit, so one transaction may pass through duplicate positions while renumbering. -->
+    <addUniqueConstraint tableName="task_list"
+                         columnNames="person_id, list_position"
+                         constraintName="task_list_person_position_uk"
+                         deferrable="true"
+                         initiallyDeferred="true"/>
+  </changeSet>
+</databaseChangeLog>
