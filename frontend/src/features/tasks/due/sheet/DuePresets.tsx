@@ -2,9 +2,9 @@ import { Button, Group } from '@mantine/core'
 import { IconCheck } from '@tabler/icons-react'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import { activePreset, DUE_PRESETS } from './duePreset'
-import type { DuePreset } from './duePreset'
-import type { DueDraft } from './dueSchedule'
+import { activePreset, DUE_PRESETS } from '../duePreset'
+import type { DuePreset } from '../duePreset'
+import type { DueDraft } from '../dueSchedule'
 
 interface DuePresetsProps {
   readonly draft: DueDraft

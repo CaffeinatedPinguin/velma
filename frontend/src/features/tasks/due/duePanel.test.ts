@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import {
   changeDatePanelMode,
-  changeTimePanelMode,
   datePanelDraft,
-  PanelMode,
   resolveDatePanel,
-  resolveTimePanel,
   selectDatePanelDay,
   selectDatePanelRange,
+} from './panels/date/datePanel'
+import { PanelMode } from './panels/panelMode'
+import {
+  changeTimePanelMode,
+  resolveTimePanel,
   setTimePanelEnd,
   setTimePanelStart,
   timePanelDraft,
-} from './duePanel'
+} from './panels/time/timePanel'
 import { DueError, EMPTY_DUE_DRAFT } from './dueSchedule'
 import type { DueDraft } from './dueSchedule'
 

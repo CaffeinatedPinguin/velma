@@ -1,7 +1,7 @@
 import { Drawer, Group, Paper, Stack, Text } from '@mantine/core'
 import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import styles from '../due.module.css'
+import styles from '../../due.module.css'
 
 const PANEL_WIDTH = '20rem'
 

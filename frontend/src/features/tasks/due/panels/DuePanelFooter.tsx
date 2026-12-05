@@ -1,7 +1,7 @@
 import { Button, Group } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import { TOUCH_TARGET_REM } from '../../../shared/ui'
+import { TOUCH_TARGET_REM } from '../../../../shared/ui'
 
 interface DuePanelFooterProps {
   readonly onCancel: () => void

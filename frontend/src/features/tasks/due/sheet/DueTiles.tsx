@@ -1,9 +1,9 @@
 import { Group, Text, UnstyledButton } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import styles from '../due.module.css'
-import { formatDueDate, formatDueDateRange } from './dueFormat'
-import type { DueDraftModel } from './useDueDraft'
+import styles from '../../due.module.css'
+import { formatDueDate, formatDueDateRange } from '../dueFormat'
+import type { DueDraftModel } from '../useDueDraft'
 
 interface DueTileProps {
   readonly title: string
