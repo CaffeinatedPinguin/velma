@@ -97,7 +97,9 @@ class ServerConventionsTest {
             "dev.velma.web.ApiPaths",
             "dev.velma.identity.web.ProfilePaths",
             // Temporary: the change that adds the task entity and API (#23) removes this entry.
-            "dev.velma.tasks.TaskSchedule");
+            "dev.velma.tasks.TaskSchedule",
+            // Temporary: the change that adds the recurrence API (#24) removes this entry.
+            "dev.velma.tasks.Recurrence");
 
     private static final Set<String> SPRING_BEAN_ANNOTATIONS = Set.of(
             "org.springframework.stereotype.Component",
