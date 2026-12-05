@@ -42,6 +42,13 @@ updates:
       security:
         applies-to: security-updates
         patterns: ["*"]
+    # Vite 8.4 brings a Windows-only native package the owner does not want. Minor and major
+    # version updates stay off; patches and security updates are still proposed.
+    ignore:
+      - dependency-name: vite
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-major
     labels: [dependencies]
     commit-message:
       prefix: chore
