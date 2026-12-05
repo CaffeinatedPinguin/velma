@@ -13,6 +13,9 @@ public enum TaskError implements ErrorCode {
     TASK_LIST_NOT_FOUND(HttpStatus.NOT_FOUND, "The task list was not found."),
     TASK_LIST_NAME_INVALID(HttpStatus.BAD_REQUEST, "The task list name is invalid."),
     TASK_LIST_POSITION_INVALID(HttpStatus.BAD_REQUEST, "The target position is invalid."),
+    KANBAN_COLUMN_NOT_FOUND(HttpStatus.NOT_FOUND, "The kanban column was not found."),
+    KANBAN_COLUMN_NAME_INVALID(HttpStatus.BAD_REQUEST, "The kanban column name is invalid."),
+    KANBAN_COLUMN_POSITION_INVALID(HttpStatus.BAD_REQUEST, "The target position is invalid."),
     INVALID_SCHEDULE(HttpStatus.BAD_REQUEST, "The task schedule is invalid."),
     INVALID_SCHEDULE_RANGE(HttpStatus.BAD_REQUEST, "The end of the task schedule is not after its start.");
 

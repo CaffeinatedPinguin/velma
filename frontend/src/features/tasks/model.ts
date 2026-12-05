@@ -47,7 +47,7 @@ export function normalizeTaskListName(name: string): string {
 /** Returns the translation key of the first name rule that fails, or null. */
 export function validateTaskListName(name: string): string | null {
   const normalized = normalizeTaskListName(name)
-  // The server counts code points, not UTF-16 units (TaskListNames.isValid).
+  // The server counts code points, not UTF-16 units (CatalogNames.isValid).
   const length = Array.from(normalized).length
   if (length === 0) {
     return 'name_required'

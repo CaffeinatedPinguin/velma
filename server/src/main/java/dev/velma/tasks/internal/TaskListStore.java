@@ -2,10 +2,10 @@ package dev.velma.tasks.internal;
 
 import dev.velma.identity.PersonId;
 import dev.velma.identity.PersonService;
+import dev.velma.tasks.CatalogPositions;
 import dev.velma.tasks.TaskError;
 import dev.velma.tasks.TaskList;
 import dev.velma.tasks.TaskListDraft;
-import dev.velma.tasks.TaskListPositions;
 import dev.velma.web.PageQuery;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,7 +36,7 @@ public class TaskListStore {
     @Transactional
     public TaskList create(PersonId owner, TaskListDraft draft) {
         lockPerson(owner);
-        int position = (int) lists.countByPersonId(owner.value()) + TaskListPositions.FIRST_POSITION;
+        int position = (int) lists.countByPersonId(owner.value()) + CatalogPositions.FIRST_POSITION;
         TaskListEntity saved = lists.saveAndFlush(new TaskListEntity(owner, draft, position));
         return TaskListMapper.toTaskList(saved);
     }
@@ -71,7 +71,7 @@ public class TaskListStore {
         lists.delete(found.orElseThrow());
         lists.flush();
         List<TaskListEntity> remaining = lists.findAllByPersonIdOrderByPositionAsc(owner.value());
-        renumber(remaining);
+        CatalogPositions.renumber(remaining, TaskListEntity::moveTo);
         lists.flush();
         return true;
     }
@@ -81,14 +81,14 @@ public class TaskListStore {
         lockPerson(owner);
         List<TaskListEntity> stored = lists.findAllByPersonIdOrderByPositionAsc(owner.value());
         List<TaskListEntity> ordered = new ArrayList<>(stored);
-        int current = indexOf(ordered, id);
+        int current = CatalogPositions.indexOf(ordered, list -> list.getId().equals(id));
         if (current < 0) {
             throw TaskError.TASK_LIST_NOT_FOUND.exception();
         }
         TaskListEntity moving = ordered.remove(current);
-        int target = TaskListPositions.insertIndex(targetPosition, ordered.size());
+        int target = CatalogPositions.insertIndex(targetPosition, ordered.size());
         ordered.add(target, moving);
-        renumber(ordered);
+        CatalogPositions.renumber(ordered, TaskListEntity::moveTo);
         lists.flush();
         return ordered.stream().map(TaskListMapper::toTaskList).toList();
     }
@@ -113,22 +113,5 @@ public class TaskListStore {
         Pageable pageable = query.toPageable(SORTABLE_FIELDS);
         Sort sort = pageable.getSort().isSorted() ? pageable.getSort() : DEFAULT_SORT;
         return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort);
-    }
-
-    private static int indexOf(List<TaskListEntity> ordered, UUID id) {
-        for (int index = 0; index < ordered.size(); index++) {
-            if (ordered.get(index).getId().equals(id)) {
-                return index;
-            }
-        }
-        return -1;
-    }
-
-    private static void renumber(List<TaskListEntity> ordered) {
-        int position = TaskListPositions.FIRST_POSITION;
-        for (TaskListEntity list : ordered) {
-            list.moveTo(position);
-            position++;
-        }
     }
 }

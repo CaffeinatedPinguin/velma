@@ -71,14 +71,14 @@ public class TaskListService {
      * the last position; a target below one is rejected. The result is the whole ordered catalog.
      */
     public List<TaskList> move(PersonId person, UUID id, int targetPosition) {
-        if (targetPosition < TaskListPositions.FIRST_POSITION) {
+        if (targetPosition < CatalogPositions.FIRST_POSITION) {
             throw ApiException.atField(TaskError.TASK_LIST_POSITION_INVALID, POSITION_POINTER);
         }
         return store.move(person, id, targetPosition);
     }
 
     private static TaskListDraft requireValid(TaskListDraft draft) {
-        if (!TaskListNames.isValid(draft.name())) {
+        if (!CatalogNames.isValid(draft.name())) {
             throw ApiException.atField(TaskError.TASK_LIST_NAME_INVALID, NAME_POINTER);
         }
         return draft;
