@@ -1,0 +1,22 @@
+package dev.velma.tasks.web;
+
+import dev.velma.web.ApiPaths;
+import java.net.URI;
+import java.util.UUID;
+import org.springframework.http.MediaType;
+
+/** The paths, the JSON media type and the created-task location of the task resource. */
+final class TaskPaths {
+
+    static final String TASKS = ApiPaths.PREFIX + "/tasks";
+
+    static final String TASK = TASKS + "/{id}";
+
+    static final String JSON = MediaType.APPLICATION_JSON_VALUE;
+
+    private TaskPaths() {}
+
+    static URI locationOf(UUID id) {
+        return URI.create(TASKS + "/" + id);
+    }
+}

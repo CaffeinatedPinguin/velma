@@ -111,7 +111,7 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 ### Pola
 - Tytuł przycinany, 1–255 znaków; opis czystym tekstem do 1 000 000 znaków; priorytet `NONE`,
   `LOW`, `MEDIUM`, `HIGH`; lista (puste = Skrzynka); kolumna kanban (opcjonalna, nie w Skrzynce);
-  tagi; harmonogram; powtarzanie; przypomnienie.
+  tagi (najwyżej 20 różnych); harmonogram; powtarzanie; przypomnienie.
 
 ### Kształty harmonogramu
 | Kształt | Dane |
@@ -124,6 +124,9 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 | zakres wielodniowy | lokalny start i koniec w różnych dniach |
 
 - Harmonogram całodniowy nie ma godzin; czasowy nie ma samych dat.
+- Dopuszczalne lata każdej daty i daty z godziną to 2000–3000; jedyny wyjątek to
+  `endDateExclusive = 3001-01-01`, czyli koniec wyłączny ostatniego dnia zakresu. Wartość poza
+  zakresem = 400.
 - Koniec musi być po początku: lokalnie i po przeliczeniu na instant w strefie zadania.
 - Kształt sprawdza też ograniczenie CHECK w bazie.
 

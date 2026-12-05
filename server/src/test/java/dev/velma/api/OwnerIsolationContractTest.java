@@ -13,9 +13,13 @@ import dev.velma.security.session.UserSessions;
 import dev.velma.tags.Tag;
 import dev.velma.tags.TagDraft;
 import dev.velma.tags.TagService;
+import dev.velma.tasks.Task;
+import dev.velma.tasks.TaskDraft;
 import dev.velma.tasks.TaskList;
 import dev.velma.tasks.TaskListDraft;
 import dev.velma.tasks.TaskListService;
+import dev.velma.tasks.TaskPriority;
+import dev.velma.tasks.TaskService;
 import dev.velma.testsupport.ContractFile;
 import dev.velma.testsupport.ContractOperations;
 import dev.velma.testsupport.ContractOperations.ContractOperation;
@@ -58,27 +62,20 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
     private static final Pattern PATH_VARIABLE = Pattern.compile("\\{[^}]+}");
 
     /** One fixture per operation with a path variable; a missing entry fails the test by operationId. */
-    private final Map<String, IsolationFixture> fixtures = Map.of(
-            "revokeMySession",
-            this::revokeMySession,
-            "downloadFile",
-            this::downloadFile,
-            "getTag",
-            this::getTag,
-            "updateTag",
-            this::updateTag,
-            "deleteTag",
-            this::deleteTag,
-            "getTaskList",
-            this::getTaskList,
-            "updateTaskList",
-            this::updateTaskList,
-            "archiveTaskList",
-            this::archiveTaskList,
-            "deleteTaskList",
-            this::deleteTaskList,
-            "moveTaskList",
-            this::moveTaskList);
+    private final Map<String, IsolationFixture> fixtures = Map.ofEntries(
+            Map.entry("revokeMySession", this::revokeMySession),
+            Map.entry("downloadFile", this::downloadFile),
+            Map.entry("getTag", this::getTag),
+            Map.entry("updateTag", this::updateTag),
+            Map.entry("deleteTag", this::deleteTag),
+            Map.entry("getTaskList", this::getTaskList),
+            Map.entry("updateTaskList", this::updateTaskList),
+            Map.entry("archiveTaskList", this::archiveTaskList),
+            Map.entry("deleteTaskList", this::deleteTaskList),
+            Map.entry("moveTaskList", this::moveTaskList),
+            Map.entry("getTask", this::getTask),
+            Map.entry("updateTask", this::updateTask),
+            Map.entry("deleteTask", this::deleteTask));
 
     @Test
     void everyOperationRejectsAnUnauthenticatedCaller() throws Exception {
@@ -347,6 +344,76 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         TaskList unchanged = taskListService().get(owner.id(), first.id());
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(unchanged.position()).isEqualTo(1);
+    }
+
+    private void getTask(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("task-owner-" + UUID.randomUUID());
+        Person other = person("task-other-" + UUID.randomUUID());
+        Task task = taskOf(owner);
+        String taskId = task.id().toString();
+        String path = operation.path().replace("{id}", taskId);
+        MockHttpServletRequestBuilder read = get(path).with(login(other));
+
+        // when
+        MvcResult result = perform(read);
+
+        // then
+        Task stillThere = taskService().get(owner.id(), task.id());
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(stillThere.id()).isEqualTo(task.id());
+    }
+
+    private void updateTask(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("task-owner-" + UUID.randomUUID());
+        Person other = person("task-other-" + UUID.randomUUID());
+        Task task = taskOf(owner);
+        String taskId = task.id().toString();
+        String path = operation.path().replace("{id}", taskId);
+        String body = "{\"title\":\"Przejete\"}";
+        MockHttpServletRequestBuilder update = request(HttpMethod.PUT, path)
+                .with(login(other))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body);
+
+        // when
+        MvcResult result = perform(update);
+
+        // then
+        Task unchanged = taskService().get(owner.id(), task.id());
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(unchanged.title()).isEqualTo(task.title());
+    }
+
+    private void deleteTask(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("task-owner-" + UUID.randomUUID());
+        Person other = person("task-other-" + UUID.randomUUID());
+        Task task = taskOf(owner);
+        String taskId = task.id().toString();
+        String path = operation.path().replace("{id}", taskId);
+        MockHttpServletRequestBuilder deletion =
+                request(HttpMethod.DELETE, path).with(login(other)).with(csrf());
+
+        // when
+        MvcResult result = perform(deletion);
+
+        // then
+        boolean stored = taskService().find(owner.id(), task.id()).isPresent();
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(stored).isTrue();
+    }
+
+    private Task taskOf(Person owner) {
+        TaskDraft draft =
+                new TaskDraft("Zadanie", null, TaskPriority.NONE, null, List.of(), null, null, null, null, null);
+        return taskService().create(owner.id(), draft);
+    }
+
+    private TaskService taskService() {
+        return bean(TaskService.class);
     }
 
     private TaskList taskListOf(Person owner, String name) {

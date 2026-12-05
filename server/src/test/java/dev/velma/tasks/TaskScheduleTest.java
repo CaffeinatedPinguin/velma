@@ -96,6 +96,56 @@ class TaskScheduleTest {
     }
 
     @Test
+    void acceptsTheFirstAndLastAcceptedYears() {
+        // given
+        LocalDate firstDay = LocalDate.of(2000, 1, 1);
+        LocalDate lastDay = LocalDate.of(3000, 12, 31);
+        LocalDate lastExclusiveEnd = LocalDate.of(3001, 1, 1);
+        LocalDateTime lastMoment = LocalDateTime.of(3000, 12, 31, 23, 59);
+        LocalDateTime beforeLastMoment = LocalDateTime.of(3000, 12, 31, 23, 0);
+        // when
+        TaskSchedule firstDaySchedule = create(firstDay, null, null, null);
+        TaskSchedule lastRange = create(lastDay, lastExclusiveEnd, null, null);
+        TaskSchedule lastPoint = create(null, null, lastMoment, null);
+        TaskSchedule lastSpan = create(null, null, beforeLastMoment, lastMoment);
+        // then
+        assertThat(firstDaySchedule).isEqualTo(new TaskSchedule.AllDay(firstDay, null, WARSAW));
+        assertThat(lastRange).isEqualTo(new TaskSchedule.AllDay(lastDay, lastExclusiveEnd, WARSAW));
+        assertThat(lastPoint).isEqualTo(new TaskSchedule.Point(lastMoment, WARSAW));
+        assertThat(lastSpan).isEqualTo(new TaskSchedule.Span(beforeLastMoment, lastMoment, WARSAW));
+        assertThat(firstDaySchedule.deadline()).contains(Instant.parse("2000-01-01T23:00:00Z"));
+        assertThat(lastRange.deadline()).contains(Instant.parse("3000-12-31T23:00:00Z"));
+        assertThat(lastPoint.deadline()).contains(Instant.parse("3000-12-31T22:59:00Z"));
+        assertThat(lastSpan.deadline()).contains(Instant.parse("3000-12-31T22:59:00Z"));
+    }
+
+    @Test
+    void rejectsDatesOutsideTheAcceptedYearsAtTheirField() {
+        // given
+        LocalDate beforeFirstYear = LocalDate.of(1999, 12, 31);
+        LocalDate afterLastYear = LocalDate.of(3001, 1, 1);
+        LocalDate afterLastExclusiveEnd = LocalDate.of(3001, 1, 2);
+        LocalDateTime beforeFirstMoment = LocalDateTime.of(1999, 12, 31, 23, 59);
+        LocalDateTime afterLastMoment = LocalDateTime.of(3001, 1, 1, 0, 0);
+        // when
+        ApiException earlyStartDate = rejected(new TaskSchedule.Fields(beforeFirstYear, null, null, null));
+        ApiException lateStartDate = rejected(new TaskSchedule.Fields(afterLastYear, null, null, null));
+        ApiException lateExclusiveEnd = rejected(new TaskSchedule.Fields(DAY, afterLastExclusiveEnd, null, null));
+        ApiException earlyStartAt = rejected(new TaskSchedule.Fields(null, null, beforeFirstMoment, null));
+        ApiException lateEndAt = rejected(new TaskSchedule.Fields(null, null, START, afterLastMoment));
+        ApiException extremeEndDate = rejected(new TaskSchedule.Fields(DAY, LocalDate.MAX, null, null));
+        ApiException extremeEndAt = rejected(new TaskSchedule.Fields(null, null, START, LocalDateTime.MAX));
+        // then
+        assertKind(earlyStartDate, TaskError.INVALID_SCHEDULE, "/startDate");
+        assertKind(lateStartDate, TaskError.INVALID_SCHEDULE, "/startDate");
+        assertKind(lateExclusiveEnd, TaskError.INVALID_SCHEDULE, "/endDateExclusive");
+        assertKind(earlyStartAt, TaskError.INVALID_SCHEDULE, "/startAt");
+        assertKind(lateEndAt, TaskError.INVALID_SCHEDULE, "/endAt");
+        assertKind(extremeEndDate, TaskError.INVALID_SCHEDULE, "/endDateExclusive");
+        assertKind(extremeEndAt, TaskError.INVALID_SCHEDULE, "/endAt");
+    }
+
+    @Test
     void rejectsATimeRangeEndingAtItsStart() {
         // when
         ApiException exception = rejected(new TaskSchedule.Fields(null, null, START, START));

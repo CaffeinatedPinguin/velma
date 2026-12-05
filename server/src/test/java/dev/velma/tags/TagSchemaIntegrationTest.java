@@ -3,7 +3,10 @@ package dev.velma.tags;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.velma.identity.IdentityLink;
+import dev.velma.identity.Person;
 import dev.velma.identity.PersonId;
+import dev.velma.identity.PersonService;
 import dev.velma.testsupport.PostgresIntegrationTest;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -27,21 +30,25 @@ class TagSchemaIntegrationTest extends PostgresIntegrationTest {
     @Test
     void tagHasAnOwnerScopedKeyAndAcceptsACompositeAssignmentForeignKey() throws Exception {
         // given
-        PersonId owner = new PersonId(UUID.randomUUID());
-        Tag tag = bean(TagService.class).create(owner, new TagDraft("Dom", null));
+        Person owner = bean(PersonService.class)
+                .signIn(
+                        new IdentityLink("https://issuer.example.com", "tag-schema-" + UUID.randomUUID()),
+                        "Tag schema",
+                        null);
+        Tag tag = bean(TagService.class).create(owner.id(), new TagDraft("Dom", null));
         try (Connection connection = bean(DataSource.class).getConnection()) {
             // when
             List<String> keyColumns = uniqueKeyColumns(connection, OWNER_TAG_KEY);
             createProbeTable(connection);
-            insertProbeRow(connection, owner, tag.id());
+            insertProbeRow(connection, owner.id(), tag.id());
 
             // then
             assertThat(keyColumns).containsExactly("person_id", "id");
             assertThat(probeCount(connection)).isEqualTo(1L);
-            assertThatThrownBy(() -> insertProbeRow(connection, owner, UUID.randomUUID()))
+            assertThatThrownBy(() -> insertProbeRow(connection, owner.id(), UUID.randomUUID()))
                     .as("the database rejects an assignment to a tag of nobody")
                     .isInstanceOf(SQLException.class);
-            bean(TagService.class).delete(owner, tag.id());
+            bean(TagService.class).delete(owner.id(), tag.id());
             assertThat(probeCount(connection))
                     .as("the tag deletion cascades to its assignments")
                     .isZero();

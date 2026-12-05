@@ -20,9 +20,15 @@ export const ErrorCode = {
   TAG_NAME_INVALID: 'tag_name_invalid',
   TAG_NAME_TAKEN: 'tag_name_taken',
   TAG_NOT_FOUND: 'tag_not_found',
+  TASK_DESCRIPTION_INVALID: 'task_description_invalid',
   TASK_LIST_NAME_INVALID: 'task_list_name_invalid',
+  TASK_LIST_NOT_EMPTY: 'task_list_not_empty',
   TASK_LIST_NOT_FOUND: 'task_list_not_found',
   TASK_LIST_POSITION_INVALID: 'task_list_position_invalid',
+  TASK_NOT_FOUND: 'task_not_found',
+  TASK_TAGS_TOO_MANY: 'task_tags_too_many',
+  TASK_TITLE_INVALID: 'task_title_invalid',
+  TASK_ZONE_INVALID: 'task_zone_invalid',
   TOO_MANY_REQUESTS: 'too_many_requests',
   UNAUTHENTICATED: 'unauthenticated',
   UNKNOWN_FIELD: 'unknown_field',
@@ -52,3 +58,12 @@ export const TagColor = {
 } as const
 
 export type TagColor = (typeof TagColor)[keyof typeof TagColor]
+
+export const TaskPriority = {
+  HIGH: 'HIGH',
+  LOW: 'LOW',
+  MEDIUM: 'MEDIUM',
+  NONE: 'NONE',
+} as const
+
+export type TaskPriority = (typeof TaskPriority)[keyof typeof TaskPriority]

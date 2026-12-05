@@ -1,0 +1,87 @@
+package dev.velma.tasks.web;
+
+import dev.velma.tasks.Task;
+import dev.velma.tasks.TaskPriority;
+import dev.velma.tasks.TaskSchedule;
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+
+/** One task of the person as the API returns it, with the schedule fields flattened. */
+record TaskResponse(
+        @Schema(description = "The task id", requiredMode = Schema.RequiredMode.REQUIRED)
+        UUID id,
+
+        @Schema(description = "The stored task title", requiredMode = Schema.RequiredMode.REQUIRED)
+        String title,
+
+        @Schema(description = "The stored plain-text description") @Nullable
+        String description,
+
+        @Schema(description = "The task priority", enumAsRef = true, requiredMode = Schema.RequiredMode.REQUIRED)
+        TaskPriority priority,
+
+        @Schema(description = "The owning task list; null means the Inbox") @Nullable
+        UUID listId,
+
+        @Schema(description = "The ids of the attached tags", requiredMode = Schema.RequiredMode.REQUIRED)
+        List<UUID> tagIds,
+
+        @Schema(description = "The first day of a whole-day schedule") @Nullable
+        LocalDate startDate,
+
+        @Schema(description = "The exclusive end date of a whole-day range") @Nullable
+        LocalDate endDateExclusive,
+
+        @Schema(description = "The local start of a timed schedule") @Nullable
+        LocalDateTime startAt,
+
+        @Schema(description = "The local end of a timed range") @Nullable
+        LocalDateTime endAt,
+
+        @Schema(description = "The IANA zone of the schedule; null means no schedule") @Nullable
+        String zone,
+
+        @Schema(
+                description = "Whether the deadline has passed, computed on every read",
+                requiredMode = Schema.RequiredMode.REQUIRED)
+        boolean overdue) {
+
+    static TaskResponse from(Task task) {
+        TaskSchedule schedule = task.schedule();
+        LocalDate startDate = null;
+        LocalDate endDate = null;
+        LocalDateTime startAt = null;
+        LocalDateTime endAt = null;
+        switch (schedule) {
+            case TaskSchedule.None none -> {
+                // A task without a schedule has no date fields.
+            }
+            case TaskSchedule.AllDay allDay -> {
+                startDate = allDay.startDate();
+                endDate = allDay.endDateExclusive();
+            }
+            case TaskSchedule.Point point -> startAt = point.startAt();
+            case TaskSchedule.Span span -> {
+                startAt = span.startAt();
+                endAt = span.endAt();
+            }
+        }
+        return new TaskResponse(
+                task.id(),
+                task.title(),
+                task.description(),
+                task.priority(),
+                task.listId(),
+                task.tagIds(),
+                startDate,
+                endDate,
+                startAt,
+                endAt,
+                task.zone(),
+                task.overdue());
+    }
+}
