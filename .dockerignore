@@ -1,3 +1,8 @@
-# The build context is the repository root, but the image copies only the prepared jar.
+# The build context is the repository root; it contains only what the two images copy:
+# the prepared server jar, the prepared frontend build and the nginx configuration.
 **
 !server/target/velma-server.jar
+!frontend/dist
+!frontend/dist/**
+!deploy/nginx
+!deploy/nginx/**

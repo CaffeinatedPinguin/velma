@@ -6,19 +6,21 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 
-/** The rejections of the task-list catalog; every code is part of the public contract. */
+/** The rejections of the task module; every code is part of the public contract. */
 @Getter
 @RequiredArgsConstructor
 public enum TaskError implements ErrorCode {
     TASK_LIST_NOT_FOUND(HttpStatus.NOT_FOUND, "The task list was not found."),
     TASK_LIST_NAME_INVALID(HttpStatus.BAD_REQUEST, "The task list name is invalid."),
-    TASK_LIST_POSITION_INVALID(HttpStatus.BAD_REQUEST, "The target position is invalid.");
+    TASK_LIST_POSITION_INVALID(HttpStatus.BAD_REQUEST, "The target position is invalid."),
+    INVALID_SCHEDULE(HttpStatus.BAD_REQUEST, "The task schedule is invalid."),
+    INVALID_SCHEDULE_RANGE(HttpStatus.BAD_REQUEST, "The end of the task schedule is not after its start.");
 
     private final HttpStatus status;
 
     private final String detail;
 
-    /** The exception the task-list catalog throws for this rejection. */
+    /** The exception the task module throws for this rejection. */
     public ApiException exception() {
         return new ApiException(this);
     }

@@ -10,6 +10,8 @@ export const ErrorCode = {
   INTERNAL_ERROR: 'internal_error',
   INVALID_BODY: 'invalid_body',
   INVALID_CREDENTIALS: 'invalid_credentials',
+  INVALID_SCHEDULE: 'invalid_schedule',
+  INVALID_SCHEDULE_RANGE: 'invalid_schedule_range',
   INVALID_SORT: 'invalid_sort',
   METHOD_NOT_ALLOWED: 'method_not_allowed',
   NOT_ACCEPTABLE: 'not_acceptable',

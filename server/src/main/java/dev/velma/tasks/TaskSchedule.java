@@ -1,8 +1,6 @@
 package dev.velma.tasks;
 
-import dev.velma.tasks.domain.TaskScheduleDraft;
-import dev.velma.tasks.domain.TaskSchedulePolicy;
-import dev.velma.tasks.domain.TaskStatePolicy;
+import dev.velma.web.ApiException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -12,11 +10,10 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The schedule of a task in the zone of the task: no schedule, a whole day or a whole-day range, a
- * point in time, or a time range on one day or across days. Every instance is valid: the
- * constructors enforce the fields required by the shape, the local order of a range and the shape
- * rule from {@link TaskSchedulePolicy}. A stored local time that now falls into a DST gap stays
- * readable; {@link #deadline()} resolves it with the JDK zone rules.
+ * The schedule of a task in the zone of the task: no schedule, whole days, a point in time or a
+ * time range. {@link #create} validates the raw input; the records reject the required fields and
+ * the local order they can check without the zone rules, so a stored local time in a DST gap stays
+ * readable and its deadline follows the JDK shift.
  */
 public sealed interface TaskSchedule
         permits TaskSchedule.None, TaskSchedule.AllDay, TaskSchedule.Point, TaskSchedule.Span {
@@ -24,15 +21,79 @@ public sealed interface TaskSchedule
     ZoneId zone();
 
     /** The moment the task becomes overdue; empty when there is no schedule. */
-    default Optional<Instant> deadline() {
-        return TaskStatePolicy.deadline(this);
+    Optional<Instant> deadline();
+
+    /**
+     * Builds a schedule from the raw fields of a task or throws an {@link ApiException} with
+     * {@link TaskError#INVALID_SCHEDULE} for an invalid shape and {@link TaskError#INVALID_SCHEDULE_RANGE}
+     * when the end is not after the start.
+     */
+    static TaskSchedule create(Fields fields, ZoneId zone) {
+        Objects.requireNonNull(zone, "zone");
+        requireShape(fields);
+        requireNoGap(fields, zone);
+        TaskSchedule schedule;
+        if (fields.startDate() != null) {
+            schedule = new AllDay(fields.startDate(), fields.endDateExclusive(), zone);
+        } else if (fields.startAt() == null) {
+            schedule = new None(zone);
+        } else if (fields.endAt() == null) {
+            schedule = new Point(fields.startAt(), zone);
+        } else {
+            schedule = new Span(fields.startAt(), fields.endAt(), zone);
+        }
+        return schedule;
     }
+
+    private static void requireShape(Fields fields) {
+        boolean hasDates = fields.startDate() != null || fields.endDateExclusive() != null;
+        boolean hasTimes = fields.startAt() != null || fields.endAt() != null;
+        if (hasDates && hasTimes) {
+            String field = fields.startAt() != null ? "startAt" : "endAt";
+            throw invalid(TaskError.INVALID_SCHEDULE, field);
+        }
+        if (fields.endDateExclusive() != null && fields.startDate() == null) {
+            throw invalid(TaskError.INVALID_SCHEDULE, "endDateExclusive");
+        }
+        if (fields.endAt() != null && fields.startAt() == null) {
+            throw invalid(TaskError.INVALID_SCHEDULE, "endAt");
+        }
+    }
+
+    private static void requireNoGap(Fields fields, ZoneId zone) {
+        if (isGap(fields.startAt(), zone)) {
+            throw invalid(TaskError.INVALID_SCHEDULE, "startAt");
+        }
+        if (isGap(fields.endAt(), zone)) {
+            throw invalid(TaskError.INVALID_SCHEDULE, "endAt");
+        }
+    }
+
+    private static boolean isGap(@Nullable LocalDateTime moment, ZoneId zone) {
+        return moment != null && zone.getRules().getValidOffsets(moment).isEmpty();
+    }
+
+    private static ApiException invalid(TaskError error, String field) {
+        return ApiException.atField(error, "/" + field);
+    }
+
+    /** The four raw schedule fields of a task; the zone is passed separately. */
+    record Fields(
+            @Nullable LocalDate startDate,
+            @Nullable LocalDate endDateExclusive,
+            @Nullable LocalDateTime startAt,
+            @Nullable LocalDateTime endAt) {}
 
     /** No schedule at all. */
     record None(ZoneId zone) implements TaskSchedule {
 
         public None {
-            TaskSchedulePolicy.require(new TaskScheduleDraft(null, null, null, null, zone));
+            Objects.requireNonNull(zone, "zone");
+        }
+
+        @Override
+        public Optional<Instant> deadline() {
+            return Optional.empty();
         }
     }
 
@@ -41,7 +102,18 @@ public sealed interface TaskSchedule
 
         public AllDay {
             Objects.requireNonNull(startDate, "startDate");
-            TaskSchedulePolicy.require(new TaskScheduleDraft(startDate, endDateExclusive, null, null, zone));
+            Objects.requireNonNull(zone, "zone");
+            if (endDateExclusive != null && !endDateExclusive.isAfter(startDate)) {
+                throw invalid(TaskError.INVALID_SCHEDULE_RANGE, "endDateExclusive");
+            }
+        }
+
+        @Override
+        public Optional<Instant> deadline() {
+            LocalDate lastDay = endDateExclusive == null ? startDate.plusDays(1) : endDateExclusive;
+            // AtStartOfDay returns the earliest valid time when midnight falls into a gap (JDK rules).
+            Instant deadline = lastDay.atStartOfDay(zone).toInstant();
+            return Optional.of(deadline);
         }
     }
 
@@ -50,7 +122,13 @@ public sealed interface TaskSchedule
 
         public Point {
             Objects.requireNonNull(startAt, "startAt");
-            TaskSchedulePolicy.require(new TaskScheduleDraft(null, null, startAt, null, zone));
+            Objects.requireNonNull(zone, "zone");
+        }
+
+        @Override
+        public Optional<Instant> deadline() {
+            Instant deadline = startAt.atZone(zone).toInstant();
+            return Optional.of(deadline);
         }
     }
 
@@ -60,7 +138,16 @@ public sealed interface TaskSchedule
         public Span {
             Objects.requireNonNull(startAt, "startAt");
             Objects.requireNonNull(endAt, "endAt");
-            TaskSchedulePolicy.require(new TaskScheduleDraft(null, null, startAt, endAt, zone));
+            Objects.requireNonNull(zone, "zone");
+            if (!endAt.isAfter(startAt)) {
+                throw invalid(TaskError.INVALID_SCHEDULE_RANGE, "endAt");
+            }
+        }
+
+        @Override
+        public Optional<Instant> deadline() {
+            Instant deadline = endAt.atZone(zone).toInstant();
+            return Optional.of(deadline);
         }
     }
 }
