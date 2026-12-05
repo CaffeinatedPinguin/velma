@@ -7,6 +7,8 @@ services:
       POSTGRES_PASSWORD: ${VELMA_DB_PASSWORD:?VELMA_DB_PASSWORD must be set}
     volumes:
       - postgres-data:/var/lib/postgresql/data
+    networks:
+      - backend
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d velma"]
       interval: 5s
@@ -20,18 +22,42 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/velma
       SPRING_DATASOURCE_USERNAME: ${VELMA_DB_USER:?VELMA_DB_USER must be set}
       SPRING_DATASOURCE_PASSWORD: ${VELMA_DB_PASSWORD:?VELMA_DB_PASSWORD must be set}
-    ports:
-      - "${VELMA_PORT:-8080}:8080"
+      # Loopback (the default) plus exactly the nginx address below. Never a whole private subnet.
+      # The CI smoke checks that the last alternative matches the nginx ipv4_address.
+      SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES: '127\.0\.0\.1|0:0:0:0:0:0:0:1|::1|172\.28\.0\.10'
     volumes:
       # Reserved for the LocalDiskFileStorage of a later stage.
       - velma-files:/data/files
+    networks:
+      - backend
     depends_on:
       postgres:
         condition: service_healthy
     restart: unless-stopped
     # No healthcheck for velma itself: the distroless image has no shell or HTTP client, and the
-    # server code must not carry an HTTP client (ArchUnit). The CI smoke job probes /healthz from
-    # the host and the application connects only after PostgreSQL reports healthy.
+    # server code must not carry an HTTP client (ArchUnit). The CI smoke job probes /healthz through
+    # nginx and the application connects only after PostgreSQL reports healthy.
+
+  nginx:
+    build:
+      context: .
+      dockerfile: deploy/nginx/Dockerfile
+    ports:
+      - "${VELMA_PORT:-8080}:8080"
+    networks:
+      backend:
+        # The server trusts this exact address as its only non-loopback proxy.
+        # The CI smoke checks that the trusted proxy regex above lists this address.
+        ipv4_address: 172.28.0.10
+    depends_on:
+      - velma
+    restart: unless-stopped
+
+networks:
+  backend:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
 
 volumes:
   postgres-data:
