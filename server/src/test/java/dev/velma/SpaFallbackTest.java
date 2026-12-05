@@ -7,49 +7,42 @@ import java.util.Objects;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
-import org.springframework.web.servlet.HandlerExecutionChain;
-import org.springframework.web.servlet.HandlerMapping;
-import org.springframework.web.servlet.resource.CachingResourceResolver;
-import org.springframework.web.servlet.resource.CachingResourceTransformer;
-import org.springframework.web.servlet.resource.ResourceHttpRequestHandler;
 
+/**
+ * The server no longer serves the built frontend or its SPA fallback (ADR 0012). Every non-API path
+ * is an unknown resource and answers with the repository error contract; nginx serves the frontend.
+ */
 class SpaFallbackTest extends PostgresIntegrationTest {
-
-    private static final String MARKER = "spa-fallback-marker";
 
     @LocalServerPort
     private int port;
 
     @Test
-    void rootAndClientRouteReturnTheSpaIndex() {
+    void rootAndClientRoutesAreNotFoundInTheErrorContract() {
         // when
         ResponseEntity<String> root = responseOf("/");
         ResponseEntity<String> clientRoute = responseOf("/notes/abc");
-        String rootBody = Objects.requireNonNull(root.getBody());
-        String clientRouteBody = Objects.requireNonNull(clientRoute.getBody());
 
         // then
-        assertThat(root.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(rootBody).contains(MARKER);
-        assertThat(clientRoute.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(clientRouteBody).contains(MARKER);
+        assertNotFound(root);
+        assertNotFound(clientRoute);
     }
 
     @Test
-    void unknownApiPathIsNotFound() {
+    void unknownApiPathIsNotFoundInTheErrorContract() {
         // when
         ResponseEntity<String> response = responseOf("/api/nothing");
 
         // then
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertNotFound(response);
     }
 
     @Test
-    void managementPathsFallBackToTheSpaWithoutLeakingEnvironmentData() {
+    void managementPathsAreNotExposed() {
         // when
         ResponseEntity<String> actuator = responseOf("/actuator/env");
         ResponseEntity<String> shortName = responseOf("/env");
@@ -57,8 +50,8 @@ class SpaFallbackTest extends PostgresIntegrationTest {
         String shortNameBody = Objects.toString(shortName.getBody(), "");
 
         // then
-        assertThat(actuator.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(shortName.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertNotFound(actuator);
+        assertNotFound(shortName);
         assertThat(actuatorBody).doesNotContain("propertySources");
         assertThat(actuatorBody).doesNotContain("activeProfiles");
         assertThat(shortNameBody).doesNotContain("propertySources");
@@ -77,25 +70,6 @@ class SpaFallbackTest extends PostgresIntegrationTest {
     }
 
     @Test
-    void theResourceChainDoesNotCacheTheSpaOrStaticResources() throws Exception {
-        // given
-        responseOf("/notes/missing-one");
-        responseOf("/payments/missing-two");
-        HandlerMapping mapping = applicationContext().getBean("resourceHandlerMapping", HandlerMapping.class);
-        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/notes/missing-one");
-
-        // when
-        HandlerExecutionChain chain = Objects.requireNonNull(mapping.getHandler(request));
-
-        // then
-        Object handler = Objects.requireNonNull(chain.getHandler());
-        assertThat(handler).isInstanceOf(ResourceHttpRequestHandler.class);
-        ResourceHttpRequestHandler resourceHandler = (ResourceHttpRequestHandler) handler;
-        assertThat(resourceHandler.getResourceResolvers()).noneMatch(CachingResourceResolver.class::isInstance);
-        assertThat(resourceHandler.getResourceTransformers()).noneMatch(CachingResourceTransformer.class::isInstance);
-    }
-
-    @Test
     void pathTraversalDoesNotReadApplicationConfiguration() {
         // when
         ResponseEntity<String> response = responseOf("/../application.yml");
@@ -106,11 +80,21 @@ class SpaFallbackTest extends PostgresIntegrationTest {
         assertThat(body).doesNotContain("datasource");
     }
 
+    private static void assertNotFound(ResponseEntity<String> response) {
+        String body = Objects.requireNonNull(response.getBody());
+        MediaType contentType = response.getHeaders().getContentType();
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(contentType).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
+        assertThat(body).contains("\"code\":\"not_found\"");
+    }
+
     private ResponseEntity<String> responseOf(String path) {
         try {
             return client().get().uri(path).retrieve().toEntity(String.class);
         } catch (RestClientResponseException exception) {
-            return ResponseEntity.status(exception.getStatusCode()).body(exception.getResponseBodyAsString());
+            return ResponseEntity.status(exception.getStatusCode())
+                    .headers(exception.getResponseHeaders())
+                    .body(exception.getResponseBodyAsString());
         }
     }
 
