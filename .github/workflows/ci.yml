@@ -205,10 +205,11 @@ jobs:
           grep -qi '^x-frame-options: DENY' /tmp/edge-413.headers
           grep -q '"code":"payload_too_large"' /tmp/edge-413.json
 
-          # A stopped server answers through the edge with the same headers and error shape.
+          # A stopped server answers through the edge with the same headers and error shape: 502 when
+          # its old address refuses the connection, 504 when nothing answers there at all.
           docker compose stop velma
           status=$(curl -s -D /tmp/edge-502.headers -o /tmp/edge-502.json -w '%{http_code}' http://localhost:8080/healthz)
-          [[ "$status" == "502" ]]
+          [[ "$status" == "502" || "$status" == "504" ]]
           grep -qi '^content-type: application/problem+json' /tmp/edge-502.headers
           grep -qi '^content-security-policy: default-src' /tmp/edge-502.headers
           grep -q '"code":"internal_error"' /tmp/edge-502.json
