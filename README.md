@@ -12,8 +12,7 @@ według [roadmapy](docs/specs/roadmap.md).
   Spring Security (OIDC + konta lokalne), Spring Session JDBC, springdoc-openapi.
 - Frontend: React 19, Vite, TypeScript, Mantine 9, TanStack Router i Query, i18next (PL + EN),
   klient API generowany z kontraktu OpenAPI.
-- Wdrożenie: dwa obrazy Dockera (serwer API i nginx z zbudowanym frontendem) i `docker compose`
-  z PostgreSQL.
+- Wdrożenie: jeden obraz Dockera (serwer serwuje zbudowany frontend) i `docker compose` z PostgreSQL.
 
 Szczegóły i uzasadnienia: [docs/index.md](docs/index.md).
 

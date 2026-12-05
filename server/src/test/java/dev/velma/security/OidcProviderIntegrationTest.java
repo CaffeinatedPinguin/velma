@@ -5,11 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.velma.testsupport.SecurityIntegrationTest;
 import java.io.IOException;
 import java.net.URI;
-import java.net.URLDecoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -78,44 +76,6 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
         registry.add("spring.security.oauth2.client.registration.oidc.client-secret", () -> "velma-test-secret");
         registry.add("spring.security.oauth2.client.registration.oidc.scope", () -> "openid,profile,email");
         registry.add("spring.security.oauth2.client.provider.oidc.issuer-uri", () -> issuer);
-    }
-
-    @Test
-    void aForwardedPublicPortAndHostReachTheRedirectUri() throws Exception {
-        // given
-        HttpClient client = noRedirectClient();
-        String authorizationUrl = baseUrl() + "/oauth2/authorization/oidc";
-        HttpRequest request = HttpRequest.newBuilder(URI.create(authorizationUrl))
-                .header("X-Forwarded-Proto", "https")
-                .header("X-Forwarded-Host", "velma.example")
-                .header("X-Forwarded-Port", "8443")
-                .GET()
-                .build();
-
-        // when
-        HttpResponse<String> authorization = client.send(request, HttpResponse.BodyHandlers.ofString());
-
-        // then
-        assertThat(authorization.statusCode()).isEqualTo(HttpStatus.FOUND.value());
-        assertThat(redirectUriOf(authorization)).isEqualTo("https://velma.example:8443/login/oauth2/code/oidc");
-    }
-
-    @Test
-    void aForwardedHeaderFromTheClientDoesNotChangeTheRedirectUri() throws Exception {
-        // given
-        HttpClient client = noRedirectClient();
-        String authorizationUrl = baseUrl() + "/oauth2/authorization/oidc";
-        HttpRequest request = HttpRequest.newBuilder(URI.create(authorizationUrl))
-                .header("Forwarded", "for=192.0.2.1;proto=https;host=evil.example;by=192.0.2.2")
-                .GET()
-                .build();
-
-        // when
-        HttpResponse<String> authorization = client.send(request, HttpResponse.BodyHandlers.ofString());
-
-        // then
-        assertThat(authorization.statusCode()).isEqualTo(HttpStatus.FOUND.value());
-        assertThat(redirectUriOf(authorization)).isEqualTo("http://localhost:" + port + "/login/oauth2/code/oidc");
     }
 
     @Test
@@ -291,18 +251,6 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
 
     private static String location(HttpResponse<String> response) {
         return response.headers().firstValue("Location").orElseThrow();
-    }
-
-    private static String redirectUriOf(HttpResponse<String> response) {
-        String authorizationLocation = location(response);
-        String query = URI.create(authorizationLocation).getRawQuery();
-        for (String parameter : query.split("&", -1)) {
-            if (parameter.startsWith("redirect_uri=")) {
-                String encoded = parameter.substring("redirect_uri=".length());
-                return URLDecoder.decode(encoded, StandardCharsets.UTF_8);
-            }
-        }
-        throw new AssertionError("No redirect_uri in " + authorizationLocation);
     }
 
     private static String sessionSetCookie(HttpResponse<String> response) {

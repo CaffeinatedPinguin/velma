@@ -1,0 +1,22 @@
+import { Alert, Button, Title } from '@mantine/core'
+import type { ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
+import styles from '../tasks.module.css'
+
+interface TaskListsHeaderProps {
+  readonly notice: string | null
+  readonly onCreate: () => void
+}
+
+export function TaskListsHeader({ notice, onCreate }: TaskListsHeaderProps): ReactElement {
+  const { t } = useTranslation()
+  return (
+    <>
+      <div className={styles.header}>
+        <Title order={1}>{t('tasks.heading')}</Title>
+        <Button onClick={onCreate}>{t('tasks.newList')}</Button>
+      </div>
+      {notice === null ? null : <Alert color="red">{notice}</Alert>}
+    </>
+  )
+}

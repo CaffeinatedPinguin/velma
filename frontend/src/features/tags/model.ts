@@ -6,7 +6,7 @@ import { TagColor } from '../../shared/api/generated/enums'
 export const TAG_PAGE_SIZE = 100
 
 /** The same mobile breakpoint the application shell uses (ADR 0008). */
-export const MOBILE_QUERY = '(max-width: 47.99em)'
+export { MOBILE_QUERY } from '../../shared/ui/tokens'
 
 /** The palette choice that means "no colour"; the API sends null instead. */
 export const TAG_NO_COLOR = 'NONE'

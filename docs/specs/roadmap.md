@@ -20,7 +20,7 @@ nadrzędne na tablicy GitHub Projects, każda fala to jego sub-issue.
 
 | Etap | Zakres | Po etapie |
 |---|---|---|
-| **0. Fundament techniczny** | Repo i baseline, ADR, szkielet serwera i frontendu ze wszystkimi regułami statycznymi, CI, obrazy Dockera i compose. Bez funkcji. | `./mvnw verify` i `pnpm format:check lint typecheck test build` zielone w CI; stos startuje z compose i odpowiada na `/healthz`. |
+| **0. Fundament techniczny** | Repo i baseline, ADR, szkielet serwera i frontendu ze wszystkimi regułami statycznymi, CI, obraz Dockera i compose. Bez funkcji. | `./mvnw verify` i `pnpm format:check lint typecheck test build` zielone w CI; obraz startuje z compose i odpowiada na `/healthz`. |
 | **1. Fundament platformy** | Kontrakt API, logowanie OIDC i lokalne, sesje, audyt bezpieczeństwa, profil (strefa, język), motyw, i18n, szkielet UI, zadania w tle i powiadomienia, pliki. | Zalogowany użytkownik (OIDC i lokalny) widzi szkielet, zmienia strefę, język i motyw, widzi i kończy swoje sesje; wszystkie testy bezpieczeństwa zielone. |
 | **2. Zadania, tagi, kanban** | Katalog tagów, listy i wirtualna Skrzynka, zadania z harmonogramem i strefą, powtarzanie i wystąpienia, przypomnienia, kanban, kolejność. | Zadania zastępują obecną wersję aplikacji. |
 | **3. Kanały powiadomień** | Decyzja właściciela o kanałach, implementacje `NotificationChannel`, ekran konfiguracji kanału. | Przypomnienia trafiają poza log. |
@@ -65,7 +65,7 @@ nadrzędne na tablicy GitHub Projects, każda fala to jego sub-issue.
 | 0b | ADR 0001–0011, ta roadmapa, [product-features.md](product-features.md) | |
 | 0c | Szkielet serwera: Maven + wrapper, `VelmaApplication`, Liquibase master, `application.yml` (wzorzec logów, limity sesji PostgreSQL w `connection-init-sql`, `fail-on-unknown-properties`, `open-in-view=false`), Actuator `/healthz`, wszystkie reguły statyczne i testy konwencji, `testsupport` | |
 | 0d | Szkielet frontendu: Vite + TS strict + ESLint/Prettier, struktura `app/routes/features/shared/test`, `shared/config` z Zod, pusty router | |
-| 0e | CI i obrazy: `ci.yml` (server, frontend, linki w dokumentacji, konwencje, dependency-review, `ci-required`), `Dockerfile` serwera (distroless/nonroot), `deploy/nginx` (frontend, nginx nonroot) i `compose.yaml` (velma + nginx + postgres), test dymny `/healthz` | |
+| 0e | CI i obraz: `ci.yml` (server, frontend, linki w dokumentacji, konwencje, dependency-review, `ci-required`), `Dockerfile` (frontend w jarze, distroless/nonroot), `compose.yaml` (velma + postgres), test dymny `/healthz` | |
 | 1a | Kontrakt API: moduł `web` (RFC 9457, `ErrorCode`, `CommonError`, `PageQuery`/`PageResponse`, OpenAPI z błędami), `public.json` + `OpenApiContractTest`, generator klienta + `shared/api`, `ErrorCodeWireFormatTest` | |
 | 1b | Makiety etapu 1: logowanie (OIDC + lokalne), szkielet (sidebar i górny pasek desktop, dolny pasek mobile „Dziś / Dodaj / Więcej”), ustawienia (profil, strefa, język, motyw, moje sesje), stany błędu i pusty | |
 | 1c | Tożsamość i logowanie: `identity`, `security`, `audit`, `GET /api/v1/me`, lista i unieważnianie sesji; `SecurityFilterChainTest`, flagi ciasteczka, `OwnerIsolationContractTest` (bez limitów żądań — wycofane z etapu 1) | |

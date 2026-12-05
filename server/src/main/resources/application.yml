@@ -51,13 +51,6 @@ spring:
   jackson:
     deserialization:
       fail-on-unknown-properties: true
-  # The server serves no static content and no welcome page; nginx owns the built frontend.
-  # A path with no handler is still rendered by ApiExceptionHandler as the repository error contract
-  # (Spring MVC raises NoHandlerFoundException by default).
-  web:
-    resources:
-      add-mappings: false
-      static-locations: []
   datasource:
     hikari:
       # postgres-only: both are PostgreSQL server settings applied through set_config on every new

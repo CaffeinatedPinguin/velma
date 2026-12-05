@@ -24,9 +24,6 @@ export const resources = {
       create: 'Utwórz',
       save: 'Zapisz',
       deleteTag: 'Usuń tag',
-      discardTitle: 'Odrzucić zmiany?',
-      discardText: 'Wprowadzone zmiany nie zostaną zapisane.',
-      discard: 'Odrzuć',
       deleteTitle: 'Usunąć tag „{{name}}”?',
       deleteText_one:
         'Tag zostanie odłączony od {{count}} zadania. Same zadania nie zostaną usunięte.',
@@ -86,9 +83,6 @@ export const resources = {
       create: 'Create',
       save: 'Save',
       deleteTag: 'Delete tag',
-      discardTitle: 'Discard changes?',
-      discardText: 'Your changes will not be saved.',
-      discard: 'Discard',
       deleteTitle: 'Delete tag “{{name}}”?',
       deleteText_one:
         'The tag will be detached from {{count}} task. The tasks themselves will not be deleted.',

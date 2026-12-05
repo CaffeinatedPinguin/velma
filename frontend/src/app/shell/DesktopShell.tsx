@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLogout } from '../../features/auth'
+import { TaskListsNav } from '../../features/tasks'
 import { RoutePath } from '../../shared/routing/paths'
 import styles from './shell.module.css'
 
@@ -27,6 +28,7 @@ function ShellNavigation({ pathname }: { readonly pathname: string }): ReactElem
         label={t('shell.nav.today')}
         leftSection={<IconCalendar className={styles.icon} aria-hidden />}
       />
+      <TaskListsNav pathname={pathname} />
       <NavLink
         component={Link}
         to={RoutePath.TAGS}

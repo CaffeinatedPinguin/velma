@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-11-30
-- Superseded-by: [0012](0012-nginx-edge.md) — sekcja „Wdrożenie” (dwa obrazy)
+- Superseded-by: none
 
 ## Context
 
@@ -53,12 +53,9 @@ z długim wsparciem; rzeczy trywialne piszemy sami. Każda nowa zależność wym
   [0008](0008-frontend.md).
 
 ### Wdrożenie
-- **Dwa obrazy Dockera**: obraz serwera (distroless/nonroot) oraz obraz nginx
-  (`nginxinc/nginx-unprivileged`, nonroot), który serwuje zbudowany frontend i proxuje API. Jeden
-  origin nadal obowiązuje ([0012](0012-nginx-edge.md)).
-- `compose.yaml`: usługa velma + usługa nginx + usługa PostgreSQL. Publiczny jest tylko port nginx;
-  serwer ufa wyłącznie loopbackowi i stałemu adresowi nginx ([0012](0012-nginx-edge.md)). Bez
-  Kubernetesa i Helma.
+- **Jeden obraz Dockera**: build frontendu trafia jako zasoby statyczne do jara, a Spring Boot
+  serwuje SPA i API z jednego originu. Obraz distroless/nonroot.
+- `compose.yaml`: usługa velma + usługa PostgreSQL. Bez Kubernetesa i Helma.
 - Jedna instancja. Zadania w tle są mimo to bezpieczne dla wielu instancji dzięki roszczeniom
   w bazie (`FOR UPDATE SKIP LOCKED`), **bez wyboru lidera** ([0010](0010-background-and-notifications.md)).
 
@@ -82,8 +79,8 @@ z długim wsparciem; rzeczy trywialne piszemy sami. Każda nowa zależność wym
 
 - Jeden toolchain na stronę (Maven, pnpm) w jednym repozytorium; zmiana kontraktu API i ekranu to
   jeden pull request.
-- Jeden origin upraszcza CSP, CSRF i ciasteczka ([0005](0005-auth-and-security.md)); za to wdrożenie
-  buduje dwa obrazy ([0012](0012-nginx-edge.md)).
+- Jeden origin upraszcza CSP, CSRF i ciasteczka ([0005](0005-auth-and-security.md)); za to obraz
+  buduje oba projekty.
 - Liquibase Community ma licencję FSL-1.1-ALv2 (nie OSI); zaakceptowana świadomie jak w wakey.
 - AGPL może ograniczyć ponowne użycie kodu w firmach, które jej zakazują; to świadomy wybór.
 - Brak migracji danych oznacza ręczne przeniesienie tego, co właściciel chce zachować.

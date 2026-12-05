@@ -4,9 +4,9 @@ import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isNotFoundException } from '../../../shared/api'
 import type { TagResponse } from '../../../shared/api/generated/types'
+import { AppDialog } from '../../../shared/ui'
 import { useDeleteTag } from '../api/tags.queries'
 import styles from '../tags.module.css'
-import { TagDialog } from './TagDialog'
 
 interface TagDeleteBodyProps {
   readonly tag: TagResponse
@@ -72,7 +72,7 @@ export function TagDeleteDialog({
   }
 
   return (
-    <TagDialog title={t('tags.deleteTitle', { name: tag.name })} onClose={onClose}>
+    <AppDialog title={t('tags.deleteTitle', { name: tag.name })} onClose={onClose}>
       <TagDeleteBody
         tag={tag}
         error={error}
@@ -80,6 +80,6 @@ export function TagDeleteDialog({
         onCancel={onClose}
         onConfirm={confirm}
       />
-    </TagDialog>
+    </AppDialog>
   )
 }

@@ -5,12 +5,22 @@ import { rootRoute } from '../routes/__root'
 import { appLayoutRoute } from '../routes/app'
 import { homeRoute } from '../routes/home'
 import { loggedOutRoute } from '../routes/logged-out'
+import { listDetailRoute } from '../routes/list-detail'
 import { loginRoute } from '../routes/login'
+import { listsInboxRoute } from '../routes/lists-inbox'
+import { listsRoute } from '../routes/lists'
 import { settingsRoute } from '../routes/settings'
 import { tagsRoute } from '../routes/tags'
 
 const routeTree = rootRoute.addChildren([
-  appLayoutRoute.addChildren([homeRoute, tagsRoute, settingsRoute]),
+  appLayoutRoute.addChildren([
+    homeRoute,
+    tagsRoute,
+    settingsRoute,
+    listsRoute,
+    listsInboxRoute,
+    listDetailRoute,
+  ]),
   loginRoute,
   loggedOutRoute,
 ])

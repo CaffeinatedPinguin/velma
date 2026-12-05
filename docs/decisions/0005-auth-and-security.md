@@ -72,13 +72,12 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
 ### Łańcuchy filtrów
 - `@Order(1)` — miejsce na **bezstanowy łańcuch tokenów API** (`Authorization: Bearer vl_…`), pusty
   do etapu 6 (D17). Nigdy nie tworzy sesji i nie używa CSRF.
-- `@Order(2)` — **użytkownik**: `/api/v1/**`, `/oauth2/**`, `/login/oauth2/**`, `/logout`. `csrf.spa()`
+- `@Order(2)` — **użytkownik**: `/api/v1/**`, `/oauth2/**`, `/login/**`, `/logout`. `csrf.spa()`
   (ciasteczko `XSRF-TOKEN`, nagłówek `X-XSRF-TOKEN`); `/api/v1/**` bez sesji dostaje 401 zamiast
   przekierowania.
-- `@Order(3)` — **domyślny**: `/healthz` oraz odczyt (GET/HEAD) publiczne, reszta `denyAll`. Serwer
-  nie serwuje statyków; ścieżka nie-API dostaje 404 w kontrakcie błędów, a frontend serwuje nginx
-  ([0012](0012-nginx-edge.md)). CSRF jest tu wyłączony: łańcuch nie loguje, więc anonimowy POST nie
-  zakłada sesji i nie zostawia wiersza sesji w bazie.
+- `@Order(3)` — **domyślny**: `/healthz` i zasoby SPA publiczne, reszta `denyAll`. CSRF jest tu
+  wyłączony: łańcuch nie loguje, więc anonimowy POST nie zakłada sesji i nie zostawia wiersza
+  sesji w bazie.
 - Request cache wyłączony.
 
 ### Dostęp tylko właściciela (D5)
@@ -119,10 +118,6 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
   `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'`,
   `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
   `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
-- Odpowiedzi statyczne z nginx (także 404) mają ten sam zestaw nagłówków, zapisany w jednym pliku
-  konfiguracji nginx; odpowiedzi serwera przechodzą przez proxy bez dublowania nagłówków
-  ([0012](0012-nginx-edge.md)). Własne błędy brzegu (413, 502, 504) mają te same nagłówki i kształt
-  `application/problem+json` co serwer.
 - Wyjątek: odpowiedź pobrania pliku (`/api/v1/files/{fileId}`) ma zamiast tej polityki
   `Content-Security-Policy: sandbox allow-downloads` ([0011](0011-files.md)); resztę nagłówków ma
   taką samą. `allow-downloads` jest konieczne, bo sam `sandbox` może blokować pobranie przy
@@ -168,4 +163,4 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
 
 ## Links
 
-- [0002-server-architecture.md](0002-server-architecture.md), [0003-persistence-jpa.md](0003-persistence-jpa.md), [0004-api-contract.md](0004-api-contract.md), [0006-static-checks.md](0006-static-checks.md), [0011-files.md](0011-files.md), [0012-nginx-edge.md](0012-nginx-edge.md)
+- [0002-server-architecture.md](0002-server-architecture.md), [0003-persistence-jpa.md](0003-persistence-jpa.md), [0004-api-contract.md](0004-api-contract.md), [0006-static-checks.md](0006-static-checks.md), [0011-files.md](0011-files.md)

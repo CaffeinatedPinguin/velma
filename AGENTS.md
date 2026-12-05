@@ -1,9 +1,8 @@
 # AGENTS.md — velma
 
 Personal app for notes, tags, tasks (lists, kanban, recurrence, reminders) and payments: a Java/Spring
-Boot server and one React + Vite frontend, shipped as two Docker images (the server and an nginx edge
-for the built frontend). One owner per account; one maintainer; written from scratch on the
-architecture of the public `CaffeinatedPinguin/wakey`.
+Boot server and one React + Vite frontend, shipped as one Docker image. One owner per account; one
+maintainer; written from scratch on the architecture of the public `CaffeinatedPinguin/wakey`.
 
 Domain: backend and frontend (the maintainer's generic rules live outside this repository; this file adds only local ones)
 
