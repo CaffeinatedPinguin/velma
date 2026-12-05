@@ -33,7 +33,7 @@ frontend/src/
 - `routes/`: tylko trasy — walidacja parametrów (Zod), ochrona i render jednego widoku z funkcji.
 - `features/<x>/`: publiczne wejście to wyłącznie `index.ts`. W środku: `api/<x>.schemas.ts`
   (Zod + `satisfies` z typem z kontraktu), `api/<x>.api.ts` (transport), `api/<x>.queries.ts`
-  (klucze i `queryOptions`), komponenty, `i18n.ts` + `translations.ts`, testy.
+  (klucze i `queryOptions`), komponenty, `i18n.ts`, testy.
 - `shared/` nie importuje `app`, `routes` ani `features`; `features` nie importują `app`
   ani `routes`.
 - `shared/config` eksportuje zamrożony `appConfig`. Tylko ten katalog może czytać `import.meta.env`
@@ -76,8 +76,9 @@ frontend/src/
 
 ### i18n (D10)
 - **PL + EN od pierwszego ekranu** przez i18next + react-i18next. Język wybiera osoba w
-  ustawieniach (zapisany na serwerze), domyślnie język przeglądarki, gdy jest PL albo EN, inaczej PL.
-- Każda funkcja ma własne `translations.ts` (PL i EN); test konwencji sprawdza, że oba języki mają
+  ustawieniach (zapisany na serwerze). Gdy osoba nie ma zapisanego języka, interfejs bierze język
+  przeglądarki, gdy jest PL albo EN, inaczej PL; tej wartości domyślnej serwer nie zapisuje.
+- Każda funkcja ma jeden plik `i18n.ts` z tekstami PL i EN; test konwencji sprawdza, że oba języki mają
   te same klucze.
 - API zwraca kody błędów, nie teksty; frontend tłumaczy `code` i `params`
   ([0004](0004-api-contract.md)).
