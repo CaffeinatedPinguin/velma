@@ -95,6 +95,9 @@ zapadły w grill-me 2026-11-30.
   który ich używa, ma marker i wiersz w [0007](0007-postgresql-only.md).
 - Harmonogram zadania: `LocalDate` / `LocalDateTime` plus strefa IANA w osobnej kolumnie; instant
   liczymy przy odczycie ze strefy zapisanej w wierszu, nigdy ze strefy JVM ani kontenera.
+- Godzinę w luce DST odrzuca tylko walidacja wejścia; harmonogram odczytany z wiersza powstaje także
+  wtedy, gdy po zmianie reguł strefy jego czas wypada w luce, a termin liczy `LocalDateTime.atZone`
+  (przesunięcie w przód o długość luki, nakładka → wcześniejszy offset).
 - Daty płatności: `LocalDate` w strefie osoby. Kwoty: `DECIMAL(12,2)` ↔ `BigDecimal`. Waluta:
   trzy wielkie litery (ISO 4217).
 - „Dziś” liczymy zawsze z `Clock` i strefy osoby.
