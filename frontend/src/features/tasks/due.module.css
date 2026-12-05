@@ -1,0 +1,42 @@
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  min-height: var(--app-size-control-touch);
+  padding: var(--mantine-spacing-sm);
+  border: 1px solid var(--app-color-border-soft);
+  border-radius: var(--app-radius-card);
+  background: var(--app-color-surface);
+  text-align: start;
+}
+
+.tile:hover {
+  background: var(--app-color-selected);
+}
+
+.tile:focus-visible {
+  outline: 2px solid var(--app-color-focus);
+  outline-offset: 2px;
+}
+
+/* The mockup marks the business "today" with a dot, not with the browser clock. */
+.businessToday {
+  position: relative;
+}
+
+.businessToday::after {
+  position: absolute;
+  bottom: 0.1875rem;
+  left: 50%;
+  width: 0.25rem;
+  height: 0.25rem;
+  margin-left: -0.125rem;
+  border-radius: 50%;
+  background: var(--app-color-accent-text);
+  content: '';
+}
+
+/* The desktop panel card is a second card beside the sheet, never an overlay. */
+.panel {
+  flex: 0 0 auto;
+}

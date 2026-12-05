@@ -1,4 +1,6 @@
 export { taskListQueryOptions } from './api/taskLists.queries'
+export { TaskDueSheet } from './due/TaskDueSheet'
+export type { TaskDue, TaskDueValue } from './due/dueSchedule'
 export { TaskListsNav } from './nav/TaskListsNav'
 export { TaskListsScreen } from './page/TaskListsScreen'
 export { TaskListView } from './view/TaskListView'
