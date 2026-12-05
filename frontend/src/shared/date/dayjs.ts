@@ -1,4 +1,6 @@
 import dayjs from 'dayjs'
+import 'dayjs/locale/en'
+import 'dayjs/locale/pl'
 import timezone from 'dayjs/plugin/timezone'
 import utc from 'dayjs/plugin/utc'
 

@@ -2,5 +2,6 @@
 export { AppDialog } from './AppDialog'
 export { ChoiceSegmentedControl } from './ChoiceSegmentedControl'
 export { DiscardChangesDialog } from './DiscardChangesDialog'
+export { FieldError } from './FieldError'
 export { SectionCard } from './SectionCard'
 export { MOBILE_QUERY, TOUCH_TARGET_REM } from './tokens'
