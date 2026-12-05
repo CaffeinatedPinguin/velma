@@ -6,6 +6,10 @@ export const commonResources = {
       loading: 'Ładowanie…',
       tryAgain: 'Spróbuj ponownie',
       close: 'Zamknij',
+      cancel: 'Anuluj',
+      discard: 'Odrzuć',
+      discardTitle: 'Odrzucić zmiany?',
+      discardText: 'Wprowadzone zmiany nie zostaną zapisane.',
     },
     shell: {
       nav: {
@@ -25,6 +29,10 @@ export const commonResources = {
       loading: 'Loading…',
       tryAgain: 'Try again',
       close: 'Close',
+      cancel: 'Cancel',
+      discard: 'Discard',
+      discardTitle: 'Discard changes?',
+      discardText: 'Your changes will not be saved.',
     },
     shell: {
       nav: {

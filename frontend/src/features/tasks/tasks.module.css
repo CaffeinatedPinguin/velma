@@ -1,0 +1,206 @@
+/* The mockup's lists card is 720 px at the 16 px root (in rem, ADR 0009). */
+.page {
+  max-width: 45rem;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+}
+
+.card {
+  overflow: hidden;
+  border: 1px solid var(--app-color-border-soft);
+  border-radius: var(--app-radius-card);
+  background: var(--app-color-surface);
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-height: 2.125rem;
+  padding-inline: var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--app-color-border-soft);
+  background: var(--app-color-surface);
+  color: var(--app-color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cardHint {
+  margin-left: auto;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-height: 2.625rem;
+  padding-inline: var(--mantine-spacing-md) var(--mantine-spacing-xs);
+  border-bottom: 1px solid var(--app-color-border-soft);
+  color: var(--app-color-text-heading);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.row[data-phone] {
+  min-height: 3.25rem;
+  font-size: 1rem;
+}
+
+.row[data-dragging] {
+  position: relative;
+  z-index: 1;
+  background: var(--app-color-selected);
+}
+
+.dragHandle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--app-color-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1;
+  cursor: grab;
+  touch-action: none;
+}
+
+.dragHandle:focus-visible {
+  outline: 2px solid var(--app-color-focus);
+  outline-offset: 2px;
+}
+
+.row[data-fixed] {
+  color: var(--app-color-text-muted);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* On touch the row body is the drag activator; it fills the row height so the
+   hold target is the whole row except the menu button (round 4). dnd-kit's
+   TouchSensor recommends `manipulation` so ordinary panning still scrolls
+   (https://docs.dndkit.com/api-documentation/sensors/touch, round 5). */
+.rowBody {
+  display: flex;
+  flex: 1;
+  align-self: stretch;
+  align-items: center;
+  min-width: 0;
+  touch-action: manipulation;
+}
+
+.meta {
+  color: var(--app-color-text-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.skeletonRow {
+  display: flex;
+  align-items: center;
+  min-height: 2.625rem;
+  padding-inline: var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--app-color-border-soft);
+}
+
+.empty {
+  padding: var(--mantine-spacing-md);
+}
+
+.archived {
+  margin-top: var(--mantine-spacing-md);
+}
+
+.sectionToggle {
+  width: 100%;
+  min-height: var(--app-size-control-touch);
+  justify-content: flex-start;
+  color: var(--app-color-text-muted);
+  font-weight: 600;
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+
+.sheetItem {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--app-size-control-touch);
+  padding-inline: var(--mantine-spacing-sm);
+  border: 0;
+  border-bottom: 1px solid var(--app-color-border-soft);
+  background: transparent;
+  color: var(--app-color-text-heading);
+  font-size: 1rem;
+  text-align: start;
+}
+
+.sheetItem[data-danger] {
+  color: var(--app-color-danger);
+}
+
+.sheetItem:disabled {
+  color: var(--app-color-text-muted);
+  cursor: not-allowed;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--mantine-spacing-sm);
+}
+
+.navHeading {
+  display: flex;
+  align-items: center;
+  min-height: 2rem;
+  padding-inline: var(--mantine-spacing-sm);
+  color: var(--app-color-text-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.navItem {
+  min-height: 2rem;
+}

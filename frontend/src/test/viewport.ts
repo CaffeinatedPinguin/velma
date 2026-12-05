@@ -8,6 +8,8 @@ export const PHONE_WIDTH = 390
 const ROOT_FONT_SIZE = 16
 const MAX_WIDTH = /\(max-width:\s*([\d.]+)em\)/
 const MIN_WIDTH = /\(min-width:\s*([\d.]+)em\)/
+// The drag decision: a mouse-like pointer has hover and fine targeting (ADR 0008).
+const PRECISE_POINTER = /\(hover:\s*hover\).*\(pointer:\s*fine\)/
 
 interface TrackedQuery {
   list: MediaQueryList
@@ -16,9 +18,13 @@ interface TrackedQuery {
 }
 
 let currentWidth = DESKTOP_WIDTH
+let precisePointer = false
 const trackedQueries = new Map<string, TrackedQuery>()
 
 function matches(query: string, width: number): boolean {
+  if (PRECISE_POINTER.test(query)) {
+    return precisePointer
+  }
   const max = MAX_WIDTH.exec(query)
   if (max !== null) {
     return width / ROOT_FONT_SIZE <= Number(max[1])
@@ -70,17 +76,9 @@ function mediaQueryList(query: string): TrackedQuery {
   return tracked
 }
 
-export function viewport(width: number): void {
-  currentWidth = width
-  Object.defineProperty(window, 'innerWidth', {
-    configurable: true,
-    writable: true,
-    value: width,
-  })
-  window.matchMedia = (query: string): MediaQueryList => mediaQueryList(query).list
-
+function notifyChanges(): void {
   for (const [query, tracked] of trackedQueries) {
-    const next = matches(query, width)
+    const next = matches(query, currentWidth)
     if (tracked.matches === next) {
       continue
     }
@@ -90,4 +88,21 @@ export function viewport(width: number): void {
       listener(event)
     }
   }
+}
+
+export function viewport(width: number): void {
+  currentWidth = width
+  Object.defineProperty(window, 'innerWidth', {
+    configurable: true,
+    writable: true,
+    value: width,
+  })
+  window.matchMedia = (query: string): MediaQueryList => mediaQueryList(query).list
+  notifyChanges()
+}
+
+/** Cuts or restores hover and fine targeting for the drag decision. */
+export function setPrecisePointer(enabled: boolean): void {
+  precisePointer = enabled
+  notifyChanges()
 }

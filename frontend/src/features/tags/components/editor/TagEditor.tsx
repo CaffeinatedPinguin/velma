@@ -1,8 +1,7 @@
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TagResponse } from '../../../../shared/api/generated/types'
-import { TagDialog } from '../TagDialog'
-import { TagDiscardDialog } from './TagDiscardDialog'
+import { AppDialog, DiscardChangesDialog } from '../../../../shared/ui'
 import { TagEditorForm } from './TagEditorForm'
 import { useTagEditorModel } from './useTagEditor'
 
@@ -28,14 +27,14 @@ export function TagEditor({
 
   return (
     <>
-      <TagDialog
+      <AppDialog
         title={model.isEditing ? t('tags.editTitle') : t('tags.newTitle')}
         onClose={model.requestClose}
       >
         <TagEditorForm model={model} />
-      </TagDialog>
+      </AppDialog>
       {model.discardOpened ? (
-        <TagDiscardDialog onCancel={model.dismissDiscard} onDiscard={onClose} />
+        <DiscardChangesDialog onCancel={model.dismissDiscard} onDiscard={onClose} />
       ) : null}
     </>
   )

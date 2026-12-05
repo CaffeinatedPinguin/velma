@@ -1,28 +1,32 @@
 import { Button, Group, Text } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import { TagDialog } from '../TagDialog'
+import { AppDialog } from './AppDialog'
 
-interface TagDiscardDialogProps {
+interface DiscardChangesDialogProps {
   readonly onCancel: () => void
   readonly onDiscard: () => void
 }
 
-export function TagDiscardDialog({ onCancel, onDiscard }: TagDiscardDialogProps): ReactElement {
+// The one confirmation for dropping a changed draft (ADR 0008, "Mobile i edytory").
+export function DiscardChangesDialog({
+  onCancel,
+  onDiscard,
+}: DiscardChangesDialogProps): ReactElement {
   const { t } = useTranslation()
   return (
-    <TagDialog title={t('tags.discardTitle')} onClose={onCancel}>
+    <AppDialog title={t('common.discardTitle')} onClose={onCancel}>
       <Group justify="space-between" gap="sm">
-        <Text size="sm">{t('tags.discardText')}</Text>
+        <Text size="sm">{t('common.discardText')}</Text>
         <Group gap="sm">
           <Button variant="default" onClick={onCancel}>
-            {t('tags.cancel')}
+            {t('common.cancel')}
           </Button>
           <Button color="red" onClick={onDiscard}>
-            {t('tags.discard')}
+            {t('common.discard')}
           </Button>
         </Group>
       </Group>
-    </TagDialog>
+    </AppDialog>
   )
 }

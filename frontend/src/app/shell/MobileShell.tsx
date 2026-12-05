@@ -3,6 +3,7 @@ import { IconCalendar, IconDots, IconLogout, IconSettings, IconTag } from '@tabl
 import { Link } from '@tanstack/react-router'
 import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { TaskListsNav } from '../../features/tasks'
 import { RoutePath } from '../../shared/routing/paths'
 import styles from './shell.module.css'
 
@@ -69,6 +70,45 @@ interface MoreSheetProps {
   readonly onLogout: () => void
 }
 
+interface MoreSheetContentProps {
+  readonly pathname: string
+  readonly onClose: () => void
+  readonly onLogout: () => void
+}
+
+function MoreSheetContent({ pathname, onClose, onLogout }: MoreSheetContentProps): ReactElement {
+  const { t } = useTranslation()
+  return (
+    <Stack gap="sm" className={styles.sheet}>
+      <TaskListsNav pathname={pathname} touch onNavigate={onClose} />
+      <MoreSheetNav
+        to={RoutePath.TAGS}
+        label={t('shell.nav.tags')}
+        icon={<IconTag className={styles.icon} aria-hidden />}
+        active={pathname === RoutePath.TAGS}
+        onClose={onClose}
+      />
+      <MoreSheetNav
+        to={RoutePath.SETTINGS}
+        label={t('shell.nav.settings')}
+        icon={<IconSettings className={styles.icon} aria-hidden />}
+        active={pathname === RoutePath.SETTINGS}
+        onClose={onClose}
+      />
+      <Button
+        variant="subtle"
+        color="gray"
+        fullWidth
+        className={styles.touchTarget}
+        leftSection={<IconLogout className={styles.icon} aria-hidden />}
+        onClick={onLogout}
+      >
+        {t('shell.logout')}
+      </Button>
+    </Stack>
+  )
+}
+
 export function MoreSheet({ opened, pathname, onClose, onLogout }: MoreSheetProps): ReactElement {
   const { t } = useTranslation()
   return (
@@ -80,32 +120,7 @@ export function MoreSheet({ opened, pathname, onClose, onLogout }: MoreSheetProp
       closeButtonProps={{ 'aria-label': t('common.close') }}
       padding="md"
     >
-      <Stack gap="sm" className={styles.sheet}>
-        <MoreSheetNav
-          to={RoutePath.TAGS}
-          label={t('shell.nav.tags')}
-          icon={<IconTag className={styles.icon} aria-hidden />}
-          active={pathname === RoutePath.TAGS}
-          onClose={onClose}
-        />
-        <MoreSheetNav
-          to={RoutePath.SETTINGS}
-          label={t('shell.nav.settings')}
-          icon={<IconSettings className={styles.icon} aria-hidden />}
-          active={pathname === RoutePath.SETTINGS}
-          onClose={onClose}
-        />
-        <Button
-          variant="subtle"
-          color="gray"
-          fullWidth
-          className={styles.touchTarget}
-          leftSection={<IconLogout className={styles.icon} aria-hidden />}
-          onClick={onLogout}
-        >
-          {t('shell.logout')}
-        </Button>
-      </Stack>
+      <MoreSheetContent pathname={pathname} onClose={onClose} onLogout={onLogout} />
     </Drawer>
   )
 }

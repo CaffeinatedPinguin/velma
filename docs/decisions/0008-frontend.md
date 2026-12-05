@@ -8,8 +8,9 @@
 
 Obecny frontend ma polskie teksty w kodzie, ręczny klient API, ręczne schematy Zod bez sprawdzenia
 z kontraktem, workspace pnpm z kilkoma pakietami i globalny store. Dobre elementy, które
-przenosimy: jeden właściciel szkicu edytora nad przełącznikiem desktop/mobile, przeciąganie tylko
-dla precyzyjnego wskaźnika z menu jako alternatywą, bezpieczne przekierowanie po logowaniu i data
+przenosimy: jeden właściciel szkicu edytora nad przełącznikiem desktop/mobile, przeciąganie
+uchwytem dla precyzyjnego wskaźnika i przytrzymaniem na telefonie, z menu jako alternatywą,
+bezpieczne przekierowanie po logowaniu i data
 biznesowa zmieniająca się o północy. Układ kodu pochodzi z ADR 0004, 0006 i 0009 wakey. Decyzje
 zapadły w grill-me 2026-11-30 (D10, D15).
 
@@ -90,8 +91,10 @@ frontend/src/
   zapytania i mutacje. **Szkic edytora ma jednego właściciela** nad przełącznikiem desktop/mobile,
   więc zmiana szerokości okna nie gubi wpisanych danych.
 - Zamknięcie czystego edytora nie pyta o potwierdzenie; pyta tylko edytor ze zmianami.
-- Przeciąganie (dnd-kit) tylko dla `(hover: hover) and (pointer: fine)`. Każde przeciąganie ma
-  alternatywę w menu („Przenieś wyżej/niżej”, „Przenieś do kolumny”), dostępną zawsze.
+- Przeciąganie (dnd-kit): precyzyjny wskaźnik (`(hover: hover) and (pointer: fine)`) przeciąga
+  uchwytem ⋮⋮; na telefonie listy — a w przyszłości zadania w widoku listy — przeciąga się
+  przytrzymaniem wiersza. W kanbanie na telefonie przenoszenia przeciąganiem nie ma. Menu
+  („Przenieś wyżej/niżej”, „Przenieś do kolumny”) jest alternatywą zawsze.
 
 ### Makiety (D15)
 - Każdy etap z ekranami zaczyna się falą makiet: statyczne pliki HTML w `docs/specs/screens/*.html`

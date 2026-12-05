@@ -6,6 +6,14 @@ export const RoutePath = {
   LOGGED_OUT: '/logged-out',
   TAGS: '/tags',
   SETTINGS: '/settings',
+  LISTS: '/lists',
+  LISTS_INBOX: '/lists/inbox',
+  LIST_DETAIL: '/lists/$listId',
 } as const
 
 export type RoutePath = (typeof RoutePath)[keyof typeof RoutePath]
+
+/** The href of one list; the sidebar compares it with the current pathname. */
+export function taskListPath(listId: string): string {
+  return `${RoutePath.LISTS}/${encodeURIComponent(listId)}`
+}
