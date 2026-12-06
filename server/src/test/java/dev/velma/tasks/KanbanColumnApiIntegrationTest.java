@@ -27,6 +27,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
@@ -35,6 +38,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
+@ExtendWith(OutputCaptureExtension.class)
 class KanbanColumnApiIntegrationTest extends SecurityIntegrationTest {
 
     private static final String LISTS_PATH = "/api/v1/task-lists";
@@ -213,6 +217,29 @@ class KanbanColumnApiIntegrationTest extends SecurityIntegrationTest {
         assertThat(statusOf(afterDelete)).isEqualTo(404);
         assertThat(namesOf(items)).containsExactly("A", "C", "D");
         assertThat(positionsOf(items)).containsExactly(1, 2, 3);
+    }
+
+    @Test
+    void aCreatedAndADeletedColumnLeaveAnInfoLineWithTheIdAndNoLineWithTheName(CapturedOutput output) {
+        // given
+        Person owner = person("kanban-column-log-" + UUID.randomUUID());
+        TaskList list = taskListOf(owner, "Lista");
+        UUID listId = list.id();
+        String name = "TajnaNazwa-" + UUID.randomUUID();
+
+        // when
+        KanbanColumn created = kanbanColumnService().create(owner.id(), listId, new KanbanColumnDraft(name));
+        UUID columnId = created.id();
+        kanbanColumnService().delete(owner.id(), listId, columnId);
+
+        // then
+        List<String> createdLines = logEntries(output, "Created kanban column " + columnId);
+        List<String> deletedLines = logEntries(output, "Deleted kanban column " + columnId);
+        assertThat(createdLines).hasSize(1);
+        assertThat(deletedLines).hasSize(1);
+        assertThat(createdLines.getFirst()).contains("INFO");
+        assertThat(deletedLines.getFirst()).contains("INFO");
+        assertThat(output.getAll()).doesNotContain(name);
     }
 
     @Test
@@ -406,6 +433,10 @@ class KanbanColumnApiIntegrationTest extends SecurityIntegrationTest {
 
     private static JsonNode bodyJsonOf(MvcResult result) throws Exception {
         return MAPPER.readTree(bodyOf(result));
+    }
+
+    private static List<String> logEntries(CapturedOutput output, String fragment) {
+        return output.getOut().lines().filter(line -> line.contains(fragment)).toList();
     }
 
     private static List<String> namesOf(JsonNode items) {
