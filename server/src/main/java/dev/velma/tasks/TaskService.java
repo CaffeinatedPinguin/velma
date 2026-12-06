@@ -102,9 +102,16 @@ public class TaskService {
         return changed(store.restore(person, id), person, id, "Restored");
     }
 
-    /** Logs only an actual state change, so a repeated call leaves no line behind. */
+    /**
+     * Logs an actual state change and a missing task, so a repeated call leaves no line behind but a
+     * rejected one is not silent.
+     */
     private static Task changed(Optional<TaskStore.StateChange> result, PersonId person, UUID id, String action) {
-        TaskStore.StateChange change = result.orElseThrow(TaskError.TASK_NOT_FOUND::exception);
+        if (result.isEmpty()) {
+            log.info("Rejected a state change ({}): task {} of person {} does not exist.", action, id, person.value());
+            throw TaskError.TASK_NOT_FOUND.exception();
+        }
+        TaskStore.StateChange change = result.orElseThrow();
         if (change.changed()) {
             log.info("{} task {} of person {}.", action, id, person.value());
         }

@@ -270,6 +270,21 @@ class TaskStateApiIntegrationTest extends SecurityIntegrationTest {
         assertThat(output.getOut()).doesNotContain(title);
     }
 
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void aStateChangeOfAMissingTaskLeavesAnInfoLineWithTheIds(CapturedOutput output) throws Exception {
+        // given
+        Person owner = person("task-state-missing-" + UUID.randomUUID());
+        UUID missing = UUID.randomUUID();
+
+        // when
+        call(owner, missing, "complete");
+
+        // then
+        String personId = owner.id().value().toString();
+        assertThat(logLine(output, missing, "Rejected a state change")).contains("INFO", personId);
+    }
+
     private MvcResult call(Person owner, UUID id, String action) throws Exception {
         String path = TASKS_PATH + "/" + id + "/" + action;
         MockHttpServletRequestBuilder request = post(path).with(login(owner)).with(csrf());
