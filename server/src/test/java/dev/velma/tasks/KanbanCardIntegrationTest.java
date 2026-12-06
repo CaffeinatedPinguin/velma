@@ -1,6 +1,7 @@
 package dev.velma.tasks;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -30,6 +31,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -171,6 +173,14 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
 
         // then
         assertCard(cardOf(clampedToTheStart), targetId, 1);
+        assertThat(cardIdsIn(targetId)).containsExactly(moving.id(), targetFirst.id(), targetSecond.id());
+        assertThat(positionsIn(targetId)).containsExactly(1, 2, 3);
+
+        // when the smallest int must clamp to the start without overflowing
+        MvcResult clampedFromIntMin = moveCard(owner, moving.id(), targetId, Integer.MIN_VALUE);
+
+        // then
+        assertCard(cardOf(clampedFromIntMin), targetId, 1);
         assertThat(cardIdsIn(targetId)).containsExactly(moving.id(), targetFirst.id(), targetSecond.id());
         assertThat(positionsIn(targetId)).containsExactly(1, 2, 3);
     }
@@ -365,6 +375,29 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
+    void theDatabaseRejectsAPositionOnAClosedCardAndAColumnOfAnotherList() {
+        // given
+        Person owner = person("kanban-card-schema-" + UUID.randomUUID());
+        TaskList ownList = taskListOf(owner, "Wlasna");
+        TaskList otherList = taskListOf(owner, "Inna");
+        KanbanColumn ownColumn = columnOf(owner, ownList.id(), "A");
+        KanbanColumn otherColumn = columnOf(owner, otherList.id(), "B");
+        UUID ownerId = owner.id().value();
+        UUID ownListId = ownList.id();
+        UUID ownColumnId = ownColumn.id();
+        UUID otherColumnId = otherColumn.id();
+
+        // when
+        // then
+        assertThatThrownBy(() -> insertCompletedCard(ownerId, ownListId, ownColumnId, 1))
+                .as("a completed task cannot keep a card position")
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> insertOpenCard(ownerId, ownListId, otherColumnId, 1))
+                .as("a card column must belong to the task list")
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
     void aForeignOrMissingTaskAndAForeignColumnDoNotLeak() throws Exception {
         // given
         Person owner = person("kanban-card-owner-" + UUID.randomUUID());
@@ -423,7 +456,7 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
             // when
             assertThat(ready.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
             start.countDown();
-            awaitColumnLockWaiters(holderPid, COLUMN_LOCK_WAITERS);
+            awaitLockWaiters(holderPid, COLUMN_LOCK_WAITERS);
             connection.commit();
             List<Integer> statuses = List.of(
                     firstMove.get(WAIT_SECONDS, TimeUnit.SECONDS), secondMove.get(WAIT_SECONDS, TimeUnit.SECONDS));
@@ -432,6 +465,78 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
             assertThat(statuses).containsExactly(200, 200);
             assertThat(positionsIn(columnId)).containsExactly(1, 2);
             assertThat(cardIdsIn(columnId)).containsExactlyInAnyOrder(firstId, secondId);
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void aCardMoveWaitsForTheTaskListRowBeforeTheColumnRows() throws Exception {
+        // given
+        Person owner = person("kanban-card-list-lock-" + UUID.randomUUID());
+        TaskList list = taskListOf(owner, "Lista");
+        KanbanColumn column = columnOf(owner, list.id(), "A");
+        UUID listId = list.id();
+        UUID columnId = column.id();
+        CardView card = cardOf(createCard(owner, "A1", listId, null));
+        UUID cardId = card.id();
+        ExecutorService executor = Executors.newFixedThreadPool(1);
+        try (Connection connection = bean(DataSource.class).getConnection()) {
+            connection.setAutoCommit(false);
+            lockTaskList(connection, listId);
+            int holderPid = holderPid(connection);
+            Future<Integer> move = executor.submit(() -> moveStatus(owner, cardId, columnId, 1));
+
+            // when
+            awaitLockWaiters(holderPid, 1);
+            boolean finishedBeforeRelease = move.isDone();
+            connection.commit();
+            int status = move.get(WAIT_SECONDS, TimeUnit.SECONDS);
+
+            // then
+            assertThat(finishedBeforeRelease).isFalse();
+            assertThat(status).isEqualTo(200);
+            assertThat(positionsIn(columnId)).containsExactly(1);
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void twoCardsMovedInOppositeDirectionsBetweenTwoColumnsKeepDensePositions() throws Exception {
+        // given
+        Person owner = person("kanban-card-opposite-" + UUID.randomUUID());
+        TaskList list = taskListOf(owner, "Lista");
+        KanbanColumn left = columnOf(owner, list.id(), "A");
+        KanbanColumn right = columnOf(owner, list.id(), "B");
+        UUID listId = list.id();
+        UUID leftId = left.id();
+        UUID rightId = right.id();
+        CardView leftCard = cardOf(createCard(owner, "A1", listId, leftId));
+        CardView rightCard = cardOf(createCard(owner, "B1", listId, rightId));
+        UUID leftCardId = leftCard.id();
+        UUID rightCardId = rightCard.id();
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<Integer> leftToRight =
+                    executor.submit(gated(ready, start, () -> moveStatus(owner, leftCardId, rightId, 1)));
+            Future<Integer> rightToLeft =
+                    executor.submit(gated(ready, start, () -> moveStatus(owner, rightCardId, leftId, 1)));
+
+            // when
+            assertThat(ready.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+            List<Integer> statuses = List.of(
+                    leftToRight.get(WAIT_SECONDS, TimeUnit.SECONDS), rightToLeft.get(WAIT_SECONDS, TimeUnit.SECONDS));
+
+            // then
+            assertThat(statuses).containsExactly(200, 200);
+            assertThat(cardIdsIn(leftId)).containsExactly(rightCardId);
+            assertThat(cardIdsIn(rightId)).containsExactly(leftCardId);
+            assertThat(positionsIn(leftId)).containsExactly(1);
+            assertThat(positionsIn(rightId)).containsExactly(1);
         } finally {
             executor.shutdownNow();
         }
@@ -528,6 +633,30 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
                 .param(ownerId)
                 .query(Long.class)
                 .single();
+    }
+
+    private void insertCompletedCard(UUID personId, UUID listId, UUID columnId, int position) {
+        jdbc().sql("insert into task (id, person_id, title, priority, list_id, kanban_column_id,"
+                        + " kanban_position, completed_at, created_at, updated_at)"
+                        + " values (?, ?, 'Ukonczona', 'NONE', ?, ?, ?, now(), now(), now())")
+                .param(UUID.randomUUID())
+                .param(personId)
+                .param(listId)
+                .param(columnId)
+                .param(position)
+                .update();
+    }
+
+    private void insertOpenCard(UUID personId, UUID listId, UUID columnId, int position) {
+        jdbc().sql("insert into task (id, person_id, title, priority, list_id, kanban_column_id,"
+                        + " kanban_position, created_at, updated_at)"
+                        + " values (?, ?, 'Otwarta', 'NONE', ?, ?, ?, now(), now())")
+                .param(UUID.randomUUID())
+                .param(personId)
+                .param(listId)
+                .param(columnId)
+                .param(position)
+                .update();
     }
 
     private List<UUID> cardIdsIn(UUID columnId) {
@@ -676,19 +805,19 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
         };
     }
 
-    private void awaitColumnLockWaiters(int holderPid, int expected) {
+    private void awaitLockWaiters(int holderPid, int expected) {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(LOCK_WAIT_SECONDS);
         int waiting = 0;
         while (waiting < expected && System.nanoTime() < deadline) {
-            waiting = columnLockWaiters(holderPid);
+            waiting = lockWaiters(holderPid);
             if (waiting < expected) {
                 LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(LOCK_POLL_MILLIS));
             }
         }
-        assertThat(waiting).as("requests blocked behind the kanban_column row").isEqualTo(expected);
+        assertThat(waiting).as("requests blocked behind the locked row").isEqualTo(expected);
     }
 
-    private int columnLockWaiters(int holderPid) {
+    private int lockWaiters(int holderPid) {
         long waiting = jdbc().sql("""
                 with recursive blocked(pid) as (
                     select pid
@@ -718,6 +847,15 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
         try (PreparedStatement lock =
                 connection.prepareStatement("select id from kanban_column where id = ? for update")) {
             lock.setObject(1, columnId);
+            try (ResultSet rows = lock.executeQuery()) {
+                assertThat(rows.next()).isTrue();
+            }
+        }
+    }
+
+    private static void lockTaskList(Connection connection, UUID listId) throws Exception {
+        try (PreparedStatement lock = connection.prepareStatement("select id from task_list where id = ? for update")) {
+            lock.setObject(1, listId);
             try (ResultSet rows = lock.executeQuery()) {
                 assertThat(rows.next()).isTrue();
             }

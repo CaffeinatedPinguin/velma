@@ -214,8 +214,10 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
   wznowienie wraca do kolumny na koniec. Przeniesienie karty blokuje wiersz kolumny (przy
   przeniesieniu między kolumnami obie), więc równoległe przeniesienia nie psują pozycji.
 - Zadanie zapamiętuje kolumnę także wtedy, gdy jest ukończone albo zarchiwizowane: wtedy nie ma
-  pozycji, a po wznowieniu lub przywróceniu wraca na koniec tej samej kolumny; jeśli kolumny już nie
-  ma, trafia do „Bez kolumny”. `PUT /api/v1/tasks/{id}/kanban-card` przenosi kartę do kolumny (albo
+  pozycji. Wznowienie wraca na koniec tej samej kolumny, a przywrócenie z archiwum wraca tam tylko
+  wtedy, gdy zadanie nie jest ukończone — przywrócone ukończone zadanie zostaje poza kolumną, dopóki
+  nie zostanie wznowione. Jeśli kolumny już nie ma, zadanie trafia do „Bez kolumny”.
+  `PUT /api/v1/tasks/{id}/kanban-card` przenosi kartę do kolumny (albo
   do „Bez kolumny” przy pustym `kanbanColumnId`) i przycina cel do 1..N+1; zadanie ukończone albo
   zarchiwizowane odpowiada 409.
 - Ukończone zadania są w zwiniętej sekcji „Ukończone” pod tablicą.

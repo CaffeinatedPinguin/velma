@@ -112,9 +112,12 @@ public class TaskStore {
         return tasks.findByIdAndPersonId(id, owner.value()).map(entity -> {
             requireNotArchived(entity);
             Instant now = clock.instant();
-            boolean changed = entity.complete(now);
+            boolean changed = entity.getCompletedAt() == null;
             if (changed) {
+                // The card leaves the column before the flag is written, so the database check never sees a position on
+                // a completed task.
                 cards.suspend(owner, entity);
+                entity.complete(now);
             }
             return stateChange(entity, changed);
         });
@@ -140,9 +143,12 @@ public class TaskStore {
         lock(owner);
         return tasks.findByIdAndPersonId(id, owner.value()).map(entity -> {
             Instant now = clock.instant();
-            boolean changed = entity.archive(now);
+            boolean changed = entity.getArchivedAt() == null;
             if (changed) {
+                // The card leaves the column before the flag is written, so the database check never sees a position on
+                // an archived task.
                 cards.suspend(owner, entity);
+                entity.archive(now);
             }
             return stateChange(entity, changed);
         });

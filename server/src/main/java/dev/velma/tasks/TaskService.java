@@ -66,11 +66,6 @@ public class TaskService {
         return find(person, id).orElseThrow(TaskError.TASK_NOT_FOUND::exception);
     }
 
-    /** Replaces the whole task without touching its kanban column. */
-    public Task update(PersonId person, UUID id, TaskDraft draft) {
-        return update(person, id, draft, null);
-    }
-
     /**
      * Replaces the whole task. Without a zone the existing schedule keeps its zone and a newly added
      * schedule takes the effective zone of the person; a zone without a schedule is rejected. The
@@ -128,7 +123,6 @@ public class TaskService {
 
     /** Removes the task physically; its tag assignments and occurrence statuses go through the database cascade. */
     public void delete(PersonId person, UUID id) {
-
         if (!store.delete(person, id)) {
             log.info("Rejected a delete: task {} of person {} does not exist.", id, person.value());
             throw TaskError.TASK_NOT_FOUND.exception();

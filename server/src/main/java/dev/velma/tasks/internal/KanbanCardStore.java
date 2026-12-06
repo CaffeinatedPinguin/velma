@@ -21,7 +21,8 @@ import org.springframework.stereotype.Component;
  * The persistence steps of a kanban card. Positions are dense 1..N among the open, unarchived tasks
  * of a column; a completed or archived task keeps its column but loses the position, so it returns to
  * the end of that column when it is reinstated. Every method runs inside the caller's task
- * transaction and locks the column rows it changes in a fixed id order.
+ * transaction. The column rows it changes are locked after the task list row, so a move serialises
+ * with a column reorder instead of fighting it, and always in a fixed id order.
  */
 @Slf4j
 @Component
@@ -33,6 +34,8 @@ class KanbanCardStore {
     private final TaskRepository tasks;
 
     private final KanbanColumnRepository columns;
+
+    private final TaskListRepository lists;
 
     /**
      * Places a created or replaced task in the requested column: the same column keeps the current
@@ -93,6 +96,7 @@ class KanbanCardStore {
 
     private void placeIn(PersonId owner, TaskEntity task, UUID requestedColumnId) {
         UUID existing = task.getKanbanColumnId();
+        lockList(owner, task.getListId());
         Map<UUID, KanbanColumnEntity> locked = lockColumns(owner, existing, requestedColumnId);
         requireSameList(owner, task, locked.get(requestedColumnId), requestedColumnId);
         if (!requestedColumnId.equals(existing)) {
@@ -106,6 +110,7 @@ class KanbanCardStore {
 
     private boolean placeAt(PersonId owner, TaskEntity task, UUID columnId, int targetPosition) {
         UUID existing = task.getKanbanColumnId();
+        lockList(owner, task.getListId());
         Map<UUID, KanbanColumnEntity> locked = lockColumns(owner, existing, columnId);
         if (!isInList(task, locked.get(columnId))) {
             return false;
@@ -117,6 +122,7 @@ class KanbanCardStore {
     }
 
     private void attach(PersonId owner, TaskEntity task, UUID columnId) {
+        lockList(owner, task.getListId());
         Optional<KanbanColumnEntity> found = columns.findByIdAndPersonIdForUpdate(columnId, owner.value());
         if (found.isEmpty()) {
             task.clearCard();
@@ -154,7 +160,7 @@ class KanbanCardStore {
     private void insert(PersonId owner, TaskEntity task, UUID columnId, int targetPosition) {
         UUID ownerId = owner.value();
         List<TaskEntity> cards = new ArrayList<>(tasks.findActiveCards(ownerId, columnId));
-        int index = Math.min(Math.max(targetPosition - CatalogPositions.FIRST_POSITION, 0), cards.size());
+        int index = CatalogPositions.insertIndex(targetPosition, cards.size());
         cards.add(index, task);
         CatalogPositions.renumber(cards, TaskEntity::moveTo);
     }
@@ -162,6 +168,18 @@ class KanbanCardStore {
     private void compact(PersonId owner, UUID columnId) {
         List<TaskEntity> cards = tasks.findActiveCards(owner.value(), columnId);
         CatalogPositions.renumber(cards, TaskEntity::moveTo);
+    }
+
+    /**
+     * Locks the list row before any column row (ADR 0003: person, list, column); a column reorder
+     * holds the same list row, so both serialise instead of deadlocking on columns in a different
+     * order. The Inbox has no list row.
+     */
+    private void lockList(PersonId owner, @Nullable UUID listId) {
+        if (listId != null
+                && lists.findByIdAndPersonIdForUpdate(listId, owner.value()).isEmpty()) {
+            throw TaskError.TASK_LIST_NOT_FOUND.exception();
+        }
     }
 
     private Map<UUID, KanbanColumnEntity> lockColumns(PersonId owner, @Nullable UUID existing, UUID requested) {

@@ -29,6 +29,13 @@
       )
     </sql>
 
+    <!-- A position belongs to an open, unarchived card; a completed or archived task keeps only the remembered column. -->
+    <sql>
+      alter table task add constraint task_kanban_position_active_ck check (
+        kanban_position is null or (completed_at is null and archived_at is null)
+      )
+    </sql>
+
     <!-- postgres-only: the unique position constraint is deferred to commit, so one transaction may pass through duplicate positions while renumbering. -->
     <addUniqueConstraint tableName="task"
                          columnNames="kanban_column_id, kanban_position"
