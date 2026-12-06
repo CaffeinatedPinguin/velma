@@ -2565,10 +2565,13 @@
             "type" : [ "boolean", "null" ]
           }
         }, {
+          "description" : "The task state; a missing value means OPEN",
           "in" : "query",
           "name" : "state",
           "required" : false,
           "schema" : {
+            "description" : "The task state; a missing value means OPEN",
+            "enum" : [ "OPEN", "COMPLETED", "ARCHIVED", "ALL" ],
             "type" : [ "string", "null" ]
           }
         }, {

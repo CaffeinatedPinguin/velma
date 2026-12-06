@@ -106,6 +106,45 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
+    void rejectsAStateOutsideThePublishedValues() throws Exception {
+        // given
+        Person owner = person("task-state-" + UUID.randomUUID());
+        MockHttpServletRequestBuilder request =
+                get(TASKS_PATH).param("state", "open").with(login(owner));
+
+        // when
+        MvcResult result = perform(request);
+
+        // then
+        assertThat(statusOf(result)).isEqualTo(400);
+        assertThat(codeOf(result)).isEqualTo(TaskError.INVALID_TASK_FILTER.getCode());
+    }
+
+    @Test
+    void rejectsADeadlineWindowOutsideTheScheduleYears() throws Exception {
+        // given
+        Person owner = person("task-deadline-" + UUID.randomUUID());
+        MockHttpServletRequestBuilder beforeRange =
+                get(TASKS_PATH).param("dueFrom", "1999-12-31").with(login(owner));
+        MockHttpServletRequestBuilder afterRange =
+                get(TASKS_PATH).param("dueTo", "3001-01-01").with(login(owner));
+        MockHttpServletRequestBuilder absurdFrom =
+                get(TASKS_PATH).param("dueFrom", "+999999999-12-31").with(login(owner));
+        MockHttpServletRequestBuilder absurdTo =
+                get(TASKS_PATH).param("dueTo", "+999999999-12-31").with(login(owner));
+
+        // when
+        List<MvcResult> results =
+                List.of(perform(beforeRange), perform(afterRange), perform(absurdFrom), perform(absurdTo));
+
+        // then
+        assertThat(results).allSatisfy(result -> {
+            assertThat(statusOf(result)).isEqualTo(400);
+            assertThat(codeOf(result)).isEqualTo(TaskError.INVALID_TASK_FILTER.getCode());
+        });
+    }
+
+    @Test
     void defaultsToOpenAndSelectsCompletedArchivedAndAll() throws Exception {
         // given
         Person owner = person("task-state-" + UUID.randomUUID());
@@ -253,6 +292,24 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
         assertThat(overdue).isTrue();
         assertThat(titles(completed)).isEmpty();
         assertThat(titles(archived)).isEmpty();
+    }
+
+    @Test
+    void storesTheExplicitRankOfEveryPriority() {
+        // given
+        Person owner = person("task-priority-" + UUID.randomUUID());
+
+        // when
+        for (TaskPriority priority : TaskPriority.values()) {
+            Task task = taskOf(owner, "Priorytet " + priority, priority, null);
+            int stored = jdbc().sql("select priority_rank from task where id = ?")
+                    .param(task.id())
+                    .query(Integer.class)
+                    .single();
+
+            // then
+            assertThat(stored).as("rank of %s", priority).isEqualTo(priority.rank());
+        }
     }
 
     @Test

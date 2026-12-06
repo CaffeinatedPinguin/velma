@@ -2336,7 +2336,8 @@ export interface operations {
                 sort?: string;
                 listId?: string | null;
                 inbox?: boolean | null;
-                state?: string | null;
+                /** @description The task state; a missing value means OPEN */
+                state?: "OPEN" | "COMPLETED" | "ARCHIVED" | "ALL" | null;
                 dueFrom?: string | null;
                 dueTo?: string | null;
                 overdue?: boolean | null;

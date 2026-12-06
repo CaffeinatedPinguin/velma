@@ -1,6 +1,7 @@
 package dev.velma.tasks.web;
 
 import dev.velma.tasks.TaskFilter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDate;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -14,7 +15,13 @@ import org.springdoc.core.annotations.ParameterObject;
 record TaskFilterRequest(
         @Nullable UUID listId,
         @Nullable Boolean inbox,
-        @Nullable String state,
+
+        @Schema(
+                description = "The task state; a missing value means OPEN",
+                allowableValues = {"OPEN", "COMPLETED", "ARCHIVED", "ALL"})
+        @Nullable
+        String state,
+
         @Nullable LocalDate dueFrom,
         @Nullable LocalDate dueTo,
         @Nullable Boolean overdue,

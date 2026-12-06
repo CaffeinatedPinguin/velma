@@ -22,6 +22,11 @@
       end
     </sql>
 
+    <!-- The database keeps the rank inside the range of TaskPriority.rank(). -->
+    <sql>
+      alter table task add constraint task_priority_rank_ck check (priority_rank between 0 and 3)
+    </sql>
+
     <!-- The list filters by person first and sorts by the priority rank. -->
     <createIndex tableName="task" indexName="task_person_priority_idx">
       <column name="person_id"/>

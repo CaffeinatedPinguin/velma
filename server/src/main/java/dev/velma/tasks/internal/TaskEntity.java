@@ -115,7 +115,7 @@ class TaskEntity extends BaseEntity {
         this.title = draft.title();
         this.description = draft.description();
         this.priority = draft.priority();
-        this.priorityRank = draft.priority().ordinal();
+        this.priorityRank = draft.priority().rank();
         this.listId = draft.listId();
         this.recurrence = draft.recurrence();
         applySchedule(schedule);

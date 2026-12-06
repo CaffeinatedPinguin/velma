@@ -3,6 +3,7 @@ package dev.velma.tasks.internal;
 import dev.velma.identity.PersonId;
 import dev.velma.tasks.TaskError;
 import dev.velma.tasks.TaskFilter;
+import dev.velma.tasks.TaskScheduleYears;
 import dev.velma.tasks.TaskState;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -50,7 +51,7 @@ public record TaskListing(
     }
 
     private static void requireWindow(PersonId person, @Nullable LocalDate from, @Nullable LocalDate to) {
-        if (to != null && to.equals(LocalDate.MAX)) {
+        if (outsideScheduleYears(from) || outsideScheduleYears(to)) {
             rejectWindow(person, from, to);
         }
         if (from != null && to != null) {
@@ -59,6 +60,10 @@ public record TaskListing(
                 rejectWindow(person, from, to);
             }
         }
+    }
+
+    private static boolean outsideScheduleYears(@Nullable LocalDate date) {
+        return date != null && !TaskScheduleYears.allows(date.getYear());
     }
 
     private static void rejectWindow(PersonId person, @Nullable LocalDate from, @Nullable LocalDate to) {
