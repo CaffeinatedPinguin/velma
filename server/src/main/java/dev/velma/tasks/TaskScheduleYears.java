@@ -4,9 +4,10 @@ import java.time.LocalDate;
 
 /**
  * The years a task schedule may name: 2000–3000, with the exclusive end of the last day allowed to
- * fall on 3001-01-01. The owner chose this product range; it is deliberately not public API.
+ * fall on 3001-01-01. The owner chose this product range; the module uses it with the schedule and
+ * the deadline filter.
  */
-final class TaskScheduleYears {
+public final class TaskScheduleYears {
 
     private static final int MIN_YEAR = 2000;
 
@@ -17,7 +18,7 @@ final class TaskScheduleYears {
     private TaskScheduleYears() {}
 
     /** Whether a date or a date-time field stays inside the accepted years. */
-    static boolean allows(int year) {
+    public static boolean allows(int year) {
         return year >= MIN_YEAR && year <= MAX_YEAR;
     }
 
