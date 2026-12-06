@@ -5,6 +5,7 @@ import { Language } from '../../shared/i18n/language'
 import { apiKey, clearXsrfCookie, mockApi, restoreApi, setXsrfCookie } from '../../test/apiAdapter'
 import type { ApiReply, ApiResponder } from '../../test/apiAdapter'
 import { renderApp } from '../../test/renderApp'
+import { resources as authTexts } from './i18n'
 
 const OPTIONS_PATH = ['', 'api', 'v1', 'auth', 'options'].join('/')
 const ME_PATH = ['', 'api', 'v1', 'me'].join('/')
@@ -173,5 +174,14 @@ describe('login options', () => {
 
     expect(await screen.findByRole('button', { name: 'Zaloguj przez SSO' })).toBeTruthy()
     expect(screen.queryByLabelText('Login')).toBeNull()
+  })
+})
+
+describe('provider failure', () => {
+  it('shows the provider message when the address carries ?error', async () => {
+    mockApi(respondWith())
+    renderApp('/login?error')
+
+    expect(await screen.findByText(authTexts.pl.auth.login.providerError)).toBeTruthy()
   })
 })
