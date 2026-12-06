@@ -35,6 +35,9 @@ import java.util.concurrent.TimeUnit;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -754,6 +757,28 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void logsTheCreationAndDeletionWithTheTaskIdButNeverTheTitle(CapturedOutput output) throws Exception {
+        // given
+        Person owner = person("task-log-" + UUID.randomUUID());
+        String title = "Secret title " + UUID.randomUUID();
+        String personId = owner.id().value().toString();
+        Json fields = new Json();
+        fields.put("title", title);
+
+        // when
+        JsonNode created = createTask(owner, fields.text());
+        UUID id = UUID.fromString(text(created, "id"));
+        MvcResult deletion = callDelete(owner, id);
+
+        // then
+        assertStatus(deletion, 204);
+        assertThat(logLineWith(output, id, "Created task")).contains("INFO", personId);
+        assertThat(logLineWith(output, id, "Deleted task")).contains("INFO", personId);
+        assertThat(output.getOut()).doesNotContain(title);
+    }
+
+    @Test
     void deletingATagRemovesItsAssignmentsAndKeepsTheTask() throws Exception {
         // given
         Person owner = person("task-" + UUID.randomUUID());
@@ -1235,6 +1260,13 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
     private MockHttpServletRequestBuilder deleteTag(Person owner, UUID id) {
         String path = TAGS_PATH + "/" + id;
         return delete(path).with(login(owner)).with(csrf());
+    }
+
+    private static String logLineWith(CapturedOutput output, UUID id, String fragment) {
+        return output.getOut().lines()
+                .filter(line -> line.contains(id.toString()) && line.contains(fragment))
+                .findFirst()
+                .orElse("");
     }
 
     private JsonNode bodyJson(MvcResult result) throws Exception {
