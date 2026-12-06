@@ -26,7 +26,8 @@ public record TaskDraft(
         @Nullable LocalDate endDateExclusive,
         @Nullable LocalDateTime startAt,
         @Nullable LocalDateTime endAt,
-        @Nullable String zone) {
+        @Nullable String zone,
+        @Nullable Recurrence recurrence) {
 
     public static final int TITLE_MIN_LENGTH = 1;
 

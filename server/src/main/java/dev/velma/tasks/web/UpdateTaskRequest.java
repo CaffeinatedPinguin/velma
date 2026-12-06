@@ -1,5 +1,6 @@
 package dev.velma.tasks.web;
 
+import dev.velma.tasks.Recurrence;
 import dev.velma.tasks.TaskDraft;
 import dev.velma.tasks.TaskPriority;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -51,10 +52,23 @@ record UpdateTaskRequest(
         LocalDateTime endAt,
 
         @Schema(description = "The IANA zone of the schedule; a missing value keeps the stored zone") @Nullable
-        String zone) {
+        String zone,
+
+        @Schema(description = "The recurrence rule; requires a schedule", enumAsRef = true) @Nullable
+        Recurrence recurrence) {
 
     TaskDraft toDraft() {
         return new TaskDraft(
-                title, description, priority, listId, tagIds, startDate, endDateExclusive, startAt, endAt, zone);
+                title,
+                description,
+                priority,
+                listId,
+                tagIds,
+                startDate,
+                endDateExclusive,
+                startAt,
+                endAt,
+                zone,
+                recurrence);
     }
 }

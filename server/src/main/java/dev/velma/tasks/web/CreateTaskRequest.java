@@ -1,5 +1,6 @@
 package dev.velma.tasks.web;
 
+import dev.velma.tasks.Recurrence;
 import dev.velma.tasks.TaskDraft;
 import dev.velma.tasks.TaskPriority;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -48,10 +49,23 @@ record CreateTaskRequest(
         LocalDateTime startAt,
 
         @Schema(description = "The local end of a timed range") @Nullable
-        LocalDateTime endAt) {
+        LocalDateTime endAt,
+
+        @Schema(description = "The recurrence rule; requires a schedule", enumAsRef = true) @Nullable
+        Recurrence recurrence) {
 
     TaskDraft toDraft() {
         return new TaskDraft(
-                title, description, priority, listId, tagIds, startDate, endDateExclusive, startAt, endAt, null);
+                title,
+                description,
+                priority,
+                listId,
+                tagIds,
+                startDate,
+                endDateExclusive,
+                startAt,
+                endAt,
+                null,
+                recurrence);
     }
 }

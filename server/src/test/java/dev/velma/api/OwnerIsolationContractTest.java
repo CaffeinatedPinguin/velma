@@ -16,11 +16,14 @@ import dev.velma.tags.TagService;
 import dev.velma.tasks.KanbanColumn;
 import dev.velma.tasks.KanbanColumnDraft;
 import dev.velma.tasks.KanbanColumnService;
+import dev.velma.tasks.OccurrenceStatus;
+import dev.velma.tasks.Recurrence;
 import dev.velma.tasks.Task;
 import dev.velma.tasks.TaskDraft;
 import dev.velma.tasks.TaskList;
 import dev.velma.tasks.TaskListDraft;
 import dev.velma.tasks.TaskListService;
+import dev.velma.tasks.TaskOccurrenceService;
 import dev.velma.tasks.TaskPriority;
 import dev.velma.tasks.TaskService;
 import dev.velma.testsupport.ContractFile;
@@ -33,6 +36,7 @@ import dev.velma.web.PageQuery;
 import dev.velma.web.PublicEndpoint;
 import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -61,6 +65,8 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
 
     private static final ObjectMapper MAPPER = JsonMapper.builder().build();
 
+    private static final LocalDate ANCHOR = LocalDate.of(2025, 7, 1);
+
     private static final Set<String> WRITE_METHODS = Set.of("post", "put", "patch", "delete");
 
     private static final Pattern PATH_VARIABLE = Pattern.compile("\\{[^}]+}");
@@ -84,7 +90,9 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
             Map.entry("createKanbanColumn", this::createKanbanColumn),
             Map.entry("updateKanbanColumn", this::updateKanbanColumn),
             Map.entry("deleteKanbanColumn", this::deleteKanbanColumn),
-            Map.entry("moveKanbanColumn", this::moveKanbanColumn));
+            Map.entry("moveKanbanColumn", this::moveKanbanColumn),
+            Map.entry("setTaskOccurrenceStatus", this::setTaskOccurrenceStatus),
+            Map.entry("clearTaskOccurrenceStatus", this::clearTaskOccurrenceStatus));
 
     @Test
     void everyOperationRejectsAnUnauthenticatedCaller() throws Exception {
@@ -415,14 +423,87 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         assertThat(stored).isTrue();
     }
 
+    private void setTaskOccurrenceStatus(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("task-owner-" + UUID.randomUUID());
+        Person other = person("task-other-" + UUID.randomUUID());
+        Task task = recurringTaskOf(owner);
+        String path = occurrencePath(operation, task);
+        MockHttpServletRequestBuilder update = request(HttpMethod.PUT, path)
+                .with(login(other))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"COMPLETED\"}");
+
+        // when
+        MvcResult result = perform(update);
+
+        // then
+        Long stored = occurrenceStatusCount(task);
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(stored).isZero();
+    }
+
+    private void clearTaskOccurrenceStatus(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("task-owner-" + UUID.randomUUID());
+        Person other = person("task-other-" + UUID.randomUUID());
+        Task task = recurringTaskOf(owner);
+        taskOccurrenceService().setOccurrenceStatus(owner.id(), task.id(), ANCHOR, OccurrenceStatus.COMPLETED);
+        String path = occurrencePath(operation, task);
+        MockHttpServletRequestBuilder deletion =
+                request(HttpMethod.DELETE, path).with(login(other)).with(csrf());
+
+        // when
+        MvcResult result = perform(deletion);
+
+        // then
+        Long stored = occurrenceStatusCount(task);
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(stored).isEqualTo(1L);
+    }
+
+    private static String occurrencePath(ContractOperation operation, Task task) {
+        String taskId = task.id().toString();
+        String path = operation.path().replace("{id}", taskId);
+        return path.replace("{date}", ANCHOR.toString());
+    }
+
+    private Long occurrenceStatusCount(Task task) {
+        return jdbc().sql("select count(*) from task_occurrence_status where task_id = ?")
+                .param(task.id())
+                .query(Long.class)
+                .single();
+    }
+
+    private Task recurringTaskOf(Person owner) {
+        TaskDraft draft = new TaskDraft(
+                "Powtarzalne",
+                null,
+                TaskPriority.NONE,
+                null,
+                List.of(),
+                ANCHOR,
+                null,
+                null,
+                null,
+                null,
+                Recurrence.DAILY);
+        return taskService().create(owner.id(), draft);
+    }
+
     private Task taskOf(Person owner) {
         TaskDraft draft =
-                new TaskDraft("Zadanie", null, TaskPriority.NONE, null, List.of(), null, null, null, null, null);
+                new TaskDraft("Zadanie", null, TaskPriority.NONE, null, List.of(), null, null, null, null, null, null);
         return taskService().create(owner.id(), draft);
     }
 
     private TaskService taskService() {
         return bean(TaskService.class);
+    }
+
+    private TaskOccurrenceService taskOccurrenceService() {
+        return bean(TaskOccurrenceService.class);
     }
 
     private TaskList taskListOf(Person owner, String name) {

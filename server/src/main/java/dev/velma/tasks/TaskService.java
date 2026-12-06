@@ -34,6 +34,9 @@ public class TaskService {
         TaskDraft valid = requireValid(draft);
         ZoneId zone = profiles.effectiveZone(person);
         TaskSchedule schedule = TaskSchedule.create(valid.scheduleFields(), zone);
+        if (valid.recurrence() != null) {
+            valid.recurrence().requireValidFor(schedule);
+        }
         Task created = store.create(person, valid, schedule);
         int tagCount = created.tagIds().size();
         log.info(
@@ -63,7 +66,16 @@ public class TaskService {
         TaskDraft valid = requireValid(draft);
         requireValidZone(valid);
         ZoneId effectiveZone = profiles.effectiveZone(person);
-        Task updated = store.update(person, id, valid, effectiveZone).orElseThrow(TaskError.TASK_NOT_FOUND::exception);
+        TaskStore.UpdateResult result =
+                store.update(person, id, valid, effectiveZone).orElseThrow(TaskError.TASK_NOT_FOUND::exception);
+        Task updated = result.task();
+        if (result.recurrenceChanged()) {
+            log.info(
+                    "Changed recurrence of task {} of person {} to {}.",
+                    updated.id(),
+                    person.value(),
+                    updated.recurrence());
+        }
         int tagCount = updated.tagIds().size();
         log.info(
                 "Updated task {} of person {} in list {} with {} tags.",
@@ -74,7 +86,7 @@ public class TaskService {
         return updated;
     }
 
-    /** Removes the task physically; its tag assignments go with it through the database cascade. */
+    /** Removes the task physically; its tag assignments and occurrence statuses go through the database cascade. */
     public void delete(PersonId person, UUID id) {
         if (!store.delete(person, id)) {
             throw TaskError.TASK_NOT_FOUND.exception();

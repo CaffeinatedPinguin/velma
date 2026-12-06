@@ -23,7 +23,14 @@ public enum TaskError implements ErrorCode {
     TASK_ZONE_INVALID(HttpStatus.BAD_REQUEST, "The task time zone is invalid."),
     TASK_TAGS_TOO_MANY(HttpStatus.BAD_REQUEST, "The task has too many tags."),
     INVALID_SCHEDULE(HttpStatus.BAD_REQUEST, "The task schedule is invalid."),
-    INVALID_SCHEDULE_RANGE(HttpStatus.BAD_REQUEST, "The end of the task schedule is not after its start.");
+    INVALID_SCHEDULE_RANGE(HttpStatus.BAD_REQUEST, "The end of the task schedule is not after its start."),
+    RECURRENCE_REQUIRES_SCHEDULE(HttpStatus.BAD_REQUEST, "A repeating task needs a schedule."),
+    RECURRENCE_NOT_ALLOWED_FOR_MULTI_DAY_RANGE(HttpStatus.BAD_REQUEST, "A multi-day task range cannot repeat."),
+    RECURRENCE_WEEKDAYS_ANCHOR_INVALID(HttpStatus.BAD_REQUEST, "A weekday repetition must start on a weekday."),
+    INVALID_OCCURRENCE_WINDOW(HttpStatus.BAD_REQUEST, "The occurrence window is invalid."),
+    OCCURRENCE_NOT_IN_SERIES(HttpStatus.BAD_REQUEST, "The date is not part of the task series."),
+    TASK_NOT_RECURRING(HttpStatus.BAD_REQUEST, "The task does not repeat."),
+    OCCURRENCE_STATUS_INVALID(HttpStatus.BAD_REQUEST, "The occurrence status is invalid.");
 
     private final HttpStatus status;
 

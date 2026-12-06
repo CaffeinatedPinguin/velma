@@ -28,6 +28,8 @@ public class TaskStore {
 
     private final TaskTagRepository assignments;
 
+    private final TaskOccurrenceStore occurrenceStatuses;
+
     private final TaskListService lists;
 
     private final TagService tags;
@@ -35,6 +37,9 @@ public class TaskStore {
     private final PersonService persons;
 
     private final Clock clock;
+
+    /** The task and whether the update replaced its recurrence, so the service can log the change. */
+    public record UpdateResult(Task task, boolean recurrenceChanged) {}
 
     @Transactional
     public Task create(PersonId owner, TaskDraft draft, TaskSchedule schedule) {
@@ -49,24 +54,32 @@ public class TaskStore {
     /**
      * Replaces every stored field of the task; empty when the task is missing or belongs to another
      * person. The person lock serialises the write with a concurrent deletion of the target list and
-     * with a concurrent edit, so the zone is chosen from the state read under that lock.
+     * with a concurrent edit, and the task row lock serialises the write with an occurrence status;
+     * the zone is chosen from the state read under those locks.
      */
     @Transactional
-    public Optional<Task> update(PersonId owner, UUID id, TaskDraft draft, ZoneId effectiveZone) {
+    public Optional<UpdateResult> update(PersonId owner, UUID id, TaskDraft draft, ZoneId effectiveZone) {
         lock(owner);
-        Optional<TaskEntity> found = tasks.findByIdAndPersonId(id, owner.value());
+        Optional<TaskEntity> found = tasks.findByIdAndPersonIdForUpdate(id, owner.value());
         if (found.isEmpty()) {
             return Optional.empty();
         }
         requireList(owner, draft.listId());
         tags.requireOwned(owner, draft.tagIds());
         TaskEntity entity = found.get();
+        TaskSchedule previousSchedule = TaskMapper.scheduleOf(entity);
+        boolean recurrenceChanged = entity.recurrenceChanged(draft);
         TaskSchedule schedule = scheduleForUpdate(entity, draft, effectiveZone);
+        entity.requireValidRecurrence(draft, schedule);
+        boolean seriesChanged = entity.seriesChanged(previousSchedule, draft, schedule);
         entity.apply(draft, schedule);
+        if (seriesChanged) {
+            occurrenceStatuses.deleteForTask(owner, id);
+        }
         replaceTags(owner, id, draft.tagIds());
         tasks.flush();
         Task updated = TaskMapper.toTask(entity, draft.tagIds(), clock.instant());
-        return Optional.of(updated);
+        return Optional.of(new UpdateResult(updated, recurrenceChanged));
     }
 
     @Transactional(readOnly = true)

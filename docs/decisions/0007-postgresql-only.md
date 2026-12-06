@@ -81,6 +81,10 @@ bez zmian (D3, D20).
 | Natywny `UUID` właściciela w tabeli przypisań tagów zadań | `server/src/main/resources/db/changelog/changes/0012-task.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
 | Natywny `UUID` zadania i tagu w tabeli przypisań tagów zadań | `server/src/main/resources/db/changelog/changes/0012-task.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
 | Natywny `TIMESTAMPTZ` kolumn audytu w tabeli przypisań tagów zadań | `server/src/main/resources/db/changelog/changes/0012-task.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
+| Natywny `UUID` w tabeli statusów wystąpień | `server/src/main/resources/db/changelog/changes/0015-task-recurrence.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `UUID` właściciela w tabeli statusów wystąpień | `server/src/main/resources/db/changelog/changes/0015-task-recurrence.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `UUID` zadania w tabeli statusów wystąpień | `server/src/main/resources/db/changelog/changes/0015-task-recurrence.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `TIMESTAMPTZ` kolumn audytu w tabeli statusów wystąpień | `server/src/main/resources/db/changelog/changes/0015-task-recurrence.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
 
 ## Migracja na inną bazę
 

@@ -305,6 +305,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tasks/occurrences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the occurrences of the authenticated person's repeating tasks */
+        get: operations["listTaskOccurrences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tasks/{id}": {
         parameters: {
             query?: never;
@@ -324,13 +341,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tasks/{id}/occurrences/{date}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Settle one occurrence of a repeating task */
+        put: operations["setTaskOccurrenceStatus"];
+        post?: never;
+        /** Return one occurrence to the open state */
+        delete: operations["clearTaskOccurrenceStatus"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         ApiException: {
             /** @enum {string} */
-            code: "file_too_large" | "file_type_not_allowed" | "file_name_invalid" | "invalid_credentials" | "tag_not_found" | "tag_name_taken" | "tag_name_invalid" | "task_list_not_found" | "task_list_name_invalid" | "task_list_position_invalid" | "kanban_column_not_found" | "kanban_column_name_invalid" | "kanban_column_position_invalid" | "task_list_not_empty" | "task_not_found" | "task_title_invalid" | "task_description_invalid" | "task_zone_invalid" | "task_tags_too_many" | "invalid_schedule" | "invalid_schedule_range" | "bad_request" | "validation_failed" | "invalid_body" | "unknown_field" | "invalid_sort" | "valid_time_zone" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "not_acceptable" | "unsupported_media_type" | "payload_too_large" | "too_many_requests" | "internal_error";
+            code: "file_too_large" | "file_type_not_allowed" | "file_name_invalid" | "invalid_credentials" | "tag_not_found" | "tag_name_taken" | "tag_name_invalid" | "task_list_not_found" | "task_list_name_invalid" | "task_list_position_invalid" | "kanban_column_not_found" | "kanban_column_name_invalid" | "kanban_column_position_invalid" | "task_list_not_empty" | "task_not_found" | "task_title_invalid" | "task_description_invalid" | "task_zone_invalid" | "task_tags_too_many" | "invalid_schedule" | "invalid_schedule_range" | "recurrence_requires_schedule" | "recurrence_not_allowed_for_multi_day_range" | "recurrence_weekdays_anchor_invalid" | "invalid_occurrence_window" | "occurrence_not_in_series" | "task_not_recurring" | "occurrence_status_invalid" | "bad_request" | "validation_failed" | "invalid_body" | "unknown_field" | "invalid_sort" | "valid_time_zone" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "not_acceptable" | "unsupported_media_type" | "payload_too_large" | "too_many_requests" | "internal_error";
             detail: string;
             errors: {
                 code: string;
@@ -440,6 +475,8 @@ export interface components {
             /** @description The effective time zone of the person */
             timeZone: string;
         };
+        /** @enum {string} */
+        OccurrenceStatus: "OPEN" | "COMPLETED" | "SKIPPED";
         PageResponseKanbanColumnResponse: {
             items: components["schemas"]["KanbanColumnResponse"][];
             /** Format: int32 */
@@ -473,6 +510,8 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
         };
+        /** @enum {string} */
+        Recurrence: "DAILY" | "WEEKDAYS" | "WEEKLY" | "MONTHLY" | "YEARLY";
         SessionResponse: {
             /** Format: date-time */
             createdAt: string;
@@ -534,6 +573,8 @@ export interface components {
             listId?: string | null;
             /** @description The task priority; a missing value means NONE */
             priority?: components["schemas"]["TaskPriority"] | null;
+            /** @description The recurrence rule; requires a schedule */
+            recurrence?: components["schemas"]["Recurrence"] | null;
             /**
              * Format: date-time
              * @description The local start of a timed schedule
@@ -591,6 +632,36 @@ export interface components {
              */
             position: number;
         };
+        TaskOccurrenceResponse: {
+            /**
+             * Format: date
+             * @description The date of the occurrence
+             */
+            date: string;
+            /**
+             * Format: date-time
+             * @description The end of a timed range occurrence, resolved in the task zone
+             */
+            end?: string | null;
+            /** @description Whether an open occurrence is at or after its deadline */
+            overdue: boolean;
+            /**
+             * Format: date-time
+             * @description The start of a timed occurrence, resolved in the task zone
+             */
+            start?: string | null;
+            /** @description The state of the occurrence */
+            status: components["schemas"]["OccurrenceStatus"];
+            /**
+             * Format: uuid
+             * @description The id of the repeating task
+             */
+            taskId: string;
+        };
+        TaskOccurrenceStatusRequest: {
+            /** @description The settled status of the occurrence */
+            status: components["schemas"]["OccurrenceStatus"];
+        };
         /** @enum {string} */
         TaskPriority: "NONE" | "LOW" | "MEDIUM" | "HIGH";
         TaskResponse: {
@@ -620,6 +691,8 @@ export interface components {
             overdue: boolean;
             /** @description The task priority */
             priority: components["schemas"]["TaskPriority"];
+            /** @description The recurrence rule; null means the task does not repeat */
+            recurrence?: components["schemas"]["Recurrence"] | null;
             /**
              * Format: date-time
              * @description The local start of a timed schedule
@@ -657,6 +730,8 @@ export interface components {
             listId?: string | null;
             /** @description The task priority; a missing value means NONE */
             priority?: components["schemas"]["TaskPriority"] | null;
+            /** @description The recurrence rule; requires a schedule */
+            recurrence?: components["schemas"]["Recurrence"] | null;
             /**
              * Format: date-time
              * @description The local start of a timed schedule
@@ -2211,6 +2286,47 @@ export interface operations {
             };
         };
     };
+    listTaskOccurrences: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The occurrences inside the window. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskOccurrenceResponse"][];
+                };
+            };
+            /** @description The occurrence window is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
     getTask: {
         parameters: {
             query?: never;
@@ -2330,6 +2446,126 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The task was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    setTaskOccurrenceStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskOccurrenceStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description The occurrence with the stored status. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskOccurrenceResponse"];
+                };
+            };
+            /** @description The status, the task or the date is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The task was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    clearTaskOccurrenceStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The occurrence has no stored status. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The task or the date is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
             };
             /** @description Authentication is required. */
             401: {

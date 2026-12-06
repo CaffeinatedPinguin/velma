@@ -3,6 +3,7 @@
 
 export const contract = {
   archiveTaskList: { method: 'patch', path: '/api/v1/task-lists/{id}' },
+  clearTaskOccurrenceStatus: { method: 'delete', path: '/api/v1/tasks/{id}/occurrences/{date}/status' },
   createKanbanColumn: { method: 'post', path: '/api/v1/task-lists/{listId}/kanban-columns' },
   createTag: { method: 'post', path: '/api/v1/tags' },
   createTask: { method: 'post', path: '/api/v1/tasks' },
@@ -23,6 +24,7 @@ export const contract = {
   getTaskLists: { method: 'get', path: '/api/v1/task-lists' },
   getTimeZone: { method: 'get', path: '/api/v1/profile/timezone' },
   listMySessions: { method: 'get', path: '/api/v1/me/sessions' },
+  listTaskOccurrences: { method: 'get', path: '/api/v1/tasks/occurrences' },
   logInLocally: { method: 'post', path: '/api/v1/auth/login' },
   moveKanbanColumn: { method: 'put', path: '/api/v1/task-lists/{listId}/kanban-columns/{columnId}/position' },
   moveTaskList: { method: 'put', path: '/api/v1/task-lists/{id}/position' },
@@ -31,6 +33,7 @@ export const contract = {
   revokeMyOtherSessions: { method: 'delete', path: '/api/v1/me/sessions' },
   revokeMySession: { method: 'delete', path: '/api/v1/me/sessions/{id}' },
   setLanguage: { method: 'put', path: '/api/v1/profile/language' },
+  setTaskOccurrenceStatus: { method: 'put', path: '/api/v1/tasks/{id}/occurrences/{date}/status' },
   setTimeZone: { method: 'put', path: '/api/v1/profile/timezone' },
   updateKanbanColumn: { method: 'put', path: '/api/v1/task-lists/{listId}/kanban-columns/{columnId}' },
   updateTag: { method: 'put', path: '/api/v1/tags/{id}' },

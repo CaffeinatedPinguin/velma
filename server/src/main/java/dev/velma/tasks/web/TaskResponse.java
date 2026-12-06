@@ -1,5 +1,6 @@
 package dev.velma.tasks.web;
 
+import dev.velma.tasks.Recurrence;
 import dev.velma.tasks.Task;
 import dev.velma.tasks.TaskPriority;
 import dev.velma.tasks.TaskSchedule;
@@ -45,6 +46,9 @@ record TaskResponse(
         @Schema(description = "The IANA zone of the schedule; null means no schedule") @Nullable
         String zone,
 
+        @Schema(description = "The recurrence rule; null means the task does not repeat", enumAsRef = true) @Nullable
+        Recurrence recurrence,
+
         @Schema(
                 description = "Whether the deadline has passed, computed on every read",
                 requiredMode = Schema.RequiredMode.REQUIRED)
@@ -82,6 +86,7 @@ record TaskResponse(
                 startAt,
                 endAt,
                 task.zone(),
+                task.recurrence(),
                 task.overdue());
     }
 }

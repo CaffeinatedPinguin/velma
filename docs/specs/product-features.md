@@ -167,12 +167,20 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
   (bez dryfu); 29 lutego w roku nieprzestępnym daje 28 lutego.
 - Powtarzanie wymaga harmonogramu; jest zakazane dla zakresu wielodniowego. `WEEKDAYS` wymaga
   kotwicy od poniedziałku do piątku.
-- `GET /api/v1/tasks/occurrences?from&to`: wystąpienia w oknie najwyżej 93 dni, liczonym w strefie
-  widza.
+- `GET /api/v1/tasks/occurrences?from&to`: wystąpienia zadań powtarzalnych w oknie najwyżej 93 dni,
+  liczonym w strefie widza; `to` przed `from` albo szersze okno = 400. Każde wystąpienie ma id
+  zadania, datę, status (`OPEN`, `COMPLETED`, `SKIPPED`) i `overdue`; zadania czasowe mają granice
+  jako `Instant` w strefie zadania, całodniowe tylko datę. Kolejność: data, godzina, id zadania.
+  Zadania niepowtarzalne nie występują na liście.
 - Status wystąpienia: `COMPLETED` albo `SKIPPED`, ustawiany `PUT` i usuwany `DELETE` na
-  `/api/v1/tasks/{id}/occurrences/{date}/status`. Data musi należeć do serii (inaczej 400).
+  `/api/v1/tasks/{id}/occurrences/{date}/status`. Data musi należeć do serii (inaczej 400), zadanie
+  musi być powtarzalne (inaczej 400), a cudze lub nieistniejące zadanie = 404. Ponowny `PUT`
+  aktualizuje jeden wiersz; `DELETE` bez zapisanego statusu też daje 204.
+- `overdue` dotyczy tylko otwartych wystąpień po terminie: całodniowe po północy następnego dnia,
+  punkt po starcie, zakres jednodniowy po końcu. Ukończone i pominięte nigdy nie są przeterminowane.
 - Zmiana harmonogramu, strefy albo reguły powtarzania kasuje zapisane statusy wystąpień
-  i oczekujące przypomnienia.
+  i oczekujące przypomnienia; zmiana tylko tytułu, opisu, priorytetu, listy albo tagów je zachowuje.
+  Usunięcie zadania kasuje statusy wystąpień kaskadą w bazie.
 
 ## 9. Przypomnienia zadań
 

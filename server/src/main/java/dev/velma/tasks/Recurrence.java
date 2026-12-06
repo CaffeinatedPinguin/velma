@@ -1,5 +1,6 @@
 package dev.velma.tasks;
 
+import dev.velma.web.ApiException;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -25,6 +26,25 @@ public enum Recurrence {
     MONTHLY,
     /** The same day of the year; a common year takes the 28th of February for a leap day. */
     YEARLY;
+
+    /**
+     * Rejects a recurrence that the schedule cannot carry: a repetition needs a schedule, a range
+     * of more than one day cannot repeat, and the anchor of {@link #WEEKDAYS} must be a weekday.
+     * The check happens before any series rule runs, so a bad anchor never reaches {@link
+     * #occurrences} or {@link #occursOn}.
+     */
+    public void requireValidFor(TaskSchedule schedule) {
+        if (schedule instanceof TaskSchedule.None) {
+            throw ApiException.atField(TaskError.RECURRENCE_REQUIRES_SCHEDULE, "/recurrence");
+        }
+        if (isMultiDay(schedule)) {
+            throw ApiException.atField(TaskError.RECURRENCE_NOT_ALLOWED_FOR_MULTI_DAY_RANGE, "/recurrence");
+        }
+        LocalDate anchor = TaskSchedule.anchorOf(schedule).orElseThrow();
+        if (this == WEEKDAYS && !isWeekday(anchor)) {
+            throw ApiException.atField(TaskError.RECURRENCE_WEEKDAYS_ANCHOR_INVALID, "/recurrence");
+        }
+    }
 
     /**
      * The dates of the series inside the inclusive window {@code from..to}, or an empty list when
@@ -61,6 +81,30 @@ public enum Recurrence {
         Objects.requireNonNull(date, "date");
         requireWeekdayAnchor(anchor);
         return !date.isBefore(anchor) && firstOnOrAfter(anchor, date).equals(date);
+    }
+
+    private static boolean isMultiDay(TaskSchedule schedule) {
+        return switch (schedule) {
+            case TaskSchedule.None none -> false;
+            case TaskSchedule.AllDay allDay -> isMultiDay(allDay);
+            case TaskSchedule.Point point -> false;
+            case TaskSchedule.Span span -> isMultiDay(span);
+        };
+    }
+
+    private static boolean isMultiDay(TaskSchedule.AllDay allDay) {
+        LocalDate endDateExclusive = allDay.endDateExclusive();
+        if (endDateExclusive == null) {
+            return false;
+        }
+        LocalDate firstDayAfterTheRange = allDay.startDate().plusDays(1);
+        return endDateExclusive.isAfter(firstDayAfterTheRange);
+    }
+
+    private static boolean isMultiDay(TaskSchedule.Span span) {
+        LocalDate startDate = span.startAt().toLocalDate();
+        LocalDate endDate = span.endAt().toLocalDate();
+        return !startDate.equals(endDate);
     }
 
     private void requireWeekdayAnchor(LocalDate anchor) {

@@ -17,6 +17,7 @@ public record Task(
         @Nullable UUID listId,
         List<UUID> tagIds,
         TaskSchedule schedule,
+        @Nullable Recurrence recurrence,
         boolean overdue) {
 
     public Task {

@@ -28,11 +28,12 @@ final class TaskMapper {
                 entity.getListId(),
                 tagIds,
                 schedule,
+                entity.getRecurrence(),
                 overdue);
     }
 
     /** Rebuilds the stored schedule from the raw columns, so a stored local time in a DST gap stays readable. */
-    private static TaskSchedule scheduleOf(TaskEntity entity) {
+    static TaskSchedule scheduleOf(TaskEntity entity) {
         ZoneId zone = entity.getZone() == null ? UNSCHEDULED_ZONE : ZoneId.of(entity.getZone());
         TaskSchedule schedule;
         if (entity.getStartDate() != null) {
