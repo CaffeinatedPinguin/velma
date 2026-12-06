@@ -452,11 +452,24 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
         JsonNode atDeadline = read(owner, id);
         clock.pinAt(Instant.parse("2025-07-01T07:00:01Z"));
         JsonNode after = read(owner, id);
+        TaskService tasks = taskService();
+        tasks.complete(owner.id(), id);
+        JsonNode completed = read(owner, id);
+        tasks.reopen(owner.id(), id);
+        JsonNode reopened = read(owner, id);
+        tasks.archive(owner.id(), id);
+        JsonNode archived = read(owner, id);
+        tasks.restore(owner.id(), id);
+        JsonNode restored = read(owner, id);
 
         // then
         assertBoolean(before, "overdue", false);
         assertBoolean(atDeadline, "overdue", true);
         assertBoolean(after, "overdue", true);
+        assertBoolean(completed, "overdue", false);
+        assertBoolean(reopened, "overdue", true);
+        assertBoolean(archived, "overdue", false);
+        assertBoolean(restored, "overdue", true);
     }
 
     @Test

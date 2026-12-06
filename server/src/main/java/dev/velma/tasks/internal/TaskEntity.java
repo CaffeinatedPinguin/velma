@@ -10,6 +10,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -65,6 +66,12 @@ class TaskEntity extends BaseEntity {
     @Column(name = "end_at")
     private @Nullable LocalDateTime endAt;
 
+    @Column(name = "completed_at")
+    private @Nullable Instant completedAt;
+
+    @Column(name = "archived_at")
+    private @Nullable Instant archivedAt;
+
     @SuppressWarnings("NullAway.Init")
     TaskEntity(PersonId owner, TaskDraft draft, TaskSchedule schedule) {
         super(UUID.randomUUID());
@@ -79,6 +86,42 @@ class TaskEntity extends BaseEntity {
         this.priority = draft.priority();
         this.listId = draft.listId();
         applySchedule(schedule);
+    }
+
+    /** Marks the task completed; returns whether the state actually changed. */
+    boolean complete(Instant now) {
+        if (completedAt != null) {
+            return false;
+        }
+        completedAt = now;
+        return true;
+    }
+
+    /** Clears the completion; returns whether the state actually changed. */
+    boolean reopen() {
+        if (completedAt == null) {
+            return false;
+        }
+        completedAt = null;
+        return true;
+    }
+
+    /** Marks the task archived without touching the completion; returns whether the state actually changed. */
+    boolean archive(Instant now) {
+        if (archivedAt != null) {
+            return false;
+        }
+        archivedAt = now;
+        return true;
+    }
+
+    /** Clears the archive flag without touching the completion; returns whether the state actually changed. */
+    boolean restore() {
+        if (archivedAt == null) {
+            return false;
+        }
+        archivedAt = null;
+        return true;
     }
 
     private void applySchedule(TaskSchedule schedule) {

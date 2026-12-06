@@ -84,7 +84,11 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
             Map.entry("createKanbanColumn", this::createKanbanColumn),
             Map.entry("updateKanbanColumn", this::updateKanbanColumn),
             Map.entry("deleteKanbanColumn", this::deleteKanbanColumn),
-            Map.entry("moveKanbanColumn", this::moveKanbanColumn));
+            Map.entry("moveKanbanColumn", this::moveKanbanColumn),
+            Map.entry("completeTask", this::completeTask),
+            Map.entry("reopenTask", this::reopenTask),
+            Map.entry("archiveTask", this::archiveTask),
+            Map.entry("restoreTask", this::restoreTask));
 
     @Test
     void everyOperationRejectsAnUnauthenticatedCaller() throws Exception {
@@ -413,6 +417,84 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         boolean stored = taskService().find(owner.id(), task.id()).isPresent();
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(stored).isTrue();
+    }
+
+    private void completeTask(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("task-owner-" + UUID.randomUUID());
+        Person other = person("task-other-" + UUID.randomUUID());
+        Task task = taskOf(owner);
+        String taskId = task.id().toString();
+        String path = operation.path().replace("{id}", taskId);
+        MockHttpServletRequestBuilder completion =
+                request(HttpMethod.POST, path).with(login(other)).with(csrf());
+
+        // when
+        MvcResult result = perform(completion);
+
+        // then
+        Task unchanged = taskService().get(owner.id(), task.id());
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(unchanged.completedAt()).isNull();
+    }
+
+    private void reopenTask(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("task-owner-" + UUID.randomUUID());
+        Person other = person("task-other-" + UUID.randomUUID());
+        Task task = taskOf(owner);
+        taskService().complete(owner.id(), task.id());
+        String taskId = task.id().toString();
+        String path = operation.path().replace("{id}", taskId);
+        MockHttpServletRequestBuilder reopening =
+                request(HttpMethod.POST, path).with(login(other)).with(csrf());
+
+        // when
+        MvcResult result = perform(reopening);
+
+        // then
+        Task unchanged = taskService().get(owner.id(), task.id());
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(unchanged.completedAt()).isNotNull();
+    }
+
+    private void archiveTask(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("task-owner-" + UUID.randomUUID());
+        Person other = person("task-other-" + UUID.randomUUID());
+        Task task = taskOf(owner);
+        String taskId = task.id().toString();
+        String path = operation.path().replace("{id}", taskId);
+        MockHttpServletRequestBuilder archive =
+                request(HttpMethod.POST, path).with(login(other)).with(csrf());
+
+        // when
+        MvcResult result = perform(archive);
+
+        // then
+        Task unchanged = taskService().get(owner.id(), task.id());
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(unchanged.archivedAt()).isNull();
+    }
+
+    private void restoreTask(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("task-owner-" + UUID.randomUUID());
+        Person other = person("task-other-" + UUID.randomUUID());
+        Task task = taskOf(owner);
+        taskService().archive(owner.id(), task.id());
+        String taskId = task.id().toString();
+        String path = operation.path().replace("{id}", taskId);
+        MockHttpServletRequestBuilder restore =
+                request(HttpMethod.POST, path).with(login(other)).with(csrf());
+
+        // when
+        MvcResult result = perform(restore);
+
+        // then
+        Task unchanged = taskService().get(owner.id(), task.id());
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(unchanged.archivedAt()).isNotNull();
     }
 
     private Task taskOf(Person owner) {
