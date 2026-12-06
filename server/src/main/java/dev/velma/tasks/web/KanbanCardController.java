@@ -1,7 +1,7 @@
 package dev.velma.tasks.web;
 
 import dev.velma.identity.PersonId;
-import dev.velma.tasks.TaskService;
+import dev.velma.tasks.TaskCardService;
 import dev.velma.web.CurrentUser;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.UUID;
@@ -17,12 +17,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 final class KanbanCardController {
 
-    private final TaskService tasks;
+    private final TaskCardService cards;
 
     @MoveKanbanCardOperation
     @PutMapping(path = TaskPaths.TASK_KANBAN_CARD, consumes = TaskPaths.JSON, produces = TaskPaths.JSON)
     TaskResponse moveKanbanCard(@PathVariable UUID id, @RequestBody KanbanCardRequest request, CurrentUser user) {
-        var task = tasks.moveCard(personIdOf(user), id, request.kanbanColumnId(), request.targetPosition());
+        var task = cards.moveCard(personIdOf(user), id, request.kanbanColumnId(), request.targetPosition());
         return TaskResponse.from(task);
     }
 

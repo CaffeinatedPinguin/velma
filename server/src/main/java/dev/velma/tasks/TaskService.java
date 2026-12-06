@@ -10,7 +10,6 @@ import dev.velma.web.ApiException;
 import dev.velma.web.PageQuery;
 import dev.velma.web.PageResponse;
 import java.time.ZoneId;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -30,8 +29,6 @@ public class TaskService {
     private static final String DESCRIPTION_POINTER = "/description";
 
     private static final String ZONE_POINTER = "/zone";
-
-    private static final String COLUMN_POINTER = "/kanbanColumnId";
 
     private final TaskStore store;
 
@@ -114,29 +111,6 @@ public class TaskService {
         return updated;
     }
 
-    /**
-     * Moves an open card to a 1-based position of a column of the task list, or out of every column
-     * when the column is null. The rejection carries the source column in the log only; the response
-     * is the task after the move.
-     */
-    public Task moveCard(PersonId person, UUID id, @Nullable UUID columnId, int targetPosition) {
-        TaskStore.CardMove move = store.moveCard(person, id, columnId, targetPosition);
-        Task moved = switch (move.outcome()) {
-            case MOVED -> Objects.requireNonNull(move.task());
-            case TASK_NOT_FOUND -> throw rejectedTask(id, person);
-            case COLUMN_NOT_IN_LIST -> throw rejectedColumn(id, columnId, person);
-            case NOT_ACTIVE -> throw rejectedInactive(id, person);
-        };
-        log.info(
-                "Moved kanban card of task {} of person {} from column {} to column {} at position {}.",
-                moved.id(),
-                person.value(),
-                move.sourceColumnId(),
-                moved.kanbanColumnId(),
-                moved.kanbanPosition());
-        return moved;
-    }
-
     /** Removes the task physically; its tag assignments and occurrence statuses go through the database cascade. */
     public void delete(PersonId person, UUID id) {
         if (!store.delete(person, id)) {
@@ -180,25 +154,6 @@ public class TaskService {
             log.info("{} task {} of person {}.", action, id, person.value());
         }
         return change.task();
-    }
-
-    private static ApiException rejectedTask(UUID id, PersonId person) {
-        log.info("Rejected a kanban card move: task {} of person {} does not exist.", id, person.value());
-        return TaskError.TASK_NOT_FOUND.exception();
-    }
-
-    private static ApiException rejectedColumn(UUID id, @Nullable UUID columnId, PersonId person) {
-        log.info(
-                "Rejected a kanban card move: kanban column {} is not in the list of task {} of person {}.",
-                columnId,
-                id,
-                person.value());
-        return ApiException.atField(TaskError.KANBAN_COLUMN_NOT_IN_LIST, COLUMN_POINTER);
-    }
-
-    private static ApiException rejectedInactive(UUID id, PersonId person) {
-        log.info("Rejected a kanban card move: task {} of person {} is completed or archived.", id, person.value());
-        return TaskError.TASK_NOT_ACTIVE.exception();
     }
 
     private static void requireValidZone(TaskDraft draft) {
