@@ -23,6 +23,7 @@ export const ErrorCode = {
   TAG_NAME_INVALID: 'tag_name_invalid',
   TAG_NAME_TAKEN: 'tag_name_taken',
   TAG_NOT_FOUND: 'tag_not_found',
+  TASK_ARCHIVED: 'task_archived',
   TASK_DESCRIPTION_INVALID: 'task_description_invalid',
   TASK_LIST_NAME_INVALID: 'task_list_name_invalid',
   TASK_LIST_NOT_EMPTY: 'task_list_not_empty',

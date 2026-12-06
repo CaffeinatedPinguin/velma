@@ -82,6 +82,9 @@ zapadły w grill-me 2026-11-30.
   - zmiana kolejności zadań na liście i przeniesienia w kanbanie: blokada wiersza listy (kolejność
     na liście; w Skrzynce wiersz osoby) albo kolumny (przeniesienie w kanbanie; między kolumnami
     obie), więc pozycje zostają gęste 1..N.
+  - zmiana stanu zadania (ukończenie, wznowienie, archiwizacja, przywrócenie): blokada wiersza osoby,
+    jak pozostałe zmiany zadania, więc równoległe zmiany stanu tego samego zadania nie gubią się
+    nawzajem, a idempotentne powtórzenie nie zapisuje wiersza.
 - **Roszczenia zadań w tle:** `@Lock(PESSIMISTIC_WRITE)` +
   `@QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "-2"))`. Hibernate
   generuje wtedy `FOR UPDATE SKIP LOCKED` na PostgreSQL. **Przed użyciem sprawdź to w dokumentacji

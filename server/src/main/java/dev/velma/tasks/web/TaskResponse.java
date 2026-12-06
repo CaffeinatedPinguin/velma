@@ -4,6 +4,7 @@ import dev.velma.tasks.Task;
 import dev.velma.tasks.TaskPriority;
 import dev.velma.tasks.TaskSchedule;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -45,6 +46,12 @@ record TaskResponse(
         @Schema(description = "The IANA zone of the schedule; null means no schedule") @Nullable
         String zone,
 
+        @Schema(description = "The moment the task was completed; null means still open") @Nullable
+        Instant completedAt,
+
+        @Schema(description = "The moment the task was archived; null means not archived") @Nullable
+        Instant archivedAt,
+
         @Schema(
                 description = "Whether the deadline has passed, computed on every read",
                 requiredMode = Schema.RequiredMode.REQUIRED)
@@ -82,6 +89,8 @@ record TaskResponse(
                 startAt,
                 endAt,
                 task.zone(),
+                task.completedAt(),
+                task.archivedAt(),
                 task.overdue());
     }
 }

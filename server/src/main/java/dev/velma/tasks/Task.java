@@ -1,5 +1,6 @@
 package dev.velma.tasks;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -7,7 +8,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * One task of a person as the module returns it. The schedule carries the zone of the task; a task
  * without a schedule has none. The {@code overdue} flag is computed from the injected clock on every
- * read and is never stored.
+ * read and is never stored; a completed or archived task is never overdue. The state timestamps are
+ * set by the service from the same clock.
  */
 public record Task(
         UUID id,
@@ -17,6 +19,8 @@ public record Task(
         @Nullable UUID listId,
         List<UUID> tagIds,
         TaskSchedule schedule,
+        @Nullable Instant completedAt,
+        @Nullable Instant archivedAt,
         boolean overdue) {
 
     public Task {

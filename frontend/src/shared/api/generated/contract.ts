@@ -2,7 +2,9 @@
 // Source: api/openapi/public.json
 
 export const contract = {
+  archiveTask: { method: 'post', path: '/api/v1/tasks/{id}/archive' },
   archiveTaskList: { method: 'patch', path: '/api/v1/task-lists/{id}' },
+  completeTask: { method: 'post', path: '/api/v1/tasks/{id}/complete' },
   createKanbanColumn: { method: 'post', path: '/api/v1/task-lists/{listId}/kanban-columns' },
   createTag: { method: 'post', path: '/api/v1/tags' },
   createTask: { method: 'post', path: '/api/v1/tasks' },
@@ -26,8 +28,10 @@ export const contract = {
   logInLocally: { method: 'post', path: '/api/v1/auth/login' },
   moveKanbanColumn: { method: 'put', path: '/api/v1/task-lists/{listId}/kanban-columns/{columnId}/position' },
   moveTaskList: { method: 'put', path: '/api/v1/task-lists/{id}/position' },
+  reopenTask: { method: 'post', path: '/api/v1/tasks/{id}/reopen' },
   resetLanguage: { method: 'delete', path: '/api/v1/profile/language' },
   resetTimeZone: { method: 'delete', path: '/api/v1/profile/timezone' },
+  restoreTask: { method: 'post', path: '/api/v1/tasks/{id}/restore' },
   revokeMyOtherSessions: { method: 'delete', path: '/api/v1/me/sessions' },
   revokeMySession: { method: 'delete', path: '/api/v1/me/sessions/{id}' },
   setLanguage: { method: 'put', path: '/api/v1/profile/language' },

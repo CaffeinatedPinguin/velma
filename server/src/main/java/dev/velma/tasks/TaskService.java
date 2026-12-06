@@ -82,6 +82,42 @@ public class TaskService {
         log.info("Deleted task {} of person {}.", id, person.value());
     }
 
+    /** Marks the task completed; completing an archived task is a conflict. */
+    public Task complete(PersonId person, UUID id) {
+        return changed(store.complete(person, id), person, id, "Completed");
+    }
+
+    /** Clears the completion; reopening an archived task is a conflict. */
+    public Task reopen(PersonId person, UUID id) {
+        return changed(store.reopen(person, id), person, id, "Reopened");
+    }
+
+    /** Archives the task and keeps its completion. */
+    public Task archive(PersonId person, UUID id) {
+        return changed(store.archive(person, id), person, id, "Archived");
+    }
+
+    /** Restores the task and keeps its completion. */
+    public Task restore(PersonId person, UUID id) {
+        return changed(store.restore(person, id), person, id, "Restored");
+    }
+
+    /**
+     * Logs an actual state change and a missing task, so a repeated call leaves no line behind but a
+     * rejected one is not silent.
+     */
+    private static Task changed(Optional<TaskStore.StateChange> result, PersonId person, UUID id, String action) {
+        if (result.isEmpty()) {
+            log.info("Rejected a state change ({}): task {} of person {} does not exist.", action, id, person.value());
+            throw TaskError.TASK_NOT_FOUND.exception();
+        }
+        TaskStore.StateChange change = result.orElseThrow();
+        if (change.changed()) {
+            log.info("{} task {} of person {}.", action, id, person.value());
+        }
+        return change.task();
+    }
+
     private static void requireValidZone(TaskDraft draft) {
         @Nullable String requested = draft.zone();
         if (requested != null && (!TimeZoneNames.isValid(requested) || !draft.hasSchedule())) {
