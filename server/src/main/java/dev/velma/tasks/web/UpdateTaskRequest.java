@@ -55,7 +55,10 @@ record UpdateTaskRequest(
         String zone,
 
         @Schema(description = "The recurrence rule; requires a schedule", enumAsRef = true) @Nullable
-        Recurrence recurrence) {
+        Recurrence recurrence,
+
+        @Schema(description = "The unique reminder minutes before the reference moment; sorted ascending") @Nullable
+        List<Integer> reminders) {
 
     TaskDraft toDraft() {
         return new TaskDraft(
@@ -69,6 +72,7 @@ record UpdateTaskRequest(
                 startAt,
                 endAt,
                 zone,
-                recurrence);
+                recurrence,
+                reminders);
     }
 }

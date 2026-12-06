@@ -4,6 +4,7 @@ import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -19,6 +20,20 @@ interface TaskRepository extends JpaRepository<TaskEntity, UUID> {
     Optional<TaskEntity> findByIdAndPersonIdForUpdate(@Param("id") UUID id, @Param("personId") UUID personId);
 
     List<TaskEntity> findAllByPersonIdAndRecurrenceIsNotNull(UUID personId);
+
+    /**
+     * The system-wide candidates of the reminder run: open, unarchived tasks with at least one
+     * reminder value, read page by page so the run never loads every task at once.
+     */
+    @Query("""
+            select task from TaskEntity task
+            where task.completedAt is null
+              and task.archivedAt is null
+              and exists (select reminder from TaskReminderEntity reminder
+                          where reminder.taskId = task.id and reminder.personId = task.personId)
+            order by task.id
+            """)
+    List<TaskEntity> findOpenWithReminders(Pageable page);
 
     long countByPersonIdAndListId(UUID personId, UUID listId);
 }

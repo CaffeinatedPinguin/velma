@@ -492,7 +492,8 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
                 null,
                 null,
                 null,
-                Recurrence.DAILY);
+                Recurrence.DAILY,
+                null);
         return taskService().create(owner.id(), draft);
     }
 
@@ -575,8 +576,8 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
     }
 
     private Task taskOf(Person owner) {
-        TaskDraft draft =
-                new TaskDraft("Zadanie", null, TaskPriority.NONE, null, List.of(), null, null, null, null, null, null);
+        TaskDraft draft = new TaskDraft(
+                "Zadanie", null, TaskPriority.NONE, null, List.of(), null, null, null, null, null, null, null);
         return taskService().create(owner.id(), draft);
     }
 

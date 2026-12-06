@@ -3,6 +3,7 @@ package dev.velma.tasks.web;
 import dev.velma.tasks.Recurrence;
 import dev.velma.tasks.Task;
 import dev.velma.tasks.TaskPriority;
+import dev.velma.tasks.TaskReminder;
 import dev.velma.tasks.TaskSchedule;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
@@ -50,6 +51,11 @@ record TaskResponse(
         @Schema(description = "The recurrence rule; null means the task does not repeat", enumAsRef = true) @Nullable
         Recurrence recurrence,
 
+        @Schema(
+                description = "The reminder minutes before the reference moment, sorted ascending",
+                requiredMode = Schema.RequiredMode.REQUIRED)
+        List<Integer> reminders,
+
         @Schema(description = "The moment the task was completed; null means still open") @Nullable
         Instant completedAt,
 
@@ -81,6 +87,8 @@ record TaskResponse(
                 endAt = span.endAt();
             }
         }
+        List<Integer> reminders =
+                task.reminders().stream().map(TaskReminder::minutesBefore).toList();
         return new TaskResponse(
                 task.id(),
                 task.title(),
@@ -94,6 +102,7 @@ record TaskResponse(
                 endAt,
                 task.zone(),
                 task.recurrence(),
+                reminders,
                 task.completedAt(),
                 task.archivedAt(),
                 task.overdue());

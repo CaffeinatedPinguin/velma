@@ -194,7 +194,16 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - Jedno przypomnienie na wystąpienie; wystąpienia ze statusem są pomijane.
 - Generowane w oknie od godziny wstecz do 30 dni naprzód; klucz deduplikacji
   `(zadanie, data wystąpienia, minuty)`.
-- Ukończenie, archiwizacja albo zmiana harmonogramu kasuje oczekujące przypomnienia.
+- Ukończenie, archiwizacja, zmiana listy przypomnień, status wystąpienia i usunięcie zadania kasują
+  oczekujące przypomnienia. Zmiana harmonogramu, strefy albo powtarzania kasuje wszystkie
+  przypomnienia zadania, także już wysłane, żeby przesunięty termin dostał dostawę na nowy czas.
+  Wznowienie i przywrócenie zadania pozwalają zadaniu w tle zaplanować przypomnienia od nowa przy
+  następnym przebiegu; żądanie samo nic nie planuje.
+- Wartości spoza 1–10 080, powtórzone albo puste = 400 `INVALID_REMINDER` z polem `/reminders`;
+  przypomnienie bez harmonogramu = `REMINDER_REQUIRES_SCHEDULE`, a dla zakresu
+  `REMINDER_NOT_ALLOWED_FOR_RANGE`. Odpowiedź podaje wartości posortowane rosnąco.
+- Zadanie w tle `task-reminders` ma okres, okno generowania i rozmiar strony w konfiguracji
+  `velma.tasks.reminders.*` (`period`, `past-window`, `future-window`, `batch-size`).
 - Wysyłka przez wspólny wzorzec roszczeń i kanał powiadomień
   ([0010](../decisions/0010-background-and-notifications.md)); treść w języku osoby, z linkiem do
   zadania.

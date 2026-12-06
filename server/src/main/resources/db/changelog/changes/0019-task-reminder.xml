@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="task-reminder" author="velma">
+    <createTable tableName="task_reminder_offset">
+      <!-- postgres-only: identifiers use the native PostgreSQL UUID type. -->
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="task_reminder_offset_pk" nullable="false"/>
+      </column>
+      <!-- postgres-only: the owner id is a scalar with the native PostgreSQL UUID type. -->
+      <column name="person_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <!-- postgres-only: the task reference uses the native PostgreSQL UUID type. -->
+      <column name="task_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="minutes_before" type="INTEGER">
+        <constraints nullable="false"/>
+      </column>
+      <!-- postgres-only: the audit timestamps use the native PostgreSQL TIMESTAMPTZ type. -->
+      <column name="created_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+      <column name="updated_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+
+    <!-- A task carries every reminder value at most once. -->
+    <addUniqueConstraint tableName="task_reminder_offset"
+                         columnNames="task_id, minutes_before"
+                         constraintName="task_reminder_offset_task_minutes_uk"/>
+
+    <!-- The value range is the same as TaskReminder.MIN_MINUTES_BEFORE..MAX_MINUTES_BEFORE. -->
+    <sql>
+      alter table task_reminder_offset add constraint task_reminder_offset_minutes_ck
+        check (minutes_before between 1 and 10080)
+    </sql>
+
+    <!-- The reminder must point at a task of the same person; deleting the task deletes its reminders. -->
+    <addForeignKeyConstraint baseTableName="task_reminder_offset"
+                             baseColumnNames="person_id, task_id"
+                             referencedTableName="task"
+                             referencedColumnNames="person_id, id"
+                             constraintName="task_reminder_offset_task_fk"
+                             onDelete="CASCADE"/>
+  </changeSet>
+</databaseChangeLog>

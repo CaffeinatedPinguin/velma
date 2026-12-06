@@ -947,7 +947,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
         TaskList list = taskListOf(owner);
         Task task = taskOf(owner, "Na liście");
         TaskDraft onList = new TaskDraft(
-                "Na liście", null, TaskPriority.NONE, list.id(), List.of(), null, null, null, null, null, null);
+                "Na liście", null, TaskPriority.NONE, list.id(), List.of(), null, null, null, null, null, null, null);
         taskService().update(owner.id(), task.id(), onList);
 
         // when
@@ -1077,6 +1077,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
                 LocalDateTime.of(2025, 7, 1, 9, 0),
                 null,
                 NEW_YORK,
+                null,
                 null);
         taskService().update(owner.id(), task.id(), draft);
     }
@@ -1179,8 +1180,8 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
     }
 
     private Task taskOf(Person owner, String title) {
-        TaskDraft draft =
-                new TaskDraft(title, null, TaskPriority.NONE, null, List.of(), null, null, null, null, null, null);
+        TaskDraft draft = new TaskDraft(
+                title, null, TaskPriority.NONE, null, List.of(), null, null, null, null, null, null, null);
         return taskService().create(owner.id(), draft);
     }
 

@@ -77,6 +77,13 @@ trzyma własny store i repozytorium w `internal`, a `background` daje tylko harm
 - Moduł `notifications` ma tabelę dostaw (wzorzec roszczenia wyżej). Moduły `tasks` i `payments`
   nie wołają kanału bezpośrednio: zapisują przypomnienie, a ich zadanie w tle w chwili `fire_at`
   sprawdza, czy przypomnienie jest nadal potrzebne, i przekazuje wiadomość do `notifications`.
+- Przypomnienia zadań planuje systemowe zadanie `task-reminders`: czyta strony otwartych,
+  niezarchiwizowanych zadań z przypomnieniami, liczy momenty przez `TaskReminder` i planuje dostawy
+  z kluczami `TASK:<zadanie>:<data wystąpienia>:<minuty>`. Okres i okno generowania
+  (`velma.tasks.reminders.period`, `past-window`, `future-window`, `batch-size`) są konfiguracją.
+  Ukończenie, archiwizacja, zmiana listy przypomnień, status wystąpienia i usunięcie kasują oczekujące
+  dostawy; zmiana harmonogramu, strefy albo powtarzania usuwa wszystkie dostawy zadania, także
+  wysłane, żeby nowy termin dostał nową dostawę.
 - `notifications` ma publiczną operację, która anuluje oczekujące (`PENDING`) dostawy osoby po
   prefiksie klucza deduplikacji. `payments` sam anuluje nią swoje oczekujące dostawy, gdy
   przypomnienie przestaje być potrzebne. `notifications` nigdy nie pyta `payments` (brak krawędzi

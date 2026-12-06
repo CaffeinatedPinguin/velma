@@ -56,8 +56,11 @@ interface NotificationDeliveryRepository extends JpaRepository<NotificationDeliv
      * A derived delete whose {@code StartingWith} keyword escapes the {@code %}, {@code _} and the
      * escape character in the prefix, so it is always matched literally.
      */
-    void deleteByPersonIdAndStatusAndDeduplicationKeyStartingWith(
+    long deleteByPersonIdAndStatusAndDeduplicationKeyStartingWith(
             UUID personId, DeliveryStatus status, String deduplicationKey);
+
+    /** The same literal-prefix delete, without a status filter. */
+    long deleteByPersonIdAndDeduplicationKeyStartingWith(UUID personId, String deduplicationKey);
 
     @Modifying
     @Query("""

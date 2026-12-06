@@ -22,10 +22,12 @@ public record Task(
         @Nullable Recurrence recurrence,
         @Nullable Instant completedAt,
         @Nullable Instant archivedAt,
-        boolean overdue) {
+        boolean overdue,
+        List<TaskReminder> reminders) {
 
     public Task {
         tagIds = List.copyOf(tagIds);
+        reminders = List.copyOf(reminders);
     }
 
     /** The IANA zone of the schedule; empty for a task without a schedule. */

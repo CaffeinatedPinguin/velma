@@ -238,6 +238,28 @@ class NotificationDeliveryIntegrationTest extends PostgresIntegrationTest {
     }
 
     @Test
+    void cancellingAllByPrefixRemovesSentAndPendingRowsOfThePersonOnly() {
+        // given
+        clock().pinAt(BASE);
+        PersonId person = new PersonId(UUID.randomUUID());
+        PersonId other = new PersonId(UUID.randomUUID());
+        schedule(person, "all.pending", "/all-pending", BASE);
+        schedule(person, "all.sent", "/all-sent", BASE);
+        schedule(other, "all.pending", "/all-other", BASE);
+        markSent("all.sent");
+
+        // when
+        int removed = bean(NotificationService.class).cancelAll(person, "all.");
+
+        // then the key of the other person is untouched even though it is identical to the removed one
+        assertThat(removed).isEqualTo(2);
+        assertThat(exists(person, "all.pending")).isFalse();
+        assertThat(exists(person, "all.sent")).isFalse();
+        assertThat(exists(other, "all.pending")).isTrue();
+        assertThat(rowsOf(other)).isEqualTo(1);
+    }
+
+    @Test
     void retentionRemovesTerminalRowsOlderThanThirtyDays() {
         // given
         clock().pinAt(BASE);
@@ -341,6 +363,18 @@ class NotificationDeliveryIntegrationTest extends PostgresIntegrationTest {
                 .query(OffsetDateTime.class)
                 .single();
         return next.toInstant();
+    }
+
+    private boolean exists(PersonId person, String key) {
+        return count(person, key) > 0;
+    }
+
+    private long count(PersonId person, String key) {
+        return jdbc().sql("select count(*) from notification_delivery where person_id = ? and deduplication_key = ?")
+                .param(person.value())
+                .param(key)
+                .query(Long.class)
+                .single();
     }
 
     private boolean exists(String key) {
