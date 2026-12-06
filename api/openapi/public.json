@@ -4,7 +4,7 @@
       "ApiException" : {
         "properties" : {
           "code" : {
-            "enum" : [ "file_too_large", "file_type_not_allowed", "file_name_invalid", "invalid_credentials", "tag_not_found", "tag_name_taken", "tag_name_invalid", "task_list_not_found", "task_list_name_invalid", "task_list_position_invalid", "kanban_column_not_found", "kanban_column_name_invalid", "kanban_column_position_invalid", "task_list_not_empty", "task_not_found", "task_archived", "task_title_invalid", "task_description_invalid", "task_zone_invalid", "task_tags_too_many", "invalid_schedule", "invalid_schedule_range", "recurrence_requires_schedule", "recurrence_not_allowed_for_multi_day_range", "recurrence_weekdays_anchor_invalid", "invalid_occurrence_window", "occurrence_not_in_series", "task_not_recurring", "occurrence_status_invalid", "bad_request", "validation_failed", "invalid_body", "unknown_field", "invalid_sort", "valid_time_zone", "unauthenticated", "forbidden", "not_found", "method_not_allowed", "not_acceptable", "unsupported_media_type", "payload_too_large", "too_many_requests", "internal_error" ],
+            "enum" : [ "file_too_large", "file_type_not_allowed", "file_name_invalid", "invalid_credentials", "tag_not_found", "tag_name_taken", "tag_name_invalid", "task_list_not_found", "task_list_name_invalid", "task_list_position_invalid", "kanban_column_not_found", "kanban_column_name_invalid", "kanban_column_position_invalid", "task_list_not_empty", "task_not_found", "task_archived", "task_title_invalid", "task_description_invalid", "task_zone_invalid", "task_tags_too_many", "invalid_task_filter", "invalid_schedule", "invalid_schedule_range", "recurrence_requires_schedule", "recurrence_not_allowed_for_multi_day_range", "recurrence_weekdays_anchor_invalid", "invalid_occurrence_window", "occurrence_not_in_series", "task_not_recurring", "occurrence_status_invalid", "bad_request", "validation_failed", "invalid_body", "unknown_field", "invalid_sort", "valid_time_zone", "unauthenticated", "forbidden", "not_found", "method_not_allowed", "not_acceptable", "unsupported_media_type", "payload_too_large", "too_many_requests", "internal_error" ],
             "type" : "string"
           },
           "detail" : {
@@ -270,6 +270,34 @@
           "items" : {
             "items" : {
               "$ref" : "#/components/schemas/TaskListResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalElements", "totalPages" ],
+        "type" : "object"
+      },
+      "PageResponseTaskResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TaskResponse"
             },
             "type" : "array"
           },
@@ -2481,6 +2509,138 @@
       }
     },
     "/api/v1/tasks" : {
+      "get" : {
+        "operationId" : "getTasks",
+        "parameters" : [ {
+          "description" : "The zero-based page number",
+          "example" : 0,
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "description" : "The zero-based page number",
+            "example" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "The page size, between 1 and 100",
+          "example" : 50,
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "description" : "The page size, between 1 and 100",
+            "example" : 50,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "The sort key: field,asc or field,desc",
+          "example" : "name,asc",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "description" : "The sort key: field,asc or field,desc",
+            "example" : "name,asc",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "listId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "inbox",
+          "required" : false,
+          "schema" : {
+            "type" : [ "boolean", "null" ]
+          }
+        }, {
+          "description" : "The task state; a missing value means OPEN",
+          "in" : "query",
+          "name" : "state",
+          "required" : false,
+          "schema" : {
+            "description" : "The task state; a missing value means OPEN",
+            "enum" : [ "OPEN", "COMPLETED", "ARCHIVED", "ALL" ],
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "dueFrom",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "dueTo",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "overdue",
+          "required" : false,
+          "schema" : {
+            "type" : [ "boolean", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "tagId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseTaskResponse"
+                }
+              }
+            },
+            "description" : "One page of the person's tasks."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The filter, paging or sort parameters are invalid."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          }
+        },
+        "summary" : "List the tasks of the authenticated person",
+        "tags" : [ "tasks" ]
+      },
       "post" : {
         "operationId" : "createTask",
         "requestBody" : {

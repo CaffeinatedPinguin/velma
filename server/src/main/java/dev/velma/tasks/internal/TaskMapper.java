@@ -18,9 +18,11 @@ final class TaskMapper {
 
     static Task toTask(TaskEntity entity, List<UUID> tagIds, Instant now) {
         TaskSchedule schedule = scheduleOf(entity);
+        Instant deadline = entity.getDeadlineAt();
         boolean overdue = entity.getCompletedAt() == null
                 && entity.getArchivedAt() == null
-                && schedule.deadline().map(deadline -> !now.isBefore(deadline)).orElse(false);
+                && deadline != null
+                && !now.isBefore(deadline);
         return new Task(
                 entity.getId(),
                 entity.getTitle(),

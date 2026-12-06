@@ -23,6 +23,7 @@ public enum TaskError implements ErrorCode {
     TASK_DESCRIPTION_INVALID(HttpStatus.BAD_REQUEST, "The task description is too long."),
     TASK_ZONE_INVALID(HttpStatus.BAD_REQUEST, "The task time zone is invalid."),
     TASK_TAGS_TOO_MANY(HttpStatus.BAD_REQUEST, "The task has too many tags."),
+    INVALID_TASK_FILTER(HttpStatus.BAD_REQUEST, "The task filter is invalid."),
     INVALID_SCHEDULE(HttpStatus.BAD_REQUEST, "The task schedule is invalid."),
     INVALID_SCHEDULE_RANGE(HttpStatus.BAD_REQUEST, "The end of the task schedule is not after its start."),
     RECURRENCE_REQUIRES_SCHEDULE(HttpStatus.BAD_REQUEST, "A repeating task needs a schedule."),

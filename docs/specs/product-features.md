@@ -113,6 +113,18 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
   `LOW`, `MEDIUM`, `HIGH`; lista (puste = Skrzynka); kolumna kanban (opcjonalna, nie w Skrzynce);
   tagi (najwyżej 20 różnych); harmonogram; powtarzanie; przypomnienie.
 
+### Lista i filtry
+- `GET /api/v1/tasks` zwraca stronę zadań osoby. Filtry łączone I: lista albo Skrzynka, stan
+  (`OPEN` domyślnie, `COMPLETED`, `ARCHIVED`, `ALL`), okno terminu (`dueFrom` i `dueTo` włącznie,
+  w efektywnej strefie osoby, okno najwyżej 366 dni), przeterminowanie w chwili odczytu i tag.
+  Podanie listy i Skrzynki razem albo okna szerszego niż 366 dni = 400. Lista lub tag innej osoby
+  albo nieistniejące dają pustą stronę, nie 404.
+- Sortowanie z białej listy: `deadline` (domyślnie rosnąco, zadania bez terminu na końcu),
+  `createdAt`, `title`, `priority`; stronicowanie jak w pozostałych listach.
+- Termin to północ dnia po ostatnim dniu harmonogramu całodniowego, start punktu albo koniec
+  zakresu czasowego. Zadanie bez harmonogramu i zadanie powtarzalne terminu nie ma i nie trafia do
+  okna terminu ani do filtra przeterminowania.
+
 ### Kształty harmonogramu
 | Kształt | Dane |
 |---|---|
