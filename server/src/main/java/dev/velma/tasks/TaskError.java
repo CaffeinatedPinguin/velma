@@ -18,6 +18,7 @@ public enum TaskError implements ErrorCode {
     KANBAN_COLUMN_POSITION_INVALID(HttpStatus.BAD_REQUEST, "The target position is invalid."),
     TASK_LIST_NOT_EMPTY(HttpStatus.CONFLICT, "The task list still contains tasks."),
     TASK_NOT_FOUND(HttpStatus.NOT_FOUND, "The task was not found."),
+    TASK_ARCHIVED(HttpStatus.CONFLICT, "The task is archived."),
     TASK_TITLE_INVALID(HttpStatus.BAD_REQUEST, "The task title is invalid."),
     TASK_DESCRIPTION_INVALID(HttpStatus.BAD_REQUEST, "The task description is too long."),
     TASK_ZONE_INVALID(HttpStatus.BAD_REQUEST, "The task time zone is invalid."),

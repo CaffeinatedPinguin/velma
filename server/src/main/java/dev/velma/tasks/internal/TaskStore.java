@@ -10,6 +10,7 @@ import dev.velma.tasks.TaskListService;
 import dev.velma.tasks.TaskSchedule;
 import dev.velma.web.ApiException;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
@@ -88,6 +89,44 @@ public class TaskStore {
                 .map(entity -> TaskMapper.toTask(entity, tagIdsOf(entity), clock.instant()));
     }
 
+    /** Marks the task completed; refuses an archived task. */
+    @Transactional
+    public Optional<StateChange> complete(PersonId owner, UUID id) {
+        lock(owner);
+        return tasks.findByIdAndPersonId(id, owner.value()).map(entity -> {
+            requireNotArchived(entity);
+            Instant now = clock.instant();
+            return stateChange(entity, entity.complete(now));
+        });
+    }
+
+    /** Clears the completion; refuses an archived task. */
+    @Transactional
+    public Optional<StateChange> reopen(PersonId owner, UUID id) {
+        lock(owner);
+        return tasks.findByIdAndPersonId(id, owner.value()).map(entity -> {
+            requireNotArchived(entity);
+            return stateChange(entity, entity.reopen());
+        });
+    }
+
+    /** Archives the task, whatever its completion; the completion stays as it was. */
+    @Transactional
+    public Optional<StateChange> archive(PersonId owner, UUID id) {
+        lock(owner);
+        return tasks.findByIdAndPersonId(id, owner.value()).map(entity -> {
+            Instant now = clock.instant();
+            return stateChange(entity, entity.archive(now));
+        });
+    }
+
+    /** Restores the task, whatever its completion; the completion stays as it was. */
+    @Transactional
+    public Optional<StateChange> restore(PersonId owner, UUID id) {
+        lock(owner);
+        return tasks.findByIdAndPersonId(id, owner.value()).map(entity -> stateChange(entity, entity.restore()));
+    }
+
     @Transactional
     public boolean delete(PersonId owner, UUID id) {
         lock(owner);
@@ -131,4 +170,22 @@ public class TaskStore {
     private void lock(PersonId owner) {
         persons.lock(owner);
     }
+
+    private StateChange stateChange(TaskEntity entity, boolean changed) {
+        if (changed) {
+            tasks.flush();
+        }
+        Instant now = clock.instant();
+        Task task = TaskMapper.toTask(entity, tagIdsOf(entity), now);
+        return new StateChange(task, changed);
+    }
+
+    private static void requireNotArchived(TaskEntity entity) {
+        if (entity.getArchivedAt() != null) {
+            throw TaskError.TASK_ARCHIVED.exception();
+        }
+    }
+
+    /** One task after a state transition and whether the transition actually happened. */
+    public record StateChange(Task task, boolean changed) {}
 }

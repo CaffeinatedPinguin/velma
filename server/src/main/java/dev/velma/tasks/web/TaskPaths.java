@@ -16,6 +16,14 @@ final class TaskPaths {
 
     static final String OCCURRENCE_STATUS = TASK + "/occurrences/{date}/status";
 
+    static final String TASK_COMPLETE = TASK + "/complete";
+
+    static final String TASK_REOPEN = TASK + "/reopen";
+
+    static final String TASK_ARCHIVE = TASK + "/archive";
+
+    static final String TASK_RESTORE = TASK + "/restore";
+
     static final String JSON = MediaType.APPLICATION_JSON_VALUE;
 
     private TaskPaths() {}

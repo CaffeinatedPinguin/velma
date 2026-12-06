@@ -148,7 +148,11 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - **Ukończenie i wznowienie:** idempotentne (ponowne ukończenie nic nie zmienia). Zadanie
   powtarzalne nie jest kończone w całości (400) — kończy się jego wystąpienia. Zadanie
   zarchiwizowane = 409.
-- **Archiwizacja:** idempotentna; zadanie znika z widoków roboczych.
+- **Archiwizacja i przywrócenie:** idempotentne; archiwizacja nie zmienia stanu ukończenia,
+  a przywrócenie też nie. Zarchiwizowane zadanie znika z widoków roboczych.
+- Odpowiedź zadania podaje `completedAt` i `archivedAt` (czas z zegara serwera, `null`, gdy stan
+  nie zachodzi).
+- Edycja i kasowanie działają także dla zadania ukończonego i zarchiwizowanego; nie zmieniają stanu.
 - **Kasowanie:** fizyczne, razem z wystąpieniami, przypomnieniami i plikami.
 
 ### Ekrany

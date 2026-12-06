@@ -5,6 +5,7 @@ import dev.velma.tasks.Task;
 import dev.velma.tasks.TaskPriority;
 import dev.velma.tasks.TaskSchedule;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -49,6 +50,12 @@ record TaskResponse(
         @Schema(description = "The recurrence rule; null means the task does not repeat", enumAsRef = true) @Nullable
         Recurrence recurrence,
 
+        @Schema(description = "The moment the task was completed; null means still open") @Nullable
+        Instant completedAt,
+
+        @Schema(description = "The moment the task was archived; null means not archived") @Nullable
+        Instant archivedAt,
+
         @Schema(
                 description = "Whether the deadline has passed, computed on every read",
                 requiredMode = Schema.RequiredMode.REQUIRED)
@@ -87,6 +94,8 @@ record TaskResponse(
                 endAt,
                 task.zone(),
                 task.recurrence(),
+                task.completedAt(),
+                task.archivedAt(),
                 task.overdue());
     }
 }
