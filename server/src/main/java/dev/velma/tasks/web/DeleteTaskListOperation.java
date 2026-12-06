@@ -14,6 +14,7 @@ import java.lang.annotation.Target;
 @Operation(operationId = "deleteTaskList", summary = "Delete one task list of the authenticated person")
 @ApiResponses({
     @ApiResponse(responseCode = "204", description = "The task list was removed."),
-    @ApiResponse(responseCode = "404", description = "The task list was not found.")
+    @ApiResponse(responseCode = "404", description = "The task list was not found."),
+    @ApiResponse(responseCode = "409", description = "The task list still contains tasks.")
 })
 @interface DeleteTaskListOperation {}

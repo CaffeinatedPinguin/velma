@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import dev.velma.identity.Person;
 import dev.velma.identity.PersonId;
+import dev.velma.identity.PersonService;
 import dev.velma.testsupport.SecurityIntegrationTest;
 import dev.velma.web.ApiException;
 import java.util.ArrayList;
@@ -28,6 +29,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -41,6 +44,10 @@ class TagApiIntegrationTest extends SecurityIntegrationTest {
     private static final int TWO_CALLERS = 2;
 
     private static final long WAIT_SECONDS = 120;
+
+    private static final long LOCK_WAIT_SECONDS = 10;
+
+    private static final long LOCK_POLL_MILLIS = 10;
 
     private static final ObjectMapper MAPPER = JsonMapper.builder().build();
 
@@ -316,6 +323,53 @@ class TagApiIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
+    void anUpdateAndADeleteOfTheSameTagWaitForThePersonLock() throws Exception {
+        // given
+        Person owner = person("tag-lock-" + UUID.randomUUID());
+        Tag tag = tagOf(owner, "Dom");
+        String body = nameBody("Nowa");
+        MockHttpServletRequestBuilder updateRequest = putTag(owner, tag.id(), body);
+        MockHttpServletRequestBuilder deleteRequest = deleteTag(owner, tag.id());
+        ExecutorService executor = Executors.newFixedThreadPool(3);
+        CountDownLatch locked = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        TransactionTemplate transaction = transaction();
+        try {
+            Future<Void> holder = executor.submit(() -> {
+                transaction.executeWithoutResult(status -> {
+                    bean(PersonService.class).lock(owner.id());
+                    locked.countDown();
+                    await(release);
+                });
+                return null;
+            });
+            assertThat(locked.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
+
+            // when
+            Future<Integer> update = executor.submit(() -> statusOf(perform(updateRequest)));
+            Future<Integer> deletion = executor.submit(() -> statusOf(perform(deleteRequest)));
+            awaitBlockedDatabaseLocks(TWO_CALLERS);
+            boolean updateFinished = update.isDone();
+            boolean deletionFinished = deletion.isDone();
+            release.countDown();
+            int updateStatus = update.get(WAIT_SECONDS, TimeUnit.SECONDS);
+            int deletionStatus = deletion.get(WAIT_SECONDS, TimeUnit.SECONDS);
+            holder.get(WAIT_SECONDS, TimeUnit.SECONDS);
+
+            // then
+            assertThat(updateFinished).isFalse();
+            assertThat(deletionFinished).isFalse();
+            assertThat(updateStatus).isIn(200, 404);
+            assertThat(deletionStatus).isIn(204, 404);
+            assertThat(updateStatus).isNotEqualTo(500);
+            assertThat(deletionStatus).isNotEqualTo(500);
+        } finally {
+            release.countDown();
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
     void anotherPersonsTagAnswersNotFoundOnEveryOperation() throws Exception {
         // given
         Person owner = person("tag-owner-" + UUID.randomUUID());
@@ -428,6 +482,47 @@ class TagApiIntegrationTest extends SecurityIntegrationTest {
 
     private TagService tagService() {
         return bean(TagService.class);
+    }
+
+    private TransactionTemplate transaction() {
+        return new TransactionTemplate(bean(PlatformTransactionManager.class));
+    }
+
+    private void awaitBlockedDatabaseLocks(int expected) {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(LOCK_WAIT_SECONDS);
+        while (!hasBlockedDatabaseLocks(expected)) {
+            assertThat(System.nanoTime())
+                    .as("the tag writes never waited for the person lock")
+                    .isLessThan(deadline);
+            pause();
+        }
+    }
+
+    private boolean hasBlockedDatabaseLocks(int expected) {
+        Long waiting = jdbc().sql("select count(*) from pg_locks where not granted")
+                .query(Long.class)
+                .single();
+        return waiting >= expected;
+    }
+
+    private static void pause() {
+        try {
+            TimeUnit.MILLISECONDS.sleep(LOCK_POLL_MILLIS);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while waiting for the database lock.", exception);
+        }
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            if (!latch.await(WAIT_SECONDS, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("Timed out waiting for the test latch.");
+            }
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while waiting for the test latch.", exception);
+        }
     }
 
     private long tagCount(Person owner) {

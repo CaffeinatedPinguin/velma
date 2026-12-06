@@ -1,6 +1,7 @@
 package dev.velma.tags.internal;
 
 import dev.velma.identity.PersonId;
+import dev.velma.identity.PersonService;
 import dev.velma.tags.Tag;
 import dev.velma.tags.TagDraft;
 import dev.velma.web.PageQuery;
@@ -31,6 +32,8 @@ public class TagStore {
 
     private final TagRepository tags;
 
+    private final PersonService persons;
+
     @Transactional
     public Tag create(PersonId owner, TagDraft draft) {
         TagEntity saved = tags.saveAndFlush(new TagEntity(owner, draft));
@@ -39,6 +42,9 @@ public class TagStore {
 
     @Transactional
     public Optional<Tag> update(PersonId owner, UUID id, TagDraft draft) {
+        // Serialises with a tag deletion and a task write on the same person, so the row cannot
+        // disappear between the read and the flush.
+        persons.lock(owner);
         return tags.findByIdAndPersonId(id, owner.value()).map(entity -> {
             entity.apply(draft);
             tags.flush();
@@ -48,6 +54,8 @@ public class TagStore {
 
     @Transactional
     public boolean delete(PersonId owner, UUID id) {
+        // Serialises with a task write on the same person, so an assignment never races the tag FK.
+        persons.lock(owner);
         Optional<TagEntity> found = tags.findByIdAndPersonId(id, owner.value());
         if (found.isEmpty()) {
             return false;

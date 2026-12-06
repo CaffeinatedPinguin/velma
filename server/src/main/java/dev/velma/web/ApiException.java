@@ -24,7 +24,11 @@ public class ApiException extends RuntimeException {
 
     /** An error of the given code that points at one field of the request. */
     public static ApiException atField(ErrorCode errorCode, String pointer) {
-        ApiFieldError fieldError = new ApiFieldError(pointer, errorCode.getCode(), Map.of());
-        return new ApiException(errorCode, List.of(fieldError));
+        ApiFieldError error = fieldError(errorCode, pointer);
+        return new ApiException(errorCode, List.of(error));
+    }
+
+    private static ApiFieldError fieldError(ErrorCode errorCode, String pointer) {
+        return new ApiFieldError(pointer, errorCode.getCode(), Map.of());
     }
 }

@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="task" author="velma">
+    <!-- The owner-scoped key lets the task point at a list of the same person (ADR 0003). -->
+    <addUniqueConstraint tableName="task_list"
+                         columnNames="person_id, id"
+                         constraintName="task_list_person_id_id_uk"/>
+
+    <createTable tableName="task">
+      <!-- postgres-only: identifiers use the native PostgreSQL UUID type. -->
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="task_pk" nullable="false"/>
+      </column>
+      <!-- postgres-only: the owner id is a scalar with the native PostgreSQL UUID type. -->
+      <column name="person_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="title" type="VARCHAR(255)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="description" type="VARCHAR(1000000)">
+        <constraints nullable="true"/>
+      </column>
+      <column name="priority" type="VARCHAR(10)">
+        <constraints nullable="false"/>
+      </column>
+      <!-- postgres-only: the task-list reference uses the native PostgreSQL UUID type. -->
+      <column name="list_id" type="uuid">
+        <constraints nullable="true"/>
+      </column>
+      <column name="zone" type="VARCHAR(64)">
+        <constraints nullable="true"/>
+      </column>
+      <column name="start_date" type="DATE">
+        <constraints nullable="true"/>
+      </column>
+      <column name="end_date_exclusive" type="DATE">
+        <constraints nullable="true"/>
+      </column>
+      <column name="start_at" type="TIMESTAMP">
+        <constraints nullable="true"/>
+      </column>
+      <column name="end_at" type="TIMESTAMP">
+        <constraints nullable="true"/>
+      </column>
+      <!-- postgres-only: the audit timestamps use the native PostgreSQL TIMESTAMPTZ type. -->
+      <column name="created_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+      <column name="updated_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+
+    <!-- The schedule shape matches TaskSchedule: dates never mix with times, the end follows the start, and the zone exists exactly when the schedule exists. -->
+    <sql>
+      alter table task add constraint task_schedule_shape_ck check (
+        (zone is null) = (start_date is null and start_at is null)
+        and (start_date is null or (start_at is null and end_at is null))
+        and (start_at is null or (start_date is null and end_date_exclusive is null))
+        and (end_date_exclusive is null or (start_date is not null and end_date_exclusive &gt; start_date))
+        and (end_at is null or (start_at is not null and end_at &gt; start_at))
+      )
+    </sql>
+
+    <addUniqueConstraint tableName="task"
+                         columnNames="person_id, id"
+                         constraintName="task_person_id_id_uk"/>
+
+    <!-- The list must belong to the same person as the task (ADR 0003). -->
+    <addForeignKeyConstraint baseTableName="task"
+                             baseColumnNames="person_id, list_id"
+                             referencedTableName="task_list"
+                             referencedColumnNames="person_id, id"
+                             constraintName="task_list_fk"
+                             onDelete="RESTRICT"/>
+
+    <!-- The task counter of a list and the tag counter both filter by person first. -->
+    <createIndex tableName="task" indexName="task_person_list_idx">
+      <column name="person_id"/>
+      <column name="list_id"/>
+    </createIndex>
+
+    <createTable tableName="task_tag">
+      <!-- postgres-only: identifiers use the native PostgreSQL UUID type. -->
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="task_tag_pk" nullable="false"/>
+      </column>
+      <!-- postgres-only: the owner id is a scalar with the native PostgreSQL UUID type. -->
+      <column name="person_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <!-- postgres-only: the task and tag references use the native PostgreSQL UUID type. -->
+      <column name="task_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="tag_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <!-- postgres-only: the audit timestamps use the native PostgreSQL TIMESTAMPTZ type. -->
+      <column name="created_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+      <column name="updated_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+
+    <addUniqueConstraint tableName="task_tag"
+                         columnNames="task_id, tag_id"
+                         constraintName="task_tag_task_tag_uk"/>
+
+    <!-- The task counter of a tag filters by person first (GET /api/v1/tags). -->
+    <createIndex tableName="task_tag" indexName="task_tag_person_tag_idx">
+      <column name="person_id"/>
+      <column name="tag_id"/>
+    </createIndex>
+
+    <!-- The assignment must point at a task of the same person (ADR 0003). -->
+    <addForeignKeyConstraint baseTableName="task_tag"
+                             baseColumnNames="person_id, task_id"
+                             referencedTableName="task"
+                             referencedColumnNames="person_id, id"
+                             constraintName="task_tag_task_fk"
+                             onDelete="CASCADE"/>
+
+    <addForeignKeyConstraint baseTableName="task_tag"
+                             baseColumnNames="person_id, tag_id"
+                             referencedTableName="tag"
+                             referencedColumnNames="person_id, id"
+                             constraintName="task_tag_tag_fk"
+                             onDelete="CASCADE"/>
+  </changeSet>
+</databaseChangeLog>

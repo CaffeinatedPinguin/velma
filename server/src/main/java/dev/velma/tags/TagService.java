@@ -30,6 +30,8 @@ public class TagService {
 
     private static final String NAME_POINTER = "/name";
 
+    private static final String TAG_POINTER = "/tags";
+
     private final TagStore store;
 
     private final TagUsageCounter usage;
@@ -98,7 +100,7 @@ public class TagService {
             return;
         }
         if (store.countOwned(person, unique) != unique.size()) {
-            throw TagError.TAG_NOT_FOUND.exception();
+            throw ApiException.atField(TagError.TAG_NOT_FOUND, TAG_POINTER);
         }
     }
 
