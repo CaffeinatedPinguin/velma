@@ -10,6 +10,7 @@ export const ErrorCode = {
   INTERNAL_ERROR: 'internal_error',
   INVALID_BODY: 'invalid_body',
   INVALID_CREDENTIALS: 'invalid_credentials',
+  INVALID_OCCURRENCE_WINDOW: 'invalid_occurrence_window',
   INVALID_SCHEDULE: 'invalid_schedule',
   INVALID_SCHEDULE_RANGE: 'invalid_schedule_range',
   INVALID_SORT: 'invalid_sort',
@@ -19,7 +20,12 @@ export const ErrorCode = {
   METHOD_NOT_ALLOWED: 'method_not_allowed',
   NOT_ACCEPTABLE: 'not_acceptable',
   NOT_FOUND: 'not_found',
+  OCCURRENCE_NOT_IN_SERIES: 'occurrence_not_in_series',
+  OCCURRENCE_STATUS_INVALID: 'occurrence_status_invalid',
   PAYLOAD_TOO_LARGE: 'payload_too_large',
+  RECURRENCE_NOT_ALLOWED_FOR_MULTI_DAY_RANGE: 'recurrence_not_allowed_for_multi_day_range',
+  RECURRENCE_REQUIRES_SCHEDULE: 'recurrence_requires_schedule',
+  RECURRENCE_WEEKDAYS_ANCHOR_INVALID: 'recurrence_weekdays_anchor_invalid',
   TAG_NAME_INVALID: 'tag_name_invalid',
   TAG_NAME_TAKEN: 'tag_name_taken',
   TAG_NOT_FOUND: 'tag_not_found',
@@ -30,6 +36,7 @@ export const ErrorCode = {
   TASK_LIST_NOT_FOUND: 'task_list_not_found',
   TASK_LIST_POSITION_INVALID: 'task_list_position_invalid',
   TASK_NOT_FOUND: 'task_not_found',
+  TASK_NOT_RECURRING: 'task_not_recurring',
   TASK_TAGS_TOO_MANY: 'task_tags_too_many',
   TASK_TITLE_INVALID: 'task_title_invalid',
   TASK_ZONE_INVALID: 'task_zone_invalid',
@@ -49,6 +56,24 @@ export const Language = {
 } as const
 
 export type Language = (typeof Language)[keyof typeof Language]
+
+export const OccurrenceStatus = {
+  COMPLETED: 'COMPLETED',
+  OPEN: 'OPEN',
+  SKIPPED: 'SKIPPED',
+} as const
+
+export type OccurrenceStatus = (typeof OccurrenceStatus)[keyof typeof OccurrenceStatus]
+
+export const Recurrence = {
+  DAILY: 'DAILY',
+  MONTHLY: 'MONTHLY',
+  WEEKDAYS: 'WEEKDAYS',
+  WEEKLY: 'WEEKLY',
+  YEARLY: 'YEARLY',
+} as const
+
+export type Recurrence = (typeof Recurrence)[keyof typeof Recurrence]
 
 export const TagColor = {
   BLUE: 'BLUE',

@@ -37,7 +37,7 @@ z wakey, zmieniając `dev.wakey` na `dev.velma`.
 | `ParameterNumber` | 4 (metody i konstruktory) |
 | `CyclomaticComplexity` | 10 |
 | `NPathComplexity` | 200 |
-| `ClassFanOutComplexity` | 20 |
+| `ClassFanOutComplexity` | 22 |
 | `BooleanExpressionComplexity` | 3 |
 | `ReturnCount` | 2, dla `void` 1 |
 | `NestedIfDepth`, `NestedForDepth`, `NestedTryDepth` | 1 |

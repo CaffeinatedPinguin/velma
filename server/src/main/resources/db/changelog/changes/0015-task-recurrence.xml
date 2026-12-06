@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="task-recurrence" author="velma">
+    <addColumn tableName="task">
+      <column name="recurrence" type="VARCHAR(10)">
+        <constraints nullable="true"/>
+      </column>
+    </addColumn>
+
+    <!-- A task repeats only when it has a schedule, and only with a known rule (Recurrence). -->
+    <sql>
+      alter table task add constraint task_recurrence_ck check (
+        recurrence is null
+        or (recurrence in ('DAILY', 'WEEKDAYS', 'WEEKLY', 'MONTHLY', 'YEARLY')
+            and (start_date is not null or start_at is not null))
+      )
+    </sql>
+
+    <createTable tableName="task_occurrence_status">
+      <!-- postgres-only: identifiers use the native PostgreSQL UUID type. -->
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="task_occurrence_status_pk" nullable="false"/>
+      </column>
+      <!-- postgres-only: the owner id is a scalar with the native PostgreSQL UUID type. -->
+      <column name="person_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <!-- postgres-only: the task reference uses the native PostgreSQL UUID type. -->
+      <column name="task_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="occurrence_date" type="DATE">
+        <constraints nullable="false"/>
+      </column>
+      <column name="status" type="VARCHAR(10)">
+        <constraints nullable="false"/>
+      </column>
+      <!-- postgres-only: the audit timestamps use the native PostgreSQL TIMESTAMPTZ type. -->
+      <column name="created_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+      <column name="updated_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+
+    <!-- A date has at most one stored status per task. -->
+    <addUniqueConstraint tableName="task_occurrence_status"
+                         columnNames="task_id, occurrence_date"
+                         constraintName="task_occurrence_status_task_date_uk"/>
+
+    <!-- A stored occurrence is settled, never open. -->
+    <sql>
+      alter table task_occurrence_status add constraint task_occurrence_status_status_ck
+        check (status in ('COMPLETED', 'SKIPPED'))
+    </sql>
+
+    <!-- The listing filters by person and date range first. -->
+    <createIndex tableName="task_occurrence_status" indexName="task_occurrence_status_person_date_idx">
+      <column name="person_id"/>
+      <column name="occurrence_date"/>
+    </createIndex>
+
+    <!-- The status must point at a task of the same person; deleting the task deletes its statuses. -->
+    <addForeignKeyConstraint baseTableName="task_occurrence_status"
+                             baseColumnNames="person_id, task_id"
+                             referencedTableName="task"
+                             referencedColumnNames="person_id, id"
+                             constraintName="task_occurrence_status_task_fk"
+                             onDelete="CASCADE"/>
+  </changeSet>
+</databaseChangeLog>

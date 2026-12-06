@@ -33,6 +33,25 @@ public sealed interface TaskSchedule
         return validated(fields, zone);
     }
 
+    /**
+     * The first date of the schedule, which is the anchor of a recurrence; empty when there is no
+     * schedule.
+     */
+    static Optional<LocalDate> anchorOf(TaskSchedule schedule) {
+        return switch (schedule) {
+            case None none -> Optional.empty();
+            case AllDay allDay -> Optional.of(allDay.startDate());
+            case Point point -> {
+                LocalDate date = point.startAt().toLocalDate();
+                yield Optional.of(date);
+            }
+            case Span span -> {
+                LocalDate date = span.startAt().toLocalDate();
+                yield Optional.of(date);
+            }
+        };
+    }
+
     private static TaskSchedule validated(Fields fields, ZoneId zone) {
         requireShape(fields);
         requireAcceptedYears(fields);

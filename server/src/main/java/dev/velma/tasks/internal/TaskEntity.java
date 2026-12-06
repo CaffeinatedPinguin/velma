@@ -2,6 +2,7 @@ package dev.velma.tasks.internal;
 
 import dev.velma.identity.PersonId;
 import dev.velma.persistence.BaseEntity;
+import dev.velma.tasks.Recurrence;
 import dev.velma.tasks.TaskDraft;
 import dev.velma.tasks.TaskPriority;
 import dev.velma.tasks.TaskSchedule;
@@ -35,6 +36,8 @@ class TaskEntity extends BaseEntity {
 
     static final int ZONE_COLUMN_LENGTH = 64;
 
+    static final int RECURRENCE_COLUMN_LENGTH = 10;
+
     @Column(name = "person_id", nullable = false)
     private UUID personId;
 
@@ -53,6 +56,10 @@ class TaskEntity extends BaseEntity {
 
     @Column(name = "zone", length = ZONE_COLUMN_LENGTH)
     private @Nullable String zone;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "recurrence", length = RECURRENCE_COLUMN_LENGTH)
+    private @Nullable Recurrence recurrence;
 
     @Column(name = "start_date")
     private @Nullable LocalDate startDate;
@@ -79,12 +86,31 @@ class TaskEntity extends BaseEntity {
         apply(draft, schedule);
     }
 
+    /** Whether the request changes the recurrence rule, which the service logs. */
+    boolean recurrenceChanged(TaskDraft draft) {
+        return recurrence != draft.recurrence();
+    }
+
+    /** Whether the request changes the stored series: the recurrence or the schedule shape and zone. */
+    boolean seriesChanged(TaskSchedule previousSchedule, TaskDraft draft, TaskSchedule schedule) {
+        return recurrenceChanged(draft) || !previousSchedule.equals(schedule);
+    }
+
+    /** Rejects a recurring request that the new schedule cannot carry, before any write. */
+    void requireValidRecurrence(TaskDraft draft, TaskSchedule schedule) {
+        Recurrence requested = draft.recurrence();
+        if (requested != null) {
+            requested.requireValidFor(schedule);
+        }
+    }
+
     /** Replaces every stored field of the task, including the whole schedule. */
     void apply(TaskDraft draft, TaskSchedule schedule) {
         this.title = draft.title();
         this.description = draft.description();
         this.priority = draft.priority();
         this.listId = draft.listId();
+        this.recurrence = draft.recurrence();
         applySchedule(schedule);
     }
 
