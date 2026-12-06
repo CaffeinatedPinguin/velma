@@ -74,25 +74,7 @@ record TaskResponse(
         boolean overdue) {
 
     static TaskResponse from(Task task) {
-        TaskSchedule schedule = task.schedule();
-        LocalDate startDate = null;
-        LocalDate endDate = null;
-        LocalDateTime startAt = null;
-        LocalDateTime endAt = null;
-        switch (schedule) {
-            case TaskSchedule.None none -> {
-                // A task without a schedule has no date fields.
-            }
-            case TaskSchedule.AllDay allDay -> {
-                startDate = allDay.startDate();
-                endDate = allDay.endDateExclusive();
-            }
-            case TaskSchedule.Point point -> startAt = point.startAt();
-            case TaskSchedule.Span span -> {
-                startAt = span.startAt();
-                endAt = span.endAt();
-            }
-        }
+        ScheduleFields schedule = ScheduleFields.of(task.schedule());
         List<Integer> reminders =
                 task.reminders().stream().map(TaskReminder::minutesBefore).toList();
         return new TaskResponse(
@@ -104,15 +86,33 @@ record TaskResponse(
                 task.kanbanColumnId(),
                 task.kanbanPosition(),
                 task.tagIds(),
-                startDate,
-                endDate,
-                startAt,
-                endAt,
+                schedule.startDate(),
+                schedule.endDateExclusive(),
+                schedule.startAt(),
+                schedule.endAt(),
                 task.zone(),
                 task.recurrence(),
                 reminders,
                 task.completedAt(),
                 task.archivedAt(),
                 task.overdue());
+    }
+
+    /** The flattened schedule fields of one task; a task without a schedule keeps them all null. */
+    private record ScheduleFields(
+            @Nullable LocalDate startDate,
+            @Nullable LocalDate endDateExclusive,
+            @Nullable LocalDateTime startAt,
+            @Nullable LocalDateTime endAt) {
+
+        private static ScheduleFields of(TaskSchedule schedule) {
+            return switch (schedule) {
+                case TaskSchedule.None none -> new ScheduleFields(null, null, null, null);
+                case TaskSchedule.AllDay allDay ->
+                    new ScheduleFields(allDay.startDate(), allDay.endDateExclusive(), null, null);
+                case TaskSchedule.Point point -> new ScheduleFields(null, null, point.startAt(), null);
+                case TaskSchedule.Span span -> new ScheduleFields(null, null, span.startAt(), span.endAt());
+            };
+        }
     }
 }

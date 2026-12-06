@@ -9,7 +9,6 @@ import dev.velma.tasks.TaskListService;
 import dev.velma.tasks.TaskSchedule;
 import dev.velma.web.ApiException;
 import java.time.Clock;
-import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +35,8 @@ public class TaskStore {
 
     private final KanbanCardStore cards;
 
+    private final TaskViews views;
+
     private final Clock clock;
 
     /** The task and whether the update replaced its recurrence, so the service can log the change. */
@@ -44,17 +45,6 @@ public class TaskStore {
     /** The input of an update: the normalized draft, the effective zone and the requested column. */
     public record Update(
             TaskDraft draft, String effectiveZone, @Nullable UUID kanbanColumnId) {}
-
-    /** What a card move did; the service turns it into the response or the rejection. */
-    public enum CardMoveOutcome {
-        MOVED,
-        TASK_NOT_FOUND,
-        COLUMN_NOT_IN_LIST,
-        NOT_ACTIVE
-    }
-
-    /** The moved task, the column it left and the outcome the service handles. */
-    public record CardMove(@Nullable Task task, @Nullable UUID sourceColumnId, CardMoveOutcome outcome) {}
 
     @Transactional
     public Task create(PersonId owner, TaskDraft draft, TaskSchedule schedule, @Nullable UUID kanbanColumnId) {
@@ -65,7 +55,7 @@ public class TaskStore {
         cards.place(owner, saved, kanbanColumnId);
         taskTags.replace(owner, saved.getId(), draft.tagIds());
         var taskReminders = reminders.replace(owner, saved.getId(), draft.reminders(), schedule);
-        return TaskMapper.toTask(saved, draft.tagIds(), taskReminders, clock.instant());
+        return views.of(saved, draft.tagIds(), taskReminders);
     }
 
     /**
@@ -85,7 +75,7 @@ public class TaskStore {
         requireList(owner, draft.listId());
         taskTags.requireOwned(owner, draft.tagIds());
         TaskEntity entity = found.get();
-        TaskSchedule previousSchedule = TaskMapper.scheduleOf(entity);
+        TaskSchedule previousSchedule = TaskViews.scheduleOf(entity);
         boolean recurrenceChanged = entity.recurrenceChanged(draft);
         TaskSchedule schedule = scheduleForUpdate(entity, draft, update.effectiveZone());
         entity.requireValidRecurrence(draft, schedule);
@@ -104,7 +94,7 @@ public class TaskStore {
         }
         taskTags.replace(owner, id, draft.tagIds());
         tasks.flush();
-        Task updated = TaskMapper.toTask(entity, draft.tagIds(), taskReminders, clock.instant());
+        Task updated = views.of(entity, draft.tagIds(), taskReminders);
         return Optional.of(new UpdateResult(updated, recurrenceChanged));
     }
 
@@ -119,13 +109,12 @@ public class TaskStore {
         lock(owner);
         return tasks.findByIdAndPersonId(id, owner.value()).map(entity -> {
             requireNotArchived(entity);
-            Instant now = clock.instant();
             boolean changed = entity.getCompletedAt() == null;
             if (changed) {
                 // The card leaves the column before the flag is written, so the database check never sees a position on
                 // a completed task.
                 cards.suspend(owner, entity);
-                entity.complete(now);
+                entity.complete(clock.instant());
                 reminders.cancelPending(owner, entity.getId());
             }
             return stateChange(owner, entity, changed);
@@ -151,13 +140,12 @@ public class TaskStore {
     public Optional<StateChange> archive(PersonId owner, UUID id) {
         lock(owner);
         return tasks.findByIdAndPersonId(id, owner.value()).map(entity -> {
-            Instant now = clock.instant();
             boolean changed = entity.getArchivedAt() == null;
             if (changed) {
                 // The card leaves the column before the flag is written, so the database check never sees a position on
                 // an archived task.
                 cards.suspend(owner, entity);
-                entity.archive(now);
+                entity.archive(clock.instant());
                 reminders.cancelPending(owner, entity.getId());
             }
             return stateChange(owner, entity, changed);
@@ -175,35 +163,6 @@ public class TaskStore {
             }
             return stateChange(owner, entity, changed);
         });
-    }
-
-    /** Moves an open card to a column position or out of every column; the service handles the outcome. */
-    @Transactional
-    public CardMove moveCard(PersonId owner, UUID id, @Nullable UUID columnId, int targetPosition) {
-        lock(owner);
-        Optional<TaskEntity> found = tasks.findByIdAndPersonIdForUpdate(id, owner.value());
-        CardMove move;
-        if (found.isEmpty()) {
-            move = new CardMove(null, null, CardMoveOutcome.TASK_NOT_FOUND);
-        } else {
-            move = moveFound(owner, found.get(), columnId, targetPosition);
-        }
-        return move;
-    }
-
-    private CardMove moveFound(PersonId owner, TaskEntity entity, @Nullable UUID columnId, int targetPosition) {
-        UUID source = entity.getKanbanColumnId();
-        CardMove move;
-        if (entity.getCompletedAt() != null || entity.getArchivedAt() != null) {
-            move = new CardMove(null, source, CardMoveOutcome.NOT_ACTIVE);
-        } else if (!cards.move(owner, entity, columnId, targetPosition)) {
-            move = new CardMove(null, source, CardMoveOutcome.COLUMN_NOT_IN_LIST);
-        } else {
-            tasks.flush();
-            Task moved = toTask(owner, entity);
-            move = new CardMove(moved, source, CardMoveOutcome.MOVED);
-        }
-        return move;
     }
 
     @Transactional
@@ -239,8 +198,7 @@ public class TaskStore {
     }
 
     private Task toTask(PersonId owner, TaskEntity entity) {
-        var taskReminders = reminders.of(owner, entity.getId());
-        return TaskMapper.toTask(entity, taskTags.tagIdsOf(entity), taskReminders, clock.instant());
+        return views.of(owner, entity);
     }
 
     private StateChange stateChange(PersonId owner, TaskEntity entity, boolean changed) {
