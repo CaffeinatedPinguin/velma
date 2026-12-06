@@ -1263,7 +1263,8 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
     }
 
     private static String logLineWith(CapturedOutput output, UUID id, String fragment) {
-        return output.getOut().lines()
+        return output.getOut()
+                .lines()
                 .filter(line -> line.contains(id.toString()) && line.contains(fragment))
                 .findFirst()
                 .orElse("");
