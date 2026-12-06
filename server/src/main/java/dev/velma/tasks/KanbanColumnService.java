@@ -26,67 +26,32 @@ public class KanbanColumnService {
 
     /** One page of the columns of the list ordered by position. */
     public PageResponse<KanbanColumn> list(PersonId person, UUID listId, PageQuery query) {
-        try {
-            Page<KanbanColumn> page = store.page(person, listId, query);
-            return new PageResponse<>(
-                    page.getContent(), page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages());
-        } catch (ApiException exception) {
-            String code = exception.getErrorCode().getCode();
-            log.debug("Rejected listing the kanban columns of list {} of person {}: {}", listId, person.value(), code);
-            throw exception;
-        }
+        Page<KanbanColumn> page = store.page(person, listId, query);
+        return new PageResponse<>(
+                page.getContent(), page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages());
     }
 
     /** Creates a column at the end of the list. */
     public KanbanColumn create(PersonId person, UUID listId, KanbanColumnDraft draft) {
-        try {
-            KanbanColumn created = store.create(person, listId, requireValid(draft));
-            UUID columnId = created.id();
-            log.info("Created kanban column {} in list {} of person {}.", columnId, listId, person.value());
-            return created;
-        } catch (ApiException exception) {
-            String code = exception.getErrorCode().getCode();
-            log.debug("Rejected creating a kanban column in list {} of person {}: {}", listId, person.value(), code);
-            throw exception;
-        }
+        KanbanColumn created = store.create(person, listId, requireValid(draft));
+        log.info("Created kanban column {} in list {} of person {}.", created.id(), listId, person.value());
+        return created;
     }
 
     /** Renames a column; the id and the position stay the same. */
     public KanbanColumn rename(PersonId person, UUID listId, UUID columnId, KanbanColumnDraft draft) {
-        try {
-            KanbanColumn renamed = store.rename(person, listId, columnId, requireValid(draft))
-                    .orElseThrow(TaskError.KANBAN_COLUMN_NOT_FOUND::exception);
-            log.info("Renamed kanban column {} in list {} of person {}.", columnId, listId, person.value());
-            return renamed;
-        } catch (ApiException exception) {
-            String code = exception.getErrorCode().getCode();
-            log.debug(
-                    "Rejected renaming kanban column {} in list {} of person {}: {}",
-                    columnId,
-                    listId,
-                    person.value(),
-                    code);
-            throw exception;
-        }
+        KanbanColumn renamed = store.rename(person, listId, columnId, requireValid(draft))
+                .orElseThrow(TaskError.KANBAN_COLUMN_NOT_FOUND::exception);
+        log.info("Renamed kanban column {} in list {} of person {}.", columnId, listId, person.value());
+        return renamed;
     }
 
     /** Removes the column and closes the gap, so the positions stay dense. */
     public void delete(PersonId person, UUID listId, UUID columnId) {
-        try {
-            if (!store.delete(person, listId, columnId)) {
-                throw TaskError.KANBAN_COLUMN_NOT_FOUND.exception();
-            }
-            log.info("Deleted kanban column {} in list {} of person {}.", columnId, listId, person.value());
-        } catch (ApiException exception) {
-            String code = exception.getErrorCode().getCode();
-            log.debug(
-                    "Rejected deleting kanban column {} in list {} of person {}: {}",
-                    columnId,
-                    listId,
-                    person.value(),
-                    code);
-            throw exception;
+        if (!store.delete(person, listId, columnId)) {
+            throw TaskError.KANBAN_COLUMN_NOT_FOUND.exception();
         }
+        log.info("Deleted kanban column {} in list {} of person {}.", columnId, listId, person.value());
     }
 
     /**
@@ -94,30 +59,18 @@ public class KanbanColumnService {
      * last position; a target below one is rejected. The result is the whole ordered list of columns.
      */
     public List<KanbanColumn> move(PersonId person, UUID listId, UUID columnId, int targetPosition) {
-        try {
-            if (targetPosition < CatalogPositions.FIRST_POSITION) {
-                throw ApiException.atField(TaskError.KANBAN_COLUMN_POSITION_INVALID, POSITION_POINTER);
-            }
-            List<KanbanColumn> ordered = store.move(person, listId, columnId, targetPosition);
-            int position = CatalogPositions.indexOf(ordered, column -> column.id().equals(columnId))
-                    + CatalogPositions.FIRST_POSITION;
-            log.info(
-                    "Moved kanban column {} to position {} in list {} of person {}.",
-                    columnId,
-                    position,
-                    listId,
-                    person.value());
-            return ordered;
-        } catch (ApiException exception) {
-            String code = exception.getErrorCode().getCode();
-            log.debug(
-                    "Rejected moving kanban column {} in list {} of person {}: {}",
-                    columnId,
-                    listId,
-                    person.value(),
-                    code);
-            throw exception;
+        if (targetPosition < CatalogPositions.FIRST_POSITION) {
+            throw ApiException.atField(TaskError.KANBAN_COLUMN_POSITION_INVALID, POSITION_POINTER);
         }
+        List<KanbanColumn> ordered = store.move(person, listId, columnId, targetPosition);
+        log.info(
+                "Moved kanban column {} to position {} in list {} of person {}.",
+                columnId,
+                CatalogPositions.indexOf(ordered, column -> column.id().equals(columnId))
+                        + CatalogPositions.FIRST_POSITION,
+                listId,
+                person.value());
+        return ordered;
     }
 
     private static KanbanColumnDraft requireValid(KanbanColumnDraft draft) {
