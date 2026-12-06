@@ -33,7 +33,7 @@ final class TaskController {
     @UpdateTaskOperation
     @PutMapping(path = TaskPaths.TASK, consumes = TaskPaths.JSON, produces = TaskPaths.JSON)
     TaskResponse updateTask(@PathVariable UUID id, @RequestBody UpdateTaskRequest request, CurrentUser user) {
-        var task = tasks.update(personIdOf(user), id, request.toDraft());
+        var task = tasks.update(personIdOf(user), id, request.toDraft(), request.kanbanColumnId());
         return TaskResponse.from(task);
     }
 

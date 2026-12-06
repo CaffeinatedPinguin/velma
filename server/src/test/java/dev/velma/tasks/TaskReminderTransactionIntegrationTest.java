@@ -37,7 +37,7 @@ class TaskReminderTransactionIntegrationTest extends SecurityIntegrationTest {
         TaskDraft changed = draft("Przejęty", movedStart);
 
         // when
-        assertThatThrownBy(() -> tasks.update(owner.id(), created.id(), changed))
+        assertThatThrownBy(() -> tasks.update(owner.id(), created.id(), changed, null))
                 .isInstanceOf(DataAccessResourceFailureException.class);
 
         // then

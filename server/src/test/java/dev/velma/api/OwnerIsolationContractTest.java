@@ -91,6 +91,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
             Map.entry("updateKanbanColumn", this::updateKanbanColumn),
             Map.entry("deleteKanbanColumn", this::deleteKanbanColumn),
             Map.entry("moveKanbanColumn", this::moveKanbanColumn),
+            Map.entry("moveKanbanCard", this::moveKanbanCard),
             Map.entry("setTaskOccurrenceStatus", this::setTaskOccurrenceStatus),
             Map.entry("clearTaskOccurrenceStatus", this::clearTaskOccurrenceStatus),
             Map.entry("completeTask", this::completeTask),
@@ -751,6 +752,37 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         KanbanColumn unchanged = columns.getFirst();
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(unchanged.position()).isEqualTo(1);
+    }
+
+    private void moveKanbanCard(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("kanban-card-owner-" + UUID.randomUUID());
+        Person other = person("kanban-card-other-" + UUID.randomUUID());
+        TaskList list = taskListOf(owner, "Lista");
+        UUID listId = list.id();
+        KanbanColumn column = kanbanColumnOf(owner, listId, "Kolumna");
+        Task task = cardTaskOf(owner, listId, column.id());
+        String taskId = task.id().toString();
+        String path = operation.path().replace("{id}", taskId);
+        MockHttpServletRequestBuilder move = request(HttpMethod.PUT, path)
+                .with(login(other))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"kanbanColumnId\":null,\"targetPosition\":1}");
+
+        // when
+        MvcResult result = perform(move);
+
+        // then
+        Task unchanged = taskService().get(owner.id(), task.id());
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(unchanged.kanbanColumnId()).isEqualTo(column.id());
+    }
+
+    private Task cardTaskOf(Person owner, UUID listId, UUID columnId) {
+        TaskDraft draft = new TaskDraft(
+                "Karta", null, TaskPriority.NONE, listId, List.of(), null, null, null, null, null, null, null);
+        return taskService().create(owner.id(), draft, columnId);
     }
 
     private static String kanbanPath(ContractOperation operation, UUID listId, UUID columnId) {

@@ -16,9 +16,13 @@ public final class CatalogPositions {
 
     /**
      * The zero-based insert index of a target position in a catalog without the moved item; a target
-     * above the catalog size clamps to the end.
+     * above the catalog size clamps to the end and one below the first position clamps to the start.
+     * Comparing before subtracting keeps {@link Integer#MIN_VALUE} from overflowing.
      */
     public static int insertIndex(int targetPosition, int catalogSize) {
+        if (targetPosition <= FIRST_POSITION) {
+            return 0;
+        }
         return Math.min(targetPosition - FIRST_POSITION, catalogSize);
     }
 

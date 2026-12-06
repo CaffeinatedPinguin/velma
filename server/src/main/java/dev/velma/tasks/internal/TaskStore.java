@@ -2,7 +2,6 @@ package dev.velma.tasks.internal;
 
 import dev.velma.identity.PersonId;
 import dev.velma.identity.PersonService;
-import dev.velma.tags.TagService;
 import dev.velma.tasks.Task;
 import dev.velma.tasks.TaskDraft;
 import dev.velma.tasks.TaskError;
@@ -10,7 +9,7 @@ import dev.velma.tasks.TaskListService;
 import dev.velma.tasks.TaskSchedule;
 import dev.velma.web.ApiException;
 import java.time.Clock;
-import java.time.ZoneId;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -18,18 +17,14 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * The persistence steps of one task; each call is its own transaction under the person lock. The
- * reminder deliveries are cancelled inside the same transaction, so a failing cancellation rolls the
- * task change back instead of leaving the task changed without its cancellation.
- */
+/** The persistence steps of one task; each call is its own transaction under the person lock. */
 @Component
 @RequiredArgsConstructor
 public class TaskStore {
 
     private final TaskRepository tasks;
 
-    private final TaskTagRepository assignments;
+    private final TaskTagStore taskTags;
 
     private final TaskReminderStore reminders;
 
@@ -37,24 +32,39 @@ public class TaskStore {
 
     private final TaskListService lists;
 
-    private final TagService tags;
-
     private final PersonService persons;
+
+    private final KanbanCardStore cards;
 
     private final Clock clock;
 
-    /** The task and whether the request changed its recurrence rule, which the service logs. */
+    /** The task and whether the update replaced its recurrence, so the service can log the change. */
     public record UpdateResult(Task task, boolean recurrenceChanged) {}
 
+    /** The input of an update: the normalized draft, the effective zone and the requested column. */
+    public record Update(
+            TaskDraft draft, String effectiveZone, @Nullable UUID kanbanColumnId) {}
+
+    /** What a card move did; the service turns it into the response or the rejection. */
+    public enum CardMoveOutcome {
+        MOVED,
+        TASK_NOT_FOUND,
+        COLUMN_NOT_IN_LIST,
+        NOT_ACTIVE
+    }
+
+    /** The moved task, the column it left and the outcome the service handles. */
+    public record CardMove(@Nullable Task task, @Nullable UUID sourceColumnId, CardMoveOutcome outcome) {}
+
     @Transactional
-    public Task create(PersonId owner, TaskDraft draft, TaskSchedule schedule) {
+    public Task create(PersonId owner, TaskDraft draft, TaskSchedule schedule, @Nullable UUID kanbanColumnId) {
         lock(owner);
         requireList(owner, draft.listId());
-        tags.requireOwned(owner, draft.tagIds());
+        taskTags.requireOwned(owner, draft.tagIds());
         TaskEntity saved = tasks.saveAndFlush(new TaskEntity(owner, draft, schedule));
-        replaceTags(owner, saved.getId(), draft);
-        var minutes = draft.reminders();
-        var taskReminders = reminders.replace(owner, saved.getId(), minutes, schedule);
+        cards.place(owner, saved, kanbanColumnId);
+        taskTags.replace(owner, saved.getId(), draft.tagIds());
+        var taskReminders = reminders.replace(owner, saved.getId(), draft.reminders(), schedule);
         return TaskMapper.toTask(saved, draft.tagIds(), taskReminders, clock.instant());
     }
 
@@ -65,31 +75,34 @@ public class TaskStore {
      * the zone is chosen from the state read under those locks.
      */
     @Transactional
-    public Optional<UpdateResult> update(PersonId owner, UUID id, TaskDraft draft, ZoneId effectiveZone) {
+    public Optional<UpdateResult> update(PersonId owner, UUID id, Update update) {
+        TaskDraft draft = update.draft();
         lock(owner);
         Optional<TaskEntity> found = tasks.findByIdAndPersonIdForUpdate(id, owner.value());
         if (found.isEmpty()) {
             return Optional.empty();
         }
         requireList(owner, draft.listId());
-        tags.requireOwned(owner, draft.tagIds());
+        taskTags.requireOwned(owner, draft.tagIds());
         TaskEntity entity = found.get();
         TaskSchedule previousSchedule = TaskMapper.scheduleOf(entity);
         boolean recurrenceChanged = entity.recurrenceChanged(draft);
-        TaskSchedule schedule = scheduleForUpdate(entity, draft, effectiveZone);
+        TaskSchedule schedule = scheduleForUpdate(entity, draft, update.effectiveZone());
         entity.requireValidRecurrence(draft, schedule);
         var previousReminders = reminders.of(owner, id);
         var taskReminders = reminders.replace(owner, id, draft.reminders(), schedule);
         boolean remindersChanged = !previousReminders.equals(taskReminders);
         boolean seriesChanged = entity.seriesChanged(previousSchedule, draft, schedule);
+        boolean listChanged = !sameList(entity.getListId(), draft.listId());
         entity.apply(draft, schedule);
+        cards.place(owner, entity, listChanged ? null : update.kanbanColumnId());
         if (seriesChanged) {
             occurrenceStatuses.deleteForTask(owner, id);
             reminders.cancelAll(owner, id);
         } else if (remindersChanged) {
             reminders.cancelPending(owner, id);
         }
-        replaceTags(owner, id, draft);
+        taskTags.replace(owner, id, draft.tagIds());
         tasks.flush();
         Task updated = TaskMapper.toTask(entity, draft.tagIds(), taskReminders, clock.instant());
         return Optional.of(new UpdateResult(updated, recurrenceChanged));
@@ -106,8 +119,16 @@ public class TaskStore {
         lock(owner);
         return tasks.findByIdAndPersonId(id, owner.value()).map(entity -> {
             requireNotArchived(entity);
-            var now = clock.instant();
-            return stateChange(owner, entity, entity.complete(now), true);
+            Instant now = clock.instant();
+            boolean changed = entity.getCompletedAt() == null;
+            if (changed) {
+                // The card leaves the column before the flag is written, so the database check never sees a position on
+                // a completed task.
+                cards.suspend(owner, entity);
+                entity.complete(now);
+                reminders.cancelPending(owner, entity.getId());
+            }
+            return stateChange(owner, entity, changed);
         });
     }
 
@@ -117,7 +138,11 @@ public class TaskStore {
         lock(owner);
         return tasks.findByIdAndPersonId(id, owner.value()).map(entity -> {
             requireNotArchived(entity);
-            return stateChange(owner, entity, entity.reopen(), false);
+            boolean changed = entity.reopen();
+            if (changed) {
+                cards.reactivate(owner, entity);
+            }
+            return stateChange(owner, entity, changed);
         });
     }
 
@@ -126,8 +151,16 @@ public class TaskStore {
     public Optional<StateChange> archive(PersonId owner, UUID id) {
         lock(owner);
         return tasks.findByIdAndPersonId(id, owner.value()).map(entity -> {
-            var now = clock.instant();
-            return stateChange(owner, entity, entity.archive(now), true);
+            Instant now = clock.instant();
+            boolean changed = entity.getArchivedAt() == null;
+            if (changed) {
+                // The card leaves the column before the flag is written, so the database check never sees a position on
+                // an archived task.
+                cards.suspend(owner, entity);
+                entity.archive(now);
+                reminders.cancelPending(owner, entity.getId());
+            }
+            return stateChange(owner, entity, changed);
         });
     }
 
@@ -135,8 +168,42 @@ public class TaskStore {
     @Transactional
     public Optional<StateChange> restore(PersonId owner, UUID id) {
         lock(owner);
-        return tasks.findByIdAndPersonId(id, owner.value())
-                .map(entity -> stateChange(owner, entity, entity.restore(), false));
+        return tasks.findByIdAndPersonId(id, owner.value()).map(entity -> {
+            boolean changed = entity.restore();
+            if (changed && entity.getCompletedAt() == null) {
+                cards.reactivate(owner, entity);
+            }
+            return stateChange(owner, entity, changed);
+        });
+    }
+
+    /** Moves an open card to a column position or out of every column; the service handles the outcome. */
+    @Transactional
+    public CardMove moveCard(PersonId owner, UUID id, @Nullable UUID columnId, int targetPosition) {
+        lock(owner);
+        Optional<TaskEntity> found = tasks.findByIdAndPersonIdForUpdate(id, owner.value());
+        CardMove move;
+        if (found.isEmpty()) {
+            move = new CardMove(null, null, CardMoveOutcome.TASK_NOT_FOUND);
+        } else {
+            move = moveFound(owner, found.get(), columnId, targetPosition);
+        }
+        return move;
+    }
+
+    private CardMove moveFound(PersonId owner, TaskEntity entity, @Nullable UUID columnId, int targetPosition) {
+        UUID source = entity.getKanbanColumnId();
+        CardMove move;
+        if (entity.getCompletedAt() != null || entity.getArchivedAt() != null) {
+            move = new CardMove(null, source, CardMoveOutcome.NOT_ACTIVE);
+        } else if (!cards.move(owner, entity, columnId, targetPosition)) {
+            move = new CardMove(null, source, CardMoveOutcome.COLUMN_NOT_IN_LIST);
+        } else {
+            tasks.flush();
+            Task moved = toTask(owner, entity);
+            move = new CardMove(moved, source, CardMoveOutcome.MOVED);
+        }
+        return move;
     }
 
     @Transactional
@@ -146,6 +213,7 @@ public class TaskStore {
         if (found.isEmpty()) {
             return false;
         }
+        cards.suspend(owner, found.get());
         tasks.delete(found.get());
         tasks.flush();
         reminders.cancelPending(owner, id);
@@ -158,41 +226,25 @@ public class TaskStore {
         }
     }
 
-    private void replaceTags(PersonId owner, UUID taskId, TaskDraft draft) {
-        assignments.deleteAllByTaskIdAndPersonId(taskId, owner.value());
-        assignments.flush();
-        var tagIds = draft.tagIds();
-        var rows = tagIds.stream()
-                .map(tagId -> new TaskTagEntity(owner, taskId, tagId))
-                .toList();
-        assignments.saveAll(rows);
+    private static boolean sameList(@Nullable UUID stored, @Nullable UUID requested) {
+        return stored == null ? requested == null : stored.equals(requested);
     }
 
-    private Task toTask(PersonId owner, TaskEntity entity) {
-        var tagIds = assignments.findAllByTaskIdAndPersonId(entity.getId(), entity.getPersonId()).stream()
-                .map(TaskTagEntity::getTagId)
-                .toList();
-        var taskReminders = reminders.of(owner, entity.getId());
-        var now = clock.instant();
-        return TaskMapper.toTask(entity, tagIds, taskReminders, now);
-    }
-
-    private static TaskSchedule scheduleForUpdate(TaskEntity entity, TaskDraft draft, ZoneId effectiveZone) {
-        @Nullable String requested = draft.zone();
-        @Nullable String stored = entity.getZone();
-        ZoneId zone = requested != null ? ZoneId.of(requested) : stored != null ? ZoneId.of(stored) : effectiveZone;
-        return TaskSchedule.create(draft.scheduleFields(), zone);
+    private static TaskSchedule scheduleForUpdate(TaskEntity entity, TaskDraft draft, String effectiveZone) {
+        return TaskSchedule.create(draft.scheduleFields(), draft.zone(), entity.getZone(), effectiveZone);
     }
 
     private void lock(PersonId owner) {
         persons.lock(owner);
     }
 
-    private StateChange stateChange(PersonId owner, TaskEntity entity, boolean changed, boolean cancelsReminders) {
+    private Task toTask(PersonId owner, TaskEntity entity) {
+        var taskReminders = reminders.of(owner, entity.getId());
+        return TaskMapper.toTask(entity, taskTags.tagIdsOf(entity), taskReminders, clock.instant());
+    }
+
+    private StateChange stateChange(PersonId owner, TaskEntity entity, boolean changed) {
         if (changed) {
-            if (cancelsReminders) {
-                reminders.cancelPending(owner, entity.getId());
-            }
             tasks.flush();
         }
         Task task = toTask(owner, entity);

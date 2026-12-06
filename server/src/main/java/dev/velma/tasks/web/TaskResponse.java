@@ -30,6 +30,12 @@ record TaskResponse(
         @Schema(description = "The owning task list; null means the Inbox") @Nullable
         UUID listId,
 
+        @Schema(description = "The kanban column of the task; null means no column") @Nullable
+        UUID kanbanColumnId,
+
+        @Schema(description = "The 1-based position in the column; null outside an active card") @Nullable
+        Integer kanbanPosition,
+
         @Schema(description = "The ids of the attached tags", requiredMode = Schema.RequiredMode.REQUIRED)
         List<UUID> tagIds,
 
@@ -95,6 +101,8 @@ record TaskResponse(
                 task.description(),
                 task.priority(),
                 task.listId(),
+                task.kanbanColumnId(),
+                task.kanbanPosition(),
                 task.tagIds(),
                 startDate,
                 endDate,

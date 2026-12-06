@@ -36,15 +36,20 @@ public class TaskService {
 
     private final ProfileService profiles;
 
-    /** Creates a task in the effective zone of the person. */
+    /** Creates a task without a kanban column in the effective zone of the person. */
     public Task create(PersonId person, TaskDraft draft) {
+        return create(person, draft, null);
+    }
+
+    /** Creates a task in the effective zone of the person, optionally in a column of its list. */
+    public Task create(PersonId person, TaskDraft draft, @Nullable UUID kanbanColumnId) {
         TaskDraft valid = requireValid(draft);
         ZoneId zone = profiles.effectiveZone(person);
         TaskSchedule schedule = TaskSchedule.create(valid.scheduleFields(), zone);
         if (valid.recurrence() != null) {
             valid.recurrence().requireValidFor(schedule);
         }
-        Task created = store.create(person, valid, schedule);
+        Task created = store.create(person, valid, schedule, kanbanColumnId);
         int tagCount = created.tagIds().size();
         log.info(
                 "Created task {} of person {} in list {} with {} tags.",
@@ -76,17 +81,18 @@ public class TaskService {
 
     /**
      * Replaces the whole task. Without a zone the existing schedule keeps its zone and a newly added
-     * schedule takes the effective zone of the person; a zone without a schedule is rejected.
+     * schedule takes the effective zone of the person; a zone without a schedule is rejected. The
+     * column parameter places the task; a task detached by a list change ignores it.
      */
-    public Task update(PersonId person, UUID id, TaskDraft draft) {
+    public Task update(PersonId person, UUID id, TaskDraft draft, @Nullable UUID kanbanColumnId) {
         TaskDraft valid = requireValid(draft);
         requireValidZone(valid);
         ZoneId effectiveZone = profiles.effectiveZone(person);
-        TaskStore.UpdateResult result = store.update(person, id, valid, effectiveZone)
-                .orElseThrow(() -> {
-                    log.info("Rejected an update: task {} of person {} does not exist.", id, person.value());
-                    return TaskError.TASK_NOT_FOUND.exception();
-                });
+        TaskStore.Update command = new TaskStore.Update(valid, effectiveZone.getId(), kanbanColumnId);
+        TaskStore.UpdateResult result = store.update(person, id, command).orElseThrow(() -> {
+            log.info("Rejected an update: task {} of person {} does not exist.", id, person.value());
+            return TaskError.TASK_NOT_FOUND.exception();
+        });
         Task updated = result.task();
         if (result.recurrenceChanged()) {
             log.info(

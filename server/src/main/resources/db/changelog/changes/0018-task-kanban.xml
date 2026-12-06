@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="task-kanban" author="velma">
+    <!-- The owner-scoped key lets a task point at a column of its own list (ADR 0003). -->
+    <addUniqueConstraint tableName="kanban_column"
+                         columnNames="person_id, list_id, id"
+                         constraintName="kanban_column_person_list_id_id_uk"/>
+
+    <addColumn tableName="task">
+      <!-- postgres-only: the kanban-column reference uses the native PostgreSQL UUID type. -->
+      <column name="kanban_column_id" type="uuid">
+        <constraints nullable="true"/>
+      </column>
+      <column name="kanban_position" type="INTEGER">
+        <constraints nullable="true"/>
+      </column>
+    </addColumn>
+
+    <!-- A card has a position only inside a column, and the Inbox never has columns. -->
+    <sql>
+      alter table task add constraint task_kanban_card_ck check (
+        (kanban_column_id is null or list_id is not null)
+        and (kanban_position is null or (kanban_column_id is not null and kanban_position &gt;= 1))
+      )
+    </sql>
+
+    <!-- A position belongs to an open, unarchived card; a completed or archived task keeps only the remembered column. -->
+    <sql>
+      alter table task add constraint task_kanban_position_active_ck check (
+        kanban_position is null or (completed_at is null and archived_at is null)
+      )
+    </sql>
+
+    <!-- postgres-only: the unique position constraint is deferred to commit, so one transaction may pass through duplicate positions while renumbering. -->
+    <addUniqueConstraint tableName="task"
+                         columnNames="kanban_column_id, kanban_position"
+                         constraintName="task_kanban_column_position_uk"
+                         deferrable="true"
+                         initiallyDeferred="true"/>
+
+    <!-- The column must belong to the person and the list stored on the task (ADR 0003). -->
+    <addForeignKeyConstraint baseTableName="task"
+                             baseColumnNames="person_id, list_id, kanban_column_id"
+                             referencedTableName="kanban_column"
+                             referencedColumnNames="person_id, list_id, id"
+                             constraintName="task_kanban_column_fk"/>
+
+    <!-- The card ordering of one column reads by column and position. -->
+    <createIndex tableName="task" indexName="task_person_kanban_idx">
+      <column name="person_id"/>
+      <column name="kanban_column_id"/>
+      <column name="kanban_position"/>
+    </createIndex>
+  </changeSet>
+</databaseChangeLog>

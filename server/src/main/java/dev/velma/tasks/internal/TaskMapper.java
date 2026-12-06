@@ -30,6 +30,8 @@ final class TaskMapper {
                 entity.getDescription(),
                 entity.getPriority(),
                 entity.getListId(),
+                entity.getKanbanColumnId(),
+                entity.getKanbanPosition(),
                 tagIds,
                 schedule,
                 entity.getRecurrence(),
