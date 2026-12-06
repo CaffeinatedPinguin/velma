@@ -948,7 +948,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
         Task task = taskOf(owner, "Na liście");
         TaskDraft onList = new TaskDraft(
                 "Na liście", null, TaskPriority.NONE, list.id(), List.of(), null, null, null, null, null, null);
-        taskService().update(owner.id(), task.id(), onList);
+        taskService().update(owner.id(), task.id(), onList, null);
 
         // when
         MvcResult refused = callDeleteList(owner, list.id());
@@ -1078,7 +1078,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
                 null,
                 NEW_YORK,
                 null);
-        taskService().update(owner.id(), task.id(), draft);
+        taskService().update(owner.id(), task.id(), draft, null);
     }
 
     private void insertTask(String sql, UUID owner) {

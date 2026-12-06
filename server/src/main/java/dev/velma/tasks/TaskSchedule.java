@@ -34,6 +34,16 @@ public sealed interface TaskSchedule
     }
 
     /**
+     * Builds a schedule from the raw fields and the zone precedence of an update: the request zone,
+     * then the stored zone, then the effective zone of the person.
+     */
+    static TaskSchedule create(
+            Fields fields, @Nullable String requestedZone, @Nullable String storedZone, String effectiveZone) {
+        String zone = requestedZone != null ? requestedZone : storedZone != null ? storedZone : effectiveZone;
+        return create(fields, ZoneId.of(zone));
+    }
+
+    /**
      * The first date of the schedule, which is the anchor of a recurrence; empty when there is no
      * schedule.
      */

@@ -225,6 +225,13 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - Pozycje w kolumnie są gęste 1..N. Ukończenie zdejmuje kartę z kolumny i zagęszcza pozostałe;
   wznowienie wraca do kolumny na koniec. Przeniesienie karty blokuje wiersz kolumny (przy
   przeniesieniu między kolumnami obie), więc równoległe przeniesienia nie psują pozycji.
+- Zadanie zapamiętuje kolumnę także wtedy, gdy jest ukończone albo zarchiwizowane: wtedy nie ma
+  pozycji. Wznowienie wraca na koniec tej samej kolumny, a przywrócenie z archiwum wraca tam tylko
+  wtedy, gdy zadanie nie jest ukończone — przywrócone ukończone zadanie zostaje poza kolumną, dopóki
+  nie zostanie wznowione. Jeśli kolumny już nie ma, zadanie trafia do „Bez kolumny”.
+  `PUT /api/v1/tasks/{id}/kanban-card` przenosi kartę do kolumny (albo
+  do „Bez kolumny” przy pustym `kanbanColumnId`) i przycina cel do 1..N+1; zadanie ukończone albo
+  zarchiwizowane odpowiada 409.
 - Ukończone zadania są w zwiniętej sekcji „Ukończone” pod tablicą.
 - Karta: pole ukończenia, priorytet, tytuł w dwóch liniach, termin, znacznik powtarzania, najwyżej
   dwa tagi i `+N`, menu („Przenieś do kolumny”, „Usuń”).

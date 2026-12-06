@@ -36,6 +36,9 @@ record CreateTaskRequest(
         @Schema(description = "The owning task list; a missing value means the Inbox") @Nullable
         UUID listId,
 
+        @Schema(description = "The kanban column of the list; a missing value means no column") @Nullable
+        UUID kanbanColumnId,
+
         @Schema(description = "The ids of the person's tags") @Nullable
         List<UUID> tagIds,
 

@@ -1,6 +1,7 @@
 package dev.velma.tasks.internal;
 
 import dev.velma.identity.PersonId;
+import dev.velma.identity.PersonService;
 import dev.velma.tasks.CatalogPositions;
 import dev.velma.tasks.KanbanColumn;
 import dev.velma.tasks.KanbanColumnDraft;
@@ -32,6 +33,10 @@ public class KanbanColumnStore {
 
     private final TaskListRepository lists;
 
+    private final PersonService persons;
+
+    private final KanbanCardStore cards;
+
     @Transactional(readOnly = true)
     public Page<KanbanColumn> page(PersonId owner, UUID listId, PageQuery query) {
         requireList(owner, listId);
@@ -60,11 +65,13 @@ public class KanbanColumnStore {
 
     @Transactional
     public boolean delete(PersonId owner, UUID listId, UUID id) {
+        persons.lock(owner);
         lockList(owner, listId);
         Optional<KanbanColumnEntity> found = columns.findByIdAndPersonIdAndListId(id, owner.value(), listId);
         if (found.isEmpty()) {
             return false;
         }
+        cards.clearColumn(owner, id);
         columns.delete(found.orElseThrow());
         columns.flush();
         List<KanbanColumnEntity> remaining =
