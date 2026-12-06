@@ -7,6 +7,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * The recurrence rule of a task: the kind of repetition only, with the interval always one. Every
@@ -15,6 +16,7 @@ import java.util.Objects;
  * a yearly rule on the 29th of February clamps to the 28th in a common year (the JDK
  * {@code plusMonths} and {@code plusYears} rules).
  */
+@Slf4j
 public enum Recurrence {
     /** Every day. */
     DAILY,
@@ -35,13 +37,16 @@ public enum Recurrence {
      */
     public void requireValidFor(TaskSchedule schedule) {
         if (schedule instanceof TaskSchedule.None) {
+            log.debug("Rejected the recurrence {}: {}.", this, TaskError.RECURRENCE_REQUIRES_SCHEDULE);
             throw ApiException.atField(TaskError.RECURRENCE_REQUIRES_SCHEDULE, "/recurrence");
         }
         if (isMultiDay(schedule)) {
+            log.debug("Rejected the recurrence {}: {}.", this, TaskError.RECURRENCE_NOT_ALLOWED_FOR_MULTI_DAY_RANGE);
             throw ApiException.atField(TaskError.RECURRENCE_NOT_ALLOWED_FOR_MULTI_DAY_RANGE, "/recurrence");
         }
         LocalDate anchor = TaskSchedule.anchorOf(schedule).orElseThrow();
         if (this == WEEKDAYS && !isWeekday(anchor)) {
+            log.debug("Rejected the recurrence {}: {}.", this, TaskError.RECURRENCE_WEEKDAYS_ANCHOR_INVALID);
             throw ApiException.atField(TaskError.RECURRENCE_WEEKDAYS_ANCHOR_INVALID, "/recurrence");
         }
     }

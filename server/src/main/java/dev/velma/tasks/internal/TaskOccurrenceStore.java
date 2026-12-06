@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
  * The persistence of the person's task occurrences: the generated series inside a bounded window and
  * the stored statuses. Every status write locks the task row first, like any other change of a task.
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class TaskOccurrenceStore {
@@ -93,15 +95,27 @@ public class TaskOccurrenceStore {
 
     private TaskEntity lockedRecurringTask(PersonId owner, UUID taskId, LocalDate date) {
         TaskEntity task = tasks.findByIdAndPersonIdForUpdate(taskId, owner.value())
-                .orElseThrow(TaskError.TASK_NOT_FOUND::exception);
+                .orElseThrow(() -> {
+                    log.info(
+                            "Rejected an occurrence change: task {} of person {} does not exist.",
+                            taskId,
+                            owner.value());
+                    return TaskError.TASK_NOT_FOUND.exception();
+                });
         Recurrence recurrence = task.getRecurrence();
         if (recurrence == null) {
+            log.info("Rejected an occurrence change: task {} of person {} does not repeat.", taskId, owner.value());
             throw TaskError.TASK_NOT_RECURRING.exception();
         }
         TaskSchedule schedule = TaskMapper.scheduleOf(task);
         recurrence.requireValidFor(schedule);
         LocalDate anchor = TaskSchedule.anchorOf(schedule).orElseThrow();
         if (!recurrence.occursOn(anchor, date)) {
+            log.info(
+                    "Rejected an occurrence change: {} is not in the series of task {} of person {}.",
+                    date,
+                    taskId,
+                    owner.value());
             throw TaskError.OCCURRENCE_NOT_IN_SERIES.exception();
         }
         return task;

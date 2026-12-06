@@ -66,8 +66,11 @@ public class TaskService {
         TaskDraft valid = requireValid(draft);
         requireValidZone(valid);
         ZoneId effectiveZone = profiles.effectiveZone(person);
-        TaskStore.UpdateResult result =
-                store.update(person, id, valid, effectiveZone).orElseThrow(TaskError.TASK_NOT_FOUND::exception);
+        TaskStore.UpdateResult result = store.update(person, id, valid, effectiveZone)
+                .orElseThrow(() -> {
+                    log.info("Rejected an update: task {} of person {} does not exist.", id, person.value());
+                    return TaskError.TASK_NOT_FOUND.exception();
+                });
         Task updated = result.task();
         if (result.recurrenceChanged()) {
             log.info(
@@ -89,6 +92,7 @@ public class TaskService {
     /** Removes the task physically; its tag assignments and occurrence statuses go through the database cascade. */
     public void delete(PersonId person, UUID id) {
         if (!store.delete(person, id)) {
+            log.info("Rejected a delete: task {} of person {} does not exist.", id, person.value());
             throw TaskError.TASK_NOT_FOUND.exception();
         }
         log.info("Deleted task {} of person {}.", id, person.value());
