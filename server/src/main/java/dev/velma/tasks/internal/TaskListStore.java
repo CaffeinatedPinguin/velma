@@ -31,6 +31,8 @@ public class TaskListStore {
 
     private final TaskListRepository lists;
 
+    private final TaskRepository tasks;
+
     private final PersonService persons;
 
     @Transactional
@@ -67,6 +69,9 @@ public class TaskListStore {
         Optional<TaskListEntity> found = lists.findByIdAndPersonId(id, owner.value());
         if (found.isEmpty()) {
             return false;
+        }
+        if (tasks.countByPersonIdAndListId(owner.value(), id) > 0) {
+            throw TaskError.TASK_LIST_NOT_EMPTY.exception();
         }
         lists.delete(found.orElseThrow());
         lists.flush();

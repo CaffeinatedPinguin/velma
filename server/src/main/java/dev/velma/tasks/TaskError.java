@@ -16,6 +16,12 @@ public enum TaskError implements ErrorCode {
     KANBAN_COLUMN_NOT_FOUND(HttpStatus.NOT_FOUND, "The kanban column was not found."),
     KANBAN_COLUMN_NAME_INVALID(HttpStatus.BAD_REQUEST, "The kanban column name is invalid."),
     KANBAN_COLUMN_POSITION_INVALID(HttpStatus.BAD_REQUEST, "The target position is invalid."),
+    TASK_LIST_NOT_EMPTY(HttpStatus.CONFLICT, "The task list still contains tasks."),
+    TASK_NOT_FOUND(HttpStatus.NOT_FOUND, "The task was not found."),
+    TASK_TITLE_INVALID(HttpStatus.BAD_REQUEST, "The task title is invalid."),
+    TASK_DESCRIPTION_INVALID(HttpStatus.BAD_REQUEST, "The task description is too long."),
+    TASK_ZONE_INVALID(HttpStatus.BAD_REQUEST, "The task time zone is invalid."),
+    TASK_TAGS_TOO_MANY(HttpStatus.BAD_REQUEST, "The task has too many tags."),
     INVALID_SCHEDULE(HttpStatus.BAD_REQUEST, "The task schedule is invalid."),
     INVALID_SCHEDULE_RANGE(HttpStatus.BAD_REQUEST, "The end of the task schedule is not after its start.");
 

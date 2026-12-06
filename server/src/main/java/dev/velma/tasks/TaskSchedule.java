@@ -30,7 +30,12 @@ public sealed interface TaskSchedule
      */
     static TaskSchedule create(Fields fields, ZoneId zone) {
         Objects.requireNonNull(zone, "zone");
+        return validated(fields, zone);
+    }
+
+    private static TaskSchedule validated(Fields fields, ZoneId zone) {
         requireShape(fields);
+        requireAcceptedYears(fields);
         requireNoGap(fields, zone);
         TaskSchedule schedule;
         if (fields.startDate() != null) {
@@ -66,6 +71,31 @@ public sealed interface TaskSchedule
         }
         if (isGap(fields.endAt(), zone)) {
             throw invalid(TaskError.INVALID_SCHEDULE, "endAt");
+        }
+    }
+
+    private static void requireAcceptedYears(Fields fields) {
+        requireYear(fields.startDate(), "startDate");
+        requireExclusiveEndYear(fields.endDateExclusive());
+        requireYear(fields.startAt(), "startAt");
+        requireYear(fields.endAt(), "endAt");
+    }
+
+    private static void requireYear(@Nullable LocalDate date, String field) {
+        if (date != null && !TaskScheduleYears.allows(date.getYear())) {
+            throw invalid(TaskError.INVALID_SCHEDULE, field);
+        }
+    }
+
+    private static void requireYear(@Nullable LocalDateTime moment, String field) {
+        if (moment != null && !TaskScheduleYears.allows(moment.getYear())) {
+            throw invalid(TaskError.INVALID_SCHEDULE, field);
+        }
+    }
+
+    private static void requireExclusiveEndYear(@Nullable LocalDate date) {
+        if (date != null && !TaskScheduleYears.allowsExclusiveEnd(date)) {
+            throw invalid(TaskError.INVALID_SCHEDULE, "endDateExclusive");
         }
     }
 

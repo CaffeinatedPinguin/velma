@@ -5,9 +5,11 @@ export const contract = {
   archiveTaskList: { method: 'patch', path: '/api/v1/task-lists/{id}' },
   createKanbanColumn: { method: 'post', path: '/api/v1/task-lists/{listId}/kanban-columns' },
   createTag: { method: 'post', path: '/api/v1/tags' },
+  createTask: { method: 'post', path: '/api/v1/tasks' },
   createTaskList: { method: 'post', path: '/api/v1/task-lists' },
   deleteKanbanColumn: { method: 'delete', path: '/api/v1/task-lists/{listId}/kanban-columns/{columnId}' },
   deleteTag: { method: 'delete', path: '/api/v1/tags/{id}' },
+  deleteTask: { method: 'delete', path: '/api/v1/tasks/{id}' },
   deleteTaskList: { method: 'delete', path: '/api/v1/task-lists/{id}' },
   downloadFile: { method: 'get', path: '/api/v1/files/{fileId}' },
   getKanbanColumns: { method: 'get', path: '/api/v1/task-lists/{listId}/kanban-columns' },
@@ -16,6 +18,7 @@ export const contract = {
   getMe: { method: 'get', path: '/api/v1/me' },
   getTag: { method: 'get', path: '/api/v1/tags/{id}' },
   getTags: { method: 'get', path: '/api/v1/tags' },
+  getTask: { method: 'get', path: '/api/v1/tasks/{id}' },
   getTaskList: { method: 'get', path: '/api/v1/task-lists/{id}' },
   getTaskLists: { method: 'get', path: '/api/v1/task-lists' },
   getTimeZone: { method: 'get', path: '/api/v1/profile/timezone' },
@@ -31,6 +34,7 @@ export const contract = {
   setTimeZone: { method: 'put', path: '/api/v1/profile/timezone' },
   updateKanbanColumn: { method: 'put', path: '/api/v1/task-lists/{listId}/kanban-columns/{columnId}' },
   updateTag: { method: 'put', path: '/api/v1/tags/{id}' },
+  updateTask: { method: 'put', path: '/api/v1/tasks/{id}' },
   updateTaskList: { method: 'put', path: '/api/v1/task-lists/{id}' },
 } as const
 

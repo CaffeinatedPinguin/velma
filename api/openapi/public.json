@@ -4,7 +4,7 @@
       "ApiException" : {
         "properties" : {
           "code" : {
-            "enum" : [ "file_too_large", "file_type_not_allowed", "file_name_invalid", "invalid_credentials", "tag_not_found", "tag_name_taken", "tag_name_invalid", "task_list_not_found", "task_list_name_invalid", "task_list_position_invalid", "kanban_column_not_found", "kanban_column_name_invalid", "kanban_column_position_invalid", "invalid_schedule", "invalid_schedule_range", "bad_request", "validation_failed", "invalid_body", "unknown_field", "invalid_sort", "valid_time_zone", "unauthenticated", "forbidden", "not_found", "method_not_allowed", "not_acceptable", "unsupported_media_type", "payload_too_large", "too_many_requests", "internal_error" ],
+            "enum" : [ "file_too_large", "file_type_not_allowed", "file_name_invalid", "invalid_credentials", "tag_not_found", "tag_name_taken", "tag_name_invalid", "task_list_not_found", "task_list_name_invalid", "task_list_position_invalid", "kanban_column_not_found", "kanban_column_name_invalid", "kanban_column_position_invalid", "task_list_not_empty", "task_not_found", "task_title_invalid", "task_description_invalid", "task_zone_invalid", "task_tags_too_many", "invalid_schedule", "invalid_schedule_range", "bad_request", "validation_failed", "invalid_body", "unknown_field", "invalid_sort", "valid_time_zone", "unauthenticated", "forbidden", "not_found", "method_not_allowed", "not_acceptable", "unsupported_media_type", "payload_too_large", "too_many_requests", "internal_error" ],
             "type" : "string"
           },
           "detail" : {
@@ -370,6 +370,65 @@
         "required" : [ "id", "name", "usageCount" ],
         "type" : "object"
       },
+      "TaskCreateRequest" : {
+        "properties" : {
+          "description" : {
+            "description" : "The plain-text description; edges are trimmed",
+            "maxLength" : 1000000,
+            "type" : [ "string", "null" ]
+          },
+          "endAt" : {
+            "description" : "The local end of a timed range",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "endDateExclusive" : {
+            "description" : "The exclusive end date of a whole-day range",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "listId" : {
+            "description" : "The owning task list; a missing value means the Inbox",
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "priority" : {
+            "description" : "The task priority; a missing value means NONE",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/TaskPriority"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "startAt" : {
+            "description" : "The local start of a timed schedule",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "startDate" : {
+            "description" : "The first day of a whole-day schedule",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "tagIds" : {
+            "description" : "The ids of the person's tags",
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "title" : {
+            "description" : "The task title; edges are trimmed",
+            "example" : "Kupić mleko",
+            "maxLength" : 255,
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "title" ],
+        "type" : "object"
+      },
       "TaskListArchiveRequest" : {
         "properties" : {
           "archived" : {
@@ -429,6 +488,137 @@
           }
         },
         "required" : [ "archived", "id", "name", "position" ],
+        "type" : "object"
+      },
+      "TaskPriority" : {
+        "enum" : [ "NONE", "LOW", "MEDIUM", "HIGH" ],
+        "type" : "string"
+      },
+      "TaskResponse" : {
+        "properties" : {
+          "description" : {
+            "description" : "The stored plain-text description",
+            "type" : [ "string", "null" ]
+          },
+          "endAt" : {
+            "description" : "The local end of a timed range",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "endDateExclusive" : {
+            "description" : "The exclusive end date of a whole-day range",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "description" : "The task id",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "listId" : {
+            "description" : "The owning task list; null means the Inbox",
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "overdue" : {
+            "description" : "Whether the deadline has passed, computed on every read",
+            "type" : "boolean"
+          },
+          "priority" : {
+            "$ref" : "#/components/schemas/TaskPriority",
+            "description" : "The task priority"
+          },
+          "startAt" : {
+            "description" : "The local start of a timed schedule",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "startDate" : {
+            "description" : "The first day of a whole-day schedule",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "tagIds" : {
+            "description" : "The ids of the attached tags",
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "title" : {
+            "description" : "The stored task title",
+            "type" : "string"
+          },
+          "zone" : {
+            "description" : "The IANA zone of the schedule; null means no schedule",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "id", "overdue", "priority", "tagIds", "title" ],
+        "type" : "object"
+      },
+      "TaskUpdateRequest" : {
+        "properties" : {
+          "description" : {
+            "description" : "The plain-text description; edges are trimmed",
+            "maxLength" : 1000000,
+            "type" : [ "string", "null" ]
+          },
+          "endAt" : {
+            "description" : "The local end of a timed range",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "endDateExclusive" : {
+            "description" : "The exclusive end date of a whole-day range",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "listId" : {
+            "description" : "The owning task list; a missing value means the Inbox",
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "priority" : {
+            "description" : "The task priority; a missing value means NONE",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/TaskPriority"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "startAt" : {
+            "description" : "The local start of a timed schedule",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "startDate" : {
+            "description" : "The first day of a whole-day schedule",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "tagIds" : {
+            "description" : "The ids of the person's tags",
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "title" : {
+            "description" : "The task title; edges are trimmed",
+            "example" : "Kupić mleko",
+            "maxLength" : 255,
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "zone" : {
+            "description" : "The IANA zone of the schedule; a missing value keeps the stored zone",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "title" ],
         "type" : "object"
       },
       "TimeZoneRequest" : {
@@ -1505,6 +1695,16 @@
               }
             },
             "description" : "The task list was not found."
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The task list still contains tasks."
           }
         },
         "summary" : "Delete one task list of the authenticated person",
@@ -2192,6 +2392,248 @@
         },
         "summary" : "Move one kanban column of a task list",
         "tags" : [ "kanban-columns" ]
+      }
+    },
+    "/api/v1/tasks" : {
+      "post" : {
+        "operationId" : "createTask",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TaskCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaskResponse"
+                }
+              }
+            },
+            "description" : "The created task."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The task fields or the schedule are invalid."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The task list or a tag was not found."
+          }
+        },
+        "summary" : "Create a task of the authenticated person",
+        "tags" : [ "tasks" ]
+      }
+    },
+    "/api/v1/tasks/{id}" : {
+      "delete" : {
+        "operationId" : "deleteTask",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "The task was removed."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The task was not found."
+          }
+        },
+        "summary" : "Delete one task of the authenticated person",
+        "tags" : [ "tasks" ]
+      },
+      "get" : {
+        "operationId" : "getTask",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaskResponse"
+                }
+              }
+            },
+            "description" : "The task."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The task was not found."
+          }
+        },
+        "summary" : "Return one task of the authenticated person",
+        "tags" : [ "tasks" ]
+      },
+      "put" : {
+        "operationId" : "updateTask",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TaskUpdateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaskResponse"
+                }
+              }
+            },
+            "description" : "The replaced task."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The task fields, the zone or the schedule are invalid."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The task, the task list or a tag was not found."
+          }
+        },
+        "summary" : "Replace one task of the authenticated person",
+        "tags" : [ "tasks" ]
       }
     }
   },

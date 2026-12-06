@@ -1,12 +1,12 @@
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import i18n from '../app/i18n'
 import type { GetLanguageResponse } from '../shared/api/generated/types'
 import { Language } from '../shared/i18n/language'
 import { apiKey, mockApi, restoreApi } from '../test/apiAdapter'
-import type { ApiResponder } from '../test/apiAdapter'
+import type { ApiRequest, ApiResponder } from '../test/apiAdapter'
 import { renderApp } from '../test/renderApp'
-import { DESKTOP_WIDTH, viewport } from '../test/viewport'
+import { DESKTOP_WIDTH, PHONE_WIDTH, viewport } from '../test/viewport'
 
 const ME_PATH = ['', 'api', 'v1', 'me'].join('/')
 const LANGUAGE_PATH = ['', 'api', 'v1', 'profile', 'language'].join('/')
@@ -73,6 +73,45 @@ function respondToLanguageReset(state: LanguageState): ApiResponder {
   }
 }
 
+interface PhoneChangeState {
+  language: GetLanguageResponse['effectiveLanguage']
+  zone: string
+}
+
+type PhoneLanguage = PhoneChangeState['language']
+
+// The server confirms every change, so the invalidated queries report the new
+// zone and language; `me` carries the language the shell applies.
+function respondToPhoneChanges(state: PhoneChangeState): ApiResponder {
+  return (request) => {
+    const key = apiKey(request.method, request.url)
+    if (key === apiKey('GET', ME_PATH)) {
+      return { status: 200, data: { ...PERSON, language: state.language, timeZone: state.zone } }
+    }
+    if (key === apiKey('GET', LANGUAGE_PATH)) {
+      return { status: 200, data: { effectiveLanguage: state.language, language: state.language } }
+    }
+    if (key === apiKey('GET', TIME_ZONE_PATH)) {
+      return { status: 200, data: { effectiveZone: state.zone, zone: state.zone } }
+    }
+    if (key === apiKey('PUT', TIME_ZONE_PATH)) {
+      state.zone = (JSON.parse(String(request.data)) as { zone: string }).zone
+      return { status: 200, data: { effectiveZone: state.zone, zone: state.zone } }
+    }
+    if (key === apiKey('PUT', LANGUAGE_PATH)) {
+      state.language = (JSON.parse(String(request.data)) as { language: PhoneLanguage }).language
+      return { status: 200, data: { effectiveLanguage: state.language, language: state.language } }
+    }
+    return respondWith()(request)
+  }
+}
+
+function expectPut(requests: readonly ApiRequest[], url: string, body: object): void {
+  expect(requests).toContainEqual(
+    expect.objectContaining({ method: 'PUT', url, data: JSON.stringify(body) }),
+  )
+}
+
 beforeEach(async () => {
   await i18n.changeLanguage(Language.PL)
 })
@@ -80,6 +119,7 @@ beforeEach(async () => {
 afterEach(() => {
   cleanup()
   restoreApi()
+  viewport(DESKTOP_WIDTH)
 })
 
 async function expectSettingsSections(): Promise<void> {
@@ -125,5 +165,36 @@ describe('settings screen', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Ustawienia' })).toBeTruthy()
     fireEvent.click(screen.getByRole('link', { name: 'Dziś' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Witaj, Anna' })).toBeTruthy()
+  })
+})
+
+describe('settings screen on the phone', () => {
+  it('saves the time zone and the language from the phone layout', async () => {
+    // given
+    const state: PhoneChangeState = { language: 'PL', zone: 'Europe/Warsaw' }
+    const requests = mockApi(respondToPhoneChanges(state))
+    viewport(PHONE_WIDTH)
+    renderApp('/settings')
+    expect(await screen.findByRole('button', { name: 'Więcej' })).toBeTruthy()
+
+    // when the zone changes
+    const zone = await screen.findByRole<HTMLInputElement>('combobox')
+    fireEvent.change(zone, { target: { value: 'Europe/Vienna' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Zapisz zmiany' }))
+
+    // then the phone saves the new zone
+    await waitFor(() => {
+      expectPut(requests, TIME_ZONE_PATH, { zone: 'Europe/Vienna' })
+    })
+
+    // when the language changes
+    fireEvent.click(await screen.findByRole('radio', { name: 'English' }))
+
+    // then the phone saves it and the interface follows
+    await waitFor(() => {
+      expectPut(requests, LANGUAGE_PATH, { language: 'EN' })
+    })
+    expect(await screen.findByRole('heading', { level: 1, name: 'Settings' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Language and theme' })).toBeTruthy()
   })
 })

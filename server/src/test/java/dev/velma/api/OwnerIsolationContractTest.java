@@ -16,9 +16,13 @@ import dev.velma.tags.TagService;
 import dev.velma.tasks.KanbanColumn;
 import dev.velma.tasks.KanbanColumnDraft;
 import dev.velma.tasks.KanbanColumnService;
+import dev.velma.tasks.Task;
+import dev.velma.tasks.TaskDraft;
 import dev.velma.tasks.TaskList;
 import dev.velma.tasks.TaskListDraft;
 import dev.velma.tasks.TaskListService;
+import dev.velma.tasks.TaskPriority;
+import dev.velma.tasks.TaskService;
 import dev.velma.testsupport.ContractFile;
 import dev.velma.testsupport.ContractOperations;
 import dev.velma.testsupport.ContractOperations.ContractOperation;
@@ -73,6 +77,9 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
             Map.entry("archiveTaskList", this::archiveTaskList),
             Map.entry("deleteTaskList", this::deleteTaskList),
             Map.entry("moveTaskList", this::moveTaskList),
+            Map.entry("getTask", this::getTask),
+            Map.entry("updateTask", this::updateTask),
+            Map.entry("deleteTask", this::deleteTask),
             Map.entry("getKanbanColumns", this::getKanbanColumns),
             Map.entry("createKanbanColumn", this::createKanbanColumn),
             Map.entry("updateKanbanColumn", this::updateKanbanColumn),
@@ -348,6 +355,128 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         assertThat(unchanged.position()).isEqualTo(1);
     }
 
+    private void getTask(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("task-owner-" + UUID.randomUUID());
+        Person other = person("task-other-" + UUID.randomUUID());
+        Task task = taskOf(owner);
+        String taskId = task.id().toString();
+        String path = operation.path().replace("{id}", taskId);
+        MockHttpServletRequestBuilder read = get(path).with(login(other));
+
+        // when
+        MvcResult result = perform(read);
+
+        // then
+        Task stillThere = taskService().get(owner.id(), task.id());
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(stillThere.id()).isEqualTo(task.id());
+    }
+
+    private void updateTask(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("task-owner-" + UUID.randomUUID());
+        Person other = person("task-other-" + UUID.randomUUID());
+        Task task = taskOf(owner);
+        String taskId = task.id().toString();
+        String path = operation.path().replace("{id}", taskId);
+        String body = "{\"title\":\"Przejete\"}";
+        MockHttpServletRequestBuilder update = request(HttpMethod.PUT, path)
+                .with(login(other))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body);
+
+        // when
+        MvcResult result = perform(update);
+
+        // then
+        Task unchanged = taskService().get(owner.id(), task.id());
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(unchanged.title()).isEqualTo(task.title());
+    }
+
+    private void deleteTask(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("task-owner-" + UUID.randomUUID());
+        Person other = person("task-other-" + UUID.randomUUID());
+        Task task = taskOf(owner);
+        String taskId = task.id().toString();
+        String path = operation.path().replace("{id}", taskId);
+        MockHttpServletRequestBuilder deletion =
+                request(HttpMethod.DELETE, path).with(login(other)).with(csrf());
+
+        // when
+        MvcResult result = perform(deletion);
+
+        // then
+        boolean stored = taskService().find(owner.id(), task.id()).isPresent();
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(stored).isTrue();
+    }
+
+    private Task taskOf(Person owner) {
+        TaskDraft draft =
+                new TaskDraft("Zadanie", null, TaskPriority.NONE, null, List.of(), null, null, null, null, null);
+        return taskService().create(owner.id(), draft);
+    }
+
+    private TaskService taskService() {
+        return bean(TaskService.class);
+    }
+
+    private TaskList taskListOf(Person owner, String name) {
+        return taskListService().create(owner.id(), new TaskListDraft(name));
+    }
+
+    private TaskListService taskListService() {
+        return bean(TaskListService.class);
+    }
+
+    private Tag tagOf(Person owner) {
+        String name = "tag-" + UUID.randomUUID();
+        return tagService().create(owner.id(), new TagDraft(name, null));
+    }
+
+    private TagService tagService() {
+        return bean(TagService.class);
+    }
+
+    private MockHttpServletRequestBuilder requestFor(ContractOperation operation) {
+        String methodName = operation.method().toUpperCase(Locale.ROOT);
+        HttpMethod method = HttpMethod.valueOf(methodName);
+        String path = concretePath(operation.path());
+        MockHttpServletRequestBuilder builder = request(method, path);
+        if (WRITE_METHODS.contains(operation.method())) {
+            builder = builder.contentType(MediaType.APPLICATION_JSON).content("{}");
+        }
+        return builder.with(csrf());
+    }
+
+    private static boolean isUnauthenticatedRejection(MvcResult result) throws Exception {
+        if (statusOf(result) != 401) {
+            return false;
+        }
+        JsonNode body = MAPPER.readTree(bodyOf(result));
+        String code = body.path("code").asString();
+        return CommonError.UNAUTHENTICATED.getCode().equals(code);
+    }
+
+    private static String concretePath(String template) {
+        String id = UUID.randomUUID().toString();
+        return PATH_VARIABLE.matcher(template).replaceAll(id);
+    }
+
+    private static boolean hasPathVariable(String path) {
+        return PATH_VARIABLE.matcher(path).find();
+    }
+
+    private static List<ContractOperation> operations() throws Exception {
+        String contract = Files.readString(ContractFile.path());
+        JsonNode paths = MAPPER.readTree(contract).path("paths");
+        return ContractOperations.read(paths);
+    }
+
     private void getKanbanColumns(ContractOperation operation) throws Exception {
         // given
         Person owner = person("kanban-column-owner-" + UUID.randomUUID());
@@ -476,58 +605,6 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
 
     private KanbanColumnService kanbanColumnService() {
         return bean(KanbanColumnService.class);
-    }
-
-    private TaskList taskListOf(Person owner, String name) {
-        return taskListService().create(owner.id(), new TaskListDraft(name));
-    }
-
-    private TaskListService taskListService() {
-        return bean(TaskListService.class);
-    }
-
-    private Tag tagOf(Person owner) {
-        String name = "tag-" + UUID.randomUUID();
-        return tagService().create(owner.id(), new TagDraft(name, null));
-    }
-
-    private TagService tagService() {
-        return bean(TagService.class);
-    }
-
-    private MockHttpServletRequestBuilder requestFor(ContractOperation operation) {
-        String methodName = operation.method().toUpperCase(Locale.ROOT);
-        HttpMethod method = HttpMethod.valueOf(methodName);
-        String path = concretePath(operation.path());
-        MockHttpServletRequestBuilder builder = request(method, path);
-        if (WRITE_METHODS.contains(operation.method())) {
-            builder = builder.contentType(MediaType.APPLICATION_JSON).content("{}");
-        }
-        return builder.with(csrf());
-    }
-
-    private static boolean isUnauthenticatedRejection(MvcResult result) throws Exception {
-        if (statusOf(result) != 401) {
-            return false;
-        }
-        JsonNode body = MAPPER.readTree(bodyOf(result));
-        String code = body.path("code").asString();
-        return CommonError.UNAUTHENTICATED.getCode().equals(code);
-    }
-
-    private static String concretePath(String template) {
-        String id = UUID.randomUUID().toString();
-        return PATH_VARIABLE.matcher(template).replaceAll(id);
-    }
-
-    private static boolean hasPathVariable(String path) {
-        return PATH_VARIABLE.matcher(path).find();
-    }
-
-    private static List<ContractOperation> operations() throws Exception {
-        String contract = Files.readString(ContractFile.path());
-        JsonNode paths = MAPPER.readTree(contract).path("paths");
-        return ContractOperations.read(paths);
     }
 
     /** A check that another person receives 404 on the operation's own resource. */

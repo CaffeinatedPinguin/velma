@@ -96,10 +96,10 @@ class ServerConventionsTest {
     private static final Set<String> ALLOWED_UNUSED_PRODUCTION_CLASSES = Set.of(
             "dev.velma.web.ApiPaths",
             "dev.velma.identity.web.ProfilePaths",
-            // Temporary: the change that adds the task entity and API (#23) removes this entry.
-            "dev.velma.tasks.TaskSchedule",
             // Temporary: the change that adds the recurrence API (#24) removes this entry.
-            "dev.velma.tasks.Recurrence");
+            "dev.velma.tasks.Recurrence",
+            // Temporary: the change that sends task reminders (#25) removes this entry.
+            "dev.velma.tasks.TaskReminder");
 
     private static final Set<String> SPRING_BEAN_ANNOTATIONS = Set.of(
             "org.springframework.stereotype.Component",

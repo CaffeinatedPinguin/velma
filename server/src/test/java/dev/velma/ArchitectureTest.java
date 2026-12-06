@@ -45,7 +45,7 @@ class ArchitectureTest {
             dependencyEntry("background"),
             dependencyEntry("notifications", "identity", "background", "web", "persistence"),
             dependencyEntry("tags", "web", "identity", "persistence"),
-            dependencyEntry("tasks", "web", "identity", "persistence"));
+            dependencyEntry("tasks", "web", "identity", "persistence", "tags"));
 
     /**
      * A module is visible to the others through its main package and the subpackages listed here; a new public

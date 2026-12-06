@@ -30,6 +30,11 @@ describe('sanitizeInternalRedirect relative path guards', () => {
     expect(sanitizeInternalRedirect('/notes//evil')).toBe(SAFE_REDIRECT)
     expect(sanitizeInternalRedirect('/notes?next=//evil.example')).toBe(SAFE_REDIRECT)
   })
+
+  it('rejects an encoded protocol-relative value', () => {
+    // A value decoded once may still hold the encoded slashes of `//evil`.
+    expect(sanitizeInternalRedirect('%2F%2Fevil')).toBe(SAFE_REDIRECT)
+  })
 })
 
 describe('sanitizeInternalRedirect untrusted inputs', () => {

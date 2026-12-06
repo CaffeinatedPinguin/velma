@@ -1,0 +1,30 @@
+package dev.velma.tasks;
+
+import java.util.List;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * One task of a person as the module returns it. The schedule carries the zone of the task; a task
+ * without a schedule has none. The {@code overdue} flag is computed from the injected clock on every
+ * read and is never stored.
+ */
+public record Task(
+        UUID id,
+        String title,
+        @Nullable String description,
+        TaskPriority priority,
+        @Nullable UUID listId,
+        List<UUID> tagIds,
+        TaskSchedule schedule,
+        boolean overdue) {
+
+    public Task {
+        tagIds = List.copyOf(tagIds);
+    }
+
+    /** The IANA zone of the schedule; empty for a task without a schedule. */
+    public @Nullable String zone() {
+        return schedule instanceof TaskSchedule.None ? null : schedule.zone().getId();
+    }
+}

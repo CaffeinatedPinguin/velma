@@ -288,13 +288,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a task of the authenticated person */
+        post: operations["createTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Return one task of the authenticated person */
+        get: operations["getTask"];
+        /** Replace one task of the authenticated person */
+        put: operations["updateTask"];
+        post?: never;
+        /** Delete one task of the authenticated person */
+        delete: operations["deleteTask"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         ApiException: {
             /** @enum {string} */
-            code: "file_too_large" | "file_type_not_allowed" | "file_name_invalid" | "invalid_credentials" | "tag_not_found" | "tag_name_taken" | "tag_name_invalid" | "task_list_not_found" | "task_list_name_invalid" | "task_list_position_invalid" | "kanban_column_not_found" | "kanban_column_name_invalid" | "kanban_column_position_invalid" | "invalid_schedule" | "invalid_schedule_range" | "bad_request" | "validation_failed" | "invalid_body" | "unknown_field" | "invalid_sort" | "valid_time_zone" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "not_acceptable" | "unsupported_media_type" | "payload_too_large" | "too_many_requests" | "internal_error";
+            code: "file_too_large" | "file_type_not_allowed" | "file_name_invalid" | "invalid_credentials" | "tag_not_found" | "tag_name_taken" | "tag_name_invalid" | "task_list_not_found" | "task_list_name_invalid" | "task_list_position_invalid" | "kanban_column_not_found" | "kanban_column_name_invalid" | "kanban_column_position_invalid" | "task_list_not_empty" | "task_not_found" | "task_title_invalid" | "task_description_invalid" | "task_zone_invalid" | "task_tags_too_many" | "invalid_schedule" | "invalid_schedule_range" | "bad_request" | "validation_failed" | "invalid_body" | "unknown_field" | "invalid_sort" | "valid_time_zone" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "not_acceptable" | "unsupported_media_type" | "payload_too_large" | "too_many_requests" | "internal_error";
             detail: string;
             errors: {
                 code: string;
@@ -478,6 +514,44 @@ export interface components {
              */
             usageCount: number;
         };
+        TaskCreateRequest: {
+            /** @description The plain-text description; edges are trimmed */
+            description?: string | null;
+            /**
+             * Format: date-time
+             * @description The local end of a timed range
+             */
+            endAt?: string | null;
+            /**
+             * Format: date
+             * @description The exclusive end date of a whole-day range
+             */
+            endDateExclusive?: string | null;
+            /**
+             * Format: uuid
+             * @description The owning task list; a missing value means the Inbox
+             */
+            listId?: string | null;
+            /** @description The task priority; a missing value means NONE */
+            priority?: components["schemas"]["TaskPriority"] | null;
+            /**
+             * Format: date-time
+             * @description The local start of a timed schedule
+             */
+            startAt?: string | null;
+            /**
+             * Format: date
+             * @description The first day of a whole-day schedule
+             */
+            startDate?: string | null;
+            /** @description The ids of the person's tags */
+            tagIds?: string[] | null;
+            /**
+             * @description The task title; edges are trimmed
+             * @example Kupić mleko
+             */
+            title: string;
+        };
         TaskListArchiveRequest: {
             /** @description true archives the list, false restores it */
             archived: boolean;
@@ -516,6 +590,92 @@ export interface components {
              * @example 1
              */
             position: number;
+        };
+        /** @enum {string} */
+        TaskPriority: "NONE" | "LOW" | "MEDIUM" | "HIGH";
+        TaskResponse: {
+            /** @description The stored plain-text description */
+            description?: string | null;
+            /**
+             * Format: date-time
+             * @description The local end of a timed range
+             */
+            endAt?: string | null;
+            /**
+             * Format: date
+             * @description The exclusive end date of a whole-day range
+             */
+            endDateExclusive?: string | null;
+            /**
+             * Format: uuid
+             * @description The task id
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description The owning task list; null means the Inbox
+             */
+            listId?: string | null;
+            /** @description Whether the deadline has passed, computed on every read */
+            overdue: boolean;
+            /** @description The task priority */
+            priority: components["schemas"]["TaskPriority"];
+            /**
+             * Format: date-time
+             * @description The local start of a timed schedule
+             */
+            startAt?: string | null;
+            /**
+             * Format: date
+             * @description The first day of a whole-day schedule
+             */
+            startDate?: string | null;
+            /** @description The ids of the attached tags */
+            tagIds: string[];
+            /** @description The stored task title */
+            title: string;
+            /** @description The IANA zone of the schedule; null means no schedule */
+            zone?: string | null;
+        };
+        TaskUpdateRequest: {
+            /** @description The plain-text description; edges are trimmed */
+            description?: string | null;
+            /**
+             * Format: date-time
+             * @description The local end of a timed range
+             */
+            endAt?: string | null;
+            /**
+             * Format: date
+             * @description The exclusive end date of a whole-day range
+             */
+            endDateExclusive?: string | null;
+            /**
+             * Format: uuid
+             * @description The owning task list; a missing value means the Inbox
+             */
+            listId?: string | null;
+            /** @description The task priority; a missing value means NONE */
+            priority?: components["schemas"]["TaskPriority"] | null;
+            /**
+             * Format: date-time
+             * @description The local start of a timed schedule
+             */
+            startAt?: string | null;
+            /**
+             * Format: date
+             * @description The first day of a whole-day schedule
+             */
+            startDate?: string | null;
+            /** @description The ids of the person's tags */
+            tagIds?: string[] | null;
+            /**
+             * @description The task title; edges are trimmed
+             * @example Kupić mleko
+             */
+            title: string;
+            /** @description The IANA zone of the schedule; a missing value keeps the stored zone */
+            zone?: string | null;
         };
         TimeZoneRequest: {
             /**
@@ -1555,6 +1715,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ApiException"];
                 };
             };
+            /** @description The task list still contains tasks. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
         };
     };
     archiveTaskList: {
@@ -1972,6 +2141,215 @@ export interface operations {
                 };
             };
             /** @description The kanban column or its task list was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    createTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description The created task. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskResponse"];
+                };
+            };
+            /** @description The task fields or the schedule are invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The task list or a tag was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    getTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The task. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskResponse"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The task was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    updateTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description The replaced task. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskResponse"];
+                };
+            };
+            /** @description The task fields, the zone or the schedule are invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The task, the task list or a tag was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    deleteTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The task was removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The task was not found. */
             404: {
                 headers: {
                     [name: string]: unknown;

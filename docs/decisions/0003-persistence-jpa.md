@@ -61,7 +61,7 @@ zapadły w grill-me 2026-11-30.
   blokada wiersza rodzica: `@Lock(LockModeType.PESSIMISTIC_WRITE)` na metodzie repozytorium, która
   czyta wiersz usługi (`SELECT … FOR UPDATE`), oraz unikalne klucze (np.
   `(service_id, expected_date)`). Każdy taki wyścig ma test współbieżności na PostgreSQL.
-- **Globalna kolejność blokad:** zawsze osoba → lista → zadanie/kolumna; Skrzynka (brak wiersza
+- **Globalna kolejność blokad:** zawsze osoba → lista → zadanie/kolumna → tag; Skrzynka (brak wiersza
   listy) bierze wiersz osoby. Kolejność obowiązuje każdy kod, który bierze więcej niż jedną blokadę.
 - **Kolejność list zadań osoby:** każda zmiana katalogu list (utworzenie, usunięcie, zmiana
   kolejności, nazwa, archiwizacja) bierze `@Lock(PESSIMISTIC_WRITE)` na wierszu osoby, bo ona jest

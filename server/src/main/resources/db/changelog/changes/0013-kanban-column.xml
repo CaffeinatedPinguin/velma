@@ -6,11 +6,8 @@
         https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
 
   <changeSet id="kanban-column" author="velma">
-    <!-- The owner-scoped key that lets a kanban column reference only its own person's list. -->
-    <addUniqueConstraint tableName="task_list"
-                         columnNames="person_id, id"
-                         constraintName="task_list_person_id_id_uk"/>
-
+    <!-- The owner-scoped key task_list_person_id_id_uk comes from 0012-task.xml; the column's
+         composite foreign key to the list uses it. -->
     <createTable tableName="kanban_column">
       <!-- postgres-only: identifiers use the native PostgreSQL UUID type. -->
       <column name="id" type="uuid">

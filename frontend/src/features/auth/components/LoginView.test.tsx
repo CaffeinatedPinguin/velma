@@ -98,6 +98,19 @@ describe('LoginView submit and error states', () => {
   })
 })
 
+describe('LoginView escaping', () => {
+  it('renders a script in the redirect target as text, not as an element', () => {
+    const target = '<script>window.__xss = true</script>'
+    const { container } = renderLogin({
+      status: LoginStatus.SESSION_EXPIRED,
+      redirectTo: target,
+    })
+
+    expect(screen.getByRole('status').textContent).toContain(target)
+    expect(container.querySelector('script')).toBeNull()
+  })
+})
+
 describe('LoginView available methods', () => {
   it('shows the local form, the divider and the SSO button when both are available', () => {
     renderLogin()
