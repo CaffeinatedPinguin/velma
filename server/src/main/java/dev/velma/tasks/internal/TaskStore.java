@@ -18,7 +18,11 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The persistence steps of one task; each call is its own transaction under the person lock. */
+/**
+ * The persistence steps of one task; each call is its own transaction under the person lock. The
+ * reminder deliveries are cancelled inside the same transaction, so a failing cancellation rolls the
+ * task change back instead of leaving the task changed without its cancellation.
+ */
 @Component
 @RequiredArgsConstructor
 public class TaskStore {
@@ -39,11 +43,8 @@ public class TaskStore {
 
     private final Clock clock;
 
-    /**
-     * The task and the changes that decide which reminder deliveries the service cancels: the
-     * recurrence, the whole series (schedule or zone) and the reminder values.
-     */
-    public record UpdateResult(Task task, boolean recurrenceChanged, boolean seriesChanged, boolean remindersChanged) {}
+    /** The task and whether the request changed its recurrence rule, which the service logs. */
+    public record UpdateResult(Task task, boolean recurrenceChanged) {}
 
     @Transactional
     public Task create(PersonId owner, TaskDraft draft, TaskSchedule schedule) {
@@ -84,11 +85,14 @@ public class TaskStore {
         entity.apply(draft, schedule);
         if (seriesChanged) {
             occurrenceStatuses.deleteForTask(owner, id);
+            reminders.cancelAll(owner, id);
+        } else if (remindersChanged) {
+            reminders.cancelPending(owner, id);
         }
         replaceTags(owner, id, draft);
         tasks.flush();
         Task updated = TaskMapper.toTask(entity, draft.tagIds(), taskReminders, clock.instant());
-        return Optional.of(new UpdateResult(updated, recurrenceChanged, seriesChanged, remindersChanged));
+        return Optional.of(new UpdateResult(updated, recurrenceChanged));
     }
 
     @Transactional(readOnly = true)
@@ -103,7 +107,7 @@ public class TaskStore {
         return tasks.findByIdAndPersonId(id, owner.value()).map(entity -> {
             requireNotArchived(entity);
             var now = clock.instant();
-            return stateChange(owner, entity, entity.complete(now));
+            return stateChange(owner, entity, entity.complete(now), true);
         });
     }
 
@@ -113,7 +117,7 @@ public class TaskStore {
         lock(owner);
         return tasks.findByIdAndPersonId(id, owner.value()).map(entity -> {
             requireNotArchived(entity);
-            return stateChange(owner, entity, entity.reopen());
+            return stateChange(owner, entity, entity.reopen(), false);
         });
     }
 
@@ -123,7 +127,7 @@ public class TaskStore {
         lock(owner);
         return tasks.findByIdAndPersonId(id, owner.value()).map(entity -> {
             var now = clock.instant();
-            return stateChange(owner, entity, entity.archive(now));
+            return stateChange(owner, entity, entity.archive(now), true);
         });
     }
 
@@ -131,7 +135,8 @@ public class TaskStore {
     @Transactional
     public Optional<StateChange> restore(PersonId owner, UUID id) {
         lock(owner);
-        return tasks.findByIdAndPersonId(id, owner.value()).map(entity -> stateChange(owner, entity, entity.restore()));
+        return tasks.findByIdAndPersonId(id, owner.value())
+                .map(entity -> stateChange(owner, entity, entity.restore(), false));
     }
 
     @Transactional
@@ -143,6 +148,7 @@ public class TaskStore {
         }
         tasks.delete(found.get());
         tasks.flush();
+        reminders.cancelPending(owner, id);
         return true;
     }
 
@@ -182,8 +188,11 @@ public class TaskStore {
         persons.lock(owner);
     }
 
-    private StateChange stateChange(PersonId owner, TaskEntity entity, boolean changed) {
+    private StateChange stateChange(PersonId owner, TaskEntity entity, boolean changed, boolean cancelsReminders) {
         if (changed) {
+            if (cancelsReminders) {
+                reminders.cancelPending(owner, entity.getId());
+            }
             tasks.flush();
         }
         Task task = toTask(owner, entity);

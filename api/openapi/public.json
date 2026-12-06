@@ -422,6 +422,7 @@
               "format" : "int32",
               "type" : "integer"
             },
+            "maxItems" : 10,
             "type" : [ "array", "null" ]
           },
           "startAt" : {
@@ -696,6 +697,7 @@
               "format" : "int32",
               "type" : "integer"
             },
+            "maxItems" : 10,
             "type" : [ "array", "null" ]
           },
           "startAt" : {

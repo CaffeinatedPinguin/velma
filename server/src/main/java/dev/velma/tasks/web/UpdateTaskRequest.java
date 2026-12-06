@@ -3,6 +3,7 @@ package dev.velma.tasks.web;
 import dev.velma.tasks.Recurrence;
 import dev.velma.tasks.TaskDraft;
 import dev.velma.tasks.TaskPriority;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -57,7 +58,9 @@ record UpdateTaskRequest(
         @Schema(description = "The recurrence rule; requires a schedule", enumAsRef = true) @Nullable
         Recurrence recurrence,
 
-        @Schema(description = "The unique reminder minutes before the reference moment; sorted ascending") @Nullable
+        @ArraySchema(maxItems = TaskDraft.REMINDER_LIMIT)
+        @Schema(description = "The unique reminder minutes before the reference moment; sorted ascending")
+        @Nullable
         List<Integer> reminders) {
 
     TaskDraft toDraft() {

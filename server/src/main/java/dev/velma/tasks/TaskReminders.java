@@ -26,11 +26,14 @@ public final class TaskReminders {
     /**
      * Validates the raw minutes of a task and returns the reminders sorted ascending.
      *
-     * @throws ApiException with {@link TaskError#INVALID_REMINDER} for a null, repeated or
-     *     out-of-range value and with {@link TaskError#REMINDER_REQUIRES_SCHEDULE} or
-     *     {@link TaskError#REMINDER_NOT_ALLOWED_FOR_RANGE} when the schedule cannot carry them
+     * @throws ApiException with {@link TaskError#INVALID_REMINDER} for a null, repeated,
+     *     out-of-range or over-limit value set and with {@link TaskError#REMINDER_REQUIRES_SCHEDULE}
+     *     or {@link TaskError#REMINDER_NOT_ALLOWED_FOR_RANGE} when the schedule cannot carry them
      */
     public static List<TaskReminder> validated(PersonId person, List<Integer> minutes, TaskSchedule schedule) {
+        if (minutes.size() > TaskDraft.REMINDER_LIMIT) {
+            throw rejected(person, TaskError.INVALID_REMINDER);
+        }
         Set<Integer> seen = new HashSet<>();
         for (Integer value : minutes) {
             if (value == null || !seen.add(value) || !isInRange(value)) {

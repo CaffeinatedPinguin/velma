@@ -7,6 +7,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import dev.velma.identity.Person;
+import dev.velma.tags.Tag;
+import dev.velma.tags.TagDraft;
+import dev.velma.tags.TagService;
 import dev.velma.tasks.internal.TaskReminderTask;
 import dev.velma.testsupport.SecurityIntegrationTest;
 import dev.velma.testsupport.TestClock;
@@ -431,6 +434,130 @@ class TaskReminderIntegrationTest extends SecurityIntegrationTest {
                 output.getOut().lines().anyMatch(line -> line.contains(personId) && line.contains(code));
         assertThat(rejectionLogged).isTrue();
         assertThat(output.getOut()).doesNotContain(title);
+    }
+
+    @Test
+    void rejectsMoreThanTenReminderValues() throws Exception {
+        // given
+        Person owner = person("reminder-" + UUID.randomUUID());
+        Json fields = new Json();
+        fields.put("title", "Za dużo");
+        fields.put("startDate", POINT_DAY.toString());
+        fields.put("reminders", List.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11));
+
+        // when
+        MvcResult result = callPost(owner, fields.text());
+
+        // then
+        assertRejected(result, TaskError.INVALID_REMINDER);
+    }
+
+    @Test
+    void changingOnlyTheTitleDescriptionListOrTagsKeepsThePlannedDeliveries() throws Exception {
+        // given
+        Person owner = person("reminder-" + UUID.randomUUID());
+        clock().pinAt(Instant.parse("2025-07-01T00:00:00Z"));
+        UUID id = pointTask(owner, "2025-07-02T10:00", List.of(60));
+        runReminders();
+        TaskList list = bean(TaskListService.class).create(owner.id(), new TaskListDraft("Nowa"));
+        Tag tag = bean(TagService.class).create(owner.id(), new TagDraft("tag-" + UUID.randomUUID(), null));
+        Json fields = new Json();
+        fields.put("title", "Inny tytuł");
+        fields.put("description", "Nowy opis");
+        fields.put("listId", list.id());
+        List<UUID> tagIds = List.of(tag.id());
+        fields.put("tagIds", tagIds);
+        fields.put("startAt", "2025-07-02T10:00");
+        fields.put("reminders", List.of(60));
+
+        // when
+        MvcResult updated = callPut(owner, id, fields.text());
+
+        // then
+        assertStatus(updated, 200);
+        assertThat(deliveryCount(id)).isEqualTo(1);
+        String unchangedKey = key(id, POINT_DAY, 60);
+        assertThat(exists(unchangedKey)).isTrue();
+    }
+
+    @Test
+    void changingOnlyTheRecurrenceRuleCancelsEvenSentDeliveries() throws Exception {
+        // given
+        Person owner = person("reminder-" + UUID.randomUUID());
+        clock().pinAt(Instant.parse("2025-07-01T00:00:00Z"));
+        Json createFields = new Json();
+        createFields.put("title", "Codziennie");
+        createFields.put("startDate", "2025-07-01");
+        createFields.put("recurrence", "DAILY");
+        createFields.put("reminders", List.of(60));
+        JsonNode created = createTask(owner, createFields.text());
+        UUID id = UUID.fromString(text(created, "id"));
+        runReminders();
+        String sentKey = key(id, LocalDate.of(2025, 7, 1), 60);
+        markSent(sentKey);
+        Json updateFields = new Json();
+        updateFields.put("title", "Codziennie");
+        updateFields.put("startDate", "2025-07-01");
+        updateFields.put("recurrence", "WEEKLY");
+        updateFields.put("reminders", List.of(60));
+
+        // when
+        MvcResult updated = callPut(owner, id, updateFields.text());
+        long afterUpdate = deliveryCount(id);
+        runReminders();
+
+        // then
+        assertStatus(updated, 200);
+        assertThat(afterUpdate).isZero();
+        assertThat(exists(sentKey)).isTrue();
+        assertThat(status(sentKey)).isEqualTo("PENDING");
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void oneBrokenTaskDoesNotStopTheRunForTheOthers(CapturedOutput output) throws Exception {
+        // given
+        Person owner = person("reminder-" + UUID.randomUUID());
+        clock().pinAt(Instant.parse("2025-07-01T00:00:00Z"));
+        UUID broken = insertRangeTaskWithReminder(owner);
+        UUID healthy = pointTask(owner, "2025-07-02T10:00", List.of(60));
+
+        // when
+        runReminders();
+
+        // then
+        assertThat(deliveryCount(healthy)).isEqualTo(1);
+        assertThat(deliveryCount(broken)).isZero();
+        boolean skippedLogged =
+                output.getOut().lines().anyMatch(line -> line.contains("Skipped the reminders of task " + broken));
+        assertThat(skippedLogged).isTrue();
+    }
+
+    private UUID insertRangeTaskWithReminder(Person owner) {
+        UUID id = UUID.randomUUID();
+        UUID ownerId = owner.id().value();
+        jdbc().sql("""
+                        insert into task
+                            (id, person_id, title, priority, zone, start_date, end_date_exclusive, created_at, updated_at)
+                        values (?, ?, ?, 'NONE', 'Europe/Warsaw', ?, ?, now(), now())
+                        """)
+                .param(id)
+                .param(ownerId)
+                .param("Zakres " + UUID.randomUUID())
+                .param(POINT_DAY)
+                .param(POINT_DAY.plusDays(2))
+                .update();
+        jdbc().sql("""
+                        insert into task_reminder_offset
+                            (id, person_id, task_id, minutes_before, created_at, updated_at)
+                        values (?, ?, ?, ?, now(), now())
+                        """)
+                .param(UUID.randomUUID())
+                .param(ownerId)
+                .param(id)
+                .param(60)
+                .update();
+        return id;
     }
 
     private UUID pointTask(Person owner, String startAt, List<Integer> reminders) throws Exception {

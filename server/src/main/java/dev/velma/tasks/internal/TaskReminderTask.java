@@ -48,14 +48,18 @@ public class TaskReminderTask implements BackgroundTask {
         Instant to = now.plus(properties.futureWindow());
         TaskReminderWindow window = new TaskReminderWindow(from, to);
         int planned = 0;
+        int skipped = 0;
         int pageNumber = 0;
         List<TaskEntity> page;
         do {
             PageRequest pageRequest = PageRequest.of(pageNumber, properties.batchSize());
             page = tasks.findOpenWithReminders(pageRequest);
-            planned += planner.plan(page, window);
+            TaskReminderPlanner.Plan plan = planner.plan(page, window);
+            planned += plan.planned();
+            skipped += plan.skipped();
             pageNumber++;
         } while (page.size() == properties.batchSize());
-        log.info("Scheduled {} task reminder deliveries.", planned);
+        log.info(
+                "Scheduled {} task reminder deliveries. Skipped {} tasks with unreadable reminders.", planned, skipped);
     }
 }

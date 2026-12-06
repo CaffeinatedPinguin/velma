@@ -3,7 +3,6 @@ package dev.velma.tasks;
 import dev.velma.identity.PersonId;
 import dev.velma.identity.profile.ProfileService;
 import dev.velma.identity.profile.TimeZoneNames;
-import dev.velma.notifications.NotificationService;
 import dev.velma.tasks.internal.TaskStore;
 import dev.velma.web.ApiException;
 import java.time.ZoneId;
@@ -29,8 +28,6 @@ public class TaskService {
     private final TaskStore store;
 
     private final ProfileService profiles;
-
-    private final NotificationService notifications;
 
     /** Creates a task in the effective zone of the person. */
     public Task create(PersonId person, TaskDraft draft) {
@@ -75,11 +72,6 @@ public class TaskService {
                     return TaskError.TASK_NOT_FOUND.exception();
                 });
         Task updated = result.task();
-        if (result.seriesChanged()) {
-            cancelReminders(person, updated.id(), true);
-        } else if (result.remindersChanged()) {
-            cancelReminders(person, updated.id(), false);
-        }
         if (result.recurrenceChanged()) {
             log.info(
                     "Changed recurrence of task {} of person {} to {}.",
@@ -103,7 +95,6 @@ public class TaskService {
             log.info("Rejected a delete: task {} of person {} does not exist.", id, person.value());
             throw TaskError.TASK_NOT_FOUND.exception();
         }
-        cancelReminders(person, id, false);
         log.info("Deleted task {} of person {}.", id, person.value());
     }
 
@@ -129,7 +120,7 @@ public class TaskService {
 
     /**
      * Logs an actual state change and a missing task, so a repeated call leaves no line behind but a
-     * rejected one is not silent. A completion or an archivation drops the pending reminders.
+     * rejected one is not silent. The store drops the pending reminders in the same transaction.
      */
     private Task changed(Optional<TaskStore.StateChange> result, PersonId person, UUID id, StateAction action) {
         if (result.isEmpty()) {
@@ -138,18 +129,9 @@ public class TaskService {
         }
         TaskStore.StateChange change = result.orElseThrow();
         if (change.changed()) {
-            if (action.cancelsReminders()) {
-                cancelReminders(person, id, false);
-            }
             log.info("{} task {} of person {}.", action, id, person.value());
         }
         return change.task();
-    }
-
-    private void cancelReminders(PersonId person, UUID taskId, boolean all) {
-        String prefix = TaskReminders.taskPrefix(taskId);
-        int removed = all ? notifications.cancelAll(person, prefix) : notifications.cancel(person, prefix);
-        log.info("Cancelled {} reminder deliveries of task {} of person {}.", removed, taskId, person.value());
     }
 
     private static void requireValidZone(TaskDraft draft) {
@@ -179,24 +161,17 @@ public class TaskService {
                 || description.codePointCount(0, description.length()) <= TaskDraft.DESCRIPTION_MAX_LENGTH;
     }
 
-    /** One idempotent state transition and whether it drops the pending reminders. */
+    /** One idempotent state transition; the label is the log line. */
     private enum StateAction {
-        COMPLETED("Completed", true),
-        REOPENED("Reopened", false),
-        ARCHIVED("Archived", true),
-        RESTORED("Restored", false);
+        COMPLETED("Completed"),
+        REOPENED("Reopened"),
+        ARCHIVED("Archived"),
+        RESTORED("Restored");
 
         private final String label;
 
-        private final boolean cancelsReminders;
-
-        StateAction(String label, boolean cancelsReminders) {
+        StateAction(String label) {
             this.label = label;
-            this.cancelsReminders = cancelsReminders;
-        }
-
-        boolean cancelsReminders() {
-            return cancelsReminders;
         }
 
         @Override

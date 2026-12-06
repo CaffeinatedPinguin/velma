@@ -1,7 +1,6 @@
 package dev.velma.tasks;
 
 import dev.velma.identity.PersonId;
-import dev.velma.notifications.NotificationService;
 import dev.velma.tasks.internal.TaskOccurrenceStore;
 import dev.velma.web.ApiException;
 import java.time.LocalDate;
@@ -25,8 +24,6 @@ public class TaskOccurrenceService {
 
     private final TaskOccurrenceStore store;
 
-    private final NotificationService notifications;
-
     /** The occurrences of the person's repeating tasks in the inclusive window of at most 93 days. */
     public List<TaskOccurrence> occurrences(PersonId person, LocalDate from, LocalDate to) {
         if (to.isBefore(from) || ChronoUnit.DAYS.between(from, to) + 1 > MAX_OCCURRENCE_WINDOW_DAYS) {
@@ -40,13 +37,6 @@ public class TaskOccurrenceService {
     public TaskOccurrence setOccurrenceStatus(PersonId person, UUID taskId, LocalDate date, OccurrenceStatus status) {
         requireSettled(person, taskId, status);
         TaskOccurrence occurrence = store.setStatus(person, taskId, date, status);
-        int removed = notifications.cancel(person, TaskReminders.occurrencePrefix(taskId, date));
-        log.info(
-                "Cancelled {} reminder deliveries of occurrence {} of task {} of person {}.",
-                removed,
-                date,
-                taskId,
-                person.value());
         log.info("Set occurrence {} of task {} of person {} to {}.", date, taskId, person.value(), status);
         return occurrence;
     }

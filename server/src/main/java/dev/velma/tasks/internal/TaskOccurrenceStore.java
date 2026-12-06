@@ -1,10 +1,12 @@
 package dev.velma.tasks.internal;
 
 import dev.velma.identity.PersonId;
+import dev.velma.notifications.NotificationService;
 import dev.velma.tasks.OccurrenceStatus;
 import dev.velma.tasks.Recurrence;
 import dev.velma.tasks.TaskError;
 import dev.velma.tasks.TaskOccurrence;
+import dev.velma.tasks.TaskReminders;
 import dev.velma.tasks.TaskSchedule;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -32,6 +34,8 @@ public class TaskOccurrenceStore {
 
     private final TaskOccurrenceMapper mapper;
 
+    private final NotificationService notifications;
+
     /** Reads every occurrence of the person's repeating tasks inside one bounded window. */
     @Transactional(readOnly = true)
     public List<TaskOccurrence> occurrences(PersonId owner, LocalDate from, LocalDate to) {
@@ -55,7 +59,7 @@ public class TaskOccurrenceStore {
         return List.copyOf(occurrences);
     }
 
-    /** Stores the status of one occurrence, replacing the row of that date when it exists. */
+    /** Stores the status of one occurrence and drops its pending reminders in the same transaction. */
     @Transactional
     public TaskOccurrence setStatus(PersonId owner, UUID taskId, LocalDate date, OccurrenceStatus status) {
         TaskEntity task = lockedRecurringTask(owner, taskId, date);
@@ -63,6 +67,14 @@ public class TaskOccurrenceStore {
                 .orElseGet(() -> new TaskOccurrenceStatusEntity(owner, taskId, date, status));
         row.apply(status);
         statuses.saveAndFlush(row);
+        String prefix = TaskReminders.occurrencePrefix(taskId, date);
+        int removed = notifications.cancel(owner, prefix);
+        log.info(
+                "Cancelled {} reminder deliveries of occurrence {} of task {} of person {}.",
+                removed,
+                date,
+                taskId,
+                owner.value());
         return mapper.of(task, TaskMapper.scheduleOf(task), date, status);
     }
 

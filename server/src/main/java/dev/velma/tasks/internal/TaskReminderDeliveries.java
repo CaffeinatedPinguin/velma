@@ -1,7 +1,6 @@
 package dev.velma.tasks.internal;
 
 import dev.velma.identity.PersonId;
-import dev.velma.identity.profile.ProfileService;
 import dev.velma.notifications.NotificationMessage;
 import dev.velma.notifications.NotificationService;
 import dev.velma.tasks.TaskReminder;
@@ -12,6 +11,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
@@ -25,51 +25,51 @@ class TaskReminderDeliveries {
 
     private static final DateTimeFormatter DEADLINE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
-    private final ProfileService profiles;
-
     private final NotificationService notifications;
 
-    int plan(TaskEntity task, ReminderMoment moment, TaskReminderWindow window) {
+    int plan(DeliveryTask task, ZoneId zone, ReminderMoment moment, TaskReminderWindow window) {
         int planned = 0;
         if (!moment.fireAt().isBefore(window.from()) && !moment.fireAt().isAfter(window.to())) {
-            planned = schedule(task, moment);
+            planned = schedule(task, zone, moment);
         }
         return planned;
     }
 
-    private int schedule(TaskEntity task, ReminderMoment moment) {
+    private int schedule(DeliveryTask task, ZoneId zone, ReminderMoment moment) {
         int scheduled = 0;
-        PersonId owner = new PersonId(task.getPersonId());
-        NotificationMessage notification = message(task, moment, owner);
+        PersonId owner = new PersonId(task.personId());
+        NotificationMessage notification = message(task, zone, moment, owner);
         String deduplicationKey = key(task, moment);
         try {
             notifications.schedule(notification, moment.fireAt(), deduplicationKey);
             scheduled = 1;
         } catch (IllegalArgumentException | DataAccessException failure) {
-            log.warn("Could not schedule a reminder delivery of task {}.", task.getId(), failure);
+            log.warn("Could not schedule a reminder delivery of task {}.", task.id(), failure);
         }
         return scheduled;
     }
 
-    private NotificationMessage message(TaskEntity task, ReminderMoment moment, PersonId owner) {
+    private NotificationMessage message(DeliveryTask task, ZoneId displayZone, ReminderMoment moment, PersonId owner) {
         TaskReminder reminder = moment.reminder();
         int minutes = reminder.minutesBefore();
-        ZoneId displayZone = profiles.effectiveZone(owner);
         Duration offset = Duration.ofMinutes(minutes);
         String deadline = moment.fireAt().plus(offset).atZone(displayZone).format(DEADLINE_FORMAT);
         String minutesValue = Integer.toString(minutes);
         Map<String, String> parameters = Map.of(
-                "title", task.getTitle(),
+                "title", task.title(),
                 "deadline", deadline,
                 "minutes", minutesValue);
-        return new NotificationMessage(owner, TaskReminders.MESSAGE_KEY, parameters, "/tasks/" + task.getId());
+        return new NotificationMessage(owner, TaskReminders.MESSAGE_KEY, parameters, "/tasks/" + task.id());
     }
 
-    private static String key(TaskEntity task, ReminderMoment moment) {
+    private static String key(DeliveryTask task, ReminderMoment moment) {
         TaskReminder reminder = moment.reminder();
         int minutes = reminder.minutesBefore();
-        return TaskReminders.deliveryKey(task.getId(), moment.occurrence(), minutes);
+        return TaskReminders.deliveryKey(task.id(), moment.occurrence(), minutes);
     }
+
+    /** The values of one task a delivery needs; the entity never leaves the planner. */
+    record DeliveryTask(UUID id, UUID personId, String title) {}
 
     /** One reminder of one occurrence and the moment it fires. */
     record ReminderMoment(TaskReminder reminder, LocalDate occurrence, Instant fireAt) {}

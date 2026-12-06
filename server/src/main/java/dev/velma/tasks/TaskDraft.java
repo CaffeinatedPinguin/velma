@@ -40,6 +40,9 @@ public record TaskDraft(
 
     public static final int TAG_LIMIT = 20;
 
+    /** The largest number of reminder values of one task. */
+    public static final int REMINDER_LIMIT = 10;
+
     public TaskDraft {
         title = strip(title);
         description = stripToNull(description);
