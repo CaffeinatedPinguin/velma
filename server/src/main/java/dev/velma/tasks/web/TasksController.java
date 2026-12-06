@@ -22,7 +22,7 @@ final class TasksController {
     @CreateTaskOperation
     @PostMapping(path = TaskPaths.TASKS, consumes = TaskPaths.JSON, produces = TaskPaths.JSON)
     ResponseEntity<TaskResponse> createTask(@RequestBody CreateTaskRequest request, CurrentUser user) {
-        var task = tasks.create(personIdOf(user), request.toDraft());
+        var task = tasks.create(personIdOf(user), request.toDraft(), request.kanbanColumnId());
         UUID id = task.id();
         var location = TaskPaths.locationOf(id);
         return ResponseEntity.created(location).body(TaskResponse.from(task));

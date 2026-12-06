@@ -20,5 +20,15 @@ interface TaskRepository extends JpaRepository<TaskEntity, UUID> {
 
     List<TaskEntity> findAllByPersonIdAndRecurrenceIsNotNull(UUID personId);
 
+    /** Every task whose remembered column is the given one, whatever its state. */
+    List<TaskEntity> findAllByPersonIdAndKanbanColumnId(UUID personId, UUID kanbanColumnId);
+
+    /** The open, unarchived cards of a column in their stored order; a remembered task has no position. */
+    @Query("select task from TaskEntity task"
+            + " where task.personId = :personId and task.kanbanColumnId = :columnId"
+            + " and task.completedAt is null and task.archivedAt is null and task.kanbanPosition is not null"
+            + " order by task.kanbanPosition")
+    List<TaskEntity> findActiveCards(@Param("personId") UUID personId, @Param("columnId") UUID columnId);
+
     long countByPersonIdAndListId(UUID personId, UUID listId);
 }

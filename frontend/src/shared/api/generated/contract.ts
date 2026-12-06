@@ -28,6 +28,7 @@ export const contract = {
   listMySessions: { method: 'get', path: '/api/v1/me/sessions' },
   listTaskOccurrences: { method: 'get', path: '/api/v1/tasks/occurrences' },
   logInLocally: { method: 'post', path: '/api/v1/auth/login' },
+  moveKanbanCard: { method: 'put', path: '/api/v1/tasks/{id}/kanban-card' },
   moveKanbanColumn: { method: 'put', path: '/api/v1/task-lists/{listId}/kanban-columns/{columnId}/position' },
   moveTaskList: { method: 'put', path: '/api/v1/task-lists/{id}/position' },
   reopenTask: { method: 'post', path: '/api/v1/tasks/{id}/reopen' },

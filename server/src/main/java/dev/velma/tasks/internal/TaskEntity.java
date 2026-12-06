@@ -54,6 +54,12 @@ class TaskEntity extends BaseEntity {
     @Column(name = "list_id")
     private @Nullable UUID listId;
 
+    @Column(name = "kanban_column_id")
+    private @Nullable UUID kanbanColumnId;
+
+    @Column(name = "kanban_position")
+    private @Nullable Integer kanbanPosition;
+
     @Column(name = "zone", length = ZONE_COLUMN_LENGTH)
     private @Nullable String zone;
 
@@ -112,6 +118,27 @@ class TaskEntity extends BaseEntity {
         this.listId = draft.listId();
         this.recurrence = draft.recurrence();
         applySchedule(schedule);
+    }
+
+    /** Points the task at a kanban column; the caller places it in that column. */
+    void assignColumn(UUID columnId) {
+        this.kanbanColumnId = columnId;
+    }
+
+    /** Places the task at a 1-based position of its column. */
+    void moveTo(int position) {
+        this.kanbanPosition = position;
+    }
+
+    /** Drops the position but keeps the remembered column, so a reinstated task returns to it. */
+    void clearPosition() {
+        this.kanbanPosition = null;
+    }
+
+    /** Forgets the column and the position, so the task sits in "No column". */
+    void clearCard() {
+        this.kanbanColumnId = null;
+        this.kanbanPosition = null;
     }
 
     /** Marks the task completed; returns whether the state actually changed. */

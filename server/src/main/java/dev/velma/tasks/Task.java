@@ -9,7 +9,8 @@ import org.jspecify.annotations.Nullable;
  * One task of a person as the module returns it. The schedule carries the zone of the task; a task
  * without a schedule has none. The {@code overdue} flag is computed from the injected clock on every
  * read and is never stored; a completed or archived task is never overdue. The state timestamps are
- * set by the service from the same clock.
+ * set by the service from the same clock. A task belongs to at most one kanban column of its list and
+ * carries a dense position only while it is open and not archived.
  */
 public record Task(
         UUID id,
@@ -17,6 +18,8 @@ public record Task(
         @Nullable String description,
         TaskPriority priority,
         @Nullable UUID listId,
+        @Nullable UUID kanbanColumnId,
+        @Nullable Integer kanbanPosition,
         List<UUID> tagIds,
         TaskSchedule schedule,
         @Nullable Recurrence recurrence,

@@ -6,6 +6,7 @@ import dev.velma.identity.profile.TimeZoneNames;
 import dev.velma.tasks.internal.TaskStore;
 import dev.velma.web.ApiException;
 import java.time.ZoneId;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -25,19 +26,26 @@ public class TaskService {
 
     private static final String ZONE_POINTER = "/zone";
 
+    private static final String COLUMN_POINTER = "/kanbanColumnId";
+
     private final TaskStore store;
 
     private final ProfileService profiles;
 
-    /** Creates a task in the effective zone of the person. */
+    /** Creates a task without a kanban column in the effective zone of the person. */
     public Task create(PersonId person, TaskDraft draft) {
+        return create(person, draft, null);
+    }
+
+    /** Creates a task in the effective zone of the person, optionally in a column of its list. */
+    public Task create(PersonId person, TaskDraft draft, @Nullable UUID kanbanColumnId) {
         TaskDraft valid = requireValid(draft);
         ZoneId zone = profiles.effectiveZone(person);
         TaskSchedule schedule = TaskSchedule.create(valid.scheduleFields(), zone);
         if (valid.recurrence() != null) {
             valid.recurrence().requireValidFor(schedule);
         }
-        Task created = store.create(person, valid, schedule);
+        Task created = store.create(person, valid, schedule, kanbanColumnId);
         int tagCount = created.tagIds().size();
         log.info(
                 "Created task {} of person {} in list {} with {} tags.",
@@ -58,19 +66,25 @@ public class TaskService {
         return find(person, id).orElseThrow(TaskError.TASK_NOT_FOUND::exception);
     }
 
+    /** Replaces the whole task without touching its kanban column. */
+    public Task update(PersonId person, UUID id, TaskDraft draft) {
+        return update(person, id, draft, null);
+    }
+
     /**
      * Replaces the whole task. Without a zone the existing schedule keeps its zone and a newly added
-     * schedule takes the effective zone of the person; a zone without a schedule is rejected.
+     * schedule takes the effective zone of the person; a zone without a schedule is rejected. The
+     * column parameter places the task; a task detached by a list change ignores it.
      */
-    public Task update(PersonId person, UUID id, TaskDraft draft) {
+    public Task update(PersonId person, UUID id, TaskDraft draft, @Nullable UUID kanbanColumnId) {
         TaskDraft valid = requireValid(draft);
         requireValidZone(valid);
         ZoneId effectiveZone = profiles.effectiveZone(person);
-        TaskStore.UpdateResult result = store.update(person, id, valid, effectiveZone)
-                .orElseThrow(() -> {
-                    log.info("Rejected an update: task {} of person {} does not exist.", id, person.value());
-                    return TaskError.TASK_NOT_FOUND.exception();
-                });
+        TaskStore.Update command = new TaskStore.Update(valid, effectiveZone.getId(), kanbanColumnId);
+        TaskStore.UpdateResult result = store.update(person, id, command).orElseThrow(() -> {
+            log.info("Rejected an update: task {} of person {} does not exist.", id, person.value());
+            return TaskError.TASK_NOT_FOUND.exception();
+        });
         Task updated = result.task();
         if (result.recurrenceChanged()) {
             log.info(
@@ -89,8 +103,32 @@ public class TaskService {
         return updated;
     }
 
+    /**
+     * Moves an open card to a 1-based position of a column of the task list, or out of every column
+     * when the column is null. The rejection carries the source column in the log only; the response
+     * is the task after the move.
+     */
+    public Task moveCard(PersonId person, UUID id, @Nullable UUID columnId, int targetPosition) {
+        TaskStore.CardMove move = store.moveCard(person, id, columnId, targetPosition);
+        Task moved = switch (move.outcome()) {
+            case MOVED -> Objects.requireNonNull(move.task());
+            case TASK_NOT_FOUND -> throw rejectedTask(id, person);
+            case COLUMN_NOT_IN_LIST -> throw rejectedColumn(id, columnId, person);
+            case NOT_ACTIVE -> throw rejectedInactive(id, person);
+        };
+        log.info(
+                "Moved kanban card of task {} of person {} from column {} to column {} at position {}.",
+                moved.id(),
+                person.value(),
+                move.sourceColumnId(),
+                moved.kanbanColumnId(),
+                moved.kanbanPosition());
+        return moved;
+    }
+
     /** Removes the task physically; its tag assignments and occurrence statuses go through the database cascade. */
     public void delete(PersonId person, UUID id) {
+
         if (!store.delete(person, id)) {
             log.info("Rejected a delete: task {} of person {} does not exist.", id, person.value());
             throw TaskError.TASK_NOT_FOUND.exception();
@@ -132,6 +170,25 @@ public class TaskService {
             log.info("{} task {} of person {}.", action, id, person.value());
         }
         return change.task();
+    }
+
+    private static ApiException rejectedTask(UUID id, PersonId person) {
+        log.info("Rejected a kanban card move: task {} of person {} does not exist.", id, person.value());
+        return TaskError.TASK_NOT_FOUND.exception();
+    }
+
+    private static ApiException rejectedColumn(UUID id, @Nullable UUID columnId, PersonId person) {
+        log.info(
+                "Rejected a kanban card move: kanban column {} is not in the list of task {} of person {}.",
+                columnId,
+                id,
+                person.value());
+        return ApiException.atField(TaskError.KANBAN_COLUMN_NOT_IN_LIST, COLUMN_POINTER);
+    }
+
+    private static ApiException rejectedInactive(UUID id, PersonId person) {
+        log.info("Rejected a kanban card move: task {} of person {} is completed or archived.", id, person.value());
+        return TaskError.TASK_NOT_ACTIVE.exception();
     }
 
     private static void requireValidZone(TaskDraft draft) {

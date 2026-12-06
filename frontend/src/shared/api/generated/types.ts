@@ -6,6 +6,7 @@ import type { components, operations } from './schema'
 
 export type ApiException = components['schemas']['ApiException']
 export type ApiFieldError = components['schemas']['ApiFieldError']
+export type KanbanCardRequest = components['schemas']['KanbanCardRequest']
 export type KanbanColumnPositionRequest = components['schemas']['KanbanColumnPositionRequest']
 export type KanbanColumnRequest = components['schemas']['KanbanColumnRequest']
 export type KanbanColumnResponse = components['schemas']['KanbanColumnResponse']
@@ -80,6 +81,9 @@ export type ListMySessionsResponse = operations['listMySessions']['responses'][2
 export type ListTaskOccurrencesResponse = operations['listTaskOccurrences']['responses'][200]['content']['application/json']
 export type ListTaskOccurrencesQuery = NonNullable<operations['listTaskOccurrences']['parameters']['query']>
 export type LogInLocallyRequest = operations['logInLocally']['requestBody']['content']['application/json']
+export type MoveKanbanCardResponse = operations['moveKanbanCard']['responses'][200]['content']['application/json']
+export type MoveKanbanCardRequest = operations['moveKanbanCard']['requestBody']['content']['application/json']
+export type MoveKanbanCardPath = NonNullable<operations['moveKanbanCard']['parameters']['path']>
 export type MoveKanbanColumnResponse = operations['moveKanbanColumn']['responses'][200]['content']['application/json']
 export type MoveKanbanColumnRequest = operations['moveKanbanColumn']['requestBody']['content']['application/json']
 export type MoveKanbanColumnPath = NonNullable<operations['moveKanbanColumn']['parameters']['path']>
