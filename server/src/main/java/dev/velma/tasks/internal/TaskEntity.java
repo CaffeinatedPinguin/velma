@@ -51,6 +51,9 @@ class TaskEntity extends BaseEntity {
     @Column(name = "priority", nullable = false, length = PRIORITY_COLUMN_LENGTH)
     private TaskPriority priority;
 
+    @Column(name = "priority_rank", nullable = false)
+    private int priorityRank;
+
     @Column(name = "list_id")
     private @Nullable UUID listId;
 
@@ -72,6 +75,9 @@ class TaskEntity extends BaseEntity {
 
     @Column(name = "end_at")
     private @Nullable LocalDateTime endAt;
+
+    @Column(name = "deadline_at")
+    private @Nullable Instant deadlineAt;
 
     @Column(name = "completed_at")
     private @Nullable Instant completedAt;
@@ -104,14 +110,23 @@ class TaskEntity extends BaseEntity {
         }
     }
 
-    /** Replaces every stored field of the task, including the whole schedule. */
+    /** Replaces every stored field of the task, including the whole schedule and the computed deadline. */
     void apply(TaskDraft draft, TaskSchedule schedule) {
         this.title = draft.title();
         this.description = draft.description();
         this.priority = draft.priority();
+        this.priorityRank = draft.priority().ordinal();
         this.listId = draft.listId();
         this.recurrence = draft.recurrence();
         applySchedule(schedule);
+    }
+
+    /**
+     * The deadline of the stored schedule, or null for a task without a schedule and for a repeating
+     * task; it is derived from the schedule and its zone on every write.
+     */
+    private void applyDeadline(TaskSchedule schedule) {
+        this.deadlineAt = recurrence == null ? schedule.deadline().orElse(null) : null;
     }
 
     /** Marks the task completed; returns whether the state actually changed. */
@@ -151,6 +166,7 @@ class TaskEntity extends BaseEntity {
     }
 
     private void applySchedule(TaskSchedule schedule) {
+        applyDeadline(schedule);
         this.zone =
                 schedule instanceof TaskSchedule.None ? null : schedule.zone().getId();
         this.startDate = null;

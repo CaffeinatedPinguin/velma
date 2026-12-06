@@ -14,6 +14,7 @@ export const ErrorCode = {
   INVALID_SCHEDULE: 'invalid_schedule',
   INVALID_SCHEDULE_RANGE: 'invalid_schedule_range',
   INVALID_SORT: 'invalid_sort',
+  INVALID_TASK_FILTER: 'invalid_task_filter',
   KANBAN_COLUMN_NAME_INVALID: 'kanban_column_name_invalid',
   KANBAN_COLUMN_NOT_FOUND: 'kanban_column_not_found',
   KANBAN_COLUMN_POSITION_INVALID: 'kanban_column_position_invalid',
