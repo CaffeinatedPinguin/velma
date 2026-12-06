@@ -24,6 +24,7 @@ export const contract = {
   getTask: { method: 'get', path: '/api/v1/tasks/{id}' },
   getTaskList: { method: 'get', path: '/api/v1/task-lists/{id}' },
   getTaskLists: { method: 'get', path: '/api/v1/task-lists' },
+  getTasks: { method: 'get', path: '/api/v1/tasks' },
   getTimeZone: { method: 'get', path: '/api/v1/profile/timezone' },
   listMySessions: { method: 'get', path: '/api/v1/me/sessions' },
   listTaskOccurrences: { method: 'get', path: '/api/v1/tasks/occurrences' },

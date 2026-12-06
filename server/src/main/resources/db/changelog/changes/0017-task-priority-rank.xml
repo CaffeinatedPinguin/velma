@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <!-- The rank keeps the domain order NONE, LOW, MEDIUM, HIGH independent of the stored enum text. -->
+  <changeSet id="task-priority-rank" author="velma">
+    <addColumn tableName="task">
+      <column name="priority_rank" type="INTEGER" defaultValueNumeric="0">
+        <constraints nullable="false"/>
+      </column>
+    </addColumn>
+
+    <sql>
+      update task set priority_rank = case priority
+        when 'NONE' then 0
+        when 'LOW' then 1
+        when 'MEDIUM' then 2
+        when 'HIGH' then 3
+      end
+    </sql>
+
+    <!-- The database keeps the rank inside the range of TaskPriority.rank(). -->
+    <sql>
+      alter table task add constraint task_priority_rank_ck check (priority_rank between 0 and 3)
+    </sql>
+
+    <!-- The list filters by person first and sorts by the priority rank. -->
+    <createIndex tableName="task" indexName="task_person_priority_idx">
+      <column name="person_id"/>
+      <column name="priority_rank"/>
+    </createIndex>
+  </changeSet>
+</databaseChangeLog>

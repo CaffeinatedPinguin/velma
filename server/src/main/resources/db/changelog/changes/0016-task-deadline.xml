@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="task-deadline" author="velma">
+    <addColumn tableName="task">
+      <!-- postgres-only: the computed deadline uses the native PostgreSQL TIMESTAMPTZ type. -->
+      <column name="deadline_at" type="TIMESTAMPTZ">
+        <constraints nullable="true"/>
+      </column>
+    </addColumn>
+
+    <!-- A whole day ends at midnight after its last day, a point at its start, a range at its end; a repeating task has no deadline. -->
+    <!-- postgres-only: the backfill turns the stored local schedule into an instant with the PostgreSQL AT TIME ZONE operator. -->
+    <sql>
+      update task set deadline_at = case
+        when recurrence is not null then null
+        when start_date is not null then
+          ((case when end_date_exclusive is null then start_date + 1 else end_date_exclusive end)::timestamp
+            at time zone zone)
+        when start_at is not null and end_at is null then start_at at time zone zone
+        when end_at is not null then end_at at time zone zone
+        else null
+      end
+    </sql>
+
+    <!-- The list filters by person first and sorts by the deadline. -->
+    <createIndex tableName="task" indexName="task_person_deadline_idx">
+      <column name="person_id"/>
+      <column name="deadline_at"/>
+    </createIndex>
+  </changeSet>
+</databaseChangeLog>
