@@ -2,8 +2,8 @@ package dev.velma.tasks.internal;
 
 import dev.velma.identity.PersonId;
 import dev.velma.persistence.BaseEntity;
+import dev.velma.tasks.CatalogNames;
 import dev.velma.tasks.TaskListDraft;
-import dev.velma.tasks.TaskListNames;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -22,7 +22,7 @@ class TaskListEntity extends BaseEntity {
     @Column(name = "person_id", nullable = false)
     private UUID personId;
 
-    @Column(name = "name", nullable = false, length = TaskListNames.NAME_MAX_LENGTH)
+    @Column(name = "name", nullable = false, length = CatalogNames.NAME_MAX_LENGTH)
     private String name;
 
     @Column(name = "archived", nullable = false)

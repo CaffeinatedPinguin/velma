@@ -19,4 +19,5 @@
   <include file="db/changelog/changes/0010-tag.xml"/>
   <include file="db/changelog/changes/0011-task-list.xml"/>
   <include file="db/changelog/changes/0012-task.xml"/>
+  <include file="db/changelog/changes/0013-kanban-column.xml"/>
 </databaseChangeLog>

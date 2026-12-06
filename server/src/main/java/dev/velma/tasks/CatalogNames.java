@@ -3,16 +3,16 @@ package dev.velma.tasks;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The task-list name rule shared by the HTTP adapter and the service: strip the edges and keep 1–120
- * code points. The stored name is the stripped value.
+ * The name rule shared by the task catalogs: strip the edges and keep 1–120 code points. The stored
+ * name is the stripped value.
  */
-public final class TaskListNames {
+public final class CatalogNames {
 
     public static final int NAME_MIN_LENGTH = 1;
 
     public static final int NAME_MAX_LENGTH = 120;
 
-    private TaskListNames() {}
+    private CatalogNames() {}
 
     /** The stored form of a name; a missing value becomes the empty string that validation rejects. */
     public static String normalize(@Nullable String value) {

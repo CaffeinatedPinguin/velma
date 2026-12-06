@@ -4,7 +4,7 @@
       "ApiException" : {
         "properties" : {
           "code" : {
-            "enum" : [ "file_too_large", "file_type_not_allowed", "file_name_invalid", "invalid_credentials", "tag_not_found", "tag_name_taken", "tag_name_invalid", "task_list_not_found", "task_list_name_invalid", "task_list_position_invalid", "task_list_not_empty", "task_not_found", "task_title_invalid", "task_description_invalid", "task_zone_invalid", "task_tags_too_many", "invalid_schedule", "invalid_schedule_range", "bad_request", "validation_failed", "invalid_body", "unknown_field", "invalid_sort", "valid_time_zone", "unauthenticated", "forbidden", "not_found", "method_not_allowed", "not_acceptable", "unsupported_media_type", "payload_too_large", "too_many_requests", "internal_error" ],
+            "enum" : [ "file_too_large", "file_type_not_allowed", "file_name_invalid", "invalid_credentials", "tag_not_found", "tag_name_taken", "tag_name_invalid", "task_list_not_found", "task_list_name_invalid", "task_list_position_invalid", "kanban_column_not_found", "kanban_column_name_invalid", "kanban_column_position_invalid", "task_list_not_empty", "task_not_found", "task_title_invalid", "task_description_invalid", "task_zone_invalid", "task_tags_too_many", "invalid_schedule", "invalid_schedule_range", "bad_request", "validation_failed", "invalid_body", "unknown_field", "invalid_sort", "valid_time_zone", "unauthenticated", "forbidden", "not_found", "method_not_allowed", "not_acceptable", "unsupported_media_type", "payload_too_large", "too_many_requests", "internal_error" ],
             "type" : "string"
           },
           "detail" : {
@@ -66,6 +66,53 @@
           }
         },
         "required" : [ "code", "params", "pointer" ],
+        "type" : "object"
+      },
+      "KanbanColumnPositionRequest" : {
+        "properties" : {
+          "targetPosition" : {
+            "description" : "The 1-based target position; a value above the list size is clamped to the last position",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "targetPosition" ],
+        "type" : "object"
+      },
+      "KanbanColumnRequest" : {
+        "properties" : {
+          "name" : {
+            "description" : "The kanban column name; edges are trimmed",
+            "example" : "Do zrobienia",
+            "maxLength" : 120,
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "name" ],
+        "type" : "object"
+      },
+      "KanbanColumnResponse" : {
+        "properties" : {
+          "id" : {
+            "description" : "The kanban column id",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "The stored kanban column name",
+            "example" : "Do zrobienia",
+            "type" : "string"
+          },
+          "position" : {
+            "description" : "The dense 1-based position in the list",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "id", "name", "position" ],
         "type" : "object"
       },
       "Language" : {
@@ -156,6 +203,34 @@
           }
         },
         "required" : [ "displayName", "id", "language", "loginMethod", "timeZone" ],
+        "type" : "object"
+      },
+      "PageResponseKanbanColumnResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/KanbanColumnResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalElements", "totalPages" ],
         "type" : "object"
       },
       "PageResponseTagResponse" : {
@@ -1913,6 +1988,410 @@
         },
         "summary" : "Move one task list of the authenticated person",
         "tags" : [ "task-lists" ]
+      }
+    },
+    "/api/v1/task-lists/{listId}/kanban-columns" : {
+      "get" : {
+        "operationId" : "getKanbanColumns",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "listId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "The zero-based page number",
+          "example" : 0,
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "description" : "The zero-based page number",
+            "example" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "The page size, between 1 and 100",
+          "example" : 50,
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "description" : "The page size, between 1 and 100",
+            "example" : 50,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "The sort key: field,asc or field,desc",
+          "example" : "name,asc",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "description" : "The sort key: field,asc or field,desc",
+            "example" : "name,asc",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseKanbanColumnResponse"
+                }
+              }
+            },
+            "description" : "One page of the list's kanban columns."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The paging or sort parameters are invalid."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The task list was not found."
+          }
+        },
+        "summary" : "List the kanban columns of one task list",
+        "tags" : [ "kanban-columns" ]
+      },
+      "post" : {
+        "operationId" : "createKanbanColumn",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "listId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KanbanColumnRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KanbanColumnResponse"
+                }
+              }
+            },
+            "description" : "The created kanban column."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The kanban column name is invalid."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The task list was not found."
+          }
+        },
+        "summary" : "Create a kanban column of one task list",
+        "tags" : [ "kanban-columns" ]
+      }
+    },
+    "/api/v1/task-lists/{listId}/kanban-columns/{columnId}" : {
+      "delete" : {
+        "operationId" : "deleteKanbanColumn",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "listId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "columnId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "The kanban column was removed."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The kanban column or its task list was not found."
+          }
+        },
+        "summary" : "Delete one kanban column of a task list",
+        "tags" : [ "kanban-columns" ]
+      },
+      "put" : {
+        "operationId" : "updateKanbanColumn",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "listId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "columnId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KanbanColumnRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KanbanColumnResponse"
+                }
+              }
+            },
+            "description" : "The renamed kanban column."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The kanban column name is invalid."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The kanban column or its task list was not found."
+          }
+        },
+        "summary" : "Rename one kanban column of a task list",
+        "tags" : [ "kanban-columns" ]
+      }
+    },
+    "/api/v1/task-lists/{listId}/kanban-columns/{columnId}/position" : {
+      "put" : {
+        "operationId" : "moveKanbanColumn",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "listId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "columnId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KanbanColumnPositionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/KanbanColumnResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "The whole ordered list of columns after the move."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The target position is invalid."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The kanban column or its task list was not found."
+          }
+        },
+        "summary" : "Move one kanban column of a task list",
+        "tags" : [ "kanban-columns" ]
       }
     },
     "/api/v1/tasks" : {

@@ -68,6 +68,13 @@ zapadły w grill-me 2026-11-30.
   rodzicem katalogu. Gęstość pozycji 1..N, także z listami archiwalnymi, pilnuje transakcja z tą
   blokadą oraz unikalny constraint `(person_id, list_position)` na tabeli list, odroczony do końca
   transakcji. Wiersza Skrzynki nie ma, więc bierze ona wiersz osoby.
+- **Katalog kolumn kanban:** każda zmiana katalogu kolumn (utworzenie, usunięcie, zmiana kolejności,
+  nazwa) bierze `@Lock(PESSIMISTIC_WRITE)` na wierszu listy, a nie osoby. Gęstość pozycji 1..N
+  pilnuje transakcja z tą blokadą oraz unikalny constraint `(list_id, column_position)` na tabeli
+  kolumn, odroczony do końca transakcji. Kolumna wskazuje listę złożonym kluczem obcym
+  `(person_id, list_id) → task_list(person_id, id)` z `ON DELETE CASCADE`, więc nie może należeć do
+  listy innej osoby, a usunięcie listy kasuje jej kolumny. Skrzynka nie ma wiersza listy, więc nie ma
+  kolumn kanban.
 - Ta sama blokada wiersza rodzica zamyka wyścigi, w których „ostatni zapis wygrywa” zgubiłby dane
   albo zepsuł pozycje:
   - równoległe dopisywanie do notatki: blokada wiersza notatki przed odczytem treści, więc oba

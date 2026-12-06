@@ -7,6 +7,6 @@ package dev.velma.tasks;
 public record TaskListDraft(String name) {
 
     public TaskListDraft {
-        name = TaskListNames.normalize(name);
+        name = CatalogNames.normalize(name);
     }
 }

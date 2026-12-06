@@ -109,7 +109,7 @@ class TaskListApiIntegrationTest extends SecurityIntegrationTest {
     void rejectsABlankAndAnOversizedNameWithANamePointer() throws Exception {
         // given
         Person owner = person("task-list-" + UUID.randomUUID());
-        String tooLong = "a".repeat(TaskListNames.NAME_MAX_LENGTH + 1);
+        String tooLong = "a".repeat(CatalogNames.NAME_MAX_LENGTH + 1);
         List<String> invalid = List.of("", "   ", tooLong);
 
         // when
@@ -131,8 +131,8 @@ class TaskListApiIntegrationTest extends SecurityIntegrationTest {
         // given
         Person owner = person("task-list-" + UUID.randomUUID());
         String emoji = new String(Character.toChars(0x1F600));
-        String atLimit = emoji.repeat(TaskListNames.NAME_MAX_LENGTH);
-        String overLimit = emoji.repeat(TaskListNames.NAME_MAX_LENGTH + 1);
+        String atLimit = emoji.repeat(CatalogNames.NAME_MAX_LENGTH);
+        String overLimit = emoji.repeat(CatalogNames.NAME_MAX_LENGTH + 1);
         MockHttpServletRequestBuilder atLimitRequest = postList(owner, nameBody(atLimit));
         MockHttpServletRequestBuilder overLimitRequest = postList(owner, nameBody(overLimit));
 

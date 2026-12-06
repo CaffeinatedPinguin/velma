@@ -13,6 +13,9 @@ import dev.velma.security.session.UserSessions;
 import dev.velma.tags.Tag;
 import dev.velma.tags.TagDraft;
 import dev.velma.tags.TagService;
+import dev.velma.tasks.KanbanColumn;
+import dev.velma.tasks.KanbanColumnDraft;
+import dev.velma.tasks.KanbanColumnService;
 import dev.velma.tasks.Task;
 import dev.velma.tasks.TaskDraft;
 import dev.velma.tasks.TaskList;
@@ -26,6 +29,7 @@ import dev.velma.testsupport.ContractOperations.ContractOperation;
 import dev.velma.testsupport.ContractRequests;
 import dev.velma.testsupport.SecurityIntegrationTest;
 import dev.velma.web.CommonError;
+import dev.velma.web.PageQuery;
 import dev.velma.web.PublicEndpoint;
 import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
@@ -75,7 +79,12 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
             Map.entry("moveTaskList", this::moveTaskList),
             Map.entry("getTask", this::getTask),
             Map.entry("updateTask", this::updateTask),
-            Map.entry("deleteTask", this::deleteTask));
+            Map.entry("deleteTask", this::deleteTask),
+            Map.entry("getKanbanColumns", this::getKanbanColumns),
+            Map.entry("createKanbanColumn", this::createKanbanColumn),
+            Map.entry("updateKanbanColumn", this::updateKanbanColumn),
+            Map.entry("deleteKanbanColumn", this::deleteKanbanColumn),
+            Map.entry("moveKanbanColumn", this::moveKanbanColumn));
 
     @Test
     void everyOperationRejectsAnUnauthenticatedCaller() throws Exception {
@@ -466,6 +475,136 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         String contract = Files.readString(ContractFile.path());
         JsonNode paths = MAPPER.readTree(contract).path("paths");
         return ContractOperations.read(paths);
+    }
+
+    private void getKanbanColumns(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("kanban-column-owner-" + UUID.randomUUID());
+        Person other = person("kanban-column-other-" + UUID.randomUUID());
+        TaskList list = taskListOf(owner, "Lista");
+        UUID listId = list.id();
+        String path = operation.path().replace("{listId}", listId.toString());
+        MockHttpServletRequestBuilder read = get(path).with(login(other));
+
+        // when
+        MvcResult result = perform(read);
+
+        // then
+        List<KanbanColumn> columns = kanbanColumnsOf(owner, listId);
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(columns).isEmpty();
+    }
+
+    private void createKanbanColumn(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("kanban-column-owner-" + UUID.randomUUID());
+        Person other = person("kanban-column-other-" + UUID.randomUUID());
+        TaskList list = taskListOf(owner, "Lista");
+        UUID listId = list.id();
+        String path = operation.path().replace("{listId}", listId.toString());
+        MockHttpServletRequestBuilder create = request(HttpMethod.POST, path)
+                .with(login(other))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Przejeta\"}");
+
+        // when
+        MvcResult result = perform(create);
+
+        // then
+        List<KanbanColumn> columns = kanbanColumnsOf(owner, listId);
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(columns).isEmpty();
+    }
+
+    private void updateKanbanColumn(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("kanban-column-owner-" + UUID.randomUUID());
+        Person other = person("kanban-column-other-" + UUID.randomUUID());
+        TaskList list = taskListOf(owner, "Lista");
+        UUID listId = list.id();
+        KanbanColumn column = kanbanColumnOf(owner, listId, "Kolumna");
+        UUID columnId = column.id();
+        String path = kanbanPath(operation, listId, columnId);
+        MockHttpServletRequestBuilder update = request(HttpMethod.PUT, path)
+                .with(login(other))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Przejeta\"}");
+
+        // when
+        MvcResult result = perform(update);
+
+        // then
+        List<KanbanColumn> columns = kanbanColumnsOf(owner, listId);
+        KanbanColumn unchanged = columns.getFirst();
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(unchanged.name()).isEqualTo(column.name());
+    }
+
+    private void deleteKanbanColumn(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("kanban-column-owner-" + UUID.randomUUID());
+        Person other = person("kanban-column-other-" + UUID.randomUUID());
+        TaskList list = taskListOf(owner, "Lista");
+        UUID listId = list.id();
+        KanbanColumn column = kanbanColumnOf(owner, listId, "Kolumna");
+        UUID columnId = column.id();
+        String path = kanbanPath(operation, listId, columnId);
+        MockHttpServletRequestBuilder deletion =
+                request(HttpMethod.DELETE, path).with(login(other)).with(csrf());
+
+        // when
+        MvcResult result = perform(deletion);
+
+        // then
+        List<KanbanColumn> columns = kanbanColumnsOf(owner, listId);
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(columns).extracting(KanbanColumn::id).containsExactly(columnId);
+    }
+
+    private void moveKanbanColumn(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("kanban-column-owner-" + UUID.randomUUID());
+        Person other = person("kanban-column-other-" + UUID.randomUUID());
+        TaskList list = taskListOf(owner, "Lista");
+        UUID listId = list.id();
+        KanbanColumn first = kanbanColumnOf(owner, listId, "Pierwsza");
+        UUID firstId = first.id();
+        kanbanColumnOf(owner, listId, "Druga");
+        String path = kanbanPath(operation, listId, firstId);
+        MockHttpServletRequestBuilder move = request(HttpMethod.PUT, path)
+                .with(login(other))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"targetPosition\":2}");
+
+        // when
+        MvcResult result = perform(move);
+
+        // then
+        List<KanbanColumn> columns = kanbanColumnsOf(owner, listId);
+        KanbanColumn unchanged = columns.getFirst();
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(unchanged.position()).isEqualTo(1);
+    }
+
+    private static String kanbanPath(ContractOperation operation, UUID listId, UUID columnId) {
+        return operation.path().replace("{listId}", listId.toString()).replace("{columnId}", columnId.toString());
+    }
+
+    private KanbanColumn kanbanColumnOf(Person owner, UUID listId, String name) {
+        return kanbanColumnService().create(owner.id(), listId, new KanbanColumnDraft(name));
+    }
+
+    private List<KanbanColumn> kanbanColumnsOf(Person owner, UUID listId) {
+        return kanbanColumnService()
+                .list(owner.id(), listId, new PageQuery(null, null, null))
+                .items();
+    }
+
+    private KanbanColumnService kanbanColumnService() {
+        return bean(KanbanColumnService.class);
     }
 
     /** A check that another person receives 404 on the operation's own resource. */
