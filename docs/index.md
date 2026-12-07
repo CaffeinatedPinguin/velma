@@ -21,6 +21,7 @@ One line per document: `file — what it owns — read when`. Documents are in P
 | [decisions/0010-background-and-notifications.md](decisions/0010-background-and-notifications.md) | Background runner, claim pattern, notification port and deliveries | Adding a background job, a reminder or a channel |
 | [decisions/0011-files.md](decisions/0011-files.md) | File storage port, local disk, attachment flow, upload and download security | Uploads, downloads or attachments |
 | [decisions/0012-nginx-edge.md](decisions/0012-nginx-edge.md) | Two images, nginx edge, proxied paths, static headers and cache, client address, TLS before nginx | Deploying, changing nginx or the server's public surface |
+| [decisions/0013-notification-channels.md](decisions/0013-notification-channels.md) | Notification channels: Pushover set per person, encrypted keys, send and failure rules | Notification channel, its settings or secrets |
 
 ## Rules
 
