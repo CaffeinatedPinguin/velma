@@ -63,6 +63,9 @@ class TaskEntity extends BaseEntity {
     @Column(name = "kanban_position")
     private @Nullable Integer kanbanPosition;
 
+    @Column(name = "list_position", nullable = false)
+    private int listPosition;
+
     @Column(name = "zone", length = ZONE_COLUMN_LENGTH)
     private @Nullable String zone;
 
@@ -92,9 +95,10 @@ class TaskEntity extends BaseEntity {
     private @Nullable Instant archivedAt;
 
     @SuppressWarnings("NullAway.Init")
-    TaskEntity(PersonId owner, TaskDraft draft, TaskSchedule schedule) {
+    TaskEntity(PersonId owner, TaskDraft draft, TaskSchedule schedule, int listPosition) {
         super(UUID.randomUUID());
         this.personId = owner.value();
+        this.listPosition = listPosition;
         apply(draft, schedule);
     }
 
@@ -135,6 +139,11 @@ class TaskEntity extends BaseEntity {
     /** Places the task at a 1-based position of its column. */
     void moveTo(int position) {
         this.kanbanPosition = position;
+    }
+
+    /** Places the task at a 1-based position of the open tasks of its list or the Inbox. */
+    void moveToListPosition(int position) {
+        this.listPosition = position;
     }
 
     /** Drops the position but keeps the remembered column, so a reinstated task returns to it. */

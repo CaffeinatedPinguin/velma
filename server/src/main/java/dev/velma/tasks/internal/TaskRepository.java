@@ -42,6 +42,20 @@ interface TaskRepository extends JpaRepository<TaskEntity, UUID>, JpaSpecificati
             """)
     List<UUID> findOpenWithReminderIds(Pageable page);
 
+    /** The open, unarchived tasks of a list in their stored order; ties fall back to creation time and id. */
+    @Query("select task from TaskEntity task"
+            + " where task.personId = :personId and task.listId = :listId"
+            + " and task.completedAt is null and task.archivedAt is null"
+            + " order by task.listPosition, task.createdAt, task.id")
+    List<TaskEntity> findOpenInListOrdered(@Param("personId") UUID personId, @Param("listId") UUID listId);
+
+    /** The open, unarchived tasks of the Inbox in their stored order; ties fall back to creation time and id. */
+    @Query("select task from TaskEntity task"
+            + " where task.personId = :personId and task.listId is null"
+            + " and task.completedAt is null and task.archivedAt is null"
+            + " order by task.listPosition, task.createdAt, task.id")
+    List<TaskEntity> findOpenInboxOrdered(@Param("personId") UUID personId);
+
     /** Every task whose remembered column is the given one, whatever its state. */
     List<TaskEntity> findAllByPersonIdAndKanbanColumnId(UUID personId, UUID kanbanColumnId);
 

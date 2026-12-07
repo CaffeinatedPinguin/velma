@@ -879,11 +879,13 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
         Task otherTask = taskOf(other, "Cudze zadanie");
         Tag ownerTag = tagOf(owner, "Własny");
         UUID ownerId = owner.id().value();
-        String zonedWithoutDates = "insert into task (id, person_id, title, priority, zone, created_at, updated_at)"
-                + " values (?, ?, 'Bez terminów', 'NONE', 'Europe/Warsaw', now(), now())";
+        String zonedWithoutDates =
+                "insert into task (id, person_id, title, priority, zone, list_position, created_at, updated_at)"
+                        + " values (?, ?, 'Bez terminów', 'NONE', 'Europe/Warsaw', 1, now(), now())";
         String reversedRange = "insert into task"
-                + " (id, person_id, title, priority, zone, start_date, end_date_exclusive, created_at, updated_at)"
-                + " values (?, ?, 'Zły zakres', 'NONE', 'Europe/Warsaw', DATE '2025-07-02', DATE '2025-07-01',"
+                + " (id, person_id, title, priority, zone, list_position, start_date, end_date_exclusive,"
+                + " created_at, updated_at)"
+                + " values (?, ?, 'Zły zakres', 'NONE', 'Europe/Warsaw', 1, DATE '2025-07-02', DATE '2025-07-01',"
                 + " now(), now())";
 
         // when
@@ -1139,8 +1141,8 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
     }
 
     private void insertTaskWithList(UUID owner, UUID listId) {
-        jdbc().sql("insert into task (id, person_id, title, priority, list_id, created_at, updated_at)"
-                        + " values (?, ?, 'Cudza lista', 'NONE', ?, now(), now())")
+        jdbc().sql("insert into task (id, person_id, title, priority, list_id, list_position, created_at, updated_at)"
+                        + " values (?, ?, 'Cudza lista', 'NONE', ?, 1, now(), now())")
                 .param(UUID.randomUUID())
                 .param(owner)
                 .param(listId)

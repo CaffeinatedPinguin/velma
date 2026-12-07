@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="task-order" author="velma">
+    <addColumn tableName="task">
+      <column name="list_position" type="INTEGER">
+        <constraints nullable="true"/>
+      </column>
+    </addColumn>
+
+    <!-- The open, unarchived tasks of a list (the Inbox is the null list) become dense 1..N by creation time. -->
+    <!-- postgres-only: the backfill numbers the existing rows with the PostgreSQL UPDATE ... FROM form over a window query. -->
+    <sql>
+      with open_task as (
+        select id, row_number() over (partition by person_id, list_id order by created_at, id) as position
+        from task
+        where completed_at is null and archived_at is null
+      )
+      update task set list_position = open_task.position
+      from open_task
+      where task.id = open_task.id
+    </sql>
+
+    <!-- The completed and archived rows get a creation-order number too, which may collide with an open
+         position: only the open range is renumbered densely, and a reopened or restored task moves to its end. -->
+    <sql>
+      with every_task as (
+        select id, row_number() over (partition by person_id, list_id order by created_at, id) as position
+        from task
+      )
+      update task set list_position = every_task.position
+      from every_task
+      where task.id = every_task.id and task.list_position is null
+    </sql>
+
+    <addNotNullConstraint tableName="task"
+                          columnName="list_position"
+                          columnDataType="INTEGER"/>
+
+    <sql>
+      alter table task add constraint task_list_position_ck check (list_position &gt;= 1)
+    </sql>
+
+    <!-- The task list and the Inbox read the open tasks by position. -->
+    <createIndex tableName="task" indexName="task_person_list_position_idx">
+      <column name="person_id"/>
+      <column name="list_id"/>
+      <column name="list_position"/>
+    </createIndex>
+  </changeSet>
+</databaseChangeLog>

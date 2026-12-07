@@ -676,8 +676,9 @@ class TaskReminderIntegrationTest extends SecurityIntegrationTest {
         UUID ownerId = owner.id().value();
         jdbc().sql("""
                         insert into task
-                            (id, person_id, title, priority, zone, start_date, end_date_exclusive, created_at, updated_at)
-                        values (?, ?, ?, 'NONE', 'Europe/Warsaw', ?, ?, now(), now())
+                            (id, person_id, title, priority, list_position, zone, start_date, end_date_exclusive,
+                             created_at, updated_at)
+                        values (?, ?, ?, 'NONE', 1, 'Europe/Warsaw', ?, ?, now(), now())
                         """)
                 .param(id)
                 .param(ownerId)
@@ -694,8 +695,8 @@ class TaskReminderIntegrationTest extends SecurityIntegrationTest {
         UUID ownerId = owner.id().value();
         jdbc().sql("""
                         insert into task
-                            (id, person_id, title, priority, created_at, updated_at)
-                        values (?, ?, ?, 'NONE', now(), now())
+                            (id, person_id, title, priority, list_position, created_at, updated_at)
+                        values (?, ?, ?, 'NONE', 1, now(), now())
                         """)
                 .param(id)
                 .param(ownerId)

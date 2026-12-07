@@ -95,6 +95,7 @@ bez zmian (D3, D20).
 | Unikalny constraint `(kanban_column_id, kanban_position)` odroczony do końca transakcji | `server/src/main/resources/db/changelog/changes/0018-task-kanban.xml` | Użyj unikalnego klucza nowej bazy albo pilnuj gęstości pozycji w transakcji; bez odroczenia zmiana kolejności musi omijać przejściowe duplikaty. |
 | Natywny `TIMESTAMPTZ` kolumny terminu w tabeli zadań | `server/src/main/resources/db/changelog/changes/0016-task-deadline.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumny `TIMESTAMP` i konwersji w aplikacji. |
 | Przeliczenie lokalnego harmonogramu na instant operatorem `AT TIME ZONE` przy wypełnianiu kolumny terminu | `server/src/main/resources/db/changelog/changes/0016-task-deadline.xml` | Policz termin w aplikacji albo użyj funkcji strefy nowej bazy; nie zostawiaj zależności od składni `AT TIME ZONE`. |
+| Wypełnienie kolumny kolejności zadań zapytaniem okienkowym w formie `UPDATE ... FROM` | `server/src/main/resources/db/changelog/changes/0020-task-order.xml` | Policz pozycje w aplikacji albo użyj składni aktualizacji z podzapytaniem nowej bazy. |
 
 ## Migracja na inną bazę
 

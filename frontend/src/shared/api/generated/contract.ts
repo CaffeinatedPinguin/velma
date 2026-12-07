@@ -32,6 +32,7 @@ export const contract = {
   moveKanbanCard: { method: 'put', path: '/api/v1/tasks/{id}/kanban-card' },
   moveKanbanColumn: { method: 'put', path: '/api/v1/task-lists/{listId}/kanban-columns/{columnId}/position' },
   moveTaskList: { method: 'put', path: '/api/v1/task-lists/{id}/position' },
+  moveTaskPosition: { method: 'put', path: '/api/v1/tasks/{id}/position' },
   reopenTask: { method: 'post', path: '/api/v1/tasks/{id}/reopen' },
   resetLanguage: { method: 'delete', path: '/api/v1/profile/language' },
   resetTimeZone: { method: 'delete', path: '/api/v1/profile/timezone' },
