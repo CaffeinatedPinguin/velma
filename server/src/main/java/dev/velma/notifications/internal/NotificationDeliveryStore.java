@@ -45,11 +45,17 @@ public class NotificationDeliveryStore {
         deliveries.saveAndFlush(new NotificationDeliveryEntity(UUID.randomUUID(), message, fireAt, deduplicationKey));
     }
 
-    /** Takes the next due batch, marks it claimed and returns the snapshots to send. */
+    /** Takes the next due batch sized by {@code velma.notifications.batch-size}. */
     @Transactional
     public List<ClaimedDelivery> claim(Instant now) {
+        return claim(now, properties.batchSize());
+    }
+
+    /** Takes at most {@code limit} due rows, marks them claimed and returns the snapshots to send. */
+    @Transactional
+    public List<ClaimedDelivery> claim(Instant now, int limit) {
         Instant leaseCutoff = now.minus(properties.lease());
-        PageRequest page = PageRequest.of(0, properties.batchSize());
+        PageRequest page = PageRequest.of(0, limit);
         List<NotificationDeliveryEntity> claimed = deliveries.claimDue(DeliveryStatus.PENDING, now, leaseCutoff, page);
         if (claimed.isEmpty()) {
             return List.of();
@@ -81,9 +87,23 @@ public class NotificationDeliveryStore {
         return parameters;
     }
 
+    /** Returns claimed rows to the queue at once, without waiting for the lease to expire. */
+    @Transactional
+    public void release(List<UUID> ids) {
+        if (!ids.isEmpty()) {
+            deliveries.releaseClaimed(ids, DeliveryStatus.PENDING);
+        }
+    }
+
     @Transactional
     public void markSent(UUID id) {
         deliveries.findById(id).ifPresent(NotificationDeliveryEntity::markSent);
+    }
+
+    /** Marks a delivery as permanently failed without scheduling another attempt (ADR 0013). */
+    @Transactional
+    public void markPermanentlyFailed(UUID id) {
+        deliveries.findById(id).ifPresent(NotificationDeliveryEntity::markPermanentlyFailed);
     }
 
     /** Records a failed attempt and returns whether the row just became {@code FAILED}. */

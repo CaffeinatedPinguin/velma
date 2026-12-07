@@ -100,6 +100,13 @@ class NotificationDeliveryEntity extends BaseEntity {
         }
     }
 
+    /** Ends a delivery whose channel rejected the message permanently. */
+    void markPermanentlyFailed() {
+        this.attempts++;
+        this.status = DeliveryStatus.FAILED;
+        this.claimedAt = null;
+    }
+
     /** Ends a delivery whose stored state no longer passes the message validation. */
     void markUnrecoverable() {
         this.status = DeliveryStatus.FAILED;

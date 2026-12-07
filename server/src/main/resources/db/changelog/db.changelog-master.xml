@@ -27,4 +27,5 @@
   <include file="db/changelog/changes/0018-task-kanban.xml"/>
   <include file="db/changelog/changes/0019-task-reminder.xml"/>
   <include file="db/changelog/changes/0020-task-order.xml"/>
+  <include file="db/changelog/changes/0021-notification-setting.xml"/>
 </databaseChangeLog>

@@ -44,6 +44,10 @@ trzyma własny store i repozytorium w `internal`, a `background` daje tylko harm
   3. Krótka transakcja: sukces → `SENT`; błąd → `attempts + 1`, `next_attempt_at` według listy
      `velma.notifications.retry-delays` (domyślnie 1 min / 5 min / 15 min / 1 h); próba o numerze
      równym rozmiarowi listy + 1 kończy się `FAILED`. W obu przypadkach `claimed_at = null`.
+- Przebieg ma budżet `velma.notifications.run-budget` (domyślnie 45 s, poniżej
+  `delivery-period`): roszczenie idzie małymi porcjami w pętli, a po przekroczeniu budżetu przebieg
+  nie zaczyna kolejnej wysyłki i oddaje roszczone, niewysłane wiersze do puli (`claimed_at = null`),
+  więc nie czekają na wygaśnięcie dzierżawy.
 - Wyjątek kanału przy jednym wierszu zapisuje nieudaną próbę w `finally`, przerywa bieżący przebieg,
   a pozostałe roszczone wiersze wracają do puli po dzierżawie i wysyła je następny przebieg.
 - Wiersz, którego nie da się odtworzyć do `NotificationMessage` (np. po zaostrzeniu walidacji), nie
@@ -127,5 +131,5 @@ trzyma własny store i repozytorium w `internal`, a `background` daje tylko harm
 
 ## Links
 
-- [0002-server-architecture.md](0002-server-architecture.md), [0003-persistence-jpa.md](0003-persistence-jpa.md), [0007-postgresql-only.md](0007-postgresql-only.md)
+- [0002-server-architecture.md](0002-server-architecture.md), [0003-persistence-jpa.md](0003-persistence-jpa.md), [0007-postgresql-only.md](0007-postgresql-only.md), [0013-notification-channels.md](0013-notification-channels.md)
 - [product-features.md](../specs/product-features.md), [roadmap.md](../specs/roadmap.md)

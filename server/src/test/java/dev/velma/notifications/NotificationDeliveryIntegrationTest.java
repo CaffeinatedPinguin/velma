@@ -94,6 +94,20 @@ class NotificationDeliveryIntegrationTest extends PostgresIntegrationTest {
     }
 
     @Test
+    void aPermanentFailureMarksTheDeliveryFailedOnTheFirstAttempt() {
+        // given
+        clock().pinAt(BASE);
+        schedule("permanent", "/permanent", BASE);
+        probe().failPermanently("/permanent");
+        // when
+        runDelivery();
+        // then
+        assertThat(status("permanent")).isEqualTo("FAILED");
+        assertThat(attempts("permanent")).isEqualTo(1);
+        assertThat(sends("/permanent")).isEqualTo(1);
+    }
+
+    @Test
     void fiveFailuresMarkTheDeliveryFailed() {
         // given
         clock().pinAt(BASE);

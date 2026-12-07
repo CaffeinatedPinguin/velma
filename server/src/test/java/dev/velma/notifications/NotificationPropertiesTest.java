@@ -11,6 +11,8 @@ class NotificationPropertiesTest {
 
     private static final Duration DELIVERY_PERIOD = Duration.ofMinutes(1);
 
+    private static final Duration RUN_BUDGET = Duration.ofSeconds(45);
+
     private static final Duration RETENTION_PERIOD = Duration.ofHours(24);
 
     private static final Duration LEASE = Duration.ofMinutes(5);
@@ -66,28 +68,67 @@ class NotificationPropertiesTest {
     void invalidSettingsAreRejected() {
         // when
         assertThatThrownBy(() -> new NotificationProperties(
-                        Duration.ZERO, RETENTION_PERIOD, LEASE, RETENTION, BATCH_SIZE, RETRY_DELAYS))
+                        Duration.ZERO, RUN_BUDGET, RETENTION_PERIOD, LEASE, RETENTION, BATCH_SIZE, RETRY_DELAYS))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new NotificationProperties(
-                        DELIVERY_PERIOD, Duration.ZERO, LEASE, RETENTION, BATCH_SIZE, RETRY_DELAYS))
+                        DELIVERY_PERIOD, Duration.ZERO, RETENTION_PERIOD, LEASE, RETENTION, BATCH_SIZE, RETRY_DELAYS))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new NotificationProperties(
-                        DELIVERY_PERIOD, RETENTION_PERIOD, Duration.ZERO, RETENTION, BATCH_SIZE, RETRY_DELAYS))
+                        DELIVERY_PERIOD,
+                        RETENTION_PERIOD,
+                        RETENTION_PERIOD,
+                        LEASE,
+                        RETENTION,
+                        BATCH_SIZE,
+                        RETRY_DELAYS))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new NotificationProperties(
-                        DELIVERY_PERIOD, RETENTION_PERIOD, LEASE, Duration.ZERO, BATCH_SIZE, RETRY_DELAYS))
+                        DELIVERY_PERIOD, RUN_BUDGET, Duration.ZERO, LEASE, RETENTION, BATCH_SIZE, RETRY_DELAYS))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new NotificationProperties(
-                        DELIVERY_PERIOD, RETENTION_PERIOD, LEASE, RETENTION, 0, RETRY_DELAYS))
+                        DELIVERY_PERIOD,
+                        RUN_BUDGET,
+                        RETENTION_PERIOD,
+                        Duration.ZERO,
+                        RETENTION,
+                        BATCH_SIZE,
+                        RETRY_DELAYS))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new NotificationProperties(
+                        DELIVERY_PERIOD, RUN_BUDGET, RETENTION_PERIOD, LEASE, Duration.ZERO, BATCH_SIZE, RETRY_DELAYS))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new NotificationProperties(
+                        DELIVERY_PERIOD, RUN_BUDGET, RETENTION_PERIOD, LEASE, RETENTION, 0, RETRY_DELAYS))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> properties(List.of())).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> properties(List.of(Duration.ZERO))).isInstanceOf(IllegalArgumentException.class);
         // then
         NotificationProperties valid = properties(RETRY_DELAYS);
         assertThat(valid.batchSize()).isEqualTo(BATCH_SIZE);
+        assertThat(valid.runBudget()).isEqualTo(RUN_BUDGET);
+    }
+
+    @Test
+    void theRunBudgetMustStayBelowTheDeliveryPeriod() {
+        // when
+        // then a budget equal to or longer than the period would let one run overlap the next
+        assertThatThrownBy(() -> new NotificationProperties(
+                        DELIVERY_PERIOD, DELIVERY_PERIOD, RETENTION_PERIOD, LEASE, RETENTION, BATCH_SIZE, RETRY_DELAYS))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("velma.notifications.run-budget");
+        assertThatThrownBy(() -> new NotificationProperties(
+                        DELIVERY_PERIOD,
+                        DELIVERY_PERIOD.plusSeconds(1),
+                        RETENTION_PERIOD,
+                        LEASE,
+                        RETENTION,
+                        BATCH_SIZE,
+                        RETRY_DELAYS))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     private static NotificationProperties properties(List<Duration> retryDelays) {
-        return new NotificationProperties(DELIVERY_PERIOD, RETENTION_PERIOD, LEASE, RETENTION, BATCH_SIZE, retryDelays);
+        return new NotificationProperties(
+                DELIVERY_PERIOD, RUN_BUDGET, RETENTION_PERIOD, LEASE, RETENTION, BATCH_SIZE, retryDelays);
     }
 }

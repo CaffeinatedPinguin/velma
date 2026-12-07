@@ -17,6 +17,19 @@ według [roadmapy](docs/specs/roadmap.md).
 
 Szczegóły i uzasadnienia: [docs/index.md](docs/index.md).
 
+## Konfiguracja
+
+Zmienne środowiska operatora (wartości są tylko przykładowymi nazwami, nie sekretami):
+
+- `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` — połączenie
+  z PostgreSQL.
+- `VELMA_NOTIFICATIONS_ENCRYPTION_PASSWORD`, `VELMA_NOTIFICATIONS_ENCRYPTION_SALT` — para klucza
+  szyfrującego zapisane klucze Pushover; sól to wartość heksadecymalna (co najmniej 8 bajtów).
+  Bez obu aplikacja wstaje, ale zapis kluczy Pushover jest odrzucany
+  ([ADR 0013](docs/decisions/0013-notification-channels.md)).
+- `VELMA_PUBLIC_URL` — publiczny adres aplikacji (http albo https); bez niego powiadomienia nie
+  zawierają linku.
+
 ## Licencja
 
 [AGPL-3.0-or-later](LICENSE).

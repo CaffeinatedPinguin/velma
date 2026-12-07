@@ -228,6 +228,14 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - Wysyłka przez wspólny wzorzec roszczeń i kanał powiadomień
   ([0010](../decisions/0010-background-and-notifications.md)); treść w języku osoby, z linkiem do
   zadania.
+- Kanał zewnętrzny to Pushover ustawiany przez każdą osobę
+  ([0013](../decisions/0013-notification-channels.md)): `GET /api/v1/notification-settings` mówi,
+  czy klucze są zapisane i czy serwer pozwala je zapisać, `PUT`/`DELETE` na
+  `/api/v1/notification-settings/pushover` zapisuje i usuwa klucze, a `POST .../pushover/test`
+  wysyła jedną wiadomość testową. Klucze są w bazie zaszyfrowane, nigdy nie wracają w odpowiedzi
+  ani w logach; osoba bez kluczy albo serwer bez hasła i soli nie wysyła niczego na zewnątrz.
+- Tytuł i treść wiadomości Pushover są skracane do 250 i 1024 znaków ze znakiem `…`; link do
+  zadania powstaje tylko przy ustawionym `velma.public-url`.
 
 ## 10. Kanban i kolejność
 

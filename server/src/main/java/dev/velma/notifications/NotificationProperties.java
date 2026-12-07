@@ -12,6 +12,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "velma.notifications")
 public record NotificationProperties(
         Duration deliveryPeriod,
+        Duration runBudget,
         Duration retentionPeriod,
         Duration lease,
         Duration retention,
@@ -20,6 +21,11 @@ public record NotificationProperties(
 
     public NotificationProperties {
         requirePositive(deliveryPeriod, "velma.notifications.delivery-period");
+        requirePositive(runBudget, "velma.notifications.run-budget");
+        if (runBudget.compareTo(deliveryPeriod) >= 0) {
+            throw new IllegalArgumentException(
+                    "velma.notifications.run-budget must be below velma.notifications.delivery-period.");
+        }
         requirePositive(retentionPeriod, "velma.notifications.retention-period");
         requirePositive(lease, "velma.notifications.lease");
         requirePositive(retention, "velma.notifications.retention");
