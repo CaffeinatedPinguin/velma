@@ -21,6 +21,8 @@ public final class NotificationChannelProbe implements NotificationChannel {
 
     private final Set<String> failingUrls = ConcurrentHashMap.newKeySet();
 
+    private final Set<String> permanentFailureUrls = ConcurrentHashMap.newKeySet();
+
     private final Set<String> throwingUrls = ConcurrentHashMap.newKeySet();
 
     @Override
@@ -30,6 +32,9 @@ public final class NotificationChannelProbe implements NotificationChannel {
         parameters.put(url, message.parameters());
         if (throwingUrls.contains(url)) {
             throw new IllegalStateException("The test channel failed for " + url);
+        }
+        if (permanentFailureUrls.contains(url)) {
+            return SendResult.permanentFailure("the test channel rejected the message permanently");
         }
         if (failingUrls.contains(url)) {
             return SendResult.failure("the test channel rejected the message");
@@ -41,11 +46,16 @@ public final class NotificationChannelProbe implements NotificationChannel {
         sends.clear();
         parameters.clear();
         failingUrls.clear();
+        permanentFailureUrls.clear();
         throwingUrls.clear();
     }
 
     public void fail(String url) {
         failingUrls.add(url);
+    }
+
+    public void failPermanently(String url) {
+        permanentFailureUrls.add(url);
     }
 
     public void stopFailing(String url) {

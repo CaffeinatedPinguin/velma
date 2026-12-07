@@ -18,6 +18,12 @@ public final class NotificationLimits {
 
     public static final int RELATIVE_URL_MAX_LENGTH = 500;
 
+    /** One Pushover token or user key accepted from a person. */
+    public static final int PUSHOVER_FIELD_MAX_LENGTH = 100;
+
+    /** The hex-encoded AES-GCM value of one Pushover field (input, IV and tag in hex). */
+    public static final int PUSHOVER_CIPHERTEXT_MAX_LENGTH = 1024;
+
     private NotificationLimits() {}
 
     /** Whether the number of characters in {@code value} is greater than {@code maxLength}. */

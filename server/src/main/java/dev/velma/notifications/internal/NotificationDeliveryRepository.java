@@ -64,6 +64,14 @@ interface NotificationDeliveryRepository extends JpaRepository<NotificationDeliv
 
     @Modifying
     @Query("""
+            update NotificationDeliveryEntity delivery
+            set delivery.claimedAt = null
+            where delivery.id in :ids and delivery.status = :status
+            """)
+    int releaseClaimed(@Param("ids") Collection<UUID> ids, @Param("status") DeliveryStatus status);
+
+    @Modifying
+    @Query("""
             delete from NotificationDeliveryEntity delivery
             where delivery.status in :statuses and delivery.fireAt < :cutoff
             """)

@@ -4,7 +4,7 @@
       "ApiException" : {
         "properties" : {
           "code" : {
-            "enum" : [ "file_too_large", "file_type_not_allowed", "file_name_invalid", "invalid_credentials", "tag_not_found", "tag_name_taken", "tag_name_invalid", "task_list_not_found", "task_list_name_invalid", "task_list_position_invalid", "kanban_column_not_found", "kanban_column_name_invalid", "kanban_column_position_invalid", "kanban_column_not_in_list", "task_list_not_empty", "task_not_found", "task_archived", "task_not_active", "task_not_reorderable", "task_position_invalid", "task_title_invalid", "task_description_invalid", "task_zone_invalid", "task_tags_too_many", "invalid_task_filter", "invalid_schedule", "invalid_schedule_range", "recurrence_requires_schedule", "recurrence_not_allowed_for_multi_day_range", "recurrence_weekdays_anchor_invalid", "invalid_occurrence_window", "occurrence_not_in_series", "task_not_recurring", "occurrence_status_invalid", "invalid_reminder", "reminder_requires_schedule", "reminder_not_allowed_for_range", "bad_request", "validation_failed", "invalid_body", "unknown_field", "invalid_sort", "valid_time_zone", "unauthenticated", "forbidden", "not_found", "method_not_allowed", "not_acceptable", "unsupported_media_type", "payload_too_large", "too_many_requests", "internal_error" ],
+            "enum" : [ "file_too_large", "file_type_not_allowed", "file_name_invalid", "notification_encryption_unavailable", "pushover_not_configured", "pushover_test_failed", "invalid_credentials", "tag_not_found", "tag_name_taken", "tag_name_invalid", "task_list_not_found", "task_list_name_invalid", "task_list_position_invalid", "kanban_column_not_found", "kanban_column_name_invalid", "kanban_column_position_invalid", "kanban_column_not_in_list", "task_list_not_empty", "task_not_found", "task_archived", "task_not_active", "task_not_reorderable", "task_position_invalid", "task_title_invalid", "task_description_invalid", "task_zone_invalid", "task_tags_too_many", "invalid_task_filter", "invalid_schedule", "invalid_schedule_range", "recurrence_requires_schedule", "recurrence_not_allowed_for_multi_day_range", "recurrence_weekdays_anchor_invalid", "invalid_occurrence_window", "occurrence_not_in_series", "task_not_recurring", "occurrence_status_invalid", "invalid_reminder", "reminder_requires_schedule", "reminder_not_allowed_for_range", "bad_request", "validation_failed", "invalid_body", "unknown_field", "invalid_sort", "valid_time_zone", "unauthenticated", "forbidden", "not_found", "method_not_allowed", "not_acceptable", "unsupported_media_type", "payload_too_large", "too_many_requests", "internal_error" ],
             "type" : "string"
           },
           "detail" : {
@@ -336,6 +336,38 @@
           }
         },
         "required" : [ "items", "page", "size", "totalElements", "totalPages" ],
+        "type" : "object"
+      },
+      "PushoverSettingsRequest" : {
+        "properties" : {
+          "applicationToken" : {
+            "description" : "The Pushover application token",
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "userKey" : {
+            "description" : "The Pushover user key",
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "applicationToken", "userKey" ],
+        "type" : "object"
+      },
+      "PushoverSettingsResponse" : {
+        "properties" : {
+          "available" : {
+            "description" : "Whether the server has the key encryption configured",
+            "type" : "boolean"
+          },
+          "configured" : {
+            "description" : "Whether stored Pushover keys exist for the person",
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "available", "configured" ],
         "type" : "object"
       },
       "Recurrence" : {
@@ -1154,6 +1186,196 @@
         },
         "summary" : "End one session of the authenticated person",
         "tags" : [ "me" ]
+      }
+    },
+    "/api/v1/notification-settings" : {
+      "get" : {
+        "operationId" : "getNotificationSettings",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PushoverSettingsResponse"
+                }
+              }
+            },
+            "description" : "The Pushover presence and the server encryption state."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          }
+        },
+        "summary" : "Return the Pushover settings of the authenticated person",
+        "tags" : [ "notifications" ]
+      }
+    },
+    "/api/v1/notification-settings/pushover" : {
+      "delete" : {
+        "operationId" : "deletePushoverSettings",
+        "responses" : {
+          "204" : {
+            "description" : "The keys are gone, also when they were never set."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          }
+        },
+        "summary" : "Remove the Pushover keys of the authenticated person",
+        "tags" : [ "notifications" ]
+      },
+      "put" : {
+        "operationId" : "setPushoverSettings",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PushoverSettingsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PushoverSettingsResponse"
+                }
+              }
+            },
+            "description" : "The stored Pushover settings."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "A key is empty or too long."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The server has no notification encryption configured."
+          }
+        },
+        "summary" : "Store the Pushover keys of the authenticated person",
+        "tags" : [ "notifications" ]
+      }
+    },
+    "/api/v1/notification-settings/pushover/test" : {
+      "post" : {
+        "operationId" : "testPushover",
+        "responses" : {
+          "204" : {
+            "description" : "Pushover accepted the test message."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The person has no stored Pushover keys."
+          },
+          "502" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Pushover rejected the test message or did not answer."
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The server has no notification encryption configured."
+          }
+        },
+        "summary" : "Send one Pushover test message to the authenticated person",
+        "tags" : [ "notifications" ]
       }
     },
     "/api/v1/profile/language" : {

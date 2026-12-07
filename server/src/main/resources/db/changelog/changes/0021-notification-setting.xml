@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="notification-setting" author="velma">
+    <createTable tableName="notification_setting">
+      <!-- postgres-only: identifiers use the native PostgreSQL UUID type. -->
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="notification_setting_pk" nullable="false"/>
+      </column>
+      <!-- postgres-only: the owner id is a scalar with the native PostgreSQL UUID type. -->
+      <column name="person_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="application_token" type="VARCHAR(1024)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="user_key" type="VARCHAR(1024)">
+        <constraints nullable="false"/>
+      </column>
+      <!-- postgres-only: the audit timestamps use the native PostgreSQL TIMESTAMPTZ type. -->
+      <column name="created_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+      <!-- postgres-only: the second audit timestamp uses the native PostgreSQL TIMESTAMPTZ type. -->
+      <column name="updated_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+
+    <!-- One person stores one Pushover configuration. -->
+    <addUniqueConstraint tableName="notification_setting"
+                         columnNames="person_id"
+                         constraintName="notification_setting_person_uk"/>
+  </changeSet>
+</databaseChangeLog>

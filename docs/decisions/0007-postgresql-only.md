@@ -96,6 +96,10 @@ bez zmian (D3, D20).
 | Natywny `TIMESTAMPTZ` kolumny terminu w tabeli zadań | `server/src/main/resources/db/changelog/changes/0016-task-deadline.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumny `TIMESTAMP` i konwersji w aplikacji. |
 | Przeliczenie lokalnego harmonogramu na instant operatorem `AT TIME ZONE` przy wypełnianiu kolumny terminu | `server/src/main/resources/db/changelog/changes/0016-task-deadline.xml` | Policz termin w aplikacji albo użyj funkcji strefy nowej bazy; nie zostawiaj zależności od składni `AT TIME ZONE`. |
 | Wypełnienie kolumny kolejności zadań zapytaniem okienkowym w formie `UPDATE ... FROM` | `server/src/main/resources/db/changelog/changes/0020-task-order.xml` | Policz pozycje w aplikacji albo użyj składni aktualizacji z podzapytaniem nowej bazy. |
+| Natywny `UUID` w tabeli ustawień powiadomień | `server/src/main/resources/db/changelog/changes/0021-notification-setting.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `UUID` właściciela w tabeli ustawień powiadomień | `server/src/main/resources/db/changelog/changes/0021-notification-setting.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `TIMESTAMPTZ` kolumny audytu w tabeli ustawień powiadomień | `server/src/main/resources/db/changelog/changes/0021-notification-setting.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
+| Natywny `TIMESTAMPTZ` drugiej kolumny audytu w tabeli ustawień powiadomień | `server/src/main/resources/db/changelog/changes/0021-notification-setting.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
 
 ## Migracja na inną bazę
 

@@ -59,7 +59,9 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * The contract-driven owner isolation test: every operation that is not public must answer 401
  * without a session, every public operation must pass the chain anonymously, and every operation
- * with a path variable must declare how another person sees 404.
+ * with a path variable must declare how another person sees 404. The notification-settings
+ * operations have no path variable: they always act on the authenticated person, so the first rule
+ * covers them without a fixture (ADR 0013).
  */
 class OwnerIsolationContractTest extends SecurityIntegrationTest {
 
