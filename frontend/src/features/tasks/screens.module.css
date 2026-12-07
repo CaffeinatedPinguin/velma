@@ -1,0 +1,178 @@
+.page {
+  max-width: 45rem;
+}
+
+.screenHeader {
+  gap: 0;
+}
+
+.quickAdd {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+
+.quickInput {
+  flex: 1;
+}
+
+/* One card per group: a header strip with the count, then the rows. */
+.group {
+  overflow: hidden;
+  border: 1px solid var(--app-color-border-soft);
+  border-radius: var(--app-radius-card);
+  background: var(--app-color-surface);
+}
+
+.groupHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  min-height: 2rem;
+  padding-inline: var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--app-color-border-soft);
+  background: var(--app-color-selected);
+}
+
+.groupHeader[data-overdue='true'] {
+  color: var(--app-color-danger);
+}
+
+.groupTitle {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.groupCount {
+  color: var(--app-color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.groupAction {
+  margin-left: auto;
+}
+
+.groupRows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The desktop row is 40 px, the phone row at least 56 px (ui-ux.md). */
+.taskRow {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-height: 2.5rem;
+  padding-inline: 0 var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--app-color-border-soft);
+  color: var(--app-color-text-heading);
+  font-size: 0.875rem;
+}
+
+.taskRow:last-child {
+  border-bottom: 0;
+}
+
+.taskPriority {
+  flex: none;
+  align-self: stretch;
+  width: 0.1875rem;
+  background: transparent;
+}
+
+.taskPriority[data-priority='HIGH'] {
+  background: var(--app-color-danger);
+}
+
+.taskPriority[data-priority='MEDIUM'] {
+  background: var(--app-color-warning-text);
+}
+
+.taskPriority[data-priority='LOW'] {
+  background: var(--app-color-accent-text);
+}
+
+/* The label makes the whole 44 px box a completion target on the phone. */
+.taskToggle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 1rem;
+}
+
+.taskTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.taskRow[data-completed='true'] .taskTitle {
+  color: var(--app-color-text-muted);
+  text-decoration: line-through;
+}
+
+.taskMeta {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  color: var(--app-color-text-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.taskMeta[data-overdue='true'] {
+  color: var(--app-color-danger);
+  font-weight: 600;
+}
+
+.taskRepeating {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+.skeletonRow {
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding-inline: var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--app-color-border-soft);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-lg);
+  border: 1px solid var(--app-color-border-soft);
+  border-radius: var(--app-radius-card);
+  background: var(--app-color-surface);
+  text-align: center;
+}
+
+@media (max-width: 47.99em) {
+  .taskRow {
+    min-height: 3.5rem;
+    font-size: 1rem;
+  }
+
+  .taskToggle {
+    min-width: var(--app-size-control-touch);
+    min-height: var(--app-size-control-touch);
+  }
+
+  .skeletonRow {
+    min-height: 3.5rem;
+  }
+
+  .quickInput input {
+    font-size: var(--app-type-field-touch-size);
+  }
+}

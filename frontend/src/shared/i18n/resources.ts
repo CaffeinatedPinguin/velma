@@ -14,6 +14,7 @@ export const commonResources = {
     shell: {
       nav: {
         today: 'Dziś',
+        upcoming: 'Nadchodzące',
         tags: 'Tagi',
         more: 'Więcej',
         settings: 'Ustawienia',
@@ -37,6 +38,7 @@ export const commonResources = {
     shell: {
       nav: {
         today: 'Today',
+        upcoming: 'Upcoming',
         tags: 'Tags',
         more: 'More',
         settings: 'Settings',
