@@ -3,6 +3,7 @@ import { createRoute } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMe } from '../features/auth'
+import { NotificationsSettings } from '../features/notifications'
 import { ProfileSettings } from '../features/profile'
 import { SessionsScreen } from '../features/sessions'
 import { RoutePath } from '../shared/routing/paths'
@@ -20,6 +21,7 @@ function SettingsPage(): ReactElement {
         {t('shell.settingsHeading')}
       </Title>
       <ProfileSettings person={me} />
+      <NotificationsSettings />
       <SessionsScreen timeZone={me.data?.timeZone} />
     </Stack>
   )
