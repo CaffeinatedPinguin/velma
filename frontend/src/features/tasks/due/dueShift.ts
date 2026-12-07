@@ -109,8 +109,9 @@ export function dueDateWillChange(task: TaskResponse, targetDate: string): boole
 
 /**
  * The full update body for moving a task to the target day: the schedule moves,
- * while the title, priority, list, column, tags, recurrence and zone stay as
- * they were (spec 3).
+ * while the title, priority, list, column, tags, recurrence, zone and reminders
+ * stay as they were (spec 3). A missing reminder list on PUT would clear them,
+ * so the body repeats them.
  */
 export function moveTaskToToday(task: TaskResponse, targetDate: string): TaskUpdateRequest {
   return {
@@ -122,6 +123,7 @@ export function moveTaskToToday(task: TaskResponse, targetDate: string): TaskUpd
     tagIds: [...task.tagIds],
     recurrence: task.recurrence ?? null,
     zone: task.zone ?? null,
+    reminders: [...task.reminders],
     ...shiftDueToDate(task, targetDate),
   }
 }

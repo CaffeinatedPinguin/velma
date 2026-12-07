@@ -24,6 +24,7 @@ function task(overrides: Partial<TaskResponse>): TaskResponse {
     completedAt: null,
     archivedAt: null,
     overdue: true,
+    reminders: [],
     ...overrides,
   }
 }
@@ -109,7 +110,7 @@ describe('whether "Przełóż na dziś" changes the due date', () => {
 })
 
 describe('the full update body for "Przełóż na dziś"', () => {
-  it('keeps the title, priority, list, tags, recurrence and zone', () => {
+  it('keeps the title, priority, list, tags, recurrence, zone and reminders', () => {
     const value = task({
       title: 'Wysłać fakturę',
       description: 'Opis',
@@ -118,6 +119,7 @@ describe('the full update body for "Przełóż na dziś"', () => {
       kanbanColumnId: '22222222-2222-4222-8222-222222222222',
       tagIds: ['33333333-3333-4333-8333-333333333333'],
       recurrence: 'WEEKLY',
+      reminders: [15],
       startAt: '2026-12-05T17:00',
     })
 
@@ -130,10 +132,17 @@ describe('the full update body for "Przełóż na dziś"', () => {
       tagIds: ['33333333-3333-4333-8333-333333333333'],
       recurrence: 'WEEKLY',
       zone: 'Europe/Warsaw',
+      reminders: [15],
       startDate: null,
       endDateExclusive: null,
       startAt: '2026-12-07T17:00',
       endAt: null,
     })
+  })
+
+  it('never shares the reminder array with the task', () => {
+    const value = task({ reminders: [15], startAt: '2026-12-05T17:00' })
+
+    expect(moveTaskToToday(value, TARGET).reminders).not.toBe(value.reminders)
   })
 })

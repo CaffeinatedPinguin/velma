@@ -1,5 +1,4 @@
 import type { TaskOccurrenceResponse, TaskResponse } from '../../../shared/api/generated/types'
-import { taskDueDate } from '../due/dueFormat'
 import type { TaskDueWindow } from '../model'
 import type { OccurrenceItem } from '../rows/occurrenceItems'
 import { pairOccurrences } from '../rows/occurrenceItems'
@@ -20,10 +19,12 @@ function isInWindow(date: string, window: TaskDueWindow): boolean {
   return date >= window.from && date <= window.to
 }
 
+// The day comes from the response, the same dueDay the list filters on; a task
+// without a day never enters a day group (spec 4).
 function taskDays(tasks: readonly TaskResponse[], window: TaskDueWindow): TaskDay[] {
   return tasks.flatMap((task) => {
-    const date = taskDueDate(task)
-    return date === null || !isInWindow(date, window) ? [] : [{ date, task }]
+    const date = task.dueDay
+    return date === undefined || date === null || !isInWindow(date, window) ? [] : [{ date, task }]
   })
 }
 

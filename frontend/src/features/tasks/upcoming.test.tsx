@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { apiKey, mockApi } from '../../test/apiAdapter'
 import { internalFailure } from '../../test/taskListsApi'
 import { DEFAULT_DATASET, TASKS_PATH, TASK_NEXT_WEEK, tasksResponder } from '../../test/tasksApi'
+import { AFTER_MIDNIGHT, BEFORE_MIDNIGHT } from '../../test/tasksMidnight'
 import { renderTaskRoute, setUpTaskScreens } from '../../test/tasksScreen'
 
 setUpTaskScreens()
@@ -26,6 +27,16 @@ describe('the Upcoming days', () => {
     const thursday = screen.getByRole('region', { name: 'Czwartek, 10 grudnia' })
     expect(within(thursday).getByText('Zadanie w przyszłym tygodniu')).toBeTruthy()
     expect(within(thursday).getByText('1 zadanie')).toBeTruthy()
+  })
+
+  it('puts a task on the due day of the profile zone, not the wall clock of its zone', async () => {
+    mockApi(tasksResponder({ tasks: [AFTER_MIDNIGHT, BEFORE_MIDNIGHT], occurrences: [] }))
+    renderTaskRoute('/upcoming')
+
+    const tuesday = await screen.findByRole('region', { name: 'Wtorek, 8 grudnia' })
+    expect(within(tuesday).getByText('Przed północą u zadania')).toBeTruthy()
+    expect(within(tuesday).queryByText('Po północy u zadania')).toBeNull()
+    expect(screen.queryByText('Po północy u zadania')).toBeNull()
   })
 })
 

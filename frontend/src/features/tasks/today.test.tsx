@@ -11,12 +11,14 @@ import {
   TODAY,
   tasksResponder,
 } from '../../test/tasksApi'
+import { AFTER_MIDNIGHT, BEFORE_MIDNIGHT } from '../../test/tasksMidnight'
 import {
   findTodayHeading,
   renderTaskRoute,
   renderTaskScreen,
   setUpTaskScreens,
 } from '../../test/tasksScreen'
+import { listTasks } from './api/tasks.api'
 
 setUpTaskScreens()
 
@@ -26,6 +28,7 @@ const SAME_DAY_OVERDUE = {
   id: SAME_DAY_OVERDUE_ID,
   title: 'Zadanie po godzinie',
   startAt: `${TODAY}T09:00`,
+  dueDay: TODAY,
 }
 
 const SECOND_OVERDUE_ID = '88888888-8888-4888-8888-888888888888'
@@ -34,6 +37,15 @@ const SECOND_OVERDUE = {
   id: SECOND_OVERDUE_ID,
   title: 'Zaległe sprawozdanie',
   startAt: '2026-12-04T10:00',
+  dueDay: '2026-12-04',
+}
+
+const REMINDER_TASK_ID = '77777777-7777-4777-8777-777777777777'
+const REMINDER_TASK = {
+  ...TASK_OVERDUE,
+  id: REMINDER_TASK_ID,
+  title: 'Wysłać ofertę',
+  reminders: [15],
 }
 
 function addTitle(): HTMLInputElement {
@@ -88,7 +100,7 @@ async function postedBody(requests: readonly ApiRequest[]): Promise<Record<strin
 }
 
 describe('the quick add of Today', () => {
-  it('creates a whole-day task for today, clears the field and refreshes', async () => {
+  it('creates a whole-day task for today, clears the field, refreshes and shows it', async () => {
     const requests = renderTaskScreen('/today')
     await findTodayHeading()
 
@@ -102,6 +114,8 @@ describe('the quick add of Today', () => {
     await waitFor(() => {
       expect(taskListRequests(requests)).toBeGreaterThan(before)
     })
+    const group = await screen.findByRole('region', { name: 'Dziś' })
+    expect(within(group).getByText('Kupić mleko')).toBeTruthy()
   })
 
   it('takes today from the profile zone, not from the browser date', async () => {
@@ -167,6 +181,23 @@ describe('the overdue group of Today', () => {
       startAt: '2026-12-07T17:00',
     })
   })
+
+  it('keeps the reminders of the task after the move', async () => {
+    const requests = renderTaskScreen(
+      '/today',
+      tasksResponder({ tasks: [REMINDER_TASK], occurrences: [] }),
+    )
+    await findTodayHeading()
+
+    const group = await screen.findByRole('region', { name: 'Przeterminowane' })
+    fireEvent.click(within(group).getByRole('button', { name: 'Przełóż na dziś' }))
+    await waitFor(() => {
+      expect(putWrites(requests, REMINDER_TASK_ID)).toBe(1)
+    })
+
+    const moved = (await listTasks()).find((task) => task.id === REMINDER_TASK_ID)
+    expect(moved?.reminders).toEqual([15])
+  })
 })
 
 describe('the disjoint groups of Today', () => {
@@ -192,6 +223,20 @@ describe('the disjoint groups of Today', () => {
       expect(putWrites(requests, OVERDUE_ID)).toBe(1)
     })
     expect(putWrites(requests, SAME_DAY_OVERDUE_ID)).toBe(0)
+  })
+})
+
+describe('a task day on Today', () => {
+  it('uses the due day of the profile zone, not the wall clock of the task zone', async () => {
+    renderTaskScreen(
+      '/today',
+      tasksResponder({ tasks: [AFTER_MIDNIGHT, BEFORE_MIDNIGHT], occurrences: [] }),
+    )
+    await findTodayHeading()
+
+    const group = await screen.findByRole('region', { name: 'Dziś' })
+    expect(within(group).getByText('Po północy u zadania')).toBeTruthy()
+    expect(within(group).queryByText('Przed północą u zadania')).toBeNull()
   })
 })
 

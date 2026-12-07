@@ -1,14 +1,15 @@
 import type {
+  CreateTaskRequest,
   GetTasksQuery,
   PageResponseTaskResponse,
   TaskOccurrenceResponse,
   TaskResponse,
 } from '../shared/api/generated/types'
 import { OccurrenceStatus } from '../shared/api/generated/enums'
-import { dayjs } from '../shared/date/dayjs'
 import { apiKey } from './apiAdapter'
 import type { ApiReply, ApiRequest, ApiResponder } from './apiAdapter'
 import { ME_PATH, PERSON } from './taskListsApi'
+import { dueDayOf } from './tasksDueDay'
 
 export const TASKS_PATH = ['', 'api', 'v1', 'tasks'].join('/')
 export const OCCURRENCES_PATH = `${TASKS_PATH}/occurrences`
@@ -16,9 +17,6 @@ export const FROZEN_NOW = '2026-12-07T12:00:00Z'
 export const TODAY = '2026-12-07'
 export const TOMORROW = '2026-12-08'
 export const LAST_UPCOMING_DAY = '2026-12-21'
-
-const DATE_FORMAT = 'YYYY-MM-DD'
-const ONE_DAY = 1
 
 export const OVERDUE_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 export const TODAY_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
@@ -40,9 +38,11 @@ function task(overrides: Partial<TaskResponse> & Pick<TaskResponse, 'id' | 'titl
     endDateExclusive: null,
     startAt: null,
     endAt: null,
+    dueDay: null,
     completedAt: null,
     archivedAt: null,
     overdue: false,
+    reminders: [],
     ...overrides,
   }
 }
@@ -52,6 +52,7 @@ export const TASK_OVERDUE = task({
   title: 'Wysłać fakturę',
   priority: 'HIGH',
   startAt: '2026-12-05T17:00',
+  dueDay: '2026-12-05',
   overdue: true,
 })
 
@@ -60,12 +61,14 @@ export const TASK_TODAY = task({
   title: 'Zamówić materiały',
   priority: 'LOW',
   startAt: '2026-12-07T18:00',
+  dueDay: TODAY,
 })
 
 export const TASK_TOMORROW = task({
   id: UPCOMING_ID,
   title: 'Przegląd kopii',
   startAt: '2026-12-08T09:00',
+  dueDay: TOMORROW,
 })
 
 export const TASK_RECURRING = task({
@@ -81,6 +84,7 @@ export const TASK_NEXT_WEEK = task({
   id: NEXT_WEEK_ID,
   title: 'Zadanie w przyszłym tygodniu',
   startAt: '2026-12-10T09:00',
+  dueDay: '2026-12-10',
 })
 
 export const OCCURRENCE_TODAY: TaskOccurrenceResponse = {
@@ -138,37 +142,23 @@ function exactPath(path: string): RegExp {
   return new RegExp(`^${path}$`)
 }
 
-function dateOf(value: string): string {
-  const [date = ''] = value.split('T')
-  return date
-}
-
-function deadlineDate(value: TaskResponse): string | null {
-  if (value.startAt !== undefined && value.startAt !== null) {
-    return value.endAt !== undefined && value.endAt !== null
-      ? dateOf(value.endAt)
-      : dateOf(value.startAt)
-  }
-  if (value.startDate === undefined || value.startDate === null) {
-    return null
-  }
-  return value.endDateExclusive ?? dayjs(value.startDate).add(ONE_DAY, 'day').format(DATE_FORMAT)
-}
-
 function isSet(value: string | null | undefined): value is string {
   return value !== undefined && value !== null
 }
 
-// The fake server mirrors the deadline filter of the real API: a whole-day task
-// has its deadline at the midnight after its last day.
-function matchesDeadline(deadline: string | null, filters: GetTasksQuery): boolean {
-  if (deadline === null) {
-    return !isSet(filters.dueFrom) && !isSet(filters.dueTo)
+// The list filters the same dueDay the response carries; a task without a day
+// never matches a bounded window.
+function matchesDeadline(dueDay: string | null | undefined, filters: GetTasksQuery): boolean {
+  if (!isSet(filters.dueFrom) && !isSet(filters.dueTo)) {
+    return true
   }
-  if (isSet(filters.dueFrom) && deadline < filters.dueFrom) {
+  if (dueDay === undefined || dueDay === null) {
     return false
   }
-  if (isSet(filters.dueTo) && deadline > filters.dueTo) {
+  if (isSet(filters.dueFrom) && dueDay < filters.dueFrom) {
+    return false
+  }
+  if (isSet(filters.dueTo) && dueDay > filters.dueTo) {
     return false
   }
   return true
@@ -178,7 +168,7 @@ function matchesFilters(value: TaskResponse, filters: GetTasksQuery): boolean {
   if (filters.overdue === true && !value.overdue) {
     return false
   }
-  return matchesDeadline(deadlineDate(value), filters)
+  return matchesDeadline(value.dueDay, filters)
 }
 
 function tasksPage(request: ApiRequest, store: TaskStore): ApiReply {
@@ -195,15 +185,17 @@ function occurrencesReply(request: ApiRequest, store: TaskStore): ApiReply {
   return { status: 200, data: items }
 }
 
-function createdTask(request: ApiRequest): ApiReply {
-  const body = JSON.parse(request.data as string) as {
-    readonly title: string
-    readonly startDate?: string | null
-  }
-  return {
-    status: 201,
-    data: task({ id: CREATED_ID, title: body.title, startDate: body.startDate ?? null }),
-  }
+function createdTask(request: ApiRequest, store: TaskStore): ApiReply {
+  const body = JSON.parse(request.data as string) as CreateTaskRequest
+  const created = task({
+    id: CREATED_ID,
+    title: body.title,
+    startDate: body.startDate ?? null,
+    reminders: body.reminders ?? [],
+  })
+  created.dueDay = dueDayOf(created)
+  store.tasks.push(created)
+  return { status: 201, data: created }
 }
 
 function taskPathParts(url: string): string[] {
@@ -226,7 +218,12 @@ function updatedTask(request: ApiRequest, store: TaskStore): ApiReply {
   if (found === undefined) {
     return { status: 404, data: { code: 'task_not_found' } }
   }
-  return { status: 200, data: { ...found, ...(JSON.parse(request.data as string) as object) } }
+  const body = JSON.parse(request.data as string) as Partial<TaskResponse>
+  Object.assign(found, body)
+  // The real server replaces the reminders with an empty list when the body omits them.
+  found.reminders = body.reminders ?? []
+  found.dueDay = dueDayOf(found)
+  return { status: 200, data: found }
 }
 
 function occurrenceStatus(
