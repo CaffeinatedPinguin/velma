@@ -24,7 +24,7 @@ function UpcomingDayCard({ day, model }: UpcomingDayCardProps): ReactElement {
           key={task.id}
           task={task}
           today={day.date}
-          pending={model.toggles.pendingTaskId === task.id}
+          pending={model.toggles.pending}
           onToggle={model.toggles.toggleTask}
         />
       ))}
@@ -33,7 +33,7 @@ function UpcomingDayCard({ day, model }: UpcomingDayCardProps): ReactElement {
           key={occurrenceKey(occurrence)}
           occurrence={occurrence}
           task={task}
-          pending={model.toggles.pendingOccurrenceKey === occurrenceKey(occurrence)}
+          pending={model.toggles.pending}
           onToggle={model.toggles.toggleOccurrence}
         />
       ))}

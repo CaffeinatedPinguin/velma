@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { mockApi } from '../../test/apiAdapter'
 import type { ApiReply } from '../../test/apiAdapter'
 import {
+  DEFAULT_DATASET,
+  OCCURRENCE_TODAY,
   OCCURRENCES_PATH,
   TASKS_PATH,
   TODAY,
@@ -90,5 +92,35 @@ describe('a repeating task occurrence row', () => {
     expect(
       requests.some((request) => request.method === 'GET' && request.url === OCCURRENCES_PATH),
     ).toBe(true)
+  })
+})
+
+describe('a skipped occurrence row', () => {
+  it('shows it as skipped and clears it back to open', async () => {
+    const requests = mockApi(
+      tasksResponder({
+        tasks: DEFAULT_DATASET.tasks,
+        occurrences: [{ ...OCCURRENCE_TODAY, status: 'SKIPPED' }],
+      }),
+    )
+    renderApp('/today')
+    await findTodayHeading()
+
+    expect(await screen.findByText('Pominięte')).toBeTruthy()
+    const row = await findCheckbox('Oznacz jako otwarte: Kopia zapasowa')
+    expect(row.checked).toBe(false)
+    fireEvent.click(row)
+
+    await waitFor(() => {
+      expect(
+        requests.some((request) => request.method === 'DELETE' && request.url === occurrencePath()),
+      ).toBe(true)
+    })
+    expect(
+      requests.some((request) => request.method === 'PUT' && request.url === occurrencePath()),
+    ).toBe(false)
+    await waitFor(() => {
+      expect(checkbox('Oznacz jako ukończone: Kopia zapasowa').checked).toBe(false)
+    })
   })
 })

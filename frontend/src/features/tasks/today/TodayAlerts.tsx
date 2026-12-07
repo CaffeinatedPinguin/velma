@@ -14,7 +14,7 @@ export function TodayAlerts({ model }: TodayAlertsProps): ReactElement {
   return (
     <>
       <TaskToggleAlert toggles={model.toggles} />
-      {model.move.failed ? (
+      {model.move.failed.length > 0 ? (
         <TaskListRetryAlert
           message={t('tasks.today.moveError')}
           retryLabel={t('tasks.retry')}

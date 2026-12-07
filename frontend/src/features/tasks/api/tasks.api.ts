@@ -86,16 +86,6 @@ export async function reopenTask(id: string): Promise<TaskResponse> {
   return response.data
 }
 
-export async function archiveTask(id: string): Promise<TaskResponse> {
-  const response = await serverClient.post<TaskResponse>(operationPath('archiveTask', { id }))
-  return response.data
-}
-
-export async function restoreTask(id: string): Promise<TaskResponse> {
-  const response = await serverClient.post<TaskResponse>(operationPath('restoreTask', { id }))
-  return response.data
-}
-
 export async function listTaskOccurrences(
   window: TaskOccurrenceWindow,
 ): Promise<TaskOccurrenceResponse[]> {

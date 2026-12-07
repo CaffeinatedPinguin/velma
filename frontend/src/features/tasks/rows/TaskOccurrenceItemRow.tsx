@@ -2,6 +2,7 @@ import type { ReactElement } from 'react'
 import type { TaskOccurrenceResponse, TaskResponse } from '../../../shared/api/generated/types'
 import { OccurrenceStatus } from '../../../shared/api/generated/enums'
 import { TaskRow } from './TaskRow'
+import { TaskRowState } from './taskRowState'
 
 interface TaskOccurrenceItemRowProps {
   readonly occurrence: TaskOccurrenceResponse
@@ -10,9 +11,20 @@ interface TaskOccurrenceItemRowProps {
   readonly onToggle: (occurrence: TaskOccurrenceResponse, completed: boolean) => void
 }
 
+function rowState(status: OccurrenceStatus): TaskRowState {
+  if (status === OccurrenceStatus.COMPLETED) {
+    return TaskRowState.COMPLETED
+  }
+  if (status === OccurrenceStatus.SKIPPED) {
+    return TaskRowState.SKIPPED
+  }
+  return TaskRowState.OPEN
+}
+
 /**
- * A row of a repeating task occurrence: the completion box sets the occurrence
- * status to COMPLETED, and unticking it clears the stored status (spec 2, 8).
+ * A row of a repeating task occurrence. Ticking an open one sets COMPLETED,
+ * unticking a completed one clears the stored status, and a skipped one goes
+ * back to OPEN with its own label, so no click stores COMPLETED by accident.
  */
 export function TaskOccurrenceItemRow({
   occurrence,
@@ -20,7 +32,7 @@ export function TaskOccurrenceItemRow({
   pending,
   onToggle,
 }: TaskOccurrenceItemRowProps): ReactElement {
-  const completed = occurrence.status === OccurrenceStatus.COMPLETED
+  const state = rowState(occurrence.status)
   return (
     <TaskRow
       title={task.title}
@@ -28,10 +40,10 @@ export function TaskOccurrenceItemRow({
       overdue={occurrence.overdue}
       priority={task.priority}
       recurrence={task.recurrence ?? null}
-      completed={completed}
+      state={state}
       pending={pending}
       onToggle={() => {
-        onToggle(occurrence, !completed)
+        onToggle(occurrence, state === TaskRowState.OPEN)
       }}
     />
   )

@@ -117,6 +117,15 @@
   text-decoration: line-through;
 }
 
+.taskRow[data-skipped='true'] .taskTitle {
+  color: var(--app-color-text-muted);
+  font-style: italic;
+}
+
+.taskSkipped {
+  font-weight: 600;
+}
+
 .taskMeta {
   display: flex;
   flex: none;

@@ -93,6 +93,21 @@ export function shiftDueToDate(task: TaskScheduleFields, targetDate: string): Sh
 }
 
 /**
+ * Whether the move would change the schedule. A point later today is already
+ * overdue but its deadline is the target day, so "Przełóż na dziś" must skip it
+ * (spec 3, disjoint groups).
+ */
+export function dueDateWillChange(task: TaskResponse, targetDate: string): boolean {
+  const shifted = shiftDueToDate(task, targetDate)
+  return (
+    (task.startDate ?? null) !== shifted.startDate ||
+    (task.endDateExclusive ?? null) !== shifted.endDateExclusive ||
+    (task.startAt ?? null) !== shifted.startAt ||
+    (task.endAt ?? null) !== shifted.endAt
+  )
+}
+
+/**
  * The full update body for moving a task to the target day: the schedule moves,
  * while the title, priority, list, column, tags, recurrence and zone stay as
  * they were (spec 3).

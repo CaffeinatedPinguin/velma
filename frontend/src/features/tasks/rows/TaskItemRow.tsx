@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { TaskResponse } from '../../../shared/api/generated/types'
 import { formatTaskDue } from '../due/dueFormat'
 import { TaskRow } from './TaskRow'
+import { TaskRowState } from './taskRowState'
 
 interface TaskItemRowProps {
   readonly task: TaskResponse
@@ -22,7 +23,7 @@ export function TaskItemRow({ task, today, pending, onToggle }: TaskItemRowProps
       overdue={task.overdue}
       priority={task.priority}
       recurrence={task.recurrence ?? null}
-      completed={completed}
+      state={completed ? TaskRowState.COMPLETED : TaskRowState.OPEN}
       pending={pending}
       onToggle={() => {
         onToggle(task, !completed)

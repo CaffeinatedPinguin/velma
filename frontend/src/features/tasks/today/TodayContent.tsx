@@ -22,16 +22,18 @@ function OverdueGroup({ model, today }: TodayGroupProps): ReactElement {
       count={model.overdue.length}
       overdue
       action={
-        <Button
-          variant="subtle"
-          size="compact-sm"
-          loading={model.move.pending}
-          onClick={() => {
-            model.move.move(model.overdue)
-          }}
-        >
-          {t('tasks.today.moveOverdue')}
-        </Button>
+        model.movableOverdue.length === 0 ? undefined : (
+          <Button
+            variant="subtle"
+            size="compact-sm"
+            loading={model.move.pending}
+            onClick={() => {
+              model.move.move(model.movableOverdue)
+            }}
+          >
+            {t('tasks.today.moveOverdue')}
+          </Button>
+        )
       }
     >
       {model.overdue.map((task) => (
@@ -39,7 +41,7 @@ function OverdueGroup({ model, today }: TodayGroupProps): ReactElement {
           key={task.id}
           task={task}
           today={today}
-          pending={model.toggles.pendingTaskId === task.id}
+          pending={model.toggles.pending}
           onToggle={model.toggles.toggleTask}
         />
       ))}
@@ -59,7 +61,7 @@ function CurrentDayGroup({ model, today }: TodayGroupProps): ReactElement {
           key={task.id}
           task={task}
           today={today}
-          pending={model.toggles.pendingTaskId === task.id}
+          pending={model.toggles.pending}
           onToggle={model.toggles.toggleTask}
         />
       ))}
@@ -68,7 +70,7 @@ function CurrentDayGroup({ model, today }: TodayGroupProps): ReactElement {
           key={occurrenceKey(occurrence)}
           occurrence={occurrence}
           task={task}
-          pending={model.toggles.pendingOccurrenceKey === occurrenceKey(occurrence)}
+          pending={model.toggles.pending}
           onToggle={model.toggles.toggleOccurrence}
         />
       ))}

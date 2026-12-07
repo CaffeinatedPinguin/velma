@@ -1,6 +1,7 @@
 import type { TaskResponse } from '../../../shared/api/generated/types'
 import { screenStatus } from '../api/screenStatus'
 import { useTaskOccurrences, useTasks } from '../api/tasks.queries'
+import { dueDateWillChange } from '../due/dueShift'
 import type { TaskListsStatus } from '../model'
 import type { OccurrenceItem } from '../rows/occurrenceItems'
 import { pairOccurrences } from '../rows/occurrenceItems'
@@ -12,6 +13,7 @@ import { useMoveOverdue } from './useMoveOverdue'
 export interface TodayScreenModel {
   readonly status: TaskListsStatus
   readonly overdue: readonly TaskResponse[]
+  readonly movableOverdue: readonly TaskResponse[]
   readonly dueToday: readonly TaskResponse[]
   readonly occurrences: readonly OccurrenceItem[]
   readonly count: number
@@ -33,13 +35,16 @@ export function useTodayScreen(today: string): TodayScreenModel {
   const toggles = useTaskRowToggles()
   const move = useMoveOverdue(today)
   const overdueTasks = overdue.data ?? []
-  const todayTasks = dueToday.data ?? []
+  const overdueIds = new Set(overdueTasks.map((task) => task.id))
+  const todayTasks = (dueToday.data ?? []).filter((task) => !overdueIds.has(task.id))
+  const movableOverdue = overdueTasks.filter((task) => dueDateWillChange(task, today))
   const occurrenceItems = pairOccurrences(occurrences.data ?? [], open.data ?? [])
   const status = screenStatus([overdue, dueToday, occurrences, open])
 
   return {
     status,
     overdue: overdueTasks,
+    movableOverdue,
     dueToday: todayTasks,
     occurrences: occurrenceItems,
     count: overdueTasks.length + todayTasks.length + occurrenceItems.length,

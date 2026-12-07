@@ -13,28 +13,32 @@ export interface QuickAddModel {
 }
 
 /**
- * The quick add state: the title stays in the field until the server confirms,
- * so a failure never loses the text (spec 3). A success clears it and the
- * invalidation refreshes the groups.
+ * The quick add state. Submit and retry share one sender, and a success clears
+ * the field only when it still holds the sent title, so a title typed while the
+ * request was in flight survives (spec 3).
  */
 export function useQuickAdd(today: string): QuickAddModel {
   const create = useCreateTask()
   const [title, setTitle] = useState('')
 
+  const send = (request: CreateTaskRequest): void => {
+    create.mutate(request, {
+      onSuccess: () => {
+        setTitle((current) => (current.trim() === request.title ? '' : current))
+      },
+    })
+  }
+
   const submit = (event: SyntheticEvent): void => {
     event.preventDefault()
+    if (create.isPending) {
+      return
+    }
     const value = title.trim()
     if (value === '') {
       return
     }
-    create.mutate(
-      { title: value, startDate: today },
-      {
-        onSuccess: () => {
-          setTitle('')
-        },
-      },
-    )
+    send({ title: value, startDate: today })
   }
 
   return {
@@ -44,11 +48,9 @@ export function useQuickAdd(today: string): QuickAddModel {
     onChange: setTitle,
     submit,
     retry: (request) => {
-      create.mutate(request, {
-        onSuccess: () => {
-          setTitle('')
-        },
-      })
+      if (!create.isPending) {
+        send(request)
+      }
     },
   }
 }

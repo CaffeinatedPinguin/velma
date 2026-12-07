@@ -47,6 +47,8 @@ export const resources = {
       row: {
         complete: 'Oznacz jako ukończone: {{title}}',
         reopen: 'Wznów: {{title}}',
+        reopenSkipped: 'Oznacz jako otwarte: {{title}}',
+        skipped: 'Pominięte',
         repeating: 'Powtarza się: {{rule}}',
         toggleError: 'Nie udało się zmienić zadania.',
       },
@@ -189,6 +191,8 @@ export const resources = {
       row: {
         complete: 'Mark as complete: {{title}}',
         reopen: 'Reopen: {{title}}',
+        reopenSkipped: 'Mark as open: {{title}}',
+        skipped: 'Skipped',
         repeating: 'Repeats: {{rule}}',
         toggleError: 'Could not change the task.',
       },

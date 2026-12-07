@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TaskResponse } from '../../../shared/api/generated/types'
-import { moveTaskToToday, shiftDueToDate } from './dueShift'
+import { dueDateWillChange, moveTaskToToday, shiftDueToDate } from './dueShift'
 
 const TARGET = '2026-12-07'
 const TASK_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
@@ -91,6 +91,20 @@ describe('moving an overdue timed due date to the business today', () => {
       startAt: '2026-12-07T09:00',
       endAt: '2026-12-09T11:00',
     })
+  })
+})
+
+describe('whether "Przełóż na dziś" changes the due date', () => {
+  it('skips a point whose day is already the target day', () => {
+    expect(dueDateWillChange(task({ startAt: `${TARGET}T09:00` }), TARGET)).toBe(false)
+  })
+
+  it('skips a whole day that is already the target day', () => {
+    expect(dueDateWillChange(task({ startDate: TARGET }), TARGET)).toBe(false)
+  })
+
+  it('moves a point from another day', () => {
+    expect(dueDateWillChange(task({ startAt: '2026-12-05T17:00' }), TARGET)).toBe(true)
   })
 })
 

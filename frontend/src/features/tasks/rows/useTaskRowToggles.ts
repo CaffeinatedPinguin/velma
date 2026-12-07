@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import type { Dispatch, SetStateAction } from 'react'
 import type { TaskOccurrenceResponse, TaskResponse } from '../../../shared/api/generated/types'
 import { useToggleTaskCompletion, useToggleTaskOccurrence } from '../api/tasks.queries'
 
@@ -8,100 +9,124 @@ const TaskToggleKind = {
 } as const
 
 type TaskToggleKind = (typeof TaskToggleKind)[keyof typeof TaskToggleKind]
-type TaskMutation = ReturnType<typeof useToggleTaskCompletion>
-type OccurrenceMutation = ReturnType<typeof useToggleTaskOccurrence>
-type FailureMark = (kind: TaskToggleKind | null) => void
+
+interface TaskToggleIntent {
+  readonly kind: typeof TaskToggleKind.TASK
+  readonly task: TaskResponse
+  readonly completed: boolean
+}
+
+interface OccurrenceToggleIntent {
+  readonly kind: typeof TaskToggleKind.OCCURRENCE
+  readonly occurrence: TaskOccurrenceResponse
+  readonly completed: boolean
+}
+
+type ToggleIntent = TaskToggleIntent | OccurrenceToggleIntent
 
 export interface TaskRowToggles {
   readonly toggleTask: (task: TaskResponse, completed: boolean) => void
   readonly toggleOccurrence: (occurrence: TaskOccurrenceResponse, completed: boolean) => void
-  readonly pendingTaskId: string | null
-  readonly pendingOccurrenceKey: string | null
-  readonly failure: TaskToggleKind | null
+  readonly failure: boolean
   readonly pending: boolean
   readonly retry: () => void
 }
 
-/** The occurrence row identity, used to disable only the row that is in flight. */
+/** The occurrence row identity, used as the React key of the row. */
 export function occurrenceKey(occurrence: TaskOccurrenceResponse): string {
   return `${occurrence.taskId}:${occurrence.date}`
 }
 
-function mutateTask(
-  mutation: TaskMutation,
-  task: TaskResponse,
-  completed: boolean,
-  mark: FailureMark,
-): void {
-  mutation.mutate(
-    { task, completed },
-    {
-      onSuccess: () => {
-        mark(null)
-      },
-      onError: () => {
-        mark(TaskToggleKind.TASK)
-      },
-    },
-  )
+function sameIntent(left: ToggleIntent, right: ToggleIntent): boolean {
+  if (left.kind === TaskToggleKind.TASK && right.kind === TaskToggleKind.TASK) {
+    return left.task.id === right.task.id && left.completed === right.completed
+  }
+  if (left.kind === TaskToggleKind.OCCURRENCE && right.kind === TaskToggleKind.OCCURRENCE) {
+    return (
+      occurrenceKey(left.occurrence) === occurrenceKey(right.occurrence) &&
+      left.completed === right.completed
+    )
+  }
+  return false
 }
 
-function mutateOccurrence(
-  mutation: OccurrenceMutation,
+type TaskMutation = ReturnType<typeof useToggleTaskCompletion>
+type OccurrenceMutation = ReturnType<typeof useToggleTaskOccurrence>
+
+function taskIntent(task: TaskResponse, completed: boolean): TaskToggleIntent {
+  return { kind: TaskToggleKind.TASK, task, completed }
+}
+
+function occurrenceIntent(
   occurrence: TaskOccurrenceResponse,
   completed: boolean,
-  mark: FailureMark,
-): void {
-  mutation.mutate(
-    { occurrence, completed },
-    {
-      onSuccess: () => {
-        mark(null)
-      },
-      onError: () => {
-        mark(TaskToggleKind.OCCURRENCE)
-      },
-    },
-  )
+): OccurrenceToggleIntent {
+  return { kind: TaskToggleKind.OCCURRENCE, occurrence, completed }
 }
 
-function retryToggle(
-  task: TaskMutation,
-  occurrence: OccurrenceMutation,
-  failure: TaskToggleKind | null,
-): void {
-  if (failure === TaskToggleKind.TASK && task.variables !== undefined) {
-    task.mutate(task.variables)
-  }
-  if (failure === TaskToggleKind.OCCURRENCE && occurrence.variables !== undefined) {
-    occurrence.mutate(occurrence.variables)
-  }
+interface RunToggleOptions {
+  readonly taskMutation: TaskMutation
+  readonly occurrenceMutation: OccurrenceMutation
+  readonly inFlight: { current: boolean }
+  readonly setFailure: Dispatch<SetStateAction<ToggleIntent | null>>
 }
 
 /**
- * One failure slot for both row mutations. A failed checkbox goes back to the
- * saved state (the query hook restores the cache) and the alert offers the same
- * intent again.
+ * One row change at a time: while a request is in flight another click does
+ * nothing. The failed intent is kept as data, so the alert retries exactly the
+ * operation that failed, even after another row succeeds (spec 4).
  */
+function runToggle(options: RunToggleOptions, intent: ToggleIntent): void {
+  if (options.inFlight.current) {
+    return
+  }
+  options.inFlight.current = true
+  const settle = (): void => {
+    options.inFlight.current = false
+  }
+  const onSuccess = (): void => {
+    options.setFailure((current) =>
+      current !== null && sameIntent(current, intent) ? null : current,
+    )
+  }
+  const onError = (): void => {
+    options.setFailure(intent)
+  }
+  if (intent.kind === TaskToggleKind.TASK) {
+    options.taskMutation.mutate(
+      { task: intent.task, completed: intent.completed },
+      { onSuccess, onError, onSettled: settle },
+    )
+    return
+  }
+  options.occurrenceMutation.mutate(
+    { occurrence: intent.occurrence, completed: intent.completed },
+    { onSuccess, onError, onSettled: settle },
+  )
+}
+
 export function useTaskRowToggles(): TaskRowToggles {
-  const task = useToggleTaskCompletion()
-  const occurrence = useToggleTaskOccurrence()
-  const [failure, setFailure] = useState<TaskToggleKind | null>(null)
+  const taskMutation = useToggleTaskCompletion()
+  const occurrenceMutation = useToggleTaskOccurrence()
+  const inFlight = useRef(false)
+  const [failure, setFailure] = useState<ToggleIntent | null>(null)
+  const run = (intent: ToggleIntent): void => {
+    runToggle({ taskMutation, occurrenceMutation, inFlight, setFailure }, intent)
+  }
+
   return {
-    toggleTask: (value, completed) => {
-      mutateTask(task, value, completed, setFailure)
+    toggleTask: (task, completed) => {
+      run(taskIntent(task, completed))
     },
-    toggleOccurrence: (value, completed) => {
-      mutateOccurrence(occurrence, value, completed, setFailure)
+    toggleOccurrence: (occurrence, completed) => {
+      run(occurrenceIntent(occurrence, completed))
     },
-    pendingTaskId: task.isPending ? task.variables.task.id : null,
-    pendingOccurrenceKey: occurrence.isPending
-      ? occurrenceKey(occurrence.variables.occurrence)
-      : null,
-    failure,
-    pending: task.isPending || occurrence.isPending,
+    failure: failure !== null,
+    pending: taskMutation.isPending || occurrenceMutation.isPending,
     retry: () => {
-      retryToggle(task, occurrence, failure)
+      if (failure !== null) {
+        run(failure)
+      }
     },
   }
 }

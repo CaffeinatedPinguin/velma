@@ -6,6 +6,7 @@ import { Language } from '../shared/i18n/language'
 import { apiKey, mockApi, restoreApi } from '../test/apiAdapter'
 import type { ApiRequest, ApiResponder } from '../test/apiAdapter'
 import { renderApp } from '../test/renderApp'
+import { OCCURRENCES_PATH, TASKS_PATH, taskPage } from '../test/tasksApi'
 import { DESKTOP_WIDTH, PHONE_WIDTH, viewport } from '../test/viewport'
 
 const ME_PATH = ['', 'api', 'v1', 'me'].join('/')
@@ -44,6 +45,12 @@ function respondWith(): ApiResponder {
     }
     if (key === apiKey('GET', SESSIONS_PATH)) {
       return { status: 200, data: [SESSION] }
+    }
+    if (key === apiKey('GET', TASKS_PATH)) {
+      return { status: 200, data: taskPage([]) }
+    }
+    if (key === apiKey('GET', OCCURRENCES_PATH)) {
+      return { status: 200, data: [] }
     }
     return { status: 204 }
   }
@@ -164,7 +171,9 @@ describe('settings screen', () => {
     // then
     expect(await screen.findByRole('heading', { level: 1, name: 'Ustawienia' })).toBeTruthy()
     fireEvent.click(screen.getByRole('link', { name: 'Dziś' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Witaj, Anna' })).toBeTruthy()
+    // "Dziś" now navigates to the day screen; its Polish heading proves the
+    // language chosen by the reset still drives the interface after leaving.
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dziś' })).toBeTruthy()
   })
 })
 

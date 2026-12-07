@@ -3,36 +3,28 @@ import type {
   QueryClient,
   QueryKey,
   UseMutationResult,
+  UseQueryOptions,
   UseQueryResult,
 } from '@tanstack/react-query'
-import { isNotFoundException } from '../../../shared/api'
 import { OccurrenceStatus } from '../../../shared/api/generated/enums'
 import type {
   CreateTaskRequest,
   CreateTaskResponse,
   TaskOccurrenceResponse,
   TaskResponse,
-  UpdateTaskResponse,
 } from '../../../shared/api/generated/types'
 import { moveTaskToToday } from '../due/dueShift'
 import {
-  archiveTask,
   clearTaskOccurrenceStatus,
   completeTask,
   createTask,
   listTaskOccurrences,
   listTasks,
   reopenTask,
-  restoreTask,
   setTaskOccurrenceStatus,
   updateTask,
 } from './tasks.api'
-import type {
-  OccurrenceInput,
-  TaskFilters,
-  TaskOccurrenceWindow,
-  UpdateTaskInput,
-} from './tasks.api'
+import type { OccurrenceInput, TaskFilters, TaskOccurrenceWindow } from './tasks.api'
 
 interface TaskCompletionInput {
   readonly task: TaskResponse
@@ -56,6 +48,11 @@ interface OccurrenceContext {
 
 type OccurrenceMutationResult = TaskOccurrenceResponse | undefined
 
+/** The outcome of a whole-group move: the rows a retry still has to send. */
+export interface MoveTasksResult {
+  readonly failed: readonly TaskResponse[]
+}
+
 /** One prefix for every task screen; a change invalidates the lists and the occurrences. */
 export const tasksQueryKey = ['tasks'] as const
 const taskListsPrefix = [...tasksQueryKey, 'list'] as const
@@ -67,26 +64,31 @@ export const tasksByFilterQueryKey = (filters: TaskFilters) =>
 export const taskOccurrencesQueryKey = (window: TaskOccurrenceWindow) =>
   [...occurrencesPrefix, window] as const
 
-const buildTasksQueryOptions = (filters: TaskFilters) =>
-  queryOptions({
+type TasksQueryOptions = UseQueryOptions<
+  TaskResponse[],
+  Error,
+  TaskResponse[],
+  ReturnType<typeof tasksByFilterQueryKey>
+>
+type OccurrencesQueryOptions = UseQueryOptions<
+  TaskOccurrenceResponse[],
+  Error,
+  TaskOccurrenceResponse[],
+  ReturnType<typeof taskOccurrencesQueryKey>
+>
+
+export function tasksQueryOptions(filters: TaskFilters): TasksQueryOptions {
+  return queryOptions({
     queryKey: tasksByFilterQueryKey(filters),
     queryFn: () => listTasks(filters),
   })
+}
 
-const buildTaskOccurrencesQueryOptions = (window: TaskOccurrenceWindow) =>
-  queryOptions({
+export function taskOccurrencesQueryOptions(window: TaskOccurrenceWindow): OccurrencesQueryOptions {
+  return queryOptions({
     queryKey: taskOccurrencesQueryKey(window),
     queryFn: () => listTaskOccurrences(window),
   })
-
-export function tasksQueryOptions(filters: TaskFilters): ReturnType<typeof buildTasksQueryOptions> {
-  return buildTasksQueryOptions(filters)
-}
-
-export function taskOccurrencesQueryOptions(
-  window: TaskOccurrenceWindow,
-): ReturnType<typeof buildTaskOccurrencesQueryOptions> {
-  return buildTaskOccurrencesQueryOptions(window)
 }
 
 export function useTasks(filters: TaskFilters): UseQueryResult<TaskResponse[]> {
@@ -101,14 +103,6 @@ export function useTaskOccurrences(
 
 function invalidateTasks(queryClient: QueryClient): Promise<void> {
   return queryClient.invalidateQueries({ queryKey: tasksQueryKey })
-}
-
-// A task changed or removed elsewhere answers 404: refreshing the list turns the
-// stale row into the truth, while the screen shows the message (spec 7).
-function refreshWhenMissing(queryClient: QueryClient, error: Error): void {
-  if (isNotFoundException(error)) {
-    void invalidateTasks(queryClient)
-  }
 }
 
 function restoreQueries<T>(queryClient: QueryClient, previous: PreviousQueries<T>): void {
@@ -143,39 +137,6 @@ export function useCreateTask(): UseMutationResult<CreateTaskResponse, Error, Cr
   return useMutation({
     mutationFn: createTask,
     onSuccess: () => invalidateTasks(queryClient),
-  })
-}
-
-export function useUpdateTask(): UseMutationResult<UpdateTaskResponse, Error, UpdateTaskInput> {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: updateTask,
-    onSuccess: () => invalidateTasks(queryClient),
-    onError: (error) => {
-      refreshWhenMissing(queryClient, error)
-    },
-  })
-}
-
-export function useArchiveTask(): UseMutationResult<TaskResponse, Error, string> {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: archiveTask,
-    onSuccess: () => invalidateTasks(queryClient),
-    onError: (error) => {
-      refreshWhenMissing(queryClient, error)
-    },
-  })
-}
-
-export function useRestoreTask(): UseMutationResult<TaskResponse, Error, string> {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: restoreTask,
-    onSuccess: () => invalidateTasks(queryClient),
-    onError: (error) => {
-      refreshWhenMissing(queryClient, error)
-    },
   })
 }
 
@@ -262,19 +223,27 @@ export function useToggleTaskOccurrence(): UseMutationResult<
   })
 }
 
-/** Moves every overdue task of the group to the business today (spec 3). */
+/**
+ * Moves every overdue task of the group to the business today (spec 3). Each
+ * request settles before the next one starts, so one failure does not cancel
+ * the rest; the refresh runs once the whole group has finished.
+ */
 export function useMoveTasksToToday(
   today: string,
-): UseMutationResult<TaskResponse[], Error, readonly TaskResponse[]> {
+): UseMutationResult<MoveTasksResult, Error, readonly TaskResponse[]> {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (tasks) =>
-      Promise.all(
-        tasks.map((task) => updateTask({ id: task.id, request: moveTaskToToday(task, today) })),
-      ),
-    onSuccess: () => invalidateTasks(queryClient),
-    onError: (error) => {
-      refreshWhenMissing(queryClient, error)
+    mutationFn: async (tasks) => {
+      const failed: TaskResponse[] = []
+      for (const task of tasks) {
+        try {
+          await updateTask({ id: task.id, request: moveTaskToToday(task, today) })
+        } catch {
+          failed.push(task)
+        }
+      }
+      return { failed }
     },
+    onSettled: () => invalidateTasks(queryClient),
   })
 }
