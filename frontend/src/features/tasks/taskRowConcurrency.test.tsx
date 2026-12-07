@@ -77,8 +77,9 @@ describe('two rows clicked one after another', () => {
     })
 
     fireEvent.click(checkbox(SECOND_MARK))
+    // The completed row leaves the open list once the server answers.
     await waitFor(() => {
-      expect(checkbox('Wznów: Odpowiedzieć na maila').checked).toBe(true)
+      expect(screen.queryByText('Odpowiedzieć na maila')).toBeNull()
     })
     expect(sent(requests, 'POST', SECOND_COMPLETE)).toBe(true)
     expect(screen.getByText(TOGGLE_ERROR)).toBeTruthy()
@@ -112,8 +113,10 @@ describe('a retried row toggle', () => {
     await waitFor(() => {
       expect(screen.queryByText(TOGGLE_ERROR)).toBeNull()
     })
+    // The real list of open tasks no longer returns a completed row after the
+    // successful retry, so the row leaves Today instead of staying checked.
     await waitFor(() => {
-      expect(checkbox('Wznów: Zamówić materiały').checked).toBe(true)
+      expect(screen.queryByText('Zamówić materiały')).toBeNull()
     })
   })
 })

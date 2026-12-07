@@ -24,9 +24,11 @@ export function TaskItemRow({ task, today, pending, onToggle }: TaskItemRowProps
       priority={task.priority}
       recurrence={task.recurrence ?? null}
       state={completed ? TaskRowState.COMPLETED : TaskRowState.OPEN}
-      pending={pending}
-      onToggle={() => {
-        onToggle(task, !completed)
+      toggle={{
+        pending,
+        onToggle: () => {
+          onToggle(task, !completed)
+        },
       }}
     />
   )

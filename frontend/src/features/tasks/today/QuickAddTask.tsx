@@ -40,7 +40,7 @@ interface QuickAddTaskProps {
  */
 export function QuickAddTask({ today }: QuickAddTaskProps): ReactElement {
   const { t } = useTranslation()
-  const add = useQuickAdd(today)
+  const add = useQuickAdd({ startDate: today })
   return (
     <>
       <form className={styles.quickAdd} onSubmit={add.submit}>

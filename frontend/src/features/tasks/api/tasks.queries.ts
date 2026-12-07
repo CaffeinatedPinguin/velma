@@ -17,7 +17,9 @@ import { moveTaskToToday } from '../due/dueShift'
 import {
   clearTaskOccurrenceStatus,
   completeTask,
+  countTasks,
   createTask,
+  deleteTask,
   listTaskOccurrences,
   listTasks,
   reopenTask,
@@ -56,10 +58,14 @@ export interface MoveTasksResult {
 /** One prefix for every task screen; a change invalidates the lists and the occurrences. */
 export const tasksQueryKey = ['tasks'] as const
 const taskListsPrefix = [...tasksQueryKey, 'list'] as const
+const taskCountsPrefix = [...tasksQueryKey, 'count'] as const
 const occurrencesPrefix = [...tasksQueryKey, 'occurrences'] as const
 
 export const tasksByFilterQueryKey = (filters: TaskFilters) =>
   [...taskListsPrefix, filters] as const
+
+/** The count has its own key, so a row update never touches a cached number. */
+export const tasksCountQueryKey = (filters: TaskFilters) => [...taskCountsPrefix, filters] as const
 
 export const taskOccurrencesQueryKey = (window: TaskOccurrenceWindow) =>
   [...occurrencesPrefix, window] as const
@@ -69,6 +75,12 @@ type TasksQueryOptions = UseQueryOptions<
   Error,
   TaskResponse[],
   ReturnType<typeof tasksByFilterQueryKey>
+>
+type TasksCountQueryOptions = UseQueryOptions<
+  number,
+  Error,
+  number,
+  ReturnType<typeof tasksCountQueryKey>
 >
 type OccurrencesQueryOptions = UseQueryOptions<
   TaskOccurrenceResponse[],
@@ -81,6 +93,13 @@ export function tasksQueryOptions(filters: TaskFilters): TasksQueryOptions {
   return queryOptions({
     queryKey: tasksByFilterQueryKey(filters),
     queryFn: () => listTasks(filters),
+  })
+}
+
+export function tasksCountQueryOptions(filters: TaskFilters): TasksCountQueryOptions {
+  return queryOptions({
+    queryKey: tasksCountQueryKey(filters),
+    queryFn: () => countTasks(filters),
   })
 }
 
@@ -136,6 +155,15 @@ export function useCreateTask(): UseMutationResult<CreateTaskResponse, Error, Cr
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: createTask,
+    onSuccess: () => invalidateTasks(queryClient),
+  })
+}
+
+/** A removed task leaves every list; the failed row stays and its screen offers a retry. */
+export function useDeleteTask(): UseMutationResult<void, Error, string> {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: deleteTask,
     onSuccess: () => invalidateTasks(queryClient),
   })
 }

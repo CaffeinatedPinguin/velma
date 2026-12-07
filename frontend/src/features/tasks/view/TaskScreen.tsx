@@ -1,0 +1,49 @@
+import { Stack } from '@mantine/core'
+import type { ReactElement } from 'react'
+import { useState } from 'react'
+import { useBusinessDate } from '../../../shared/date'
+import type { TaskResponse } from '../../../shared/api/generated/types'
+import { TaskToggleAlert } from '../rows/TaskToggleAlert'
+import styles from '../screens.module.css'
+import { TaskDeleteDialog } from './TaskDeleteDialog'
+import { TaskListHeader } from './TaskListHeader'
+import { TaskQuickAdd } from './TaskQuickAdd'
+import { TaskScreenContent } from './TaskScreenContent'
+import type { TaskScreenFilter } from './taskScreenModel'
+import { useTaskScreenModel } from './taskScreenModel'
+
+export interface TaskScreenProps {
+  readonly title: string
+  readonly filter: TaskScreenFilter
+  readonly timeZone: string
+}
+
+/**
+ * One list and the Inbox share this screen: the header, the quick add, the open
+ * card and the collapsed completed section. The business day comes from the
+ * profile zone, like Today and Upcoming (ADR 0008).
+ */
+export function TaskScreen({ title, filter, timeZone }: TaskScreenProps): ReactElement {
+  const today = useBusinessDate(timeZone)
+  const model = useTaskScreenModel(filter)
+  const [deleting, setDeleting] = useState<TaskResponse | null>(null)
+  return (
+    <Stack gap="md" className={styles.page}>
+      <TaskListHeader title={title} count={model.open.length} />
+      <TaskQuickAdd filter={filter} />
+      <TaskToggleAlert toggles={model.toggles} />
+      <TaskScreenContent model={model} filter={filter} today={today} onDelete={setDeleting} />
+      {deleting === null ? null : (
+        <TaskDeleteDialog
+          task={deleting}
+          onClose={() => {
+            setDeleting(null)
+          }}
+          onDeleted={() => {
+            setDeleting(null)
+          }}
+        />
+      )}
+    </Stack>
+  )
+}

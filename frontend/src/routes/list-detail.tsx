@@ -1,5 +1,6 @@
 import { createRoute } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
+import { useMe } from '../features/auth'
 import { TaskListView } from '../features/tasks'
 import { RoutePath } from '../shared/routing/paths'
 import { appLayoutRoute } from './app'
@@ -12,7 +13,13 @@ export const listDetailRoute = createRoute({
   component: ListDetailPage,
 })
 
-function ListDetailPage(): ReactElement {
+// The layout guard has already loaded `me`; its zone is the source of the
+// business day the due texts of the rows use.
+function ListDetailPage(): ReactElement | null {
   const { listId } = listDetailRoute.useParams()
-  return <TaskListView listId={listId} />
+  const me = useMe()
+  if (me.data === undefined) {
+    return null
+  }
+  return <TaskListView listId={listId} timeZone={me.data.timeZone} />
 }

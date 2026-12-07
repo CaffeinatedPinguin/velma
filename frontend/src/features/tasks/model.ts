@@ -8,6 +8,12 @@ export const TASK_LIST_PAGE_SIZE = 100
 /** The same page size cap for the task and occurrence reads. */
 export const TASK_PAGE_SIZE = 100
 
+/** The collapsed "Completed" header reads only the total, from one tiny page. */
+export const TASK_COUNT_PAGE_SIZE = 1
+
+/** The list view and the Inbox show their open tasks in the manual server order. */
+export const TASK_LIST_ORDER = 'position,asc'
+
 /** The Upcoming window: tomorrow plus this many calendar days (spec 4). */
 export const UPCOMING_DAYS = 14
 
