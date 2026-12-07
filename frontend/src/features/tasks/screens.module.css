@@ -2,8 +2,21 @@
   width: 100%;
 }
 
+/* The title block and the optional switch share a row on desktop; the phone
+   gives the switch its own row below the title (mockup task-list.html). */
 .screenHeader {
-  gap: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--mantine-spacing-sm);
+  align-items: center;
+}
+
+.screenHeaderTitle {
+  min-width: 0;
+}
+
+.screenHeaderAction {
+  justify-self: end;
 }
 
 .quickAdd {
@@ -240,6 +253,15 @@
 }
 
 @media (max-width: 47.99em) {
+  /* A long list name must not push the List/Kanban switch away. */
+  .screenHeader {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .screenHeaderAction {
+    justify-self: start;
+  }
+
   /* The phone row has two tight lines under the title: the title block itself
      is centred vertically and the metadata line starts at the title's left
      edge with the priority mark first. Fixed block padding keeps the text off

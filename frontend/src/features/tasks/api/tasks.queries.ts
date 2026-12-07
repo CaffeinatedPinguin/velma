@@ -57,12 +57,13 @@ export interface MoveTasksResult {
 
 /** One prefix for every task screen; a change invalidates the lists and the occurrences. */
 export const tasksQueryKey = ['tasks'] as const
-const taskListsPrefix = [...tasksQueryKey, 'list'] as const
+/** The task list queries; a row update patches only these, never a count or an occurrence. */
+export const taskListsQueryKey = [...tasksQueryKey, 'list'] as const
 const taskCountsPrefix = [...tasksQueryKey, 'count'] as const
 const occurrencesPrefix = [...tasksQueryKey, 'occurrences'] as const
 
 export const tasksByFilterQueryKey = (filters: TaskFilters) =>
-  [...taskListsPrefix, filters] as const
+  [...taskListsQueryKey, filters] as const
 
 /** The count has its own key, so a row update never touches a cached number. */
 export const tasksCountQueryKey = (filters: TaskFilters) => [...taskCountsPrefix, filters] as const
@@ -183,10 +184,10 @@ export function useToggleTaskCompletion(): UseMutationResult<
     mutationFn: (input) =>
       input.completed ? completeTask(input.task.id) : reopenTask(input.task.id),
     onMutate: async (input) => {
-      await queryClient.cancelQueries({ queryKey: taskListsPrefix })
-      const previous = queryClient.getQueriesData<TaskResponse[]>({ queryKey: taskListsPrefix })
+      await queryClient.cancelQueries({ queryKey: taskListsQueryKey })
+      const previous = queryClient.getQueriesData<TaskResponse[]>({ queryKey: taskListsQueryKey })
       const completedAt = input.completed ? new Date().toISOString() : null
-      queryClient.setQueriesData<TaskResponse[]>({ queryKey: taskListsPrefix }, (tasks) =>
+      queryClient.setQueriesData<TaskResponse[]>({ queryKey: taskListsQueryKey }, (tasks) =>
         tasks === undefined ? tasks : withCompletedAt(tasks, input.task.id, completedAt),
       )
       return { previous }

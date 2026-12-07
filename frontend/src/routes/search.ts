@@ -29,3 +29,15 @@ export const loginSearchSchema = z
 export const listsSearchSchema = z
   .object({ new: searchFlag })
   .transform((search) => (search.new === undefined ? {} : { new: '1' }))
+
+// The list detail switch lives in the address, so a reload keeps the chosen view;
+// the explicit parameter wins over the remembered list preference, and an
+// unknown value is dropped instead of failing the route.
+export const listDetailSearchSchema = z
+  .object({ view: z.string().optional().catch(undefined) })
+  .transform((search) => {
+    if (search.view === 'kanban' || search.view === 'list') {
+      return { view: search.view }
+    }
+    return {}
+  })

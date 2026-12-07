@@ -1,3 +1,4 @@
+import { kanbanTexts } from './kanban/kanbanTexts'
 import { listTexts } from './view/listTexts'
 export const resources = {
   pl: {
@@ -59,6 +60,7 @@ export const resources = {
         monthly: 'co miesiąc',
         yearly: 'co rok',
       },
+      ...kanbanTexts.pl,
       today: {
         heading: 'Dziś',
         quickLabel: 'Tytuł nowego zadania',
@@ -205,6 +207,7 @@ export const resources = {
         monthly: 'monthly',
         yearly: 'yearly',
       },
+      ...kanbanTexts.en,
       today: {
         heading: 'Today',
         quickLabel: 'New task title',

@@ -1,5 +1,5 @@
 import { Stack } from '@mantine/core'
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { useState } from 'react'
 import { useBusinessDate } from '../../../shared/date'
 import type { TaskResponse } from '../../../shared/api/generated/types'
@@ -16,6 +16,7 @@ export interface TaskScreenProps {
   readonly title: string
   readonly filter: TaskScreenFilter
   readonly timeZone: string
+  readonly headerAction?: ReactNode
 }
 
 /**
@@ -23,13 +24,18 @@ export interface TaskScreenProps {
  * card and the collapsed completed section. The business day comes from the
  * profile zone, like Today and Upcoming (ADR 0008).
  */
-export function TaskScreen({ title, filter, timeZone }: TaskScreenProps): ReactElement {
+export function TaskScreen({
+  title,
+  filter,
+  timeZone,
+  headerAction,
+}: TaskScreenProps): ReactElement {
   const today = useBusinessDate(timeZone)
   const model = useTaskScreenModel(filter)
   const [deleting, setDeleting] = useState<TaskResponse | null>(null)
   return (
     <Stack gap="md" className={styles.page}>
-      <TaskListHeader title={title} count={model.open.length} />
+      <TaskListHeader title={title} count={model.open.length} action={headerAction} />
       <TaskQuickAdd filter={filter} />
       <TaskToggleAlert toggles={model.toggles} />
       <TaskScreenContent model={model} filter={filter} today={today} onDelete={setDeleting} />
