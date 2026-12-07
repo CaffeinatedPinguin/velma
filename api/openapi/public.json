@@ -4,7 +4,7 @@
       "ApiException" : {
         "properties" : {
           "code" : {
-            "enum" : [ "file_too_large", "file_type_not_allowed", "file_name_invalid", "invalid_credentials", "tag_not_found", "tag_name_taken", "tag_name_invalid", "task_list_not_found", "task_list_name_invalid", "task_list_position_invalid", "kanban_column_not_found", "kanban_column_name_invalid", "kanban_column_position_invalid", "kanban_column_not_in_list", "task_list_not_empty", "task_not_found", "task_archived", "task_not_active", "task_title_invalid", "task_description_invalid", "task_zone_invalid", "task_tags_too_many", "invalid_task_filter", "invalid_schedule", "invalid_schedule_range", "recurrence_requires_schedule", "recurrence_not_allowed_for_multi_day_range", "recurrence_weekdays_anchor_invalid", "invalid_occurrence_window", "occurrence_not_in_series", "task_not_recurring", "occurrence_status_invalid", "bad_request", "validation_failed", "invalid_body", "unknown_field", "invalid_sort", "valid_time_zone", "unauthenticated", "forbidden", "not_found", "method_not_allowed", "not_acceptable", "unsupported_media_type", "payload_too_large", "too_many_requests", "internal_error" ],
+            "enum" : [ "file_too_large", "file_type_not_allowed", "file_name_invalid", "invalid_credentials", "tag_not_found", "tag_name_taken", "tag_name_invalid", "task_list_not_found", "task_list_name_invalid", "task_list_position_invalid", "kanban_column_not_found", "kanban_column_name_invalid", "kanban_column_position_invalid", "kanban_column_not_in_list", "task_list_not_empty", "task_not_found", "task_archived", "task_not_active", "task_title_invalid", "task_description_invalid", "task_zone_invalid", "task_tags_too_many", "invalid_task_filter", "invalid_schedule", "invalid_schedule_range", "recurrence_requires_schedule", "recurrence_not_allowed_for_multi_day_range", "recurrence_weekdays_anchor_invalid", "invalid_occurrence_window", "occurrence_not_in_series", "task_not_recurring", "occurrence_status_invalid", "invalid_reminder", "reminder_requires_schedule", "reminder_not_allowed_for_range", "bad_request", "validation_failed", "invalid_body", "unknown_field", "invalid_sort", "valid_time_zone", "unauthenticated", "forbidden", "not_found", "method_not_allowed", "not_acceptable", "unsupported_media_type", "payload_too_large", "too_many_requests", "internal_error" ],
             "type" : "string"
           },
           "detail" : {
@@ -466,6 +466,15 @@
               "type" : "null"
             } ]
           },
+          "reminders" : {
+            "description" : "The unique reminder minutes before the reference moment; sorted ascending",
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "maxItems" : 10,
+            "type" : [ "array", "null" ]
+          },
           "startAt" : {
             "description" : "The local start of a timed schedule",
             "format" : "date-time",
@@ -671,6 +680,14 @@
               "type" : "null"
             } ]
           },
+          "reminders" : {
+            "description" : "The reminder minutes before the reference moment, sorted ascending",
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
           "startAt" : {
             "description" : "The local start of a timed schedule",
             "format" : "date-time",
@@ -698,7 +715,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "id", "overdue", "priority", "tagIds", "title" ],
+        "required" : [ "id", "overdue", "priority", "reminders", "tagIds", "title" ],
         "type" : "object"
       },
       "TaskUpdateRequest" : {
@@ -743,6 +760,15 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "reminders" : {
+            "description" : "The unique reminder minutes before the reference moment; sorted ascending",
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "maxItems" : 10,
+            "type" : [ "array", "null" ]
           },
           "startAt" : {
             "description" : "The local start of a timed schedule",

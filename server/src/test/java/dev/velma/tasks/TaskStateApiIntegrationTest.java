@@ -318,15 +318,15 @@ class TaskStateApiIntegrationTest extends SecurityIntegrationTest {
     }
 
     private Task taskOf(Person owner, String title) {
-        TaskDraft draft =
-                new TaskDraft(title, null, TaskPriority.NONE, null, List.of(), null, null, null, null, null, null);
+        TaskDraft draft = new TaskDraft(
+                title, null, TaskPriority.NONE, null, List.of(), null, null, null, null, null, null, null);
         return bean(TaskService.class).create(owner.id(), draft);
     }
 
     private Task scheduledTaskOf(Person owner, String title) {
         LocalDateTime startAt = LocalDateTime.of(2025, 7, 1, 9, 0);
-        TaskDraft draft =
-                new TaskDraft(title, null, TaskPriority.NONE, null, List.of(), null, null, startAt, null, null, null);
+        TaskDraft draft = new TaskDraft(
+                title, null, TaskPriority.NONE, null, List.of(), null, null, startAt, null, null, null, null);
         return bean(TaskService.class).create(owner.id(), draft);
     }
 

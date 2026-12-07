@@ -1,7 +1,7 @@
 package dev.velma.tasks;
 
 import dev.velma.identity.PersonId;
-import dev.velma.tasks.internal.TaskStore;
+import dev.velma.tasks.internal.TaskCardMover;
 import dev.velma.web.ApiException;
 import java.util.Objects;
 import java.util.UUID;
@@ -18,7 +18,7 @@ public class TaskCardService {
 
     private static final String COLUMN_POINTER = "/kanbanColumnId";
 
-    private final TaskStore store;
+    private final TaskCardMover mover;
 
     /**
      * Moves an open card to a 1-based position of a column of the task list, or out of every column
@@ -26,7 +26,7 @@ public class TaskCardService {
      * is the task after the move.
      */
     public Task moveCard(PersonId person, UUID id, @Nullable UUID columnId, int targetPosition) {
-        TaskStore.CardMove move = store.moveCard(person, id, columnId, targetPosition);
+        TaskCardMover.CardMove move = mover.moveCard(person, id, columnId, targetPosition);
         Task moved = switch (move.outcome()) {
             case MOVED -> Objects.requireNonNull(move.task());
             case TASK_NOT_FOUND -> throw rejectedTask(id, person);

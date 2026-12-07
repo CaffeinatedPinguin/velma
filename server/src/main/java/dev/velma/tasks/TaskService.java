@@ -122,29 +122,29 @@ public class TaskService {
 
     /** Marks the task completed; completing an archived task is a conflict. */
     public Task complete(PersonId person, UUID id) {
-        return changed(store.complete(person, id), person, id, "Completed");
+        return changed(store.complete(person, id), person, id, StateAction.COMPLETED);
     }
 
     /** Clears the completion; reopening an archived task is a conflict. */
     public Task reopen(PersonId person, UUID id) {
-        return changed(store.reopen(person, id), person, id, "Reopened");
+        return changed(store.reopen(person, id), person, id, StateAction.REOPENED);
     }
 
     /** Archives the task and keeps its completion. */
     public Task archive(PersonId person, UUID id) {
-        return changed(store.archive(person, id), person, id, "Archived");
+        return changed(store.archive(person, id), person, id, StateAction.ARCHIVED);
     }
 
     /** Restores the task and keeps its completion. */
     public Task restore(PersonId person, UUID id) {
-        return changed(store.restore(person, id), person, id, "Restored");
+        return changed(store.restore(person, id), person, id, StateAction.RESTORED);
     }
 
     /**
      * Logs an actual state change and a missing task, so a repeated call leaves no line behind but a
-     * rejected one is not silent.
+     * rejected one is not silent. The store drops the pending reminders in the same transaction.
      */
-    private static Task changed(Optional<TaskStore.StateChange> result, PersonId person, UUID id, String action) {
+    private Task changed(Optional<TaskStore.StateChange> result, PersonId person, UUID id, StateAction action) {
         if (result.isEmpty()) {
             log.info("Rejected a state change ({}): task {} of person {} does not exist.", action, id, person.value());
             throw TaskError.TASK_NOT_FOUND.exception();
@@ -181,5 +181,24 @@ public class TaskService {
     private static boolean isDescriptionValid(@Nullable String description) {
         return description == null
                 || description.codePointCount(0, description.length()) <= TaskDraft.DESCRIPTION_MAX_LENGTH;
+    }
+
+    /** One idempotent state transition; the label is the log line. */
+    private enum StateAction {
+        COMPLETED("Completed"),
+        REOPENED("Reopened"),
+        ARCHIVED("Archived"),
+        RESTORED("Restored");
+
+        private final String label;
+
+        StateAction(String label) {
+            this.label = label;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
     }
 }
