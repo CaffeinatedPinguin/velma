@@ -13,11 +13,13 @@ export interface QuickAddModel {
 }
 
 /**
- * The quick add state. Submit and retry share one sender, and a success clears
- * the field only when it still holds the sent title, so a title typed while the
- * request was in flight survives (spec 3).
+ * The quick add state. Only the title comes from the field; the caller decides
+ * the rest of the task (today's date, an owning list or nothing for the Inbox).
+ * Submit and retry share one sender, and a success clears the field only when
+ * it still holds the sent title, so a title typed while the request was in
+ * flight survives (spec 3).
  */
-export function useQuickAdd(today: string): QuickAddModel {
+export function useQuickAdd(extra: Omit<CreateTaskRequest, 'title'>): QuickAddModel {
   const create = useCreateTask()
   const [title, setTitle] = useState('')
 
@@ -38,7 +40,7 @@ export function useQuickAdd(today: string): QuickAddModel {
     if (value === '') {
       return
     }
-    send({ title: value, startDate: today })
+    send({ ...extra, title: value })
   }
 
   return {

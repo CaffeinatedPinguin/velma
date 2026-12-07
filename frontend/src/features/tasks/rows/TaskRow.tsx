@@ -1,7 +1,7 @@
 import { Checkbox, Tooltip } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { IconRepeat } from '@tabler/icons-react'
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Recurrence, TaskPriority } from '../../../shared/api/generated/types'
 import { MOBILE_QUERY } from '../model'
@@ -19,6 +19,12 @@ const PRIORITY_MARK: Readonly<Record<TaskPriority, string | null>> = {
   HIGH: '!!!',
 }
 
+/** The completion box and the change it starts; null hides the box (a series). */
+export interface TaskRowToggle {
+  readonly pending: boolean
+  readonly onToggle: () => void
+}
+
 export interface TaskRowProps {
   readonly title: string
   readonly meta: string | null
@@ -26,8 +32,8 @@ export interface TaskRowProps {
   readonly priority: TaskPriority
   readonly recurrence: Recurrence | null
   readonly state: TaskRowState
-  readonly pending: boolean
-  readonly onToggle: () => void
+  readonly toggle: TaskRowToggle | null
+  readonly action?: ReactNode
 }
 
 interface TaskRowMetaProps {
@@ -49,29 +55,32 @@ function TaskRowMeta({
   if (PRIORITY_MARK[priority] === null && !skipped && meta === null && recurrence === null) {
     return null
   }
+  const repeating =
+    recurrence === null
+      ? null
+      : t('tasks.row.repeating', { rule: t(`tasks.recurrence.${recurrence.toLowerCase()}`) })
   return (
     <span className={styles.taskMeta} data-overdue={overdue}>
       <TaskPriorityMark priority={priority} />
       {skipped ? <span className={styles.taskSkipped}>{t('tasks.row.skipped')}</span> : null}
       {meta === null ? null : <span>{meta}</span>}
-      {recurrence === null ? null : (
+      {repeating === null ? null : (
         <span className={styles.taskRepeating}>
           <IconRepeat size="0.75rem" aria-hidden />
-          {t('tasks.row.repeating', { rule: t(`tasks.recurrence.${recurrence.toLowerCase()}`) })}
+          {repeating}
         </span>
       )}
     </span>
   )
 }
 
-interface TaskRowToggleProps {
+interface TaskRowToggleBoxProps {
   readonly title: string
   readonly state: TaskRowState
-  readonly pending: boolean
-  readonly onToggle: () => void
+  readonly toggle: TaskRowToggle
 }
 
-function TaskRowToggle({ title, state, pending, onToggle }: TaskRowToggleProps): ReactElement {
+function TaskRowToggleBox({ title, state, toggle }: TaskRowToggleBoxProps): ReactElement {
   const { t } = useTranslation()
   const isPhone = useMediaQuery(MOBILE_QUERY)
   return (
@@ -79,10 +88,10 @@ function TaskRowToggle({ title, state, pending, onToggle }: TaskRowToggleProps):
       <Checkbox
         checked={state === TaskRowState.COMPLETED}
         indeterminate={state === TaskRowState.SKIPPED}
-        disabled={pending}
+        disabled={toggle.pending}
         aria-label={t(TASK_ROW_LABEL_KEY[state], { title })}
         size={isPhone ? PHONE_CHECKBOX_SIZE : DESKTOP_CHECKBOX_SIZE}
-        onChange={onToggle}
+        onChange={toggle.onToggle}
       />
     </label>
   )
@@ -144,8 +153,10 @@ function TaskPriorityMark({ priority }: { readonly priority: TaskPriority }): Re
  * the priority text mark lives in the metadata line, after the title, so a set
  * priority cannot shift the checkbox (desktop and phone). On the desktop the
  * metadata sits at the end of the line; on the phone it is the second line
- * under the title. The priority bar and the overdue text carry the state
- * together with the text, never colour alone (ADR 0009).
+ * under the title. A repeating series has no box, because the API completes
+ * its occurrences; the list screen puts the row menu in the action slot. The
+ * priority bar and the overdue text carry the state together with the text,
+ * never colour alone (ADR 0009).
  */
 export function TaskRow({
   title,
@@ -154,8 +165,8 @@ export function TaskRow({
   priority,
   recurrence,
   state,
-  pending,
-  onToggle,
+  toggle,
+  action,
 }: TaskRowProps): ReactElement {
   const skipped = state === TaskRowState.SKIPPED
   return (
@@ -166,7 +177,7 @@ export function TaskRow({
       data-skipped={state === TaskRowState.SKIPPED}
     >
       <span className={styles.taskPriority} data-priority={priority} aria-hidden />
-      <TaskRowToggle title={title} state={state} pending={pending} onToggle={onToggle} />
+      {toggle === null ? null : <TaskRowToggleBox title={title} state={state} toggle={toggle} />}
       <TaskRowBody
         title={title}
         meta={meta}
@@ -175,6 +186,7 @@ export function TaskRow({
         skipped={skipped}
         priority={priority}
       />
+      {action === undefined ? null : <span className={styles.taskAction}>{action}</span>}
     </li>
   )
 }

@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { mockApi } from '../../test/apiAdapter'
-import type { ApiReply, ApiResponder } from '../../test/apiAdapter'
+import type { ApiReply, ApiRequest, ApiResponder } from '../../test/apiAdapter'
 import {
   LIST_HOME,
   LIST_WORK,
@@ -14,8 +14,55 @@ import {
 } from '../../test/taskListsApi'
 import { openListMenu, setUpTaskListsScreen } from '../../test/taskListsScreen'
 import { renderApp } from '../../test/renderApp'
+import { TASK_RECURRING, TASK_TODAY, TASKS_PATH, tasksResponder } from '../../test/tasksApi'
+import type { TaskDataset } from '../../test/tasksApi'
 
 setUpTaskListsScreen()
+
+const EMPTY_DATASET: TaskDataset = { tasks: [], occurrences: [] }
+const LIST_TASK = {
+  ...TASK_TODAY,
+  id: 'aaaa1111-1111-4111-8111-111111111111',
+  title: 'Wysłać fakturę',
+  listId: LIST_WORK.id,
+}
+const OTHER_TASK = {
+  ...TASK_TODAY,
+  id: 'bbbb2222-2222-4222-8222-222222222222',
+  title: 'Zadanie z innej listy',
+  listId: LIST_HOME.id,
+}
+const INBOX_TASK = {
+  ...TASK_TODAY,
+  id: 'cccc3333-3333-4333-8333-333333333333',
+  title: 'Kupić mleko',
+  listId: null,
+}
+const SERIES_TASK = {
+  ...TASK_RECURRING,
+  title: 'Kopia zapasowa',
+  listId: LIST_WORK.id,
+}
+
+const listViewResponder = (
+  dataset: TaskDataset = EMPTY_DATASET,
+  overrides: Readonly<Record<string, ApiReply | Promise<ApiReply>>> = {},
+): ApiResponder => {
+  const tasks = tasksResponder(dataset, overrides)
+  const lists = taskListsResponder()
+  return (request) => (request.url.startsWith(TASKS_PATH) ? tasks(request) : lists(request))
+}
+
+function withTasks(responder: ApiResponder): ApiResponder {
+  const tasks = tasksResponder(EMPTY_DATASET)
+  return (request) => (request.url.startsWith(TASKS_PATH) ? tasks(request) : responder(request))
+}
+
+function renderList(path: string, responder: ApiResponder = listViewResponder()): ApiRequest[] {
+  const requests = mockApi(responder)
+  renderApp(path)
+  return requests
+}
 
 function card(): HTMLElement {
   return screen.getByRole('region', { name: 'Listy' })
@@ -39,7 +86,7 @@ function renameResponder(): ApiResponder {
     ) {
       return { status: 200, data: taskListPage([LIST_WORK, { ...LIST_HOME, name }]) }
     }
-    return base(request)
+    return withTasks(base)(request)
   }
 }
 
@@ -65,7 +112,7 @@ function deleteResponder(): ApiResponder {
     ) {
       return { status: 200, data: taskListPage(deleted ? [LIST_WORK] : [LIST_WORK, LIST_HOME]) }
     }
-    return base(request)
+    return withTasks(base)(request)
   }
 }
 
@@ -82,8 +129,7 @@ async function renameDomTo(name: string): Promise<void> {
 
 describe('the list view query', () => {
   it('loads one list from the shared query options with one request', async () => {
-    const requests = mockApi(taskListsResponder())
-    renderApp(`/lists/${LIST_HOME.id}`)
+    const requests = renderList(`/lists/${LIST_HOME.id}`)
 
     expect(await screen.findByRole('heading', { name: 'Dom' })).toBeTruthy()
     expect(
@@ -149,5 +195,103 @@ describe('a list deleted elsewhere', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/')
     })
+  })
+})
+
+describe('the tasks of a list', () => {
+  it('shows the open tasks of the list and not those of another list', async () => {
+    renderList(
+      `/lists/${LIST_WORK.id}`,
+      listViewResponder({ tasks: [LIST_TASK, OTHER_TASK], occurrences: [] }),
+    )
+
+    const open = await screen.findByRole('region', { name: 'Otwarte' })
+    expect(within(open).getByText('Wysłać fakturę')).toBeTruthy()
+    expect(within(open).queryByText('Zadanie z innej listy')).toBeNull()
+    expect(screen.getAllByText('1 zadanie')).toHaveLength(2)
+  })
+
+  it('shows the inbox tasks and not the tasks of a list', async () => {
+    renderList(
+      '/lists/inbox',
+      listViewResponder({ tasks: [INBOX_TASK, LIST_TASK], occurrences: [] }),
+    )
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Skrzynka' })).toBeTruthy()
+    const open = await screen.findByRole('region', { name: 'Otwarte' })
+    expect(within(open).getByText('Kupić mleko')).toBeTruthy()
+    expect(within(open).queryByText('Wysłać fakturę')).toBeNull()
+  })
+
+  it('shows a repeating series with its mark and without a completion box', async () => {
+    renderList(
+      `/lists/${LIST_WORK.id}`,
+      listViewResponder({ tasks: [SERIES_TASK], occurrences: [] }),
+    )
+
+    const open = await screen.findByRole('region', { name: 'Otwarte' })
+    expect(within(open).getByText('Kopia zapasowa')).toBeTruthy()
+    expect(within(open).getByText('Powtarza się: co tydzień')).toBeTruthy()
+    expect(within(open).queryByRole('checkbox')).toBeNull()
+  })
+})
+
+describe('a completion on the list', () => {
+  it('moves the task into the collapsed completed section', async () => {
+    const requests = renderList(
+      `/lists/${LIST_WORK.id}`,
+      listViewResponder({ tasks: [LIST_TASK], occurrences: [] }),
+    )
+
+    const open = await screen.findByRole('region', { name: 'Otwarte' })
+    fireEvent.click(
+      within(open).getByRole('checkbox', { name: 'Oznacz jako ukończone: Wysłać fakturę' }),
+    )
+    await waitFor(() => {
+      expect(requests.some((request) => request.method === 'POST')).toBe(true)
+    })
+    await waitFor(() => {
+      expect(screen.queryByText('Wysłać fakturę')).toBeNull()
+    })
+    expect(await screen.findByText('Brak otwartych zadań')).toBeTruthy()
+    expect(screen.queryByText('Ta lista jest pusta')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pokaż' }))
+    const completed = await screen.findByRole('region', { name: 'Ukończone' })
+    expect(await within(completed).findByText('Wysłać fakturę')).toBeTruthy()
+    expect(within(completed).getByRole('checkbox', { name: 'Wznów: Wysłać fakturę' })).toBeTruthy()
+  })
+})
+
+describe('the quick add of a list', () => {
+  it('adds the task to the list without a date and shows it', async () => {
+    const requests = renderList(`/lists/${LIST_WORK.id}`)
+    const input = await screen.findByRole('textbox', { name: 'Tytuł nowego zadania' })
+    fireEvent.change(input, { target: { value: 'Nowe zadanie' } })
+    const form = input.closest('form')
+    if (form === null) {
+      throw new Error('The quick add field is not in a form')
+    }
+    fireEvent.submit(form)
+
+    await waitFor(() => {
+      expect(requests.some((request) => request.method === 'POST')).toBe(true)
+    })
+    const post = requests.find((request) => request.method === 'POST')
+    expect(JSON.parse(post?.data as string)).toEqual({
+      title: 'Nowe zadanie',
+      listId: LIST_WORK.id,
+    })
+    expect(await screen.findByText('Nowe zadanie')).toBeTruthy()
+  })
+})
+
+describe('an empty list', () => {
+  it('shows the empty state of the mockup', async () => {
+    renderList(`/lists/${LIST_WORK.id}`)
+
+    expect(await screen.findByText('Ta lista jest pusta')).toBeTruthy()
+    expect(screen.getByText('Dodaj pierwsze zadanie, aby zacząć.')).toBeTruthy()
+    expect(screen.queryByText('Brak otwartych zadań')).toBeNull()
   })
 })

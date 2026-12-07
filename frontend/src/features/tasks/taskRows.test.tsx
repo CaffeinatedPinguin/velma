@@ -6,12 +6,12 @@ import {
   DEFAULT_DATASET,
   OCCURRENCE_TODAY,
   OCCURRENCES_PATH,
+  RECURRING_ID,
   TASK_OVERDUE,
   TASK_TODAY,
   TASKS_PATH,
   TODAY,
   TODAY_ID,
-  RECURRING_ID,
   tasksResponder,
 } from '../../test/tasksApi'
 import { internalFailure } from '../../test/taskListsApi'

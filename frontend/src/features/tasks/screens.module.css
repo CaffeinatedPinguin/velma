@@ -185,6 +185,41 @@
   gap: 0.125rem;
 }
 
+.taskAction {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+.rowMenu {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Collapsed "Completed" section: one header row with the show/hide control. */
+.completedHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  min-height: 2rem;
+  padding-inline: var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--app-color-border-soft);
+  background: var(--app-color-selected);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.completedCount {
+  color: var(--app-color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.completedAction {
+  margin-left: auto;
+}
+
 .skeletonRow {
   display: flex;
   align-items: center;
@@ -217,6 +252,11 @@
   }
 
   .taskToggle {
+    min-width: var(--app-size-control-touch);
+    min-height: var(--app-size-control-touch);
+  }
+
+  .rowMenu {
     min-width: var(--app-size-control-touch);
     min-height: var(--app-size-control-touch);
   }

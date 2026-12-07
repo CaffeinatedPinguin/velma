@@ -23,9 +23,9 @@ export function TaskListDeleteDialog({
   const model = useTaskListDelete(list, onDeleted, onMissing)
 
   return (
-    <AppDialog title={t('tasks.deleteTitle', { name: list.name })} onClose={onClose}>
+    <AppDialog title={t('tasks.list.deleteTitle', { name: list.name })} onClose={onClose}>
       <Stack gap="md">
-        <Text size="sm">{t('tasks.deleteText')}</Text>
+        <Text size="sm">{t('tasks.list.deleteText')}</Text>
         {model.error === null ? null : <Alert color="red">{model.error}</Alert>}
         <div className={styles.footer}>
           <Button variant="default" onClick={onClose}>

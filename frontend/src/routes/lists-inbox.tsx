@@ -1,14 +1,17 @@
-import { Title } from '@mantine/core'
 import { createRoute } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useMe } from '../features/auth'
+import { TaskInboxView } from '../features/tasks'
 import { RoutePath } from '../shared/routing/paths'
 import { appLayoutRoute } from './app'
 
-// The virtual Inbox has no API row; its view only carries the title for now.
-function InboxPage(): ReactElement {
-  const { t } = useTranslation()
-  return <Title order={1}>{t('tasks.inbox')}</Title>
+// The virtual Inbox has no API row; its screen asks for tasks by the `inbox` flag.
+function InboxPage(): ReactElement | null {
+  const me = useMe()
+  if (me.data === undefined) {
+    return null
+  }
+  return <TaskInboxView timeZone={me.data.timeZone} />
 }
 
 export const listsInboxRoute = createRoute({

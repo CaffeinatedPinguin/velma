@@ -12,12 +12,15 @@ import type {
   UpdateTaskRequest,
   UpdateTaskResponse,
 } from '../../../shared/api/generated/types'
-import { TASK_PAGE_SIZE } from '../model'
+import { TASK_COUNT_PAGE_SIZE, TASK_PAGE_SIZE } from '../model'
 
 const TASKS_PATH = operationPath('getTasks', {})
 
 /** The supported filters of the task list; a missing filter is not sent. */
-export type TaskFilters = Pick<GetTasksQuery, 'state' | 'dueFrom' | 'dueTo' | 'overdue'>
+export type TaskFilters = Pick<
+  GetTasksQuery,
+  'state' | 'dueFrom' | 'dueTo' | 'overdue' | 'listId' | 'inbox' | 'sort'
+>
 
 export interface UpdateTaskInput {
   readonly id: string
@@ -43,8 +46,9 @@ export interface OccurrenceInput {
 async function fetchTaskPage(
   filters: TaskFilters,
   page: number,
+  size: number = TASK_PAGE_SIZE,
 ): Promise<PageResponseTaskResponse> {
-  const params: GetTasksQuery = { page, size: TASK_PAGE_SIZE, ...filters }
+  const params: GetTasksQuery = { page, size, ...filters }
   const response = await serverClient.get<PageResponseTaskResponse>(TASKS_PATH, { params })
   return response.data
 }
@@ -58,6 +62,12 @@ export async function listTasks(filters: TaskFilters = {}): Promise<TaskResponse
     tasks.push(...next.items)
   }
   return tasks
+}
+
+/** The total of the filtered list from one small page, without downloading its rows. */
+export async function countTasks(filters: TaskFilters = {}): Promise<number> {
+  const page = await fetchTaskPage(filters, 0, TASK_COUNT_PAGE_SIZE)
+  return page.totalElements
 }
 
 export async function createTask(request: CreateTaskRequest): Promise<CreateTaskResponse> {
@@ -84,6 +94,10 @@ export async function completeTask(id: string): Promise<TaskResponse> {
 export async function reopenTask(id: string): Promise<TaskResponse> {
   const response = await serverClient.post<TaskResponse>(operationPath('reopenTask', { id }))
   return response.data
+}
+
+export async function deleteTask(id: string): Promise<void> {
+  await serverClient.delete<unknown>(operationPath('deleteTask', { id }))
 }
 
 export async function listTaskOccurrences(

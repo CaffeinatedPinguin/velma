@@ -41,9 +41,11 @@ export function TaskOccurrenceItemRow({
       priority={task.priority}
       recurrence={task.recurrence ?? null}
       state={state}
-      pending={pending}
-      onToggle={() => {
-        onToggle(occurrence, state === TaskRowState.OPEN)
+      toggle={{
+        pending,
+        onToggle: () => {
+          onToggle(occurrence, state === TaskRowState.OPEN)
+        },
       }}
     />
   )

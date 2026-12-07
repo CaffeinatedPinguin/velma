@@ -1,6 +1,8 @@
+import { listTexts } from './view/listTexts'
 export const resources = {
   pl: {
     tasks: {
+      ...listTexts.pl,
       heading: 'Moje listy',
       inbox: 'Skrzynka',
       newList: 'Nowa lista',
@@ -23,9 +25,6 @@ export const resources = {
       taskLoadError: 'Nie udało się wczytać zadań.',
       saveError: 'Nie udało się zapisać listy.',
       deleteError: 'Nie udało się usunąć listy.',
-      orderError: 'Nie udało się zmienić kolejności list.',
-      archiveError: 'Nie udało się zmienić stanu listy.',
-      retryOrder: 'Ponów zmianę kolejności',
       retry: 'Ponów',
       menuLabel: 'Akcje listy „{{name}}”',
       rename: 'Zmień nazwę',
@@ -45,6 +44,7 @@ export const resources = {
         many: '{{count}} zadań',
       },
       row: {
+        ...listTexts.pl.row,
         complete: 'Oznacz jako ukończone: {{title}}',
         reopen: 'Wznów: {{title}}',
         reopenSkipped: 'Oznacz jako otwarte: {{title}}',
@@ -77,8 +77,6 @@ export const resources = {
         emptyTitle: 'Nic nadchodzącego',
         emptyText: 'Zadania z terminem w najbliższych dwóch tygodniach pojawią się tutaj.',
       },
-      deleteTitle: 'Usunąć listę „{{name}}”?',
-      deleteText: 'Usunięcie listy jest nieodwracalne.',
       due: {
         title: 'Ustaw termin',
         dateTitle: 'Data',
@@ -150,6 +148,7 @@ export const resources = {
   },
   en: {
     tasks: {
+      ...listTexts.en,
       heading: 'My lists',
       inbox: 'Inbox',
       newList: 'New list',
@@ -172,9 +171,6 @@ export const resources = {
       taskLoadError: 'Could not load the tasks.',
       saveError: 'Could not save the list.',
       deleteError: 'Could not delete the list.',
-      orderError: 'Could not change the list order.',
-      archiveError: 'Could not change the list state.',
-      retryOrder: 'Retry the reorder',
       retry: 'Retry',
       menuLabel: 'List actions for “{{name}}”',
       rename: 'Rename',
@@ -194,6 +190,7 @@ export const resources = {
         many: '{{count}} tasks',
       },
       row: {
+        ...listTexts.en.row,
         complete: 'Mark as complete: {{title}}',
         reopen: 'Reopen: {{title}}',
         reopenSkipped: 'Mark as open: {{title}}',
@@ -226,8 +223,6 @@ export const resources = {
         emptyTitle: 'Nothing upcoming',
         emptyText: 'Tasks due in the next two weeks will appear here.',
       },
-      deleteTitle: 'Delete list “{{name}}”?',
-      deleteText: 'Deleting a list cannot be undone.',
       due: {
         title: 'Set due date',
         dateTitle: 'Date',

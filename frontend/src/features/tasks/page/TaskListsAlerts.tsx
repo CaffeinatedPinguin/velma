@@ -15,15 +15,15 @@ export function TaskListsAlerts({ model }: TaskListsAlertsProps): ReactElement {
     <>
       {model.failedMove === null ? null : (
         <TaskListRetryAlert
-          message={t('tasks.orderError')}
-          retryLabel={t('tasks.retryOrder')}
+          message={t('tasks.list.orderError')}
+          retryLabel={t('tasks.list.retryOrder')}
           pending={model.movePending}
           onRetry={model.retryMove}
         />
       )}
       {model.failedArchive === null ? null : (
         <TaskListRetryAlert
-          message={t('tasks.archiveError')}
+          message={t('tasks.list.archiveError')}
           retryLabel={t('tasks.retry')}
           pending={model.archivePending}
           onRetry={model.retryArchive}
