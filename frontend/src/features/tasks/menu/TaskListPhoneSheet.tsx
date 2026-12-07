@@ -1,4 +1,4 @@
-import { ActionIcon, Drawer, UnstyledButton } from '@mantine/core'
+import { ActionIcon, Drawer, Tooltip, UnstyledButton } from '@mantine/core'
 import { IconDots } from '@tabler/icons-react'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -14,20 +14,33 @@ interface TaskListPhoneSheetProps {
   readonly items: readonly TaskListMenuItem[]
 }
 
+interface PhoneMenuButtonProps {
+  readonly label: string
+  readonly onOpen: () => void
+}
+
+function PhoneMenuButton({ label, onOpen }: PhoneMenuButtonProps): ReactElement {
+  return (
+    <Tooltip label={label} events={{ hover: true, focus: true, touch: false }}>
+      <ActionIcon
+        variant="subtle"
+        color="gray"
+        aria-label={label}
+        onClick={onOpen}
+        style={{ minWidth: TOUCH_TARGET_REM, minHeight: TOUCH_TARGET_REM }}
+      >
+        <IconDots aria-hidden />
+      </ActionIcon>
+    </Tooltip>
+  )
+}
+
 export function TaskListPhoneSheet({ list, label, items }: TaskListPhoneSheetProps): ReactElement {
   const { t } = useTranslation()
   const menu = useTaskListMenu()
   return (
     <>
-      <ActionIcon
-        variant="subtle"
-        color="gray"
-        aria-label={label}
-        onClick={menu.open}
-        style={{ minWidth: TOUCH_TARGET_REM, minHeight: TOUCH_TARGET_REM }}
-      >
-        <IconDots aria-hidden />
-      </ActionIcon>
+      <PhoneMenuButton label={label} onOpen={menu.open} />
       <Drawer
         opened={menu.opened}
         onClose={menu.close}

@@ -1,7 +1,7 @@
 import type { TaskOccurrenceResponse, TaskResponse } from '../../../shared/api/generated/types'
 import type { TaskDueWindow } from '../model'
 import type { OccurrenceItem } from '../rows/occurrenceItems'
-import { pairOccurrences } from '../rows/occurrenceItems'
+import { countedOccurrences, pairOccurrences } from '../rows/occurrenceItems'
 
 interface TaskDay {
   readonly date: string
@@ -43,7 +43,12 @@ function dayOf(
 ): UpcomingDay {
   const tasks = taskItems.filter((item) => item.date === date).map((item) => item.task)
   const occurrences = items.filter((item) => item.occurrence.date === date)
-  return { date, tasks, occurrences, count: tasks.length + occurrences.length }
+  return {
+    date,
+    tasks,
+    occurrences,
+    count: tasks.length + countedOccurrences(occurrences).length,
+  }
 }
 
 /** The future tasks and occurrences grouped by their day, earliest first (spec 4). */

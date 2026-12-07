@@ -1,5 +1,5 @@
 .page {
-  max-width: 45rem;
+  width: 100%;
 }
 
 .screenHeader {
@@ -95,6 +95,34 @@
   background: var(--app-color-accent-text);
 }
 
+/* A narrow text mark in the metadata line: the priority never relies on colour
+   alone (ADR 0009). It sits after the title, so it cannot push the title or the
+   completion box, and its width stays small. */
+.taskPriorityMark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.125rem;
+  color: var(--app-color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: -0.0625em;
+  line-height: 1;
+}
+
+.taskPriorityMark[data-priority='HIGH'] {
+  color: var(--app-color-danger);
+}
+
+.taskPriorityMark[data-priority='MEDIUM'] {
+  color: var(--app-color-warning-text);
+}
+
+.taskPriorityMark[data-priority='LOW'] {
+  color: var(--app-color-accent-text);
+}
+
 /* The label makes the whole 44 px box a completion target on the phone. */
 .taskToggle {
   display: flex;
@@ -102,6 +130,16 @@
   align-items: center;
   justify-content: center;
   min-width: 1rem;
+}
+
+/* The title and its metadata share one block so the metadata (and the priority
+   mark inside it) can never move the checkbox. */
+.taskBody {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
 }
 
 .taskTitle {
@@ -167,14 +205,41 @@
 }
 
 @media (max-width: 47.99em) {
+  /* The phone row has two tight lines under the title: the title block itself
+     is centred vertically and the metadata line starts at the title's left
+     edge with the priority mark first. Fixed block padding keeps the text off
+     the row border. */
   .taskRow {
+    align-items: center;
     min-height: 3.5rem;
+    padding-block: var(--mantine-spacing-xs);
     font-size: 1rem;
   }
 
   .taskToggle {
     min-width: var(--app-size-control-touch);
     min-height: var(--app-size-control-touch);
+  }
+
+  .taskBody {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.125rem;
+  }
+
+  .taskTitle {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    white-space: normal;
+    line-height: 1.25;
+  }
+
+  .taskMeta {
+    flex-wrap: wrap;
+    line-height: 1.3;
+    white-space: normal;
   }
 
   .skeletonRow {

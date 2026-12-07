@@ -29,6 +29,7 @@ export interface TaskDueFields {
   readonly endDateExclusive?: string | null
   readonly startAt?: string | null
   readonly endAt?: string | null
+  readonly overdue?: boolean
 }
 
 function datePart(value: string): string {
@@ -86,7 +87,7 @@ function timedRangeMeta(task: TaskDueFields, today: string, locale: string): str
   return `${formatDueDate(startDate, locale)}, ${timePart(task.startAt)}${RANGE_DASH}${formatDueDate(endDate, locale)}, ${timePart(task.endAt)}`
 }
 
-function allDayMeta(task: TaskDueFields, locale: string): string | null {
+function allDayMeta(task: TaskDueFields, today: string, locale: string): string | null {
   if (task.startDate === undefined || task.startDate === null) {
     return null
   }
@@ -94,9 +95,12 @@ function allDayMeta(task: TaskDueFields, locale: string): string | null {
   if (lastDay === null) {
     return null
   }
-  return lastDay === task.startDate
-    ? formatDueDate(lastDay, locale)
-    : formatDueDateRange(task.startDate, lastDay, locale)
+  if (lastDay === task.startDate) {
+    // The group heading already names this day; keep the date only when it is
+    // not the group day (overdue) or when a range spans several days.
+    return lastDay === today && task.overdue !== true ? null : formatDueDate(lastDay, locale)
+  }
+  return formatDueDateRange(task.startDate, lastDay, locale)
 }
 
 /** The compact due text of a task row; null when the task has no schedule. */
@@ -106,7 +110,7 @@ export function formatTaskDue(task: TaskDueFields, today: string, locale: string
       ? pointMeta(task, today, locale)
       : timedRangeMeta(task, today, locale)
   }
-  return allDayMeta(task, locale)
+  return allDayMeta(task, today, locale)
 }
 
 /** A range tile value; one month is written once, for example "8–11 gru". */

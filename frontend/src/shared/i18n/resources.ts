@@ -10,6 +10,11 @@ export const commonResources = {
       discard: 'Odrzuć',
       discardTitle: 'Odrzucić zmiany?',
       discardText: 'Wprowadzone zmiany nie zostaną zapisane.',
+      priority: {
+        low: 'Priorytet niski',
+        medium: 'Priorytet średni',
+        high: 'Priorytet wysoki',
+      },
     },
     shell: {
       nav: {
@@ -34,6 +39,11 @@ export const commonResources = {
       discard: 'Discard',
       discardTitle: 'Discard changes?',
       discardText: 'Your changes will not be saved.',
+      priority: {
+        low: 'Low priority',
+        medium: 'Medium priority',
+        high: 'High priority',
+      },
     },
     shell: {
       nav: {

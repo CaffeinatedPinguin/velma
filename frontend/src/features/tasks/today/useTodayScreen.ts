@@ -4,7 +4,7 @@ import { useTaskOccurrences, useTasks } from '../api/tasks.queries'
 import { dueDateWillChange } from '../due/dueShift'
 import type { TaskListsStatus } from '../model'
 import type { OccurrenceItem } from '../rows/occurrenceItems'
-import { pairOccurrences } from '../rows/occurrenceItems'
+import { countedOccurrences, pairOccurrences } from '../rows/occurrenceItems'
 import type { TaskRowToggles } from '../rows/useTaskRowToggles'
 import { useTaskRowToggles } from '../rows/useTaskRowToggles'
 import type { MoveOverdueModel } from './useMoveOverdue'
@@ -16,6 +16,7 @@ export interface TodayScreenModel {
   readonly movableOverdue: readonly TaskResponse[]
   readonly dueToday: readonly TaskResponse[]
   readonly occurrences: readonly OccurrenceItem[]
+  readonly occurrenceCount: number
   readonly count: number
   readonly toggles: TaskRowToggles
   readonly move: MoveOverdueModel
@@ -39,6 +40,7 @@ export function useTodayScreen(today: string): TodayScreenModel {
   const todayTasks = (dueToday.data ?? []).filter((task) => !overdueIds.has(task.id))
   const movableOverdue = overdueTasks.filter((task) => dueDateWillChange(task, today))
   const occurrenceItems = pairOccurrences(occurrences.data ?? [], open.data ?? [])
+  const occurrenceCount = countedOccurrences(occurrenceItems).length
   const status = screenStatus([overdue, dueToday, occurrences, open])
 
   return {
@@ -47,7 +49,8 @@ export function useTodayScreen(today: string): TodayScreenModel {
     movableOverdue,
     dueToday: todayTasks,
     occurrences: occurrenceItems,
-    count: overdueTasks.length + todayTasks.length + occurrenceItems.length,
+    occurrenceCount,
+    count: overdueTasks.length + todayTasks.length + occurrenceCount,
     toggles,
     move,
     retry: () => {
