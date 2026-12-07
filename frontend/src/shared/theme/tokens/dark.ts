@@ -11,10 +11,13 @@ export const darkTokens = {
   '--app-color-accent': '#7367F0',
   '--app-color-accent-text': '#8E84F5',
   '--app-color-primary': '#665AD8',
+  '--app-color-primary-hover': '#5A4FC0',
   '--app-color-on-primary': '#FFFFFF',
+  '--app-color-subtle': '#1F2026',
   '--app-color-selected':
     'color-mix(in srgb, var(--app-color-accent) 12%, var(--app-color-surface))',
   '--app-color-danger': '#FF8586',
+  '--app-color-on-danger': '#121316',
   '--app-color-danger-bg': 'color-mix(in srgb, #F43F5E 16%, var(--app-color-surface))',
   '--app-color-tag-indigo': '#8E84F5',
   '--app-color-tag-blue': '#3B82F6',

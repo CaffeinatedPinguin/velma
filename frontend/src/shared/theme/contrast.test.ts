@@ -16,6 +16,8 @@ const PAIRS = [
   ['--app-color-text-muted', '--app-color-surface-sidebar', 4.5, null],
   ['--app-color-accent-text', '--app-color-surface', 4.5, null],
   ['--app-color-on-primary', '--app-color-primary', 4.5, null],
+  ['--app-color-on-primary', '--app-color-primary-hover', 4.5, null],
+  ['--app-color-on-danger', '--app-color-danger', 4.5, null],
   ['--app-color-border-default', '--app-color-surface', 3, null],
   ['--app-color-danger', '--app-color-danger-bg', 4.5, null],
   ['--app-color-danger', '--app-color-surface', 4.5, ['dark']],

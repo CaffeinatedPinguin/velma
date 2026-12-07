@@ -48,7 +48,7 @@ function SessionRow({ session, timeZone, onEnd }: SessionRowProps): ReactElement
         </Group>
         {session.current ? null : (
           <Button
-            variant="subtle"
+            variant="outline"
             color="red"
             onClick={() => {
               onEnd(session.id)
@@ -102,7 +102,8 @@ function SessionList({
       ))}
       {hasOtherSessions ? (
         <Button
-          variant="default"
+          variant="outline"
+          color="red"
           onClick={onEndOtherSessions}
           style={{ minHeight: TOUCH_TARGET_REM }}
         >

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { TOUCH_TARGET_REM } from '../../../shared/ui'
 import { LoginStatus } from '../model'
 import type { LoginViewProps } from '../model'
+import { AuthCard } from './AuthCard'
 import { useLoginView } from '../useLoginView'
 
 interface HeaderProps {
@@ -188,33 +189,35 @@ export function LoginView(props: LoginViewProps): ReactElement {
     status === LoginStatus.OIDC_ERROR ? t('auth.login.ssoRetry') : t('auth.login.sso')
 
   return (
-    <Stack gap="md">
-      <LoginHeader expired={view.expired} />
-      <LoginAlerts status={status} redirectTo={props.redirectTo} />
-      {props.local ? (
-        <LocalLoginForm
-          username={view.username}
-          password={view.password}
-          invalid={view.invalid}
-          disabled={view.submitting}
-          submitting={view.submitting}
-          onUsernameChange={view.handleUsernameChange}
-          onPasswordChange={view.handlePasswordChange}
-          onSubmit={view.handleSubmit}
-        />
-      ) : null}
-      {props.local && props.oidc ? (
-        <Divider label={t('auth.login.divider')} labelPosition="center" />
-      ) : null}
-      {props.oidc ? (
-        <>
-          <SsoButton label={ssoLabel} disabled={view.submitting} onClick={props.onOidc} />
-          <Text c="dimmed" size="xs" ta="center">
-            {t('auth.login.redirectNotice')}
-          </Text>
-        </>
-      ) : null}
-      {props.local || props.oidc ? null : <UnavailableNotice />}
-    </Stack>
+    <AuthCard>
+      <Stack gap="md">
+        <LoginHeader expired={view.expired} />
+        <LoginAlerts status={status} redirectTo={props.redirectTo} />
+        {props.local ? (
+          <LocalLoginForm
+            username={view.username}
+            password={view.password}
+            invalid={view.invalid}
+            disabled={view.submitting}
+            submitting={view.submitting}
+            onUsernameChange={view.handleUsernameChange}
+            onPasswordChange={view.handlePasswordChange}
+            onSubmit={view.handleSubmit}
+          />
+        ) : null}
+        {props.local && props.oidc ? (
+          <Divider label={t('auth.login.divider')} labelPosition="center" />
+        ) : null}
+        {props.oidc ? (
+          <>
+            <SsoButton label={ssoLabel} disabled={view.submitting} onClick={props.onOidc} />
+            <Text c="dimmed" size="xs" ta="center">
+              {t('auth.login.redirectNotice')}
+            </Text>
+          </>
+        ) : null}
+        {props.local || props.oidc ? null : <UnavailableNotice />}
+      </Stack>
+    </AuthCard>
   )
 }
