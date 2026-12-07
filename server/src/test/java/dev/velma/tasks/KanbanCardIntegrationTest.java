@@ -667,8 +667,8 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
 
     private void insertCompletedCard(UUID personId, UUID listId, UUID columnId, int position) {
         jdbc().sql("insert into task (id, person_id, title, priority, list_id, kanban_column_id,"
-                        + " kanban_position, completed_at, created_at, updated_at)"
-                        + " values (?, ?, 'Ukonczona', 'NONE', ?, ?, ?, now(), now(), now())")
+                        + " list_position, kanban_position, completed_at, created_at, updated_at)"
+                        + " values (?, ?, 'Ukonczona', 'NONE', ?, ?, 1, ?, now(), now(), now())")
                 .param(UUID.randomUUID())
                 .param(personId)
                 .param(listId)
@@ -679,8 +679,8 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
 
     private void insertOpenCard(UUID personId, UUID listId, UUID columnId, int position) {
         jdbc().sql("insert into task (id, person_id, title, priority, list_id, kanban_column_id,"
-                        + " kanban_position, created_at, updated_at)"
-                        + " values (?, ?, 'Otwarta', 'NONE', ?, ?, ?, now(), now())")
+                        + " list_position, kanban_position, created_at, updated_at)"
+                        + " values (?, ?, 'Otwarta', 'NONE', ?, ?, 1, ?, now(), now())")
                 .param(UUID.randomUUID())
                 .param(personId)
                 .param(listId)

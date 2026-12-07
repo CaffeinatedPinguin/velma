@@ -26,6 +26,8 @@ final class TaskPaths {
 
     static final String TASK_KANBAN_CARD = TASK + "/kanban-card";
 
+    static final String TASK_POSITION = TASK + "/position";
+
     static final String JSON = MediaType.APPLICATION_JSON_VALUE;
 
     private TaskPaths() {}

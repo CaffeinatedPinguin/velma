@@ -43,6 +43,8 @@ export const ErrorCode = {
   TASK_NOT_ACTIVE: 'task_not_active',
   TASK_NOT_FOUND: 'task_not_found',
   TASK_NOT_RECURRING: 'task_not_recurring',
+  TASK_NOT_REORDERABLE: 'task_not_reorderable',
+  TASK_POSITION_INVALID: 'task_position_invalid',
   TASK_TAGS_TOO_MANY: 'task_tags_too_many',
   TASK_TITLE_INVALID: 'task_title_invalid',
   TASK_ZONE_INVALID: 'task_zone_invalid',

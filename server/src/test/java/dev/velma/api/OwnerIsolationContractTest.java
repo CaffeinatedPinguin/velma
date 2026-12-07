@@ -92,6 +92,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
             Map.entry("deleteKanbanColumn", this::deleteKanbanColumn),
             Map.entry("moveKanbanColumn", this::moveKanbanColumn),
             Map.entry("moveKanbanCard", this::moveKanbanCard),
+            Map.entry("moveTaskPosition", this::moveTaskPosition),
             Map.entry("setTaskOccurrenceStatus", this::setTaskOccurrenceStatus),
             Map.entry("clearTaskOccurrenceStatus", this::clearTaskOccurrenceStatus),
             Map.entry("completeTask", this::completeTask),
@@ -777,6 +778,34 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         Task unchanged = taskService().get(owner.id(), task.id());
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(unchanged.kanbanColumnId()).isEqualTo(column.id());
+    }
+
+    private void moveTaskPosition(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("task-order-owner-" + UUID.randomUUID());
+        Person other = person("task-order-other-" + UUID.randomUUID());
+        Task first = taskOf(owner);
+        Task second = taskOf(owner);
+        String taskId = second.id().toString();
+        String path = operation.path().replace("{id}", taskId);
+        MockHttpServletRequestBuilder move = request(HttpMethod.PUT, path)
+                .with(login(other))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"targetPosition\":1}");
+
+        // when
+        MvcResult result = perform(move);
+
+        // then
+        Integer position = jdbc().sql("select list_position from task where id = ?")
+                .param(second.id())
+                .query(Integer.class)
+                .single();
+        Task unchanged = taskService().get(owner.id(), first.id());
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(position).isEqualTo(2);
+        assertThat(unchanged.id()).isEqualTo(first.id());
     }
 
     private Task cardTaskOf(Person owner, UUID listId, UUID columnId) {

@@ -21,6 +21,8 @@ public enum TaskError implements ErrorCode {
     TASK_NOT_FOUND(HttpStatus.NOT_FOUND, "The task was not found."),
     TASK_ARCHIVED(HttpStatus.CONFLICT, "The task is archived."),
     TASK_NOT_ACTIVE(HttpStatus.CONFLICT, "The task is completed or archived."),
+    TASK_NOT_REORDERABLE(HttpStatus.CONFLICT, "The task cannot be reordered."),
+    TASK_POSITION_INVALID(HttpStatus.BAD_REQUEST, "The target position is invalid."),
     TASK_TITLE_INVALID(HttpStatus.BAD_REQUEST, "The task title is invalid."),
     TASK_DESCRIPTION_INVALID(HttpStatus.BAD_REQUEST, "The task description is too long."),
     TASK_ZONE_INVALID(HttpStatus.BAD_REQUEST, "The task time zone is invalid."),

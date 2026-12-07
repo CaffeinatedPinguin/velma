@@ -258,12 +258,19 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 
 ### Kolejność zadań na liście
 - `PUT /api/v1/tasks/{id}/position {targetPosition}`: pozycje gęste 1..N wśród otwartych,
-  niezarchiwizowanych zadań listy; cel spoza zakresu jest przycinany; odpowiedź to lista po zmianie.
-- Równoległe zmiany kolejności na tej samej liście czekają na blokadę wiersza listy, więc pozycje
-  zostają gęste. Sposób blokady w Skrzynce, która nie ma wiersza, to otwarta decyzja (ADR 0002).
-- Desktop z precyzyjnym wskaźnikiem: przeciąganie z optymistyczną aktualizacją i wycofaniem przy
-  błędzie. Zawsze dostępne menu „Przenieś wyżej / niżej”.
-- Zmiana kolejności nigdy nie zmienia stanu zadania.
+  niezarchiwizowanych zadań listy albo Skrzynki; cel powyżej zakresu jest przycinany, a cel
+  mniejszy od 1 = 400. Odpowiedź to cała lista par `id` + pozycja po zmianie. Zadanie ukończone
+  albo zarchiwizowane = 409 `TASK_NOT_REORDERABLE`, cudze albo brak = 404.
+- Zmiana kolejności nie używa blokad ani `@Version` (ADR 0002): dostęp ma tylko właściciel,
+  równoległe zmiany kolejności nie są obsługiwane, a jedna transakcja przenumerowuje cały zakres
+  z deterministycznym rozstrzygaczem remisów (data utworzenia, id).
+- Nowe zadanie trafia na koniec. Przeniesienie między listami (także do i ze Skrzynki) odkłada
+  zadanie na koniec docelowej i zagęszcza źródłową; ukończone i zarchiwizowane zachowują ostatnią
+  pozycję poza zakresem, a wznowione i przywrócone trafiają na koniec. Ukończenie, archiwizacja
+  i skasowanie zagęszczają otwarte zadania listy.
+- `GET /api/v1/tasks` sortuje po pozycji wartością `sort=position,asc`; domyślne sortowanie bez
+  zmian, a pozycja nie jest polem odpowiedzi zadania.
+- Zmiana kolejności nigdy nie zmienia stanu zadania ani jego przypomnień i statusów wystąpień.
 
 ## 11. Płatności
 

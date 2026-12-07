@@ -15,7 +15,7 @@ import org.springframework.data.domain.Sort;
  */
 final class TaskPageRequest {
 
-    private static final Set<String> SORTABLE_FIELDS = Set.of("deadline", "createdAt", "title", "priority");
+    private static final Set<String> SORTABLE_FIELDS = Set.of("deadline", "createdAt", "title", "priority", "position");
 
     private static final Sort.Order DEADLINE_ORDER =
             Sort.Order.asc("deadlineAt").nullsLast();
@@ -47,9 +47,11 @@ final class TaskPageRequest {
     }
 
     private static Sort.Order mapOrder(Sort.Order order) {
-        if ("deadline".equals(order.getProperty())) {
-            return order.withProperty("deadlineAt").nullsLast();
-        }
-        return "priority".equals(order.getProperty()) ? order.withProperty("priorityRank") : order;
+        return switch (order.getProperty()) {
+            case "deadline" -> order.withProperty("deadlineAt").nullsLast();
+            case "priority" -> order.withProperty("priorityRank");
+            case "position" -> order.withProperty("listPosition");
+            default -> order;
+        };
     }
 }

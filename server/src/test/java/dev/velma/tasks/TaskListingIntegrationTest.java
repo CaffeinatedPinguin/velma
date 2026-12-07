@@ -445,6 +445,25 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
+    void sortsByTheManualPositionOfTheOpenTasks() throws Exception {
+        // given
+        Person owner = person("task-order-sort-" + UUID.randomUUID());
+        Task first = taskOf(owner, "Pierwsze", TaskPriority.NONE, null);
+        Task second = taskOf(owner, "Drugie", TaskPriority.NONE, null);
+        Task third = taskOf(owner, "Trzecie", TaskPriority.NONE, null);
+        TaskOrderService order = bean(TaskOrderService.class);
+
+        // when
+        order.move(owner.id(), third.id(), 1);
+        JsonNode asc = pageOf(owner, params("sort", "position,asc"));
+        JsonNode desc = pageOf(owner, params("sort", "position,desc"));
+
+        // then
+        assertThat(titles(asc)).containsExactly(third.title(), first.title(), second.title());
+        assertThat(titles(desc)).containsExactly(second.title(), first.title(), third.title());
+    }
+
+    @Test
     void rejectsAnUnknownSortField() throws Exception {
         // given
         Person owner = person("task-sort-" + UUID.randomUUID());

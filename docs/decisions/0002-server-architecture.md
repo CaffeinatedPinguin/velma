@@ -111,8 +111,15 @@ notes/
 - Skutek: Skrzynka nie ma kolumn kanban, bo kolumna zawsze należy do prawdziwej listy (jak
   w obecnej wersji aplikacji). Frontend pokazuje Skrzynkę jako stałą pierwszą pozycję, a filtr listy
   zadań ma wartość „Skrzynka”, która oznacza puste `listId`.
-- **Otwarta decyzja:** jak blokować równoległe zmiany kolejności zadań w Skrzynce, która nie ma
-  wiersza listy do zablokowania. Rozstrzyga ją właściciel przed falą 2h i zapisuje w tym ADR.
+- **Kolejność zadań listy i Skrzynki (D22):** ręczna kolejność otwartych, niezarchiwizowanych zadań
+  listy (Skrzynka to zadania z `listId = null`) jest trzymana na zadaniu i przenumerowana gęsto
+  1..N przy każdej zmianie. Sortowanie ma deterministyczny rozstrzygacz remisów (data utworzenia,
+  id), a jedna zwykła transakcja przenumerowuje cały zakres. Świadomie **bez blokad i bez
+  `@Version`**: dostęp do kolejności ma tylko właściciel, a równoległe zmiany kolejności nie są
+  obsługiwane. Ukończone i zarchiwizowane zadania zachowują ostatnią pozycję, ale nie liczą się do
+  zakresu, więc przenumerowanie dotyczy wyłącznie otwartych. Nowe zadanie trafia na koniec,
+  a przeniesienie między listami (także do i ze Skrzynki) odkłada je na koniec docelowej
+  i zagęszcza źródłową.
 
 ### Zadania w tle
 - Harmonogram zadań pochodzi z autokonfiguracji Spring Boota (`spring.task.scheduling.*`);
