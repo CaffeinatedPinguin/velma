@@ -1,7 +1,10 @@
 package dev.velma.tasks;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -36,5 +39,31 @@ public record Task(
     /** The IANA zone of the schedule; empty for a task without a schedule. */
     public @Nullable String zone() {
         return schedule instanceof TaskSchedule.None ? null : schedule.zone().getId();
+    }
+
+    /**
+     * The day the deadline falls on: the calendar day of a whole-day schedule without any zone
+     * conversion (the first day, or the last day of a range), the day of the deadline moment in the
+     * effective zone of the person for a timed schedule, and no day for a task without a deadline
+     * (including a repeating series, which stores none).
+     */
+    public @Nullable LocalDate dueDay(ZoneId effectiveZone) {
+        if (recurrence != null) {
+            return null;
+        }
+        return switch (schedule) {
+            case TaskSchedule.None none -> null;
+            case TaskSchedule.AllDay allDay -> {
+                @Nullable LocalDate endDateExclusive = allDay.endDateExclusive();
+                yield endDateExclusive == null ? allDay.startDate() : endDateExclusive.minusDays(1);
+            }
+            case TaskSchedule.Point point -> dayOfDeadline(point.deadline(), effectiveZone);
+            case TaskSchedule.Span span -> dayOfDeadline(span.deadline(), effectiveZone);
+        };
+    }
+
+    private static @Nullable LocalDate dayOfDeadline(Optional<Instant> deadline, ZoneId effectiveZone) {
+        return deadline.map(moment -> moment.atZone(effectiveZone).toLocalDate())
+                .orElse(null);
     }
 }

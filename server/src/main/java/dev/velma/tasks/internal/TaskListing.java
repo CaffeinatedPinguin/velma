@@ -5,7 +5,6 @@ import dev.velma.tasks.TaskError;
 import dev.velma.tasks.TaskFilter;
 import dev.velma.tasks.TaskScheduleYears;
 import dev.velma.tasks.TaskState;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
@@ -15,17 +14,19 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The validated filters of the task list: the state is a known value, the deadline window is an
- * inclusive range of dates converted to a half-open range of instants in the effective zone, and the
- * list and the Inbox are never requested together. Rejections leave one DEBUG line with the person
- * and the filter name; a successful read logs nothing.
+ * inclusive range of days under the same rule as the returned due day, and the list and the Inbox are
+ * never requested together. The effective zone is kept because the due day of a timed schedule is
+ * computed in it. Rejections leave one DEBUG line with the person and the filter name; a successful
+ * read logs nothing.
  */
 @Slf4j
 public record TaskListing(
         @Nullable UUID listId,
         boolean inbox,
         TaskState state,
-        @Nullable Instant dueFrom,
-        @Nullable Instant dueTo,
+        @Nullable LocalDate dueFrom,
+        @Nullable LocalDate dueTo,
+        ZoneId zone,
         boolean overdue,
         @Nullable UUID tagId) {
 
@@ -37,10 +38,9 @@ public record TaskListing(
         requireListFilter(person, filter, inbox);
         requireWindow(person, filter.dueFrom(), filter.dueTo());
         TaskState state = stateOf(person, filter.state());
-        Instant dueFrom = firstInstantOf(filter.dueFrom(), zone);
-        Instant dueTo = endInstantOf(filter.dueTo(), zone);
         boolean overdue = Boolean.TRUE.equals(filter.overdue());
-        return new TaskListing(filter.listId(), inbox, state, dueFrom, dueTo, overdue, filter.tagId());
+        return new TaskListing(
+                filter.listId(), inbox, state, filter.dueFrom(), filter.dueTo(), zone, overdue, filter.tagId());
     }
 
     private static void requireListFilter(PersonId person, TaskFilter filter, boolean inbox) {
@@ -82,13 +82,5 @@ public record TaskListing(
         }
         log.debug("Rejected the task filter state of person {}: {}.", person.value(), requested);
         throw TaskError.INVALID_TASK_FILTER.exception();
-    }
-
-    private static @Nullable Instant firstInstantOf(@Nullable LocalDate date, ZoneId zone) {
-        return date == null ? null : date.atStartOfDay(zone).toInstant();
-    }
-
-    private static @Nullable Instant endInstantOf(@Nullable LocalDate date, ZoneId zone) {
-        return date == null ? null : date.plusDays(1).atStartOfDay(zone).toInstant();
     }
 }

@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -71,9 +72,12 @@ record TaskResponse(
         @Schema(
                 description = "Whether the deadline has passed, computed on every read",
                 requiredMode = Schema.RequiredMode.REQUIRED)
-        boolean overdue) {
+        boolean overdue,
 
-    static TaskResponse from(Task task) {
+        @Schema(description = "The day the deadline falls on; null when the task has no deadline") @Nullable
+        LocalDate dueDay) {
+
+    static TaskResponse from(Task task, ZoneId effectiveZone) {
         ScheduleFields schedule = ScheduleFields.of(task.schedule());
         List<Integer> reminders =
                 task.reminders().stream().map(TaskReminder::minutesBefore).toList();
@@ -95,7 +99,8 @@ record TaskResponse(
                 reminders,
                 task.completedAt(),
                 task.archivedAt(),
-                task.overdue());
+                task.overdue(),
+                task.dueDay(effectiveZone));
     }
 
     /** The flattened schedule fields of one task; a task without a schedule keeps them all null. */

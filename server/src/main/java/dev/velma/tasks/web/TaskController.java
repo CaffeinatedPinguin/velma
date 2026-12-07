@@ -1,6 +1,7 @@
 package dev.velma.tasks.web;
 
 import dev.velma.identity.PersonId;
+import dev.velma.identity.profile.ProfileService;
 import dev.velma.tasks.TaskService;
 import dev.velma.web.CurrentUser;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -23,18 +24,22 @@ final class TaskController {
 
     private final TaskService tasks;
 
+    private final ProfileService profiles;
+
     @GetTaskOperation
     @GetMapping(path = TaskPaths.TASK, produces = TaskPaths.JSON)
     TaskResponse getTask(@PathVariable UUID id, CurrentUser user) {
-        var task = tasks.get(personIdOf(user), id);
-        return TaskResponse.from(task);
+        PersonId person = personIdOf(user);
+        var task = tasks.get(person, id);
+        return TaskResponse.from(task, profiles.effectiveZone(person));
     }
 
     @UpdateTaskOperation
     @PutMapping(path = TaskPaths.TASK, consumes = TaskPaths.JSON, produces = TaskPaths.JSON)
     TaskResponse updateTask(@PathVariable UUID id, @RequestBody UpdateTaskRequest request, CurrentUser user) {
-        var task = tasks.update(personIdOf(user), id, request.toDraft(), request.kanbanColumnId());
-        return TaskResponse.from(task);
+        PersonId person = personIdOf(user);
+        var task = tasks.update(person, id, request.toDraft(), request.kanbanColumnId());
+        return TaskResponse.from(task, profiles.effectiveZone(person));
     }
 
     @DeleteTaskOperation
