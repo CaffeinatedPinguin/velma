@@ -451,7 +451,7 @@ export interface components {
     schemas: {
         ApiException: {
             /** @enum {string} */
-            code: "file_too_large" | "file_type_not_allowed" | "file_name_invalid" | "invalid_credentials" | "tag_not_found" | "tag_name_taken" | "tag_name_invalid" | "task_list_not_found" | "task_list_name_invalid" | "task_list_position_invalid" | "kanban_column_not_found" | "kanban_column_name_invalid" | "kanban_column_position_invalid" | "kanban_column_not_in_list" | "task_list_not_empty" | "task_not_found" | "task_archived" | "task_not_active" | "task_title_invalid" | "task_description_invalid" | "task_zone_invalid" | "task_tags_too_many" | "invalid_task_filter" | "invalid_schedule" | "invalid_schedule_range" | "recurrence_requires_schedule" | "recurrence_not_allowed_for_multi_day_range" | "recurrence_weekdays_anchor_invalid" | "invalid_occurrence_window" | "occurrence_not_in_series" | "task_not_recurring" | "occurrence_status_invalid" | "bad_request" | "validation_failed" | "invalid_body" | "unknown_field" | "invalid_sort" | "valid_time_zone" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "not_acceptable" | "unsupported_media_type" | "payload_too_large" | "too_many_requests" | "internal_error";
+            code: "file_too_large" | "file_type_not_allowed" | "file_name_invalid" | "invalid_credentials" | "tag_not_found" | "tag_name_taken" | "tag_name_invalid" | "task_list_not_found" | "task_list_name_invalid" | "task_list_position_invalid" | "kanban_column_not_found" | "kanban_column_name_invalid" | "kanban_column_position_invalid" | "kanban_column_not_in_list" | "task_list_not_empty" | "task_not_found" | "task_archived" | "task_not_active" | "task_title_invalid" | "task_description_invalid" | "task_zone_invalid" | "task_tags_too_many" | "invalid_task_filter" | "invalid_schedule" | "invalid_schedule_range" | "recurrence_requires_schedule" | "recurrence_not_allowed_for_multi_day_range" | "recurrence_weekdays_anchor_invalid" | "invalid_occurrence_window" | "occurrence_not_in_series" | "task_not_recurring" | "occurrence_status_invalid" | "invalid_reminder" | "reminder_requires_schedule" | "reminder_not_allowed_for_range" | "bad_request" | "validation_failed" | "invalid_body" | "unknown_field" | "invalid_sort" | "valid_time_zone" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "not_acceptable" | "unsupported_media_type" | "payload_too_large" | "too_many_requests" | "internal_error";
             detail: string;
             errors: {
                 code: string;
@@ -690,6 +690,8 @@ export interface components {
             priority?: components["schemas"]["TaskPriority"] | null;
             /** @description The recurrence rule; requires a schedule */
             recurrence?: components["schemas"]["Recurrence"] | null;
+            /** @description The unique reminder minutes before the reference moment; sorted ascending */
+            reminders?: number[] | null;
             /**
              * Format: date-time
              * @description The local start of a timed schedule
@@ -793,6 +795,11 @@ export interface components {
             /** @description The stored plain-text description */
             description?: string | null;
             /**
+             * Format: date
+             * @description The day the deadline falls on; null when the task has no deadline
+             */
+            dueDay?: string | null;
+            /**
              * Format: date-time
              * @description The local end of a timed range
              */
@@ -828,6 +835,8 @@ export interface components {
             priority: components["schemas"]["TaskPriority"];
             /** @description The recurrence rule; null means the task does not repeat */
             recurrence?: components["schemas"]["Recurrence"] | null;
+            /** @description The reminder minutes before the reference moment, sorted ascending */
+            reminders: number[];
             /**
              * Format: date-time
              * @description The local start of a timed schedule
@@ -872,6 +881,8 @@ export interface components {
             priority?: components["schemas"]["TaskPriority"] | null;
             /** @description The recurrence rule; requires a schedule */
             recurrence?: components["schemas"]["Recurrence"] | null;
+            /** @description The unique reminder minutes before the reference moment; sorted ascending */
+            reminders?: number[] | null;
             /**
              * Format: date-time
              * @description The local start of a timed schedule

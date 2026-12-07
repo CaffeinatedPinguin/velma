@@ -1,10 +1,13 @@
 package dev.velma.tasks.internal;
 
 import dev.velma.tasks.TaskState;
+import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.jpa.domain.Specification;
@@ -16,14 +19,15 @@ final class TaskSpecifications {
 
     static Specification<TaskEntity> matching(UUID personId, TaskListing listing, Instant now) {
         TaskState state = listing.state();
-        Instant from = listing.dueFrom();
-        Instant to = listing.dueTo();
+        LocalDate from = listing.dueFrom();
+        LocalDate to = listing.dueTo();
+        ZoneId zone = listing.zone();
         boolean overdue = listing.overdue();
         UUID tagId = listing.tagId();
         Specification<TaskEntity> specification = ownedBy(personId);
         specification = specification.and(listOf(listing));
         specification = specification.and(state(state));
-        specification = specification.and(deadline(from, to));
+        specification = specification.and(dueDay(from, to, zone));
         specification = specification.and(overdue(overdue, now));
         specification = specification.and(tagged(personId, tagId));
         return specification;
@@ -62,13 +66,63 @@ final class TaskSpecifications {
         };
     }
 
-    private static Specification<TaskEntity> deadline(@Nullable Instant from, @Nullable Instant to) {
+    /**
+     * The deadline window compares the same day the task returns as {@code dueDay}: a whole-day
+     * schedule by its calendar day without any zone conversion, a timed schedule by the day of its
+     * deadline moment in the effective zone of the person. A task without a deadline, including a
+     * repeating series, has no day and never matches.
+     */
+    private static Specification<TaskEntity> dueDay(@Nullable LocalDate from, @Nullable LocalDate to, ZoneId zone) {
+        if (from == null && to == null) {
+            return (root, query, builder) -> builder.conjunction();
+        }
+        Instant fromInstant = from == null ? null : from.atStartOfDay(zone).toInstant();
+        Instant toInstant =
+                to == null ? null : to.plusDays(1).atStartOfDay(zone).toInstant();
         return (root, query, builder) -> {
-            Predicate afterStart =
-                    from == null ? builder.conjunction() : builder.greaterThanOrEqualTo(root.get("deadlineAt"), from);
-            Predicate beforeEnd = to == null ? builder.conjunction() : builder.lessThan(root.get("deadlineAt"), to);
-            return builder.and(afterStart, beforeEnd);
+            Predicate hasDeadline = builder.isNotNull(root.get("deadlineAt"));
+            Predicate wholeDay = wholeDay(root, builder, from, to);
+            Predicate timed = timed(root, builder, fromInstant, toInstant);
+            return builder.and(hasDeadline, builder.or(wholeDay, timed));
         };
+    }
+
+    private static Predicate wholeDay(
+            Root<TaskEntity> root, CriteriaBuilder builder, @Nullable LocalDate from, @Nullable LocalDate to) {
+        Predicate singleDay = builder.isNull(root.get("endDateExclusive"));
+        if (from != null) {
+            Predicate startsOnOrAfter = builder.greaterThanOrEqualTo(root.get("startDate"), from);
+            singleDay = builder.and(singleDay, startsOnOrAfter);
+        }
+        if (to != null) {
+            Predicate startsOnOrBefore = builder.lessThanOrEqualTo(root.get("startDate"), to);
+            singleDay = builder.and(singleDay, startsOnOrBefore);
+        }
+        Predicate range = builder.isNotNull(root.get("endDateExclusive"));
+        if (from != null) {
+            Predicate endsAfter = builder.greaterThanOrEqualTo(root.get("endDateExclusive"), from.plusDays(1));
+            range = builder.and(range, endsAfter);
+        }
+        if (to != null) {
+            Predicate endsOnOrBefore = builder.lessThanOrEqualTo(root.get("endDateExclusive"), to.plusDays(1));
+            range = builder.and(range, endsOnOrBefore);
+        }
+        Predicate hasStartDate = builder.isNotNull(root.get("startDate"));
+        return builder.and(hasStartDate, builder.or(singleDay, range));
+    }
+
+    private static Predicate timed(
+            Root<TaskEntity> root, CriteriaBuilder builder, @Nullable Instant from, @Nullable Instant to) {
+        Predicate timedSchedule = builder.isNull(root.get("startDate"));
+        if (from != null) {
+            Predicate notBeforeFrom = builder.greaterThanOrEqualTo(root.get("deadlineAt"), from);
+            timedSchedule = builder.and(timedSchedule, notBeforeFrom);
+        }
+        if (to != null) {
+            Predicate beforeTo = builder.lessThan(root.get("deadlineAt"), to);
+            timedSchedule = builder.and(timedSchedule, beforeTo);
+        }
+        return timedSchedule;
     }
 
     private static Specification<TaskEntity> overdue(boolean overdue, Instant now) {

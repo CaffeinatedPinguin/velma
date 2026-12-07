@@ -1,9 +1,11 @@
 package dev.velma.tasks.web;
 
 import dev.velma.identity.PersonId;
+import dev.velma.identity.profile.ProfileService;
 import dev.velma.tasks.TaskCardService;
 import dev.velma.web.CurrentUser;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.time.ZoneId;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -19,11 +21,15 @@ final class KanbanCardController {
 
     private final TaskCardService cards;
 
+    private final ProfileService profiles;
+
     @MoveKanbanCardOperation
     @PutMapping(path = TaskPaths.TASK_KANBAN_CARD, consumes = TaskPaths.JSON, produces = TaskPaths.JSON)
     TaskResponse moveKanbanCard(@PathVariable UUID id, @RequestBody KanbanCardRequest request, CurrentUser user) {
-        var task = cards.moveCard(personIdOf(user), id, request.kanbanColumnId(), request.targetPosition());
-        return TaskResponse.from(task);
+        PersonId person = personIdOf(user);
+        var task = cards.moveCard(person, id, request.kanbanColumnId(), request.targetPosition());
+        ZoneId zone = profiles.effectiveZone(person);
+        return TaskResponse.from(task, zone);
     }
 
     private static PersonId personIdOf(CurrentUser user) {

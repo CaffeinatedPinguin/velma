@@ -204,6 +204,58 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
+    void reportsNullDueDayForATaskWithoutADeadline() throws Exception {
+        // given
+        Person owner = person("task-due-day-" + UUID.randomUUID());
+        Json withoutSchedule = new Json().put("title", "Bez terminu");
+        Json series =
+                new Json().put("title", "Seria").put("startDate", "2025-07-01").put("recurrence", "DAILY");
+        Json wholeDay = new Json().put("title", "Dzień").put("startDate", "2025-07-01");
+
+        // when
+        JsonNode without = createTask(owner, withoutSchedule.text());
+        JsonNode recurring = createTask(owner, series.text());
+        JsonNode day = createTask(owner, wholeDay.text());
+        UUID dayId = UUID.fromString(text(day, "id"));
+        JsonNode readBack = read(owner, dayId);
+
+        // then
+        assertNullField(without, "dueDay");
+        assertNullField(recurring, "dueDay");
+        assertText(day, "dueDay", "2025-07-01");
+        assertText(readBack, "dueDay", "2025-07-01");
+    }
+
+    @Test
+    void reportsTheDueDayInCreateReadUpdateListAndStateResponses() throws Exception {
+        // given
+        Person owner = person("task-due-day-" + UUID.randomUUID());
+        Json created = new Json().put("title", "Dzień").put("startDate", "2025-07-01");
+        JsonNode createResponse = createTask(owner, created.text());
+        UUID id = UUID.fromString(text(createResponse, "id"));
+        Json updated = new Json().put("title", "Dzień").put("startDate", "2025-07-02");
+
+        // when
+        MvcResult updateResult = callPut(owner, id, updated.text());
+        JsonNode readBack = read(owner, id);
+        MockHttpServletRequestBuilder completeRequest =
+                post(TASKS_PATH + "/" + id + "/complete").with(login(owner)).with(csrf());
+        MvcResult completeResult = perform(completeRequest);
+        MockHttpServletRequestBuilder listRequest =
+                get(TASKS_PATH).param("state", "ALL").with(login(owner));
+        MvcResult listResult = perform(listRequest);
+        JsonNode page = bodyJson(listResult);
+        JsonNode listed = page.path("items").get(0);
+
+        // then
+        assertText(createResponse, "dueDay", "2025-07-01");
+        assertText(bodyJson(updateResult), "dueDay", "2025-07-02");
+        assertText(readBack, "dueDay", "2025-07-02");
+        assertText(bodyJson(completeResult), "dueDay", "2025-07-02");
+        assertText(listed, "dueDay", "2025-07-02");
+    }
+
+    @Test
     void rejectsAnInvalidScheduleWithItsCodeAndPointer() throws Exception {
         // given
         Person owner = person("task-" + UUID.randomUUID());
@@ -947,7 +999,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
         TaskList list = taskListOf(owner);
         Task task = taskOf(owner, "Na liście");
         TaskDraft onList = new TaskDraft(
-                "Na liście", null, TaskPriority.NONE, list.id(), List.of(), null, null, null, null, null, null);
+                "Na liście", null, TaskPriority.NONE, list.id(), List.of(), null, null, null, null, null, null, null);
         taskService().update(owner.id(), task.id(), onList, null);
 
         // when
@@ -1077,6 +1129,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
                 LocalDateTime.of(2025, 7, 1, 9, 0),
                 null,
                 NEW_YORK,
+                null,
                 null);
         taskService().update(owner.id(), task.id(), draft, null);
     }
@@ -1179,8 +1232,8 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
     }
 
     private Task taskOf(Person owner, String title) {
-        TaskDraft draft =
-                new TaskDraft(title, null, TaskPriority.NONE, null, List.of(), null, null, null, null, null, null);
+        TaskDraft draft = new TaskDraft(
+                title, null, TaskPriority.NONE, null, List.of(), null, null, null, null, null, null, null);
         return taskService().create(owner.id(), draft);
     }
 

@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import dev.velma.identity.Person;
+import dev.velma.identity.profile.ProfileService;
 import dev.velma.testsupport.SecurityIntegrationTest;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -126,6 +127,35 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
         assertCard(cardOf(edited), firstColumn, 3);
         List<UUID> order = cardIdsIn(firstColumn);
         assertThat(order).containsExactly(firstCard.id(), secondCard.id(), noColumn.id());
+    }
+
+    @Test
+    void aCardMoveReturnsTheDueDayOfTheEffectiveZone() throws Exception {
+        // given
+        Person owner = person("kanban-card-due-day-" + UUID.randomUUID());
+        ProfileService profiles = bean(ProfileService.class);
+        profiles.setTimeZone(owner.id(), "Europe/Warsaw");
+        TaskList list = taskListOf(owner, "Lista");
+        KanbanColumn column = columnOf(owner, list.id(), "A");
+        UUID listId = list.id();
+        UUID columnId = column.id();
+        MvcResult created = createCard(owner, "Karta", listId, null);
+        CardView task = cardOf(created);
+        UUID taskId = task.id();
+        MvcResult scheduled = updateCard(
+                owner, taskId, "Karta", listId, null, "startAt", "2025-07-01T21:00", "zone", "America/New_York");
+        assertThat(statusOf(scheduled)).isEqualTo(200);
+
+        // when
+        MvcResult moved = moveCard(owner, taskId, columnId, 1);
+
+        // then
+        String movedDueDay = bodyJson(moved).path("dueDay").asString();
+        JsonNode readBack = read(owner, taskId);
+        String readDueDay = readBack.path("dueDay").asString();
+        assertThat(statusOf(moved)).isEqualTo(200);
+        assertThat(movedDueDay).isEqualTo("2025-07-02");
+        assertThat(readDueDay).isEqualTo("2025-07-02");
     }
 
     @Test
@@ -690,12 +720,10 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
         return bodyJson(result);
     }
 
-    private MvcResult createCard(Person owner, String title, @Nullable UUID listId, @Nullable UUID columnId)
+    private MvcResult createCard(
+            Person owner, String title, @Nullable UUID listId, @Nullable UUID columnId, Object... pairs)
             throws Exception {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("title", title);
-        body.put("listId", listId);
-        body.put("kanbanColumnId", columnId);
+        Map<String, Object> body = cardBody(title, listId, columnId, pairs);
         String json = MAPPER.writeValueAsString(body);
         MockHttpServletRequestBuilder request = post(TASKS_PATH)
                 .with(login(owner))
@@ -705,12 +733,10 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
         return perform(request);
     }
 
-    private MvcResult updateCard(Person owner, UUID id, String title, @Nullable UUID listId, @Nullable UUID columnId)
+    private MvcResult updateCard(
+            Person owner, UUID id, String title, @Nullable UUID listId, @Nullable UUID columnId, Object... pairs)
             throws Exception {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("title", title);
-        body.put("listId", listId);
-        body.put("kanbanColumnId", columnId);
+        Map<String, Object> body = cardBody(title, listId, columnId, pairs);
         String json = MAPPER.writeValueAsString(body);
         MockHttpServletRequestBuilder request = put(TASKS_PATH + "/" + id)
                 .with(login(owner))
@@ -718,6 +744,18 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json);
         return perform(request);
+    }
+
+    private static Map<String, Object> cardBody(
+            String title, @Nullable UUID listId, @Nullable UUID columnId, Object... pairs) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("title", title);
+        body.put("listId", listId);
+        body.put("kanbanColumnId", columnId);
+        for (int index = 0; index < pairs.length; index += 2) {
+            body.put((String) pairs[index], pairs[index + 1]);
+        }
+        return body;
     }
 
     private MvcResult moveCard(Person owner, UUID taskId, @Nullable UUID columnId, int targetPosition)

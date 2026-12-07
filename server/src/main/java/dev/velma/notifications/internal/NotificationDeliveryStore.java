@@ -106,9 +106,15 @@ public class NotificationDeliveryStore {
 
     /** Removes the pending rows of the person whose deduplication key starts with the literal prefix. */
     @Transactional
-    public void cancelPending(PersonId person, String keyPrefix) {
-        deliveries.deleteByPersonIdAndStatusAndDeduplicationKeyStartingWith(
+    public int cancelPending(PersonId person, String keyPrefix) {
+        return (int) deliveries.deleteByPersonIdAndStatusAndDeduplicationKeyStartingWith(
                 person.value(), DeliveryStatus.PENDING, keyPrefix);
+    }
+
+    /** Removes every row of the person whose deduplication key starts with the literal prefix. */
+    @Transactional
+    public int cancelAll(PersonId person, String keyPrefix) {
+        return (int) deliveries.deleteByPersonIdAndDeduplicationKeyStartingWith(person.value(), keyPrefix);
     }
 
     @Transactional

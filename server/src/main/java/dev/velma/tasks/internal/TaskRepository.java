@@ -4,6 +4,7 @@ import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
@@ -19,7 +20,27 @@ interface TaskRepository extends JpaRepository<TaskEntity, UUID>, JpaSpecificati
     @Query("select task from TaskEntity task where task.id = :id and task.personId = :personId")
     Optional<TaskEntity> findByIdAndPersonIdForUpdate(@Param("id") UUID id, @Param("personId") UUID personId);
 
+    /** Locks the task row for the system reminder run, which has no person context. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select task from TaskEntity task where task.id = :id")
+    Optional<TaskEntity> findByIdForUpdate(@Param("id") UUID id);
+
     List<TaskEntity> findAllByPersonIdAndRecurrenceIsNotNull(UUID personId);
+
+    /**
+     * The system-wide candidate ids of the reminder run: open, unarchived tasks with at least one
+     * reminder value, read page by page so the run never loads every task at once. The planner reads
+     * the state of each candidate again under its own row lock.
+     */
+    @Query("""
+            select task.id from TaskEntity task
+            where task.completedAt is null
+              and task.archivedAt is null
+              and exists (select reminder from TaskReminderEntity reminder
+                          where reminder.taskId = task.id and reminder.personId = task.personId)
+            order by task.id
+            """)
+    List<UUID> findOpenWithReminderIds(Pageable page);
 
     /** Every task whose remembered column is the given one, whatever its state. */
     List<TaskEntity> findAllByPersonIdAndKanbanColumnId(UUID personId, UUID kanbanColumnId);

@@ -4,6 +4,8 @@ import dev.velma.tags.TagError;
 import dev.velma.web.ApiException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
@@ -27,7 +29,8 @@ public record TaskDraft(
         @Nullable LocalDateTime startAt,
         @Nullable LocalDateTime endAt,
         @Nullable String zone,
-        @Nullable Recurrence recurrence) {
+        @Nullable Recurrence recurrence,
+        @Nullable List<Integer> reminders) {
 
     public static final int TITLE_MIN_LENGTH = 1;
 
@@ -37,11 +40,17 @@ public record TaskDraft(
 
     public static final int TAG_LIMIT = 20;
 
+    /** The largest number of reminder values of one task. */
+    public static final int REMINDER_LIMIT = 10;
+
     public TaskDraft {
         title = strip(title);
         description = stripToNull(description);
         priority = priority == null ? TaskPriority.NONE : priority;
         tagIds = distinct(tagIds);
+        // The values keep their input shape (including nulls and repeats) so the service can map every
+        // invalid reminder to its own error instead of an exception from an immutable copy.
+        reminders = reminders == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(reminders));
     }
 
     /** The normalized priority, never null even when the request omitted it. */
@@ -54,6 +63,12 @@ public record TaskDraft(
     @Override
     public List<UUID> tagIds() {
         return Objects.requireNonNull(tagIds);
+    }
+
+    /** The raw reminder minutes, never null even when the request omitted them. */
+    @Override
+    public List<Integer> reminders() {
+        return Objects.requireNonNull(reminders);
     }
 
     /** Whether the raw schedule fields describe any schedule at all. */

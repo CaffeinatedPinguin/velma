@@ -47,6 +47,8 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
 
     private static final String NEW_YORK = "America/New_York";
 
+    private static final String KIRITIMATI = "Pacific/Kiritimati";
+
     private static final int MANY_TASKS = 21;
 
     private static final ObjectMapper MAPPER = JsonMapper.builder().build();
@@ -190,9 +192,9 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
         JsonNode wholeWindow = pageOf(owner, params("dueFrom", "2025-07-01", "dueTo", "2025-07-03"));
 
         // then
-        assertThat(titles(firstDay)).containsExactly("Punkt");
-        assertThat(titles(secondDay)).containsExactlyInAnyOrder("Cały dzień", "Zakres czasu");
-        assertThat(titles(thirdDay)).containsExactly("Zakres dni");
+        assertThat(titles(firstDay)).containsExactlyInAnyOrder("Punkt", "Cały dzień");
+        assertThat(titles(secondDay)).containsExactlyInAnyOrder("Zakres dni", "Zakres czasu");
+        assertThat(titles(thirdDay)).isEmpty();
         assertThat(titles(wholeWindow)).containsExactlyInAnyOrder("Punkt", "Cały dzień", "Zakres czasu", "Zakres dni");
     }
 
@@ -208,8 +210,107 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
         JsonNode nextDay = pageOf(owner, params("dueFrom", "2025-10-27", "dueTo", "2025-10-27"));
 
         // then
-        assertThat(titles(foldDay)).containsExactly("Nakładka");
-        assertThat(titles(nextDay)).containsExactly("Cały dzień");
+        assertThat(titles(foldDay)).containsExactlyInAnyOrder("Cały dzień", "Nakładka");
+        assertThat(titles(nextDay)).isEmpty();
+    }
+
+    @Test
+    void putsAWholeDayTaskOnItsCalendarDayWithoutConvertingZones() throws Exception {
+        // given
+        Person owner = person("task-due-day-" + UUID.randomUUID());
+        profileService().setTimeZone(owner.id(), NEW_YORK);
+        JsonNode single = createTask(owner, "Cały dzień", "startDate", "2025-07-01");
+        JsonNode range =
+                createTask(owner, "Koniec zakresu", "startDate", "2025-06-30", "endDateExclusive", "2025-07-02");
+        UUID singleId = idOf(single);
+        UUID rangeId = idOf(range);
+        MvcResult zonedSingle =
+                perform(putTask(owner, singleId, "Cały dzień", "startDate", "2025-07-01", "zone", KIRITIMATI));
+        MvcResult zonedRange = perform(putTask(
+                owner,
+                rangeId,
+                "Koniec zakresu",
+                "startDate",
+                "2025-06-30",
+                "endDateExclusive",
+                "2025-07-02",
+                "zone",
+                KIRITIMATI));
+
+        // when
+        JsonNode previousDay = pageOf(owner, params("dueFrom", "2025-06-30", "dueTo", "2025-06-30"));
+        JsonNode dueDay = pageOf(owner, params("dueFrom", "2025-07-01", "dueTo", "2025-07-01"));
+        JsonNode nextDay = pageOf(owner, params("dueFrom", "2025-07-02", "dueTo", "2025-07-02"));
+
+        // then
+        String singleDueDay =
+                MAPPER.readTree(bodyOf(zonedSingle)).path("dueDay").asString();
+        String rangeDueDay = MAPPER.readTree(bodyOf(zonedRange)).path("dueDay").asString();
+        assertThat(statusOf(zonedSingle)).isEqualTo(200);
+        assertThat(statusOf(zonedRange)).isEqualTo(200);
+        assertThat(singleDueDay).isEqualTo("2025-07-01");
+        assertThat(rangeDueDay).isEqualTo("2025-07-01");
+        assertThat(titles(previousDay)).isEmpty();
+        assertThat(titles(dueDay)).containsExactlyInAnyOrder("Cały dzień", "Koniec zakresu");
+        assertThat(titles(nextDay)).isEmpty();
+    }
+
+    @Test
+    void usesTheEffectiveZoneForTheTimedDueDayAndTheFilter() throws Exception {
+        // given
+        Person owner = person("task-due-day-" + UUID.randomUUID());
+        profileService().setTimeZone(owner.id(), "Europe/Warsaw");
+        JsonNode beforeMidnight = createTask(owner, "Przed północą w Warszawie", "startAt", "2025-06-30T17:00");
+        JsonNode afterMidnight = createTask(owner, "Po północy w Warszawie", "startAt", "2025-06-30T21:00");
+
+        // when
+        MockHttpServletRequestBuilder beforeRequest = putTask(
+                owner,
+                idOf(beforeMidnight),
+                "Przed północą w Warszawie",
+                "startAt",
+                "2025-06-30T17:00",
+                "zone",
+                NEW_YORK);
+        MockHttpServletRequestBuilder afterRequest = putTask(
+                owner, idOf(afterMidnight), "Po północy w Warszawie", "startAt", "2025-06-30T21:00", "zone", NEW_YORK);
+        MvcResult movedBefore = perform(beforeRequest);
+        MvcResult movedAfter = perform(afterRequest);
+        JsonNode firstDay = pageOf(owner, params("dueFrom", "2025-06-30", "dueTo", "2025-06-30"));
+        JsonNode secondDay = pageOf(owner, params("dueFrom", "2025-07-01", "dueTo", "2025-07-01"));
+
+        // then
+        String beforeDueDay =
+                MAPPER.readTree(bodyOf(movedBefore)).path("dueDay").asString();
+        String afterDueDay = MAPPER.readTree(bodyOf(movedAfter)).path("dueDay").asString();
+        String firstListedDay = firstDay.path("items").get(0).path("dueDay").asString();
+        String secondListedDay = secondDay.path("items").get(0).path("dueDay").asString();
+        assertThat(statusOf(movedBefore)).isEqualTo(200);
+        assertThat(statusOf(movedAfter)).isEqualTo(200);
+        assertThat(beforeDueDay).isEqualTo("2025-06-30");
+        assertThat(afterDueDay).isEqualTo("2025-07-01");
+        assertThat(titles(firstDay)).containsExactly("Przed północą w Warszawie");
+        assertThat(titles(secondDay)).containsExactly("Po północy w Warszawie");
+        assertThat(firstListedDay).isEqualTo("2025-06-30");
+        assertThat(secondListedDay).isEqualTo("2025-07-01");
+    }
+
+    @Test
+    void takesTheDueDayOfATimedRangeFromItsEnd() throws Exception {
+        // given
+        Person owner = person("task-due-day-" + UUID.randomUUID());
+        profileService().setTimeZone(owner.id(), "Europe/Warsaw");
+        JsonNode range = createTask(owner, "Zakres czasu", "startAt", "2025-06-30T23:00", "endAt", "2025-07-01T01:00");
+
+        // when
+        JsonNode startDay = pageOf(owner, params("dueFrom", "2025-06-30", "dueTo", "2025-06-30"));
+        JsonNode endDay = pageOf(owner, params("dueFrom", "2025-07-01", "dueTo", "2025-07-01"));
+
+        // then
+        String rangeDueDay = range.path("dueDay").asString();
+        assertThat(rangeDueDay).isEqualTo("2025-07-01");
+        assertThat(titles(startDay)).isEmpty();
+        assertThat(titles(endDay)).containsExactly("Zakres czasu");
     }
 
     @Test
@@ -434,6 +535,7 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
                     null,
                     null,
                     null,
+                    null,
                     null);
             taskService().create(owner.id(), draft);
         }
@@ -598,7 +700,8 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
     }
 
     private Task taskOf(Person owner, String title, TaskPriority priority, @Nullable LocalDateTime startAt) {
-        TaskDraft draft = new TaskDraft(title, null, priority, null, List.of(), null, null, startAt, null, null, null);
+        TaskDraft draft =
+                new TaskDraft(title, null, priority, null, List.of(), null, null, startAt, null, null, null, null);
         return taskService().create(owner.id(), draft);
     }
 

@@ -34,6 +34,10 @@ zapadły w grill-me 2026-11-30.
   `(person_id, tag_id) → tag(person_id, id)` z `ON DELETE CASCADE`. Wymaga to unikalnego klucza
   `tag(person_id, id)`; baza pilnuje wtedy, że przypisanie nie łączy tagu innej osoby, a usunięcie
   tagu kasuje jego przypisania.
+- Tabela `task_reminder_offset` (wartości „minut przed”) ma `person_id` i złożony klucz obcy
+  `(person_id, task_id) → task(person_id, id)` z `ON DELETE CASCADE`, unikalne
+  `(task_id, minutes_before)` i `CHECK` zakresu 1–10 080; usunięcie zadania kasuje jego przypomnienia
+  kaskadą, a zmiana listy wartości zastępuje wiersze w transakcji edycji zadania.
 - Encje mają `@NoArgsConstructor(access = PROTECTED)` (wymóg JPA, świadomy wyjątek w
   `lombok.config`, [0006](0006-static-checks.md)).
 - Każde zapytanie o dane użytkownika zawęża `person_id` ([0005](0005-auth-and-security.md)).

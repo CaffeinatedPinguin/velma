@@ -469,7 +469,18 @@ class TaskRecurrenceIntegrationTest extends SecurityIntegrationTest {
 
     private Task dailyTaskOf(Person owner, String title) {
         TaskDraft draft = new TaskDraft(
-                title, null, TaskPriority.NONE, null, List.of(), ANCHOR, null, null, null, null, Recurrence.DAILY);
+                title,
+                null,
+                TaskPriority.NONE,
+                null,
+                List.of(),
+                ANCHOR,
+                null,
+                null,
+                null,
+                null,
+                Recurrence.DAILY,
+                null);
         return taskService().create(owner.id(), draft);
     }
 
@@ -485,13 +496,14 @@ class TaskRecurrenceIntegrationTest extends SecurityIntegrationTest {
                 ANCHOR.atTime(9, 0),
                 null,
                 WARSAW,
-                Recurrence.DAILY);
+                Recurrence.DAILY,
+                null);
         return taskService().create(owner.id(), draft);
     }
 
     private Task taskOf(Person owner, String title) {
-        TaskDraft draft =
-                new TaskDraft(title, null, TaskPriority.NONE, null, List.of(), null, null, null, null, null, null);
+        TaskDraft draft = new TaskDraft(
+                title, null, TaskPriority.NONE, null, List.of(), null, null, null, null, null, null, null);
         return taskService().create(owner.id(), draft);
     }
 

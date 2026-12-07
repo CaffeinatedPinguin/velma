@@ -33,10 +33,21 @@ public class NotificationService {
     /**
      * Cancels the pending deliveries of one person whose deduplication key starts with the given
      * literal prefix; {@code %}, {@code _} and {@code \} are not wildcards. A full key is a prefix too.
+     * Returns the number of removed rows.
      */
-    public void cancel(PersonId person, String keyPrefix) {
+    public int cancel(PersonId person, String keyPrefix) {
         requireKey(keyPrefix, "A cancellation needs a deduplication key prefix.");
-        store.cancelPending(person, keyPrefix);
+        return store.cancelPending(person, keyPrefix);
+    }
+
+    /**
+     * Removes every delivery of one person whose deduplication key starts with the given literal
+     * prefix, including the already sent and failed rows. A moved task deadline needs a new delivery
+     * even when an earlier reminder with the same key was already sent.
+     */
+    public int cancelAll(PersonId person, String keyPrefix) {
+        requireKey(keyPrefix, "A cancellation needs a deduplication key prefix.");
+        return store.cancelAll(person, keyPrefix);
     }
 
     private static void requireKey(String value, String message) {

@@ -75,12 +75,43 @@ trzyma własny store i repozytorium w `internal`, a `background` daje tylko harm
 - Zadanie dostaw loguje INFO po wysłanej dostawie, WARN po odrzuceniu z bezpiecznym powodem i ERROR,
   gdy wiersz przechodzi w `FAILED`; przebieg i roszczoną partię loguje na DEBUG (ADR 0002).
 - Moduł `notifications` ma tabelę dostaw (wzorzec roszczenia wyżej). Moduły `tasks` i `payments`
-  nie wołają kanału bezpośrednio: zapisują przypomnienie, a ich zadanie w tle w chwili `fire_at`
-  sprawdza, czy przypomnienie jest nadal potrzebne, i przekazuje wiadomość do `notifications`.
+  nie wołają kanału bezpośrednio i nie sprawdzają przypomnienia dopiero „w chwili `fire_at`”:
+  planują dostawę z wyprzedzeniem, a każdy zapis, który zmienia stan zadania, kasuje jej wiersz
+  w tej samej transakcji.
+- Przypomnienia zadań planuje systemowe zadanie `task-reminders`: czyta strony otwartych,
+  niezarchiwizowanych zadań z przypomnieniami, liczy momenty przez `TaskReminder` i planuje dostawy
+  z kluczami `TASK:<zadanie>:<data wystąpienia>:<minuty>`. Okres i okno generowania
+  (`velma.tasks.reminders.period`, `past-window`, `future-window`, `batch-size`) są konfiguracją.
+  `future-window` musi pokryć najdłuższe przypomnienie (7 dni) plus jeden okres, a `past-window`
+  nie przekracza retencji powiadomień (`velma.notifications.retention`, wiązanej w tym module jako
+  `velma.tasks.reminders.notification-retention`). Okno jest domknięte
+  `[teraz − past-window, teraz + future-window]`; moment starszy niż okno nie powstaje. Ukończenie, archiwizacja, zmiana listy przypomnień, status wystąpienia i usunięcie
+  kasują oczekujące dostawy; zmiana harmonogramu, strefy albo powtarzania usuwa wszystkie dostawy
+  zadania, także wysłane, żeby nowy termin dostał nową dostawę. Kasowanie należy do transakcji
+  zapisu zadania (`NotificationDeliveryStore` dołącza do niej przez `REQUIRED`), więc jego porażka
+  wycofuje także zmianę zadania.
+- Wyścig plannera ze zmianą zadania: strona kandydatów wybiera tylko identyfikatory zadań. Planner
+  planuje każde zadanie w osobnej transakcji, która najpierw bierze `@Lock(PESSIMISTIC_WRITE)` na
+  wierszu zadania (kolejność blokad z [0003](0003-persistence-jpa.md): osoba → lista → zadanie),
+  a dopiero potem czyta stan zadania, jego przypomnienia i statusy wystąpień i zapisuje dostawy.
+  Każda droga kasowania (edycja, ukończenie, archiwizacja, usunięcie, zmiana albo usunięcie statusu
+  wystąpienia) bierze tę samą blokadę wiersza zadania **przed** skasowaniem dostaw, więc planner nie
+  odczyta stanu sprzed zmiany i nie przywróci skasowanej dostawy. `NotificationService.schedule`
+  wstawia wiersz w `REQUIRES_NEW` przy trzymanej blokadzie zadania, a kasowanie bierze wiersz zadania
+  przed wierszami dostaw, więc kolejność commitów jest ta sama i nie ma zakleszczenia.
+- Każda nowa droga zamknięcia zadania (ukończenie, archiwizacja, pominięcie wystąpienia, usunięcie)
+  musi anulować oczekujące dostawy w tej samej transakcji, w której zapisuje stan zadania.
+- Planowanie z wyprzedzeniem ma dwa przyjęte ograniczenia. Po pierwsze, treść dostawy (tytuł,
+  termin, minuty) jest stanem z chwili planowania: późniejsza zmiana samego tytułu nie przepisuje
+  już zaplanowanego wiersza. Po drugie, dostawa roszczona przez dyspozytor tuż przed zapisem może
+  wyjść mimo ukończenia albo archiwizacji zadania; kasowanie usuwa wiersze, nie zatrzymuje wysyłki
+  w toku. Oba przypadki są akceptowane: kanał log nie ma skutków ubocznych, a zmiana harmonogramu
+  i tak kasuje wysłane dostawy i planuje nowe.
 - `notifications` ma publiczną operację, która anuluje oczekujące (`PENDING`) dostawy osoby po
-  prefiksie klucza deduplikacji. `payments` sam anuluje nią swoje oczekujące dostawy, gdy
-  przypomnienie przestaje być potrzebne. `notifications` nigdy nie pyta `payments` (brak krawędzi
-  `notifications → payments`, [0002](0002-server-architecture.md)).
+  prefiksie klucza deduplikacji, oraz operację usuwającą wszystkie dostawy osoby po prefiksie
+  (także `SENT` i `FAILED`). `tasks` i `payments` wołają je z własnych transakcji zapisu.
+  `notifications` nigdy nie pyta `payments` (brak krawędzi `notifications → payments`,
+  [0002](0002-server-architecture.md)).
 - E-mail, Pushover i inne kanały to nowe implementacje portu w etapie 3, po osobnej decyzji
   właściciela (ADR). Sekrety kanałów są w API tylko do zapisu.
 - Klienci HTTP są dozwoleni wyłącznie w adapterach kanałów ([0005](0005-auth-and-security.md)).

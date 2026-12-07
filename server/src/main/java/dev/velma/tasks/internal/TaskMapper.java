@@ -1,6 +1,7 @@
 package dev.velma.tasks.internal;
 
 import dev.velma.tasks.Task;
+import dev.velma.tasks.TaskReminder;
 import dev.velma.tasks.TaskSchedule;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -16,7 +17,7 @@ final class TaskMapper {
 
     private TaskMapper() {}
 
-    static Task toTask(TaskEntity entity, List<UUID> tagIds, Instant now) {
+    static Task toTask(TaskEntity entity, List<UUID> tagIds, List<TaskReminder> reminders, Instant now) {
         TaskSchedule schedule = scheduleOf(entity);
         Instant deadline = entity.getDeadlineAt();
         boolean overdue = entity.getCompletedAt() == null
@@ -36,7 +37,8 @@ final class TaskMapper {
                 entity.getRecurrence(),
                 entity.getCompletedAt(),
                 entity.getArchivedAt(),
-                overdue);
+                overdue,
+                reminders);
     }
 
     /** Rebuilds the stored schedule from the raw columns, so a stored local time in a DST gap stays readable. */

@@ -103,6 +103,16 @@ velma:
       - 5m
       - 15m
       - 1h
+  tasks:
+    reminders:
+      # How often the runner looks for tasks with reminders and how many tasks one page holds.
+      period: 1m
+      batch-size: 100
+      # A delivery is planned only when its moment is inside [now - past-window, now + future-window].
+      past-window: 1h
+      future-window: 30d
+      # The retention of the notification rows of the same person; past-window cannot exceed it.
+      notification-retention: ${velma.notifications.retention}
   security:
     identity-claim: preferred_username
     session-max-age: 12h

@@ -116,14 +116,20 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 ### Lista i filtry
 - `GET /api/v1/tasks` zwraca stronę zadań osoby. Filtry łączone I: lista albo Skrzynka, stan
   (`OPEN` domyślnie, `COMPLETED`, `ARCHIVED`, `ALL`), okno terminu (`dueFrom` i `dueTo` włącznie,
-  w efektywnej strefie osoby, okno najwyżej 366 dni), przeterminowanie w chwili odczytu i tag.
-  Podanie listy i Skrzynki razem albo okna szerszego niż 366 dni = 400. Lista lub tag innej osoby
-  albo nieistniejące dają pustą stronę, nie 404.
+  według dnia terminu opisanego niżej, okno najwyżej 366 dni), przeterminowanie w chwili odczytu
+  i tag. Podanie listy i Skrzynki razem albo okna szerszego niż 366 dni = 400. Lista lub tag innej
+  osoby albo nieistniejące dają pustą stronę, nie 404.
 - Sortowanie z białej listy: `deadline` (domyślnie rosnąco, zadania bez terminu na końcu),
   `createdAt`, `title`, `priority`; stronicowanie jak w pozostałych listach.
 - Termin to północ dnia po ostatnim dniu harmonogramu całodniowego, start punktu albo koniec
   zakresu czasowego. Zadanie bez harmonogramu i zadanie powtarzalne terminu nie ma i nie trafia do
   okna terminu ani do filtra przeterminowania.
+- **Dzień terminu (`dueDay`)** to data `YYYY-MM-DD` albo `null`, liczona na serwerze tą samą regułą
+  w każdej odpowiedzi z zadaniem (odczyt, utworzenie, edycja, lista, akcje stanu, karta kanban)
+  i w oknie `dueFrom`/`dueTo`. Dla harmonogramu całodniowego to dzień kalendarzowy z harmonogramu
+  bez przeliczania stref: `startDate`, a dla zakresu `endDateExclusive - 1`. Dla terminu z godziną
+  to dzień momentu terminu w efektywnej strefie osoby. Zadanie bez terminu, w tym seria bez
+  terminu, ma `dueDay = null` i nie trafia do okna terminu.
 
 ### Kształty harmonogramu
 | Kształt | Dane |
@@ -195,8 +201,9 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - `overdue` dotyczy tylko otwartych wystąpień po terminie: całodniowe po północy następnego dnia,
   punkt po starcie, zakres jednodniowy po końcu. Ukończone i pominięte nigdy nie są przeterminowane.
 - Zmiana harmonogramu, strefy albo reguły powtarzania kasuje zapisane statusy wystąpień
-  i oczekujące przypomnienia; zmiana tylko tytułu, opisu, priorytetu, listy albo tagów je zachowuje.
-  Usunięcie zadania kasuje statusy wystąpień kaskadą w bazie.
+  i wszystkie przypomnienia zadania, także już wysłane (sekcja 9), żeby przesunięty termin dostał
+  nową dostawę; zmiana tylko tytułu, opisu, priorytetu, listy albo tagów zachowuje i statusy,
+  i przypomnienia. Usunięcie zadania kasuje statusy wystąpień kaskadą w bazie.
 
 ## 9. Przypomnienia zadań
 
@@ -206,7 +213,18 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - Jedno przypomnienie na wystąpienie; wystąpienia ze statusem są pomijane.
 - Generowane w oknie od godziny wstecz do 30 dni naprzód; klucz deduplikacji
   `(zadanie, data wystąpienia, minuty)`.
-- Ukończenie, archiwizacja albo zmiana harmonogramu kasuje oczekujące przypomnienia.
+- Ukończenie, archiwizacja, zmiana listy przypomnień, status wystąpienia i usunięcie zadania kasują
+  oczekujące przypomnienia. Zmiana harmonogramu, strefy albo powtarzania kasuje wszystkie
+  przypomnienia zadania, także już wysłane, żeby przesunięty termin dostał dostawę na nowy czas.
+  Wznowienie i przywrócenie zadania pozwalają zadaniu w tle zaplanować przypomnienia od nowa przy
+  następnym przebiegu; żądanie samo nic nie planuje.
+- Wartości spoza 1–10 080, powtórzone, puste albo więcej niż 10 wartości = 400 `INVALID_REMINDER`
+  z polem `/reminders`; przypomnienie bez harmonogramu = `REMINDER_REQUIRES_SCHEDULE`, a dla zakresu
+  `REMINDER_NOT_ALLOWED_FOR_RANGE`. Odpowiedź podaje wartości posortowane rosnąco.
+- Zadanie w tle `task-reminders` ma okres, okno generowania i rozmiar strony w konfiguracji
+  `velma.tasks.reminders.*` (`period`, `past-window`, `future-window`, `notification-retention`,
+  `batch-size`); `future-window` pokrywa najdłuższe przypomnienie plus jeden okres, a `past-window`
+  nie przekracza retencji powiadomień.
 - Wysyłka przez wspólny wzorzec roszczeń i kanał powiadomień
   ([0010](../decisions/0010-background-and-notifications.md)); treść w języku osoby, z linkiem do
   zadania.

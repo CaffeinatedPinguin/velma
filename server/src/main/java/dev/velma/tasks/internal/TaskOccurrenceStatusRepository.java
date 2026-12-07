@@ -14,5 +14,7 @@ interface TaskOccurrenceStatusRepository extends JpaRepository<TaskOccurrenceSta
     List<TaskOccurrenceStatusEntity> findAllByPersonIdAndOccurrenceDateBetween(
             UUID personId, LocalDate from, LocalDate to);
 
+    List<TaskOccurrenceStatusEntity> findAllByTaskIdAndOccurrenceDateBetween(UUID taskId, LocalDate from, LocalDate to);
+
     void deleteAllByTaskIdAndPersonId(UUID taskId, UUID personId);
 }
