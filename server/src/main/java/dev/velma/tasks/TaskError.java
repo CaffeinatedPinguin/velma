@@ -34,7 +34,10 @@ public enum TaskError implements ErrorCode {
     INVALID_OCCURRENCE_WINDOW(HttpStatus.BAD_REQUEST, "The occurrence window is invalid."),
     OCCURRENCE_NOT_IN_SERIES(HttpStatus.BAD_REQUEST, "The date is not part of the task series."),
     TASK_NOT_RECURRING(HttpStatus.BAD_REQUEST, "The task does not repeat."),
-    OCCURRENCE_STATUS_INVALID(HttpStatus.BAD_REQUEST, "The occurrence status is invalid.");
+    OCCURRENCE_STATUS_INVALID(HttpStatus.BAD_REQUEST, "The occurrence status is invalid."),
+    INVALID_REMINDER(HttpStatus.BAD_REQUEST, "The task reminder is invalid."),
+    REMINDER_REQUIRES_SCHEDULE(HttpStatus.BAD_REQUEST, "A task reminder needs a schedule."),
+    REMINDER_NOT_ALLOWED_FOR_RANGE(HttpStatus.BAD_REQUEST, "A task range cannot carry a reminder.");
 
     private final HttpStatus status;
 

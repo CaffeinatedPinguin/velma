@@ -93,15 +93,31 @@ public record TaskReminder(int minutesBefore) {
         return fire(occurrence, reference.time(), zone);
     }
 
+    /**
+     * Whether the schedule carries reminders: a point or a single whole day. Every span and every
+     * range is rejected, as is a task without a schedule.
+     */
+    public static boolean supports(TaskSchedule schedule) {
+        Objects.requireNonNull(schedule, "schedule");
+        return switch (schedule) {
+            case TaskSchedule.None none -> false;
+            case TaskSchedule.AllDay allDay -> isSingleWholeDay(allDay);
+            case TaskSchedule.Point point -> true;
+            case TaskSchedule.Span span -> false;
+        };
+    }
+
     private Instant fire(LocalDate date, LocalTime time, ZoneId zone) {
         ZonedDateTime reference = ZonedDateTime.of(date, time, zone);
         return reference.toInstant().minus(Duration.ofMinutes(minutesBefore));
     }
 
     private static Reference reference(TaskSchedule schedule) {
+        if (!supports(schedule)) {
+            throw noReminder(schedule);
+        }
         return switch (schedule) {
-            case TaskSchedule.AllDay day
-            when isSingleWholeDay(day) -> {
+            case TaskSchedule.AllDay day -> {
                 LocalDate date = day.startDate();
                 yield new Reference(date, ALL_DAY_REFERENCE_TIME);
             }

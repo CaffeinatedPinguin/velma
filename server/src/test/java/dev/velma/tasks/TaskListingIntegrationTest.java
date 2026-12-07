@@ -434,6 +434,7 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
                     null,
                     null,
                     null,
+                    null,
                     null);
             taskService().create(owner.id(), draft);
         }
@@ -598,7 +599,8 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
     }
 
     private Task taskOf(Person owner, String title, TaskPriority priority, @Nullable LocalDateTime startAt) {
-        TaskDraft draft = new TaskDraft(title, null, priority, null, List.of(), null, null, startAt, null, null, null);
+        TaskDraft draft =
+                new TaskDraft(title, null, priority, null, List.of(), null, null, startAt, null, null, null, null);
         return taskService().create(owner.id(), draft);
     }
 

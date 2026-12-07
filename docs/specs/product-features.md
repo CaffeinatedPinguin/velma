@@ -195,8 +195,9 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - `overdue` dotyczy tylko otwartych wystąpień po terminie: całodniowe po północy następnego dnia,
   punkt po starcie, zakres jednodniowy po końcu. Ukończone i pominięte nigdy nie są przeterminowane.
 - Zmiana harmonogramu, strefy albo reguły powtarzania kasuje zapisane statusy wystąpień
-  i oczekujące przypomnienia; zmiana tylko tytułu, opisu, priorytetu, listy albo tagów je zachowuje.
-  Usunięcie zadania kasuje statusy wystąpień kaskadą w bazie.
+  i wszystkie przypomnienia zadania, także już wysłane (sekcja 9), żeby przesunięty termin dostał
+  nową dostawę; zmiana tylko tytułu, opisu, priorytetu, listy albo tagów zachowuje i statusy,
+  i przypomnienia. Usunięcie zadania kasuje statusy wystąpień kaskadą w bazie.
 
 ## 9. Przypomnienia zadań
 
@@ -206,7 +207,18 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - Jedno przypomnienie na wystąpienie; wystąpienia ze statusem są pomijane.
 - Generowane w oknie od godziny wstecz do 30 dni naprzód; klucz deduplikacji
   `(zadanie, data wystąpienia, minuty)`.
-- Ukończenie, archiwizacja albo zmiana harmonogramu kasuje oczekujące przypomnienia.
+- Ukończenie, archiwizacja, zmiana listy przypomnień, status wystąpienia i usunięcie zadania kasują
+  oczekujące przypomnienia. Zmiana harmonogramu, strefy albo powtarzania kasuje wszystkie
+  przypomnienia zadania, także już wysłane, żeby przesunięty termin dostał dostawę na nowy czas.
+  Wznowienie i przywrócenie zadania pozwalają zadaniu w tle zaplanować przypomnienia od nowa przy
+  następnym przebiegu; żądanie samo nic nie planuje.
+- Wartości spoza 1–10 080, powtórzone, puste albo więcej niż 10 wartości = 400 `INVALID_REMINDER`
+  z polem `/reminders`; przypomnienie bez harmonogramu = `REMINDER_REQUIRES_SCHEDULE`, a dla zakresu
+  `REMINDER_NOT_ALLOWED_FOR_RANGE`. Odpowiedź podaje wartości posortowane rosnąco.
+- Zadanie w tle `task-reminders` ma okres, okno generowania i rozmiar strony w konfiguracji
+  `velma.tasks.reminders.*` (`period`, `past-window`, `future-window`, `notification-retention`,
+  `batch-size`); `future-window` pokrywa najdłuższe przypomnienie plus jeden okres, a `past-window`
+  nie przekracza retencji powiadomień.
 - Wysyłka przez wspólny wzorzec roszczeń i kanał powiadomień
   ([0010](../decisions/0010-background-and-notifications.md)); treść w języku osoby, z linkiem do
   zadania.
