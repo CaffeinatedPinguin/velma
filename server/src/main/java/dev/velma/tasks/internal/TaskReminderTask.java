@@ -3,18 +3,22 @@ package dev.velma.tasks.internal;
 import dev.velma.background.BackgroundTask;
 import dev.velma.tasks.TaskReminderProperties;
 import java.time.Clock;
+import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
 /**
- * The reminder run: reads open, unarchived tasks with reminders page by page and lets the planner
- * schedule their deliveries. The client is the owner of each task, and the run itself has no person
- * context. The generation window comes from the operator settings.
+ * The reminder run: reads the ids of open, unarchived tasks with reminders page by page and lets the
+ * planner plan each task in its own locking transaction. The candidate page only chooses the ids; a
+ * task that changed state meanwhile is read again under the lock. The client is the owner of each
+ * task, and the run itself has no person context. The generation window comes from the operator
+ * settings.
  */
 @Slf4j
 @Component
@@ -22,6 +26,9 @@ import org.springframework.stereotype.Component;
 public class TaskReminderTask implements BackgroundTask {
 
     private static final String NAME = "task-reminders";
+
+    private static final String SUMMARY =
+            "Scheduled {} task reminder delivery attempts. Skipped {} tasks with unreadable reminders.";
 
     private final TaskRepository tasks;
 
@@ -47,19 +54,27 @@ public class TaskReminderTask implements BackgroundTask {
         Instant from = now.minus(properties.pastWindow());
         Instant to = now.plus(properties.futureWindow());
         TaskReminderWindow window = new TaskReminderWindow(from, to);
-        int planned = 0;
+        int attempts = 0;
         int skipped = 0;
         int pageNumber = 0;
-        List<TaskEntity> page;
+        List<UUID> page;
         do {
             PageRequest pageRequest = PageRequest.of(pageNumber, properties.batchSize());
-            page = tasks.findOpenWithReminders(pageRequest);
-            TaskReminderPlanner.Plan plan = planner.plan(page, window);
-            planned += plan.planned();
-            skipped += plan.skipped();
+            page = tasks.findOpenWithReminderIds(pageRequest);
+            for (UUID taskId : page) {
+                try {
+                    attempts += planner.plan(taskId, window);
+                } catch (IllegalArgumentException | DateTimeException failure) {
+                    skipped++;
+                    log.warn("Skipped the reminders of task {}.", taskId, failure);
+                }
+            }
             pageNumber++;
         } while (page.size() == properties.batchSize());
-        log.info(
-                "Scheduled {} task reminder deliveries. Skipped {} tasks with unreadable reminders.", planned, skipped);
+        if (attempts > 0 || skipped > 0) {
+            log.info(SUMMARY, attempts, skipped);
+        } else {
+            log.debug(SUMMARY, attempts, skipped);
+        }
     }
 }

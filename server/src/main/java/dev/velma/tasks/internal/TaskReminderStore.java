@@ -16,8 +16,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The persistence and validation steps of the reminder values of one task, the page read of the
- * planner and the cancellation of the task's scheduled deliveries in the caller's transaction.
+ * The persistence and validation steps of the reminder values of one task, the batched read of the
+ * task views and the cancellation of the task's scheduled deliveries in the caller's transaction.
  */
 @Slf4j
 @Component
@@ -28,10 +28,17 @@ class TaskReminderStore {
 
     private final NotificationService notifications;
 
-    /** Replaces the stored values with the validated, sorted input; returns the stored reminders. */
+    /**
+     * Replaces the stored values with the validated, sorted input; returns the stored reminders. A
+     * set that did not change is left untouched, so an edit of another field never rewrites the rows.
+     */
     @Transactional
     List<TaskReminder> replace(PersonId owner, UUID taskId, List<Integer> minutes, TaskSchedule schedule) {
         List<TaskReminder> validated = TaskReminders.validated(owner, minutes, schedule);
+        List<TaskReminder> stored = of(owner, taskId);
+        if (stored.equals(validated)) {
+            return stored;
+        }
         reminders.deleteAllByTaskIdAndPersonId(taskId, owner.value());
         reminders.flush();
         List<TaskReminderEntity> rows = validated.stream()

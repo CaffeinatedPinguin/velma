@@ -6,28 +6,33 @@ import dev.velma.tasks.OccurrenceStatus;
 import dev.velma.tasks.Recurrence;
 import dev.velma.tasks.TaskReminder;
 import dev.velma.tasks.TaskSchedule;
-import java.time.DateTimeException;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Schedules the reminders of one page of open tasks; the deduplication key keeps a run idempotent.
- * A row whose series cannot be read is skipped, so one bad task never stops the other tasks of the
- * page. The effective zone is read once per person and page, never once per reminder moment.
+ * Plans the reminders of one candidate task. The candidate page only selects the ids; every task is
+ * planned in its own transaction that first locks the task row, so a concurrent completion, edit,
+ * archive or occurrence change, which takes the same lock before cancelling, cannot leave a delivery
+ * of the old state behind. The deduplication key keeps a repeated run idempotent.
+ *
+ * <p>The generation window bounds the moment of delivery; the occurrence dates are searched up to
+ * the maximum reminder of the task beyond the end of the window, because such an occurrence can fire
+ * inside it. The effective zone is read once per task, never once per reminder moment.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 class TaskReminderPlanner {
+
+    private final TaskRepository tasks;
 
     private final TaskReminderStore reminders;
 
@@ -37,41 +42,51 @@ class TaskReminderPlanner {
 
     private final ProfileService profiles;
 
-    /** The outcome of one page: the scheduled deliveries and the tasks whose reminders were skipped. */
-    record Plan(int planned, int skipped) {}
-
-    Plan plan(List<TaskEntity> page, TaskReminderWindow window) {
-        if (page.isEmpty()) {
-            return new Plan(0, 0);
-        }
-        List<UUID> taskIds = page.stream().map(TaskEntity::getId).toList();
-        Map<UUID, List<TaskReminder>> remindersByTask = reminders.byTaskIds(taskIds);
-        Map<String, OccurrenceStatus> settled = statuses.settled(taskIds, window);
-        Map<PersonId, ZoneId> zones = new HashMap<>();
-        int planned = 0;
-        int skipped = 0;
-        for (TaskEntity task : page) {
-            List<TaskReminder> taskReminders = remindersByTask.getOrDefault(task.getId(), List.of());
-            if (!taskReminders.isEmpty()) {
-                try {
-                    TaskPlan plan = taskPlan(task, taskReminders, zones);
-                    planned += planTask(plan, settled, window);
-                } catch (IllegalArgumentException | DateTimeException failure) {
-                    skipped++;
-                    log.warn("Skipped the reminders of task {}.", task.getId(), failure);
-                }
-            }
-        }
-        return new Plan(planned, skipped);
+    /**
+     * Schedules the deliveries of one candidate; returns how many deliveries were attempted, so a
+     * deduplicated row counts too. The caller skips a task whose series cannot be read.
+     */
+    @Transactional
+    int plan(UUID taskId, TaskReminderWindow window) {
+        return tasks.findByIdForUpdate(taskId)
+                .filter(TaskReminderPlanner::isOpen)
+                .map(task -> planState(task, window))
+                .orElse(0);
     }
 
-    private TaskPlan taskPlan(TaskEntity task, List<TaskReminder> taskReminders, Map<PersonId, ZoneId> zones) {
+    private int planState(TaskEntity task, TaskReminderWindow window) {
+        PersonId owner = new PersonId(task.getPersonId());
+        List<TaskReminder> taskReminders = reminders.of(owner, task.getId());
+        if (taskReminders.isEmpty()) {
+            return 0;
+        }
+        TaskPlan plan = taskPlan(task, taskReminders, owner);
+        Map<String, OccurrenceStatus> settled = statuses.settled(task.getId(), window, plan.maxMinutesBefore());
+        return planTask(plan, settled, window);
+    }
+
+    private static boolean isOpen(TaskEntity task) {
+        return task.getCompletedAt() == null && task.getArchivedAt() == null;
+    }
+
+    private TaskPlan taskPlan(TaskEntity task, List<TaskReminder> taskReminders, PersonId owner) {
         TaskSchedule schedule = TaskMapper.scheduleOf(task);
-        LocalDate anchor = TaskSchedule.anchorOf(schedule).orElseThrow();
-        ZoneId zone = zoneOf(task, zones);
+        LocalDate anchor = TaskSchedule.anchorOf(schedule)
+                .orElseThrow(() -> new IllegalArgumentException("Task " + task.getId() + " has no anchor."));
         TaskReminderDeliveries.DeliveryTask delivery =
                 new TaskReminderDeliveries.DeliveryTask(task.getId(), task.getPersonId(), task.getTitle());
-        return new TaskPlan(delivery, task.getRecurrence(), taskReminders, schedule, anchor, zone);
+        int maxMinutesBefore = taskReminders.stream()
+                .mapToInt(TaskReminder::minutesBefore)
+                .max()
+                .orElseThrow();
+        return new TaskPlan(
+                delivery,
+                task.getRecurrence(),
+                taskReminders,
+                schedule,
+                anchor,
+                profiles.effectiveZone(owner),
+                maxMinutesBefore);
     }
 
     private int planTask(TaskPlan plan, Map<String, OccurrenceStatus> settled, TaskReminderWindow window) {
@@ -95,7 +110,9 @@ class TaskReminderPlanner {
             TaskPlan plan, Recurrence recurrence, Map<String, OccurrenceStatus> settled, TaskReminderWindow window) {
         TaskSchedule schedule = plan.schedule();
         LocalDate firstDate = window.from().atZone(schedule.zone()).toLocalDate();
-        LocalDate lastDate = window.to().atZone(schedule.zone()).toLocalDate();
+        Duration longestReminder = Duration.ofMinutes(plan.maxMinutesBefore());
+        LocalDate lastDate =
+                window.to().plus(longestReminder).atZone(schedule.zone()).toLocalDate();
         int planned = 0;
         for (LocalDate occurrence : recurrence.occurrences(plan.anchor(), firstDate, lastDate)) {
             planned += planOccurrence(plan, occurrence, settled, window);
@@ -118,24 +135,23 @@ class TaskReminderPlanner {
         return planned;
     }
 
-    private ZoneId zoneOf(TaskEntity task, Map<PersonId, ZoneId> zones) {
-        PersonId owner = new PersonId(task.getPersonId());
-        return zones.computeIfAbsent(owner, profiles::effectiveZone);
-    }
-
     private static boolean isSettled(
             TaskReminderDeliveries.DeliveryTask task, LocalDate occurrence, Map<String, OccurrenceStatus> settled) {
         String key = TaskReminderStatuses.occurrenceKey(task.id(), occurrence);
         OccurrenceStatus status = settled.getOrDefault(key, OccurrenceStatus.OPEN);
-        return status == OccurrenceStatus.COMPLETED || status == OccurrenceStatus.SKIPPED;
+        return switch (status) {
+            case OPEN -> false;
+            case COMPLETED, SKIPPED -> true;
+        };
     }
 
-    /** One task of the page with its reminders, schedule, anchor and effective zone. */
+    /** One task of the candidate page with its reminders, schedule, anchor, zone and longest reminder. */
     private record TaskPlan(
             TaskReminderDeliveries.DeliveryTask delivery,
             @Nullable Recurrence recurrence,
             List<TaskReminder> reminders,
             TaskSchedule schedule,
             LocalDate anchor,
-            ZoneId zone) {}
+            ZoneId zone,
+            int maxMinutesBefore) {}
 }

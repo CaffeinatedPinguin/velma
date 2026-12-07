@@ -90,6 +90,17 @@ trzyma własny store i repozytorium w `internal`, a `background` daje tylko harm
   zadania, także wysłane, żeby nowy termin dostał nową dostawę. Kasowanie należy do transakcji
   zapisu zadania (`NotificationDeliveryStore` dołącza do niej przez `REQUIRED`), więc jego porażka
   wycofuje także zmianę zadania.
+- Wyścig plannera ze zmianą zadania: strona kandydatów wybiera tylko identyfikatory zadań. Planner
+  planuje każde zadanie w osobnej transakcji, która najpierw bierze `@Lock(PESSIMISTIC_WRITE)` na
+  wierszu zadania (kolejność blokad z [0003](0003-persistence-jpa.md): osoba → lista → zadanie),
+  a dopiero potem czyta stan zadania, jego przypomnienia i statusy wystąpień i zapisuje dostawy.
+  Każda droga kasowania (edycja, ukończenie, archiwizacja, usunięcie, zmiana albo usunięcie statusu
+  wystąpienia) bierze tę samą blokadę wiersza zadania **przed** skasowaniem dostaw, więc planner nie
+  odczyta stanu sprzed zmiany i nie przywróci skasowanej dostawy. `NotificationService.schedule`
+  wstawia wiersz w `REQUIRES_NEW` przy trzymanej blokadzie zadania, a kasowanie bierze wiersz zadania
+  przed wierszami dostaw, więc kolejność commitów jest ta sama i nie ma zakleszczenia.
+- Każda nowa droga zamknięcia zadania (ukończenie, archiwizacja, pominięcie wystąpienia, usunięcie)
+  musi anulować oczekujące dostawy w tej samej transakcji, w której zapisuje stan zadania.
 - Planowanie z wyprzedzeniem ma dwa przyjęte ograniczenia. Po pierwsze, treść dostawy (tytuł,
   termin, minuty) jest stanem z chwili planowania: późniejsza zmiana samego tytułu nie przepisuje
   już zaplanowanego wiersza. Po drugie, dostawa roszczona przez dyspozytor tuż przed zapisem może

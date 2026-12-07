@@ -107,7 +107,7 @@ public class TaskStore {
     @Transactional
     public Optional<StateChange> complete(PersonId owner, UUID id) {
         lock(owner);
-        return tasks.findByIdAndPersonId(id, owner.value()).map(entity -> {
+        return tasks.findByIdAndPersonIdForUpdate(id, owner.value()).map(entity -> {
             requireNotArchived(entity);
             boolean changed = entity.getCompletedAt() == null;
             if (changed) {
@@ -139,7 +139,7 @@ public class TaskStore {
     @Transactional
     public Optional<StateChange> archive(PersonId owner, UUID id) {
         lock(owner);
-        return tasks.findByIdAndPersonId(id, owner.value()).map(entity -> {
+        return tasks.findByIdAndPersonIdForUpdate(id, owner.value()).map(entity -> {
             boolean changed = entity.getArchivedAt() == null;
             if (changed) {
                 // The card leaves the column before the flag is written, so the database check never sees a position on
@@ -168,7 +168,7 @@ public class TaskStore {
     @Transactional
     public boolean delete(PersonId owner, UUID id) {
         lock(owner);
-        Optional<TaskEntity> found = tasks.findByIdAndPersonId(id, owner.value());
+        Optional<TaskEntity> found = tasks.findByIdAndPersonIdForUpdate(id, owner.value());
         if (found.isEmpty()) {
             return false;
         }
