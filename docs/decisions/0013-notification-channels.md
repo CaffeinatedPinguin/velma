@@ -1,6 +1,6 @@
 # 0013 — Kanały powiadomień: Pushover ustawiany przez osobę
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-07
 
 ## Context
