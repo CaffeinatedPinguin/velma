@@ -1,5 +1,5 @@
 import { Button, NavLink, Stack, Text } from '@mantine/core'
-import { IconCalendar, IconLogout, IconSettings, IconTag } from '@tabler/icons-react'
+import { IconCalendar, IconClock, IconLogout, IconSettings, IconTag } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -23,10 +23,17 @@ function ShellNavigation({ pathname }: { readonly pathname: string }): ReactElem
     <Stack gap="xs" component="nav">
       <NavLink
         component={Link}
-        to={RoutePath.HOME}
-        active={pathname === RoutePath.HOME}
+        to={RoutePath.TODAY}
+        active={pathname === RoutePath.TODAY}
         label={t('shell.nav.today')}
         leftSection={<IconCalendar className={styles.icon} aria-hidden />}
+      />
+      <NavLink
+        component={Link}
+        to={RoutePath.UPCOMING}
+        active={pathname === RoutePath.UPCOMING}
+        label={t('shell.nav.upcoming')}
+        leftSection={<IconClock className={styles.icon} aria-hidden />}
       />
       <TaskListsNav pathname={pathname} />
       <NavLink

@@ -1,0 +1,60 @@
+import type { TaskResponse } from '../../../shared/api/generated/types'
+import { screenStatus } from '../api/screenStatus'
+import { useTaskOccurrences, useTasks } from '../api/tasks.queries'
+import { dueDateWillChange } from '../due/dueShift'
+import type { TaskListsStatus } from '../model'
+import type { OccurrenceItem } from '../rows/occurrenceItems'
+import { pairOccurrences } from '../rows/occurrenceItems'
+import type { TaskRowToggles } from '../rows/useTaskRowToggles'
+import { useTaskRowToggles } from '../rows/useTaskRowToggles'
+import type { MoveOverdueModel } from './useMoveOverdue'
+import { useMoveOverdue } from './useMoveOverdue'
+
+export interface TodayScreenModel {
+  readonly status: TaskListsStatus
+  readonly overdue: readonly TaskResponse[]
+  readonly movableOverdue: readonly TaskResponse[]
+  readonly dueToday: readonly TaskResponse[]
+  readonly occurrences: readonly OccurrenceItem[]
+  readonly count: number
+  readonly toggles: TaskRowToggles
+  readonly move: MoveOverdueModel
+  readonly retry: () => void
+}
+
+/**
+ * The Today screen reads the overdue group, the current day's group and the
+ * occurrences in the business day; the whole open catalog supplies the titles
+ * of repeating tasks, which have no deadline and never enter the day queries.
+ */
+export function useTodayScreen(today: string): TodayScreenModel {
+  const overdue = useTasks({ state: 'OPEN', overdue: true })
+  const dueToday = useTasks({ state: 'OPEN', dueFrom: today, dueTo: today })
+  const occurrences = useTaskOccurrences({ from: today, to: today })
+  const open = useTasks({ state: 'OPEN' })
+  const toggles = useTaskRowToggles()
+  const move = useMoveOverdue(today)
+  const overdueTasks = overdue.data ?? []
+  const overdueIds = new Set(overdueTasks.map((task) => task.id))
+  const todayTasks = (dueToday.data ?? []).filter((task) => !overdueIds.has(task.id))
+  const movableOverdue = overdueTasks.filter((task) => dueDateWillChange(task, today))
+  const occurrenceItems = pairOccurrences(occurrences.data ?? [], open.data ?? [])
+  const status = screenStatus([overdue, dueToday, occurrences, open])
+
+  return {
+    status,
+    overdue: overdueTasks,
+    movableOverdue,
+    dueToday: todayTasks,
+    occurrences: occurrenceItems,
+    count: overdueTasks.length + todayTasks.length + occurrenceItems.length,
+    toggles,
+    move,
+    retry: () => {
+      void overdue.refetch()
+      void dueToday.refetch()
+      void occurrences.refetch()
+      void open.refetch()
+    },
+  }
+}

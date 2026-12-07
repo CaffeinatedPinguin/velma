@@ -1,5 +1,12 @@
 import { Anchor, Button, Drawer, Group, NavLink, Stack, Text, UnstyledButton } from '@mantine/core'
-import { IconCalendar, IconDots, IconLogout, IconSettings, IconTag } from '@tabler/icons-react'
+import {
+  IconCalendar,
+  IconClock,
+  IconDots,
+  IconLogout,
+  IconSettings,
+  IconTag,
+} from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -76,10 +83,39 @@ interface MoreSheetContentProps {
   readonly onLogout: () => void
 }
 
+function TasksModuleNav({
+  pathname,
+  onClose,
+}: {
+  readonly pathname: string
+  readonly onClose: () => void
+}): ReactElement {
+  const { t } = useTranslation()
+  return (
+    <>
+      <MoreSheetNav
+        to={RoutePath.TODAY}
+        label={t('shell.nav.today')}
+        icon={<IconCalendar className={styles.icon} aria-hidden />}
+        active={pathname === RoutePath.TODAY}
+        onClose={onClose}
+      />
+      <MoreSheetNav
+        to={RoutePath.UPCOMING}
+        label={t('shell.nav.upcoming')}
+        icon={<IconClock className={styles.icon} aria-hidden />}
+        active={pathname === RoutePath.UPCOMING}
+        onClose={onClose}
+      />
+    </>
+  )
+}
+
 function MoreSheetContent({ pathname, onClose, onLogout }: MoreSheetContentProps): ReactElement {
   const { t } = useTranslation()
   return (
     <Stack gap="sm" className={styles.sheet}>
+      <TasksModuleNav pathname={pathname} onClose={onClose} />
       <TaskListsNav pathname={pathname} touch onNavigate={onClose} />
       <MoreSheetNav
         to={RoutePath.TAGS}
@@ -135,10 +171,10 @@ export function MobileFooter({ pathname, onOpen }: MobileFooterProps): ReactElem
   return (
     <Group grow h="100%" gap="0">
       <MobileNavItem
-        to={RoutePath.HOME}
+        to={RoutePath.TODAY}
         label={t('shell.nav.today')}
         icon={<IconCalendar className={styles.icon} aria-hidden />}
-        active={pathname === RoutePath.HOME}
+        active={pathname === RoutePath.TODAY}
       />
       <MoreButton onOpen={onOpen} />
     </Group>

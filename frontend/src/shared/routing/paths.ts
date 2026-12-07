@@ -4,6 +4,8 @@ export const RoutePath = {
   HOME: '/',
   LOGIN: '/login',
   LOGGED_OUT: '/logged-out',
+  TODAY: '/today',
+  UPCOMING: '/upcoming',
   TAGS: '/tags',
   SETTINGS: '/settings',
   LISTS: '/lists',

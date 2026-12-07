@@ -1,0 +1,30 @@
+import { Stack } from '@mantine/core'
+import type { ReactElement } from 'react'
+import { useBusinessDate } from '../../../shared/date'
+import styles from '../screens.module.css'
+import { QuickAddTask } from './QuickAddTask'
+import { TodayAlerts } from './TodayAlerts'
+import { TodayContent } from './TodayContent'
+import { TodayHeader } from './TodayHeader'
+import { useTodayScreen } from './useTodayScreen'
+
+export interface TodayScreenProps {
+  readonly timeZone: string
+}
+
+/**
+ * "Dziś" reads the business date from the profile zone, never from the browser
+ * clock (ADR 0008). The route passes the effective zone of the signed-in person.
+ */
+export function TodayScreen({ timeZone }: TodayScreenProps): ReactElement {
+  const today = useBusinessDate(timeZone)
+  const model = useTodayScreen(today)
+  return (
+    <Stack gap="md" className={styles.page}>
+      <TodayHeader today={today} count={model.count} />
+      <QuickAddTask today={today} />
+      <TodayAlerts model={model} />
+      <TodayContent model={model} today={today} />
+    </Stack>
+  )
+}

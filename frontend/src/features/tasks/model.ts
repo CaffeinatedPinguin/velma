@@ -1,8 +1,61 @@
 import { TASK_LIST_REQUEST_NAME_MAX_LENGTH } from '../../shared/api/generated/limits'
 import type { TaskListResponse } from '../../shared/api/generated/types'
+import { dayjs } from '../../shared/date/dayjs'
 
 /** The API page size cap; every list load walks all pages. */
 export const TASK_LIST_PAGE_SIZE = 100
+
+/** The same page size cap for the task and occurrence reads. */
+export const TASK_PAGE_SIZE = 100
+
+/** The Upcoming window: tomorrow plus this many calendar days (spec 4). */
+export const UPCOMING_DAYS = 14
+
+const LOCAL_DATE_FORMAT = 'YYYY-MM-DD'
+const ONE_DAY = 1
+
+export interface TaskDueWindow {
+  readonly from: string
+  readonly to: string
+}
+
+/** The inclusive deadline window of Upcoming, counted from the business tomorrow. */
+export function upcomingWindow(today: string): TaskDueWindow {
+  return {
+    from: dayjs(today).add(ONE_DAY, 'day').format(LOCAL_DATE_FORMAT),
+    to: dayjs(today).add(UPCOMING_DAYS, 'day').format(LOCAL_DATE_FORMAT),
+  }
+}
+
+/**
+ * The Polish plural form of a task count. English uses the same three keys so
+ * both bundles keep the same shape (the i18n convention test compares them).
+ */
+export const TaskCountForm = {
+  ONE: 'one',
+  FEW: 'few',
+  MANY: 'many',
+} as const
+
+export type TaskCountForm = (typeof TaskCountForm)[keyof typeof TaskCountForm]
+
+const FEW_MIN = 2
+const FEW_MAX = 4
+const TEEN_MIN = 12
+const TEEN_MAX = 14
+const DECIMAL_BASE = 10
+const HUNDRED = 100
+
+export function taskCountForm(count: number): TaskCountForm {
+  const mod10 = count % DECIMAL_BASE
+  const mod100 = count % HUNDRED
+  if (count === 1) {
+    return TaskCountForm.ONE
+  }
+  const isFew = mod10 >= FEW_MIN && mod10 <= FEW_MAX
+  const isTeen = mod100 >= TEEN_MIN && mod100 <= TEEN_MAX
+  return isFew && !isTeen ? TaskCountForm.FEW : TaskCountForm.MANY
+}
 
 /** The same mobile breakpoint the application shell uses (ADR 0008). */
 export { MOBILE_QUERY } from '../../shared/ui/tokens'
