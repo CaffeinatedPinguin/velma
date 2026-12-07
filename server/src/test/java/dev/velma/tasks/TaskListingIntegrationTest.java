@@ -47,6 +47,8 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
 
     private static final String NEW_YORK = "America/New_York";
 
+    private static final String KIRITIMATI = "Pacific/Kiritimati";
+
     private static final int MANY_TASKS = 21;
 
     private static final ObjectMapper MAPPER = JsonMapper.builder().build();
@@ -220,6 +222,20 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
         JsonNode single = createTask(owner, "Cały dzień", "startDate", "2025-07-01");
         JsonNode range =
                 createTask(owner, "Koniec zakresu", "startDate", "2025-06-30", "endDateExclusive", "2025-07-02");
+        UUID singleId = idOf(single);
+        UUID rangeId = idOf(range);
+        MvcResult zonedSingle =
+                perform(putTask(owner, singleId, "Cały dzień", "startDate", "2025-07-01", "zone", KIRITIMATI));
+        MvcResult zonedRange = perform(putTask(
+                owner,
+                rangeId,
+                "Koniec zakresu",
+                "startDate",
+                "2025-06-30",
+                "endDateExclusive",
+                "2025-07-02",
+                "zone",
+                KIRITIMATI));
 
         // when
         JsonNode previousDay = pageOf(owner, params("dueFrom", "2025-06-30", "dueTo", "2025-06-30"));
@@ -227,8 +243,11 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
         JsonNode nextDay = pageOf(owner, params("dueFrom", "2025-07-02", "dueTo", "2025-07-02"));
 
         // then
-        String singleDueDay = single.path("dueDay").asString();
-        String rangeDueDay = range.path("dueDay").asString();
+        String singleDueDay =
+                MAPPER.readTree(bodyOf(zonedSingle)).path("dueDay").asString();
+        String rangeDueDay = MAPPER.readTree(bodyOf(zonedRange)).path("dueDay").asString();
+        assertThat(statusOf(zonedSingle)).isEqualTo(200);
+        assertThat(statusOf(zonedRange)).isEqualTo(200);
         assertThat(singleDueDay).isEqualTo("2025-07-01");
         assertThat(rangeDueDay).isEqualTo("2025-07-01");
         assertThat(titles(previousDay)).isEmpty();
@@ -274,6 +293,24 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
         assertThat(titles(secondDay)).containsExactly("Po północy w Warszawie");
         assertThat(firstListedDay).isEqualTo("2025-06-30");
         assertThat(secondListedDay).isEqualTo("2025-07-01");
+    }
+
+    @Test
+    void takesTheDueDayOfATimedRangeFromItsEnd() throws Exception {
+        // given
+        Person owner = person("task-due-day-" + UUID.randomUUID());
+        profileService().setTimeZone(owner.id(), "Europe/Warsaw");
+        JsonNode range = createTask(owner, "Zakres czasu", "startAt", "2025-06-30T23:00", "endAt", "2025-07-01T01:00");
+
+        // when
+        JsonNode startDay = pageOf(owner, params("dueFrom", "2025-06-30", "dueTo", "2025-06-30"));
+        JsonNode endDay = pageOf(owner, params("dueFrom", "2025-07-01", "dueTo", "2025-07-01"));
+
+        // then
+        String rangeDueDay = range.path("dueDay").asString();
+        assertThat(rangeDueDay).isEqualTo("2025-07-01");
+        assertThat(titles(startDay)).isEmpty();
+        assertThat(titles(endDay)).containsExactly("Zakres czasu");
     }
 
     @Test

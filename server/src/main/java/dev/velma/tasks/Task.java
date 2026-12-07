@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -45,20 +46,22 @@ public record Task(
      * (including a repeating series, which stores none).
      */
     public @Nullable LocalDate dueDay(ZoneId effectiveZone) {
-        @Nullable LocalDate day = null;
-        if (recurrence == null) {
-            day = dayOfSchedule(effectiveZone);
+        if (recurrence != null) {
+            return null;
         }
-        return day;
+        return switch (schedule) {
+            case TaskSchedule.None none -> null;
+            case TaskSchedule.AllDay allDay -> {
+                @Nullable LocalDate endDateExclusive = allDay.endDateExclusive();
+                yield endDateExclusive == null ? allDay.startDate() : endDateExclusive.minusDays(1);
+            }
+            case TaskSchedule.Point point -> dayOfDeadline(point.deadline(), effectiveZone);
+            case TaskSchedule.Span span -> dayOfDeadline(span.deadline(), effectiveZone);
+        };
     }
 
-    private @Nullable LocalDate dayOfSchedule(ZoneId effectiveZone) {
-        if (schedule instanceof TaskSchedule.AllDay allDay) {
-            @Nullable LocalDate endDateExclusive = allDay.endDateExclusive();
-            return endDateExclusive == null ? allDay.startDate() : endDateExclusive.minusDays(1);
-        }
-        return schedule.deadline()
-                .map(deadline -> deadline.atZone(effectiveZone).toLocalDate())
+    private static @Nullable LocalDate dayOfDeadline(Optional<Instant> deadline, ZoneId effectiveZone) {
+        return deadline.map(moment -> moment.atZone(effectiveZone).toLocalDate())
                 .orElse(null);
     }
 }
