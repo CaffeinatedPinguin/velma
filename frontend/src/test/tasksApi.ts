@@ -97,10 +97,11 @@ export function taskPage(
 ): PageResponseTaskResponse {
   return { items: [...items], page, size: 100, totalElements: items.length, totalPages }
 }
-interface TaskStore {
+export interface TaskStore {
   readonly tasks: TaskResponse[]
   readonly occurrences: TaskOccurrenceResponse[]
 }
+type ReplyOverrides = Readonly<Record<string, ApiReply | Promise<ApiReply>>>
 type Handler = (request: ApiRequest, store: TaskStore) => ApiReply
 interface Route {
   readonly method: string
@@ -171,7 +172,6 @@ function sortByPosition(items: readonly TaskResponse[], sort: string | undefined
   )
   return direction === 'desc' ? ordered.reverse() : ordered
 }
-
 function tasksPage(request: ApiRequest, store: TaskStore): ApiReply {
   const filters = request.params as GetTasksQuery
   const matching = store.tasks.filter((value) => matchesFilters(value, filters))
@@ -191,6 +191,7 @@ function createdTask(request: ApiRequest, store: TaskStore): ApiReply {
     id: CREATED_ID,
     title: body.title,
     listId: body.listId ?? null,
+    kanbanColumnId: body.kanbanColumnId ?? null,
     startDate: body.startDate ?? null,
     reminders: body.reminders ?? [],
   })
@@ -282,13 +283,18 @@ function dispatch(request: ApiRequest, store: TaskStore): ApiReply {
   )
   return route === undefined ? { status: 204 } : route.handle(request, store)
 }
-export function tasksResponder(
-  dataset: TaskDataset = DEFAULT_DATASET,
-  overrides: Readonly<Record<string, ApiReply | Promise<ApiReply>>> = {},
-): ApiResponder {
-  const store: TaskStore = {
+export function seedTaskStore(dataset: TaskDataset = DEFAULT_DATASET): TaskStore {
+  return {
     tasks: dataset.tasks.map((value) => ({ ...value })),
     occurrences: dataset.occurrences.map((value) => ({ ...value })),
   }
+}
+export function tasksResponderFor(store: TaskStore, overrides: ReplyOverrides = {}): ApiResponder {
   return (request) => overrides[apiKey(request.method, request.url)] ?? dispatch(request, store)
+}
+export function tasksResponder(
+  dataset: TaskDataset = DEFAULT_DATASET,
+  overrides: ReplyOverrides = {},
+): ApiResponder {
+  return tasksResponderFor(seedTaskStore(dataset), overrides)
 }
