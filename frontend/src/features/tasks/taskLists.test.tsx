@@ -103,6 +103,19 @@ describe('the lists page rows', () => {
   })
 })
 
+describe('the list menu tooltip', () => {
+  it('describes the icon-only button on keyboard focus and keeps its accessible name', async () => {
+    await renderListsPage()
+
+    const menu = screen.getByRole('button', { name: 'Akcje listy „Dom”' })
+    menu.focus()
+
+    const tooltip = await screen.findByRole('tooltip')
+    expect(tooltip.textContent).toBe('Akcje listy „Dom”')
+    expect(menu.getAttribute('aria-label')).toBe('Akcje listy „Dom”')
+  })
+})
+
 describe('loading the lists', () => {
   it('shows grey rows while loading and the rows afterwards', async () => {
     let release: (reply: ApiReply) => void = () => undefined

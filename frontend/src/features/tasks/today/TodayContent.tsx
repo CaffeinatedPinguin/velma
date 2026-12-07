@@ -54,7 +54,7 @@ function CurrentDayGroup({ model, today }: TodayGroupProps): ReactElement {
   return (
     <TaskGroupCard
       title={t('tasks.today.dueToday')}
-      count={model.dueToday.length + model.occurrences.length}
+      count={model.dueToday.length + model.occurrenceCount}
     >
       {model.dueToday.map((task) => (
         <TaskItemRow
@@ -91,7 +91,7 @@ export function TodayContent({ model, today }: TodayContentProps): ReactElement 
   if (model.status === TaskListsStatus.LOADING) {
     return <TaskLoadingRows />
   }
-  if (model.count === 0) {
+  if (model.overdue.length + model.dueToday.length + model.occurrences.length === 0) {
     return (
       <TaskEmptyState title={t('tasks.today.emptyTitle')} message={t('tasks.today.emptyText')} />
     )

@@ -154,6 +154,20 @@ describe('a failed catalog refresh', () => {
   })
 })
 
+describe('the tag menu button', () => {
+  it('names itself with a tooltip on keyboard focus', async () => {
+    mockApi(tagResponder())
+    renderApp('/tags')
+
+    const menu = await screen.findByRole('button', { name: 'Akcje tagu „Dom”' })
+    menu.focus()
+
+    const tooltip = await screen.findByRole('tooltip')
+    expect(tooltip.textContent).toBe('Akcje tagu „Dom”')
+    expect(menu.getAttribute('aria-label')).toBe('Akcje tagu „Dom”')
+  })
+})
+
 describe('catalog content', () => {
   it('shows the empty state with a create action', async () => {
     mockApi(tagResponder([]))

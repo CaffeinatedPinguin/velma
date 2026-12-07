@@ -53,7 +53,7 @@ export function UpcomingContent({ model }: UpcomingContentProps): ReactElement {
   if (model.status === TaskListsStatus.LOADING) {
     return <TaskLoadingRows />
   }
-  if (model.count === 0) {
+  if (model.days.length === 0) {
     return (
       <TaskEmptyState
         title={t('tasks.upcoming.emptyTitle')}

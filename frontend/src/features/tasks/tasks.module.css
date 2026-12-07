@@ -1,6 +1,7 @@
-/* The mockup's lists card is 720 px at the 16 px root (in rem, ADR 0009). */
+/* The screens take the full main area; a future edit panel narrows it, so the
+   layout stays flexible instead of a fixed card width. */
 .page {
-  max-width: 45rem;
+  width: 100%;
 }
 
 .header {

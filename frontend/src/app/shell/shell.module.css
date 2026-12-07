@@ -69,12 +69,17 @@
   color: var(--mantine-primary-color-filled);
 }
 
-.navItem[aria-current='page'] .navLabel {
+.navItem[aria-current='page'] .navLabel,
+.navButton[data-active] .navLabel {
   font-weight: 600;
 }
 
 .navButton {
   color: var(--mantine-color-dimmed);
+}
+
+.navButton[data-active] {
+  color: var(--mantine-primary-color-filled);
 }
 
 .sheet {

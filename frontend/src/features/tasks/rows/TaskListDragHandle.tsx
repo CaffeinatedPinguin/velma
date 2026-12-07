@@ -1,4 +1,4 @@
-import { UnstyledButton } from '@mantine/core'
+import { Tooltip, UnstyledButton } from '@mantine/core'
 import type { ReactElement } from 'react'
 import styles from '../tasks.module.css'
 import type { TaskListSortableRow } from './useSortableRow'
@@ -21,15 +21,19 @@ export function TaskListDragHandle({
   disabled,
 }: TaskListDragHandleProps): ReactElement {
   return (
-    <UnstyledButton
-      ref={activatorRef}
-      className={styles.dragHandle}
-      aria-label={label}
-      disabled={disabled}
-      {...attributes}
-      {...listeners}
-    >
-      <span aria-hidden>⋮⋮</span>
-    </UnstyledButton>
+    // The handle shows only the ⋮⋮ symbol, so the tooltip names it too and
+    // repeats the accessible name on keyboard focus.
+    <Tooltip label={label} events={{ hover: true, focus: true, touch: false }}>
+      <UnstyledButton
+        ref={activatorRef}
+        className={styles.dragHandle}
+        aria-label={label}
+        disabled={disabled}
+        {...attributes}
+        {...listeners}
+      >
+        <span aria-hidden>⋮⋮</span>
+      </UnstyledButton>
+    </Tooltip>
   )
 }

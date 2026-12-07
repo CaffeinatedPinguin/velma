@@ -12,6 +12,7 @@ import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TaskListsNav } from '../../features/tasks'
 import { RoutePath } from '../../shared/routing/paths'
+import { SHEET_CONTENT_STYLES } from '../../shared/ui'
 import styles from './shell.module.css'
 
 interface MobileNavItemProps {
@@ -38,12 +39,23 @@ function MobileNavItem({ to, label, icon, active }: MobileNavItemProps): ReactEl
   )
 }
 
-function MoreButton({ onOpen }: { readonly onOpen: () => void }): ReactElement {
+interface MoreButtonProps {
+  readonly active: boolean
+  readonly onOpen: () => void
+}
+
+function MoreButton({ active, onOpen }: MoreButtonProps): ReactElement {
   const { t } = useTranslation()
   return (
-    <UnstyledButton className={styles.navButton} onClick={onOpen}>
+    <UnstyledButton
+      className={styles.navButton}
+      data-active={active ? true : undefined}
+      onClick={onOpen}
+    >
       <IconDots className={styles.icon} aria-hidden />
-      <Text size="xs">{t('shell.nav.more')}</Text>
+      <Text className={styles.navLabel} size="xs">
+        {t('shell.nav.more')}
+      </Text>
     </UnstyledButton>
   )
 }
@@ -83,16 +95,10 @@ interface MoreSheetContentProps {
   readonly onLogout: () => void
 }
 
-function TasksModuleNav({
-  pathname,
-  onClose,
-}: {
-  readonly pathname: string
-  readonly onClose: () => void
-}): ReactElement {
+function MoreSheetContent({ pathname, onClose, onLogout }: MoreSheetContentProps): ReactElement {
   const { t } = useTranslation()
   return (
-    <>
+    <Stack gap="sm" className={styles.sheet}>
       <MoreSheetNav
         to={RoutePath.TODAY}
         label={t('shell.nav.today')}
@@ -100,22 +106,6 @@ function TasksModuleNav({
         active={pathname === RoutePath.TODAY}
         onClose={onClose}
       />
-      <MoreSheetNav
-        to={RoutePath.UPCOMING}
-        label={t('shell.nav.upcoming')}
-        icon={<IconClock className={styles.icon} aria-hidden />}
-        active={pathname === RoutePath.UPCOMING}
-        onClose={onClose}
-      />
-    </>
-  )
-}
-
-function MoreSheetContent({ pathname, onClose, onLogout }: MoreSheetContentProps): ReactElement {
-  const { t } = useTranslation()
-  return (
-    <Stack gap="sm" className={styles.sheet}>
-      <TasksModuleNav pathname={pathname} onClose={onClose} />
       <TaskListsNav pathname={pathname} touch onNavigate={onClose} />
       <MoreSheetNav
         to={RoutePath.TAGS}
@@ -155,6 +145,7 @@ export function MoreSheet({ opened, pathname, onClose, onLogout }: MoreSheetProp
       title={t('shell.nav.more')}
       closeButtonProps={{ 'aria-label': t('common.close') }}
       padding="md"
+      styles={SHEET_CONTENT_STYLES}
     >
       <MoreSheetContent pathname={pathname} onClose={onClose} onLogout={onLogout} />
     </Drawer>
@@ -176,7 +167,16 @@ export function MobileFooter({ pathname, onOpen }: MobileFooterProps): ReactElem
         icon={<IconCalendar className={styles.icon} aria-hidden />}
         active={pathname === RoutePath.TODAY}
       />
-      <MoreButton onOpen={onOpen} />
+      <MobileNavItem
+        to={RoutePath.UPCOMING}
+        label={t('shell.nav.upcoming')}
+        icon={<IconClock className={styles.icon} aria-hidden />}
+        active={pathname === RoutePath.UPCOMING}
+      />
+      <MoreButton
+        active={pathname !== RoutePath.TODAY && pathname !== RoutePath.UPCOMING}
+        onOpen={onOpen}
+      />
     </Group>
   )
 }

@@ -4,6 +4,7 @@ import { DEFAULT_LANGUAGE } from '../../shared/i18n/language'
 import { apiKey, mockApi, restoreApi } from '../../test/apiAdapter'
 import type { ApiResponder } from '../../test/apiAdapter'
 import { renderApp } from '../../test/renderApp'
+import { tasksResponder } from '../../test/tasksApi'
 import { DESKTOP_WIDTH, PHONE_WIDTH, viewport } from '../../test/viewport'
 import i18n from '../i18n'
 
@@ -139,5 +140,39 @@ describe('phone shell', () => {
     await waitFor(() => {
       expect(document.activeElement).toBe(more)
     })
+  })
+})
+
+describe('phone bottom bar', () => {
+  it('shows Today, Upcoming and More, highlights Upcoming and keeps it out of the sheet', async () => {
+    viewport(PHONE_WIDTH)
+    mockApi(tasksResponder())
+    renderApp('/upcoming')
+
+    const footer = await screen.findByRole('contentinfo')
+    expect(within(footer).getByRole('link', { name: 'Dziś' })).toBeTruthy()
+    const upcoming = within(footer).getByRole('link', { name: 'Nadchodzące' })
+    expect(upcoming.getAttribute('aria-current')).toBe('page')
+    const more = within(footer).getByRole('button', { name: 'Więcej' })
+    expect(more.hasAttribute('aria-current')).toBe(false)
+    expect(more.hasAttribute('data-active')).toBe(false)
+
+    fireEvent.click(more)
+    const sheet = await screen.findByRole('dialog', { name: 'Więcej' })
+    expect(within(sheet).queryByRole('link', { name: 'Nadchodzące' })).toBeNull()
+    expect(within(sheet).getByRole('link', { name: 'Dziś' })).toBeTruthy()
+  })
+
+  it('highlights More on a screen that lives in its sheet without claiming a page', async () => {
+    viewport(PHONE_WIDTH)
+    mockApi(respondWith())
+    renderApp('/settings')
+
+    const footer = await screen.findByRole('contentinfo')
+    const more = within(footer).getByRole('button', { name: 'Więcej' })
+    await waitFor(() => {
+      expect(more.hasAttribute('data-active')).toBe(true)
+    })
+    expect(more.hasAttribute('aria-current')).toBe(false)
   })
 })

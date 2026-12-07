@@ -23,6 +23,9 @@ export function renderApp(path = '/', options: RenderAppOptions = {}): RenderedA
   const { queryClient, router } = createApp(createMemoryHistory({ initialEntries: [path] }))
   options.beforeRender?.(router)
   const app = createElement(MantineProvider, {
+    // Mantine disables transitions and portals in the test environment; jsdom
+    // also has no layout, so a Tooltip needs env="test" to stay visible.
+    env: 'test',
     children: createElement(
       QueryClientProvider,
       { client: queryClient },

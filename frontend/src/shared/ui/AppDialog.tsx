@@ -2,7 +2,7 @@ import { Drawer, Modal } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { MOBILE_QUERY } from './tokens'
+import { MOBILE_QUERY, SHEET_CONTENT_STYLES } from './tokens'
 
 interface AppDialogProps {
   readonly title: string
@@ -28,6 +28,7 @@ export function AppDialog({ title, onClose, size, children }: AppDialogProps): R
         title={title}
         closeButtonProps={closeButtonProps}
         padding="md"
+        styles={SHEET_CONTENT_STYLES}
       >
         {children}
       </Drawer>

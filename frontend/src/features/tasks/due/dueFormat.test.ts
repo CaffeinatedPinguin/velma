@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDueDate, formatDueDateRange } from './dueFormat'
+import { formatDueDate, formatDueDateRange, formatTaskDue } from './dueFormat'
 
 describe('the due-date tile formats', () => {
   it('shows the weekday and one month for a single day', () => {
@@ -15,5 +15,31 @@ describe('the due-date tile formats', () => {
   it('writes both months when the range crosses a month', () => {
     expect(formatDueDateRange('2026-12-30', '2027-01-02', 'pl')).toBe('30 gru–2 sty')
     expect(formatDueDateRange('2026-12-30', '2027-01-02', 'en')).toBe('30 Dec–2 Jan')
+  })
+})
+
+describe('the due text of a task row on the group day', () => {
+  const today = '2026-12-07'
+
+  it('hides a whole-day date only on the group day', () => {
+    expect(formatTaskDue({ startDate: today, endDateExclusive: '2026-12-08' }, today, 'pl')).toBe(
+      null,
+    )
+    expect(
+      formatTaskDue(
+        { startDate: today, endDateExclusive: '2026-12-08', overdue: true },
+        today,
+        'pl',
+      ),
+    ).toBe('Pon, 7 gru')
+    expect(
+      formatTaskDue({ startDate: '2026-12-05', endDateExclusive: '2026-12-06' }, today, 'pl'),
+    ).toBe('Sob, 5 gru')
+  })
+
+  it('keeps a multi-day range as before', () => {
+    expect(
+      formatTaskDue({ startDate: '2026-12-06', endDateExclusive: '2026-12-08' }, today, 'pl'),
+    ).toBe('6–7 gru')
   })
 })
