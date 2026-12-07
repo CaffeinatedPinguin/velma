@@ -55,7 +55,7 @@ Rozważone: Pushover (jeden adapter HTTP, bez nowej biblioteki), e-mail przez SM
 - Dostawa pozostaje „co najmniej raz”: po awarii między wysłaniem a zapisem `SENT` wiadomość może
   przyjść dwa razy.
 - Drugi aktywny kanał będzie wymagał kolumny kanału w dostawach i osobnej decyzji.
-- Ekran ustawień powstaje po makiecie właściciela.
+- Ekran ustawień powstaje na wzór pozostałych sekcji ustawień (decyzja właściciela).
 
 ## Links
 

@@ -1,6 +1,31 @@
 export const resources = {
   pl: {
     notifications: {
+      heading: 'Powiadomienia',
+      loading: 'Ładowanie ustawień powiadomień…',
+      loadError: 'Nie udało się wczytać ustawień powiadomień.',
+      pushover: {
+        heading: 'Pushover',
+        configured: 'Skonfigurowane',
+        notConfigured: 'Brak',
+        applicationToken: 'Token aplikacji',
+        userKey: 'Klucz użytkownika',
+        save: 'Zapisz',
+        saved: 'Zapisano klucze Pushover.',
+        saveError: 'Nie udało się zapisać kluczy. Spróbuj ponownie.',
+        test: 'Wyślij testowe',
+        testSent: 'Wysłano wiadomość testową.',
+        testError: 'Nie udało się wysłać wiadomości testowej. Spróbuj ponownie.',
+        delete: 'Usuń',
+        deleteTitle: 'Usunąć klucze Pushover?',
+        deleteText: 'Po usunięciu kluczy przypomnienia nie będą wysyłane.',
+        deleteConfirm: 'Usuń klucze',
+        deleteError: 'Nie udało się usunąć kluczy. Spróbuj ponownie.',
+        hint: 'Klucze znajdziesz na stronie aplikacji Pushover:',
+        linkLabel: 'pushover.net/apps/build',
+        linkTooltip: 'Otwiera stronę Pushover w nowej karcie',
+        toggleVisibility: 'Pokaż lub ukryj klucz',
+      },
       error: {
         notification_encryption_unavailable:
           'Serwer nie ma skonfigurowanego szyfrowania kluczy powiadomień.',
@@ -12,6 +37,31 @@ export const resources = {
   },
   en: {
     notifications: {
+      heading: 'Notifications',
+      loading: 'Loading the notification settings…',
+      loadError: 'Could not load the notification settings.',
+      pushover: {
+        heading: 'Pushover',
+        configured: 'Configured',
+        notConfigured: 'Not set',
+        applicationToken: 'Application token',
+        userKey: 'User key',
+        save: 'Save',
+        saved: 'The Pushover keys are saved.',
+        saveError: 'Could not save the keys. Try again.',
+        test: 'Send test',
+        testSent: 'The test message is sent.',
+        testError: 'Could not send the test message. Try again.',
+        delete: 'Remove',
+        deleteTitle: 'Remove the Pushover keys?',
+        deleteText: 'After the keys are removed no reminders will be sent.',
+        deleteConfirm: 'Remove keys',
+        deleteError: 'Could not remove the keys. Try again.',
+        hint: 'Find the keys on the Pushover application page:',
+        linkLabel: 'pushover.net/apps/build',
+        linkTooltip: 'Opens the Pushover page in a new tab',
+        toggleVisibility: 'Show or hide the key',
+      },
       error: {
         notification_encryption_unavailable:
           'The server has no notification key encryption configured.',
