@@ -793,6 +793,11 @@ export interface components {
             /** @description The stored plain-text description */
             description?: string | null;
             /**
+             * Format: date
+             * @description The day the deadline falls on; null when the task has no deadline
+             */
+            dueDay?: string | null;
+            /**
              * Format: date-time
              * @description The local end of a timed range
              */

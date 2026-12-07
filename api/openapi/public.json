@@ -620,6 +620,11 @@
             "description" : "The stored plain-text description",
             "type" : [ "string", "null" ]
           },
+          "dueDay" : {
+            "description" : "The day the deadline falls on; null when the task has no deadline",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
           "endAt" : {
             "description" : "The local end of a timed range",
             "format" : "date-time",
