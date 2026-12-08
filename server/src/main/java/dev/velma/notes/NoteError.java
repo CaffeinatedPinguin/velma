@@ -1,0 +1,28 @@
+package dev.velma.notes;
+
+import dev.velma.web.ApiException;
+import dev.velma.web.ErrorCode;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+
+/** The rejections of the note module; every code is part of the public contract. */
+@Getter
+@RequiredArgsConstructor
+public enum NoteError implements ErrorCode {
+    NOTE_NOT_FOUND(HttpStatus.NOT_FOUND, "The note was not found."),
+    NOTE_ARCHIVED(HttpStatus.CONFLICT, "The note is archived."),
+    NOTE_CONTENT_INVALID(HttpStatus.BAD_REQUEST, "The note content is invalid."),
+    NOTE_TITLE_INVALID(HttpStatus.BAD_REQUEST, "The note title is invalid."),
+    NOTE_FLAGS_INVALID(HttpStatus.BAD_REQUEST, "Exactly one note flag must be set."),
+    APPEND_REQUEST_CONFLICT(HttpStatus.CONFLICT, "The append request was already used with different content.");
+
+    private final HttpStatus status;
+
+    private final String detail;
+
+    /** The exception the note module throws for this rejection. */
+    public ApiException exception() {
+        return new ApiException(this);
+    }
+}

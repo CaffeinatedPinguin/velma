@@ -65,4 +65,16 @@ public abstract class BaseEntity implements Persistable<UUID> {
     public Instant getCreatedAt() {
         return createdAt;
     }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
+    /**
+     * Refreshes {@code updatedAt} even when no other mapped field differs, so a write that only
+     * touches a child table (the tags of the row) still counts as a change of this row.
+     */
+    public void touch(Instant moment) {
+        this.updatedAt = moment;
+    }
 }

@@ -100,6 +100,12 @@ bez zmian (D3, D20).
 | Natywny `UUID` właściciela w tabeli ustawień powiadomień | `server/src/main/resources/db/changelog/changes/0021-notification-setting.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
 | Natywny `TIMESTAMPTZ` kolumny audytu w tabeli ustawień powiadomień | `server/src/main/resources/db/changelog/changes/0021-notification-setting.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
 | Natywny `TIMESTAMPTZ` drugiej kolumny audytu w tabeli ustawień powiadomień | `server/src/main/resources/db/changelog/changes/0021-notification-setting.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
+| Natywny `UUID` w tabeli notatek | `server/src/main/resources/db/changelog/changes/0022-note.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `TIMESTAMPTZ` w tabeli notatek | `server/src/main/resources/db/changelog/changes/0022-note.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
+| Natywny `UUID` w tabeli przypisań tagów notatek | `server/src/main/resources/db/changelog/changes/0022-note.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `TIMESTAMPTZ` kolumn audytu w tabeli przypisań tagów notatek | `server/src/main/resources/db/changelog/changes/0022-note.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
+| Natywny `UUID` w tabeli żądań dopisania | `server/src/main/resources/db/changelog/changes/0022-note.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `TIMESTAMPTZ` kolumn audytu w tabeli żądań dopisania | `server/src/main/resources/db/changelog/changes/0022-note.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
 
 ## Migracja na inną bazę
 
