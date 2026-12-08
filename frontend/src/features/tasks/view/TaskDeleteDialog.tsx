@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TaskResponse } from '../../../shared/api/generated/types'
 import { AppDialog } from '../../../shared/ui'
-import { useDeleteTask } from '../api/tasks.queries'
+import { useDeleteTask } from '../api/taskCommands.queries'
 
 interface TaskDeleteDialogProps {
   readonly task: TaskResponse

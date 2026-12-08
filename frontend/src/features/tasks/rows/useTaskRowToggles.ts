@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
+import type { OccurrenceStatus } from '../../../shared/api/generated/enums'
 import type { TaskOccurrenceResponse, TaskResponse } from '../../../shared/api/generated/types'
 import { useToggleTaskCompletion, useToggleTaskOccurrence } from '../api/tasks.queries'
 
@@ -16,17 +17,17 @@ interface TaskToggleIntent {
   readonly completed: boolean
 }
 
-interface OccurrenceToggleIntent {
+interface OccurrenceStatusIntent {
   readonly kind: typeof TaskToggleKind.OCCURRENCE
   readonly occurrence: TaskOccurrenceResponse
-  readonly completed: boolean
+  readonly status: OccurrenceStatus
 }
 
-type ToggleIntent = TaskToggleIntent | OccurrenceToggleIntent
+type ToggleIntent = TaskToggleIntent | OccurrenceStatusIntent
 
 export interface TaskRowToggles {
   readonly toggleTask: (task: TaskResponse, completed: boolean) => void
-  readonly toggleOccurrence: (occurrence: TaskOccurrenceResponse, completed: boolean) => void
+  readonly toggleOccurrence: (occurrence: TaskOccurrenceResponse, status: OccurrenceStatus) => void
   readonly failure: boolean
   readonly pending: boolean
   readonly retry: () => void
@@ -44,7 +45,7 @@ function sameIntent(left: ToggleIntent, right: ToggleIntent): boolean {
   if (left.kind === TaskToggleKind.OCCURRENCE && right.kind === TaskToggleKind.OCCURRENCE) {
     return (
       occurrenceKey(left.occurrence) === occurrenceKey(right.occurrence) &&
-      left.completed === right.completed
+      left.status === right.status
     )
   }
   return false
@@ -59,9 +60,9 @@ function taskIntent(task: TaskResponse, completed: boolean): TaskToggleIntent {
 
 function occurrenceIntent(
   occurrence: TaskOccurrenceResponse,
-  completed: boolean,
-): OccurrenceToggleIntent {
-  return { kind: TaskToggleKind.OCCURRENCE, occurrence, completed }
+  status: OccurrenceStatus,
+): OccurrenceStatusIntent {
+  return { kind: TaskToggleKind.OCCURRENCE, occurrence, status }
 }
 
 interface RunToggleOptions {
@@ -100,7 +101,7 @@ function runToggle(options: RunToggleOptions, intent: ToggleIntent): void {
     return
   }
   options.occurrenceMutation.mutate(
-    { occurrence: intent.occurrence, completed: intent.completed },
+    { occurrence: intent.occurrence, status: intent.status },
     { onSuccess, onError, onSettled: settle },
   )
 }
@@ -118,8 +119,8 @@ export function useTaskRowToggles(): TaskRowToggles {
     toggleTask: (task, completed) => {
       run(taskIntent(task, completed))
     },
-    toggleOccurrence: (occurrence, completed) => {
-      run(occurrenceIntent(occurrence, completed))
+    toggleOccurrence: (occurrence, status) => {
+      run(occurrenceIntent(occurrence, status))
     },
     failure: failure !== null,
     pending: taskMutation.isPending || occurrenceMutation.isPending,

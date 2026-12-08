@@ -27,6 +27,7 @@ import {
   taskPage,
 } from './tasksApiData'
 import type { TaskDataset } from './tasksApiData'
+import { archivedTask, movedTask, sortByPosition } from './taskPositions'
 
 export * from './tasksApiData'
 
@@ -89,22 +90,7 @@ function matchesFilters(value: TaskResponse, filters: GetTasksQuery): boolean {
   }
   return matchesDeadline(value.dueDay, filters)
 }
-// The server stores a manual position the response does not carry; the fixture
-// task keeps it so `sort=position` answers like the server (nulls last).
-type PositionedTask = TaskResponse & { readonly position?: number }
 
-function sortByPosition(items: readonly TaskResponse[], sort: string | undefined): TaskResponse[] {
-  const [field, direction] = sort?.split(',') ?? []
-  if (field !== 'position') {
-    return [...items]
-  }
-  const ordered = [...items].sort(
-    (first, second) =>
-      ((first as PositionedTask).position ?? Number.MAX_SAFE_INTEGER) -
-      ((second as PositionedTask).position ?? Number.MAX_SAFE_INTEGER),
-  )
-  return direction === 'desc' ? ordered.reverse() : ordered
-}
 function tasksPage(request: ApiRequest, store: TaskStore): ApiReply {
   const filters = request.params as GetTasksQuery
   const matching = store.tasks.filter((value) => matchesFilters(value, filters))
@@ -209,6 +195,13 @@ function occurrenceStatus(
   return status === OccurrenceStatus.OPEN ? { status: 204 } : { status: 200, data: found }
 }
 const OCCURRENCE_STATUS_PATH = `${TASKS_PATH}/${PATH_ID}/occurrences/${PATH_ID}/status`
+
+// The real server stores the status from the body; the fixture must do the same,
+// or a skipped occurrence would come back completed after the refetch.
+function putOccurrenceStatus(request: ApiRequest, store: TaskStore): ApiReply {
+  const body = JSON.parse(request.data as string) as { readonly status: OccurrenceStatus }
+  return occurrenceStatus(request, store, body.status)
+}
 const ROUTES: readonly Route[] = [
   { method: 'GET', pattern: exactPath(ME_PATH), handle: () => ({ status: 200, data: PERSON }) },
   {
@@ -241,12 +234,23 @@ const ROUTES: readonly Route[] = [
   {
     method: 'PUT',
     pattern: exactPath(OCCURRENCE_STATUS_PATH),
-    handle: (request, store) => occurrenceStatus(request, store, OccurrenceStatus.COMPLETED),
+    handle: putOccurrenceStatus,
   },
   {
     method: 'DELETE',
     pattern: exactPath(OCCURRENCE_STATUS_PATH),
     handle: (request, store) => occurrenceStatus(request, store, OccurrenceStatus.OPEN),
+  },
+  { method: 'PUT', pattern: exactPath(`${TASKS_PATH}/${PATH_ID}/position`), handle: movedTask },
+  {
+    method: 'POST',
+    pattern: exactPath(`${TASKS_PATH}/${PATH_ID}/archive`),
+    handle: (request, store) => archivedTask(request, store, true),
+  },
+  {
+    method: 'POST',
+    pattern: exactPath(`${TASKS_PATH}/${PATH_ID}/restore`),
+    handle: (request, store) => archivedTask(request, store, false),
   },
   { method: 'PUT', pattern: exactPath(`${TASKS_PATH}/${PATH_ID}`), handle: updatedTask },
   { method: 'DELETE', pattern: exactPath(`${TASKS_PATH}/${PATH_ID}`), handle: deletedTask },

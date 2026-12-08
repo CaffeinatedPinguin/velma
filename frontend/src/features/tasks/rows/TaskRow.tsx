@@ -7,6 +7,8 @@ import type { Recurrence, TaskPriority, TaskResponse } from '../../../shared/api
 import { MOBILE_QUERY } from '../model'
 import styles from '../screens.module.css'
 import { TaskPriorityMark } from './TaskPriorityMark'
+import { TaskListDragHandle } from './TaskListDragHandle'
+import type { TaskListSortableRow } from './useSortableRow'
 import { TASK_ROW_LABEL_KEY, TaskRowState } from './taskRowState'
 
 const DESKTOP_CHECKBOX_SIZE = '1rem'
@@ -18,18 +20,30 @@ export interface TaskRowToggle {
   readonly onToggle: () => void
 }
 
+/** The drag controls of an open row; absent when the row cannot be moved. */
+export interface TaskRowDrag extends TaskListSortableRow {
+  readonly label: string
+  readonly disabled: boolean
+  /**
+   * A precise pointer drags by the handle; a touch holds the row body, the same
+   * mechanism as the task list rows (mockup, ADR 0008).
+   */
+  readonly viaBody: boolean
+}
+
 export interface TaskRowProps {
   readonly task: TaskResponse
-  readonly meta: string | null
+  readonly meta: ReactNode
   readonly overdue: boolean
   readonly state: TaskRowState
   readonly toggle: TaskRowToggle | null
   readonly action?: ReactNode
+  readonly drag?: TaskRowDrag | undefined
   readonly onOpen: () => void
 }
 
 interface TaskRowMetaProps {
-  readonly meta: string | null
+  readonly meta: ReactNode
   readonly overdue: boolean
   readonly recurrence: Recurrence | null
   readonly skipped: boolean
@@ -55,7 +69,7 @@ function TaskRowMeta({
     <span className={styles.taskMeta} data-overdue={overdue}>
       <TaskPriorityMark priority={priority} />
       {skipped ? <span className={styles.taskSkipped}>{t('tasks.row.skipped')}</span> : null}
-      {meta === null ? null : <span>{meta}</span>}
+      {meta}
       {repeating === null ? null : (
         <span className={styles.taskRepeating}>
           <IconRepeat size="0.75rem" aria-hidden />
@@ -92,8 +106,11 @@ function TaskRowToggleBox({ title, state, toggle }: TaskRowToggleBoxProps): Reac
 interface TaskRowBodyProps extends TaskRowMetaProps {
   readonly title: string
   readonly onOpen: () => void
+  readonly drag?: TaskRowDrag | undefined
 }
 
+// Without a precise pointer the body is the drag activator, so a hold moves the
+// row while a tap still opens the editor and a swipe still scrolls.
 function TaskRowBody({
   title,
   meta,
@@ -102,9 +119,16 @@ function TaskRowBody({
   skipped,
   priority,
   onOpen,
+  drag,
 }: TaskRowBodyProps): ReactElement {
+  const body = drag?.viaBody === true ? drag : undefined
   return (
-    <span className={styles.taskBody}>
+    <span
+      ref={body?.activatorRef}
+      className={styles.taskBody}
+      {...(body?.activatorAttributes ?? {})}
+      {...(body?.activatorListeners ?? {})}
+    >
       <button type="button" className={styles.taskTitle} onClick={onOpen}>
         {title}
       </button>
@@ -116,6 +140,19 @@ function TaskRowBody({
         priority={priority}
       />
     </span>
+  )
+}
+
+function TaskRowHandle({ drag }: { readonly drag: TaskRowDrag }): ReactElement {
+  return (
+    <TaskListDragHandle
+      label={drag.label}
+      activatorRef={drag.activatorRef}
+      attributes={drag.activatorAttributes}
+      listeners={drag.activatorListeners}
+      disabled={drag.disabled}
+      dragging={drag.dragging}
+    />
   )
 }
 
@@ -136,16 +173,21 @@ export function TaskRow({
   state,
   toggle,
   action,
+  drag,
   onOpen,
 }: TaskRowProps): ReactElement {
   const skipped = state === TaskRowState.SKIPPED
   return (
     <li
+      ref={drag?.rowRef}
       className={styles.taskRow}
       data-overdue={overdue}
       data-completed={state === TaskRowState.COMPLETED}
       data-skipped={state === TaskRowState.SKIPPED}
+      data-dragging={drag?.dragging === true ? true : undefined}
+      style={drag?.style}
     >
+      {drag === undefined || drag.viaBody ? null : <TaskRowHandle drag={drag} />}
       <span className={styles.taskPriority} data-priority={task.priority} aria-hidden />
       {toggle === null ? null : (
         <TaskRowToggleBox title={task.title} state={state} toggle={toggle} />
@@ -157,6 +199,7 @@ export function TaskRow({
         recurrence={task.recurrence ?? null}
         skipped={skipped}
         priority={task.priority}
+        drag={drag}
         onOpen={onOpen}
       />
       {action === undefined ? null : <span className={styles.taskAction}>{action}</span>}

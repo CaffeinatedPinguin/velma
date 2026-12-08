@@ -21,7 +21,6 @@ import {
   completeTask,
   countTasks,
   createTask,
-  deleteTask,
   listTaskOccurrences,
   listTaskTagOptions,
   listTasks,
@@ -41,12 +40,12 @@ interface TaskCompletionInput {
   readonly completed: boolean
 }
 
-interface OccurrenceToggleInput {
+interface OccurrenceStatusInput {
   readonly occurrence: TaskOccurrenceResponse
-  readonly completed: boolean
+  readonly status: OccurrenceStatus
 }
 
-type PreviousQueries<T> = readonly (readonly [QueryKey, T[] | undefined])[]
+export type PreviousQueries<T> = readonly (readonly [QueryKey, T[] | undefined])[]
 
 interface TaskCompletionContext {
   readonly previous: PreviousQueries<TaskResponse>
@@ -134,11 +133,11 @@ export function useTaskTagOptions(): UseQueryResult<TagResponse[]> {
   return useQuery({ queryKey: tagOptionsKey, queryFn: listTaskTagOptions })
 }
 
-function invalidateTasks(queryClient: QueryClient): Promise<void> {
+export function invalidateTasks(queryClient: QueryClient): Promise<void> {
   return queryClient.invalidateQueries({ queryKey: tasksQueryKey })
 }
 
-function restoreQueries<T>(queryClient: QueryClient, previous: PreviousQueries<T>): void {
+export function restoreQueries<T>(queryClient: QueryClient, previous: PreviousQueries<T>): void {
   for (const [key, data] of previous) {
     queryClient.setQueryData(key, data)
   }
@@ -182,15 +181,6 @@ export function useUpdateTask(): UseMutationResult<UpdateTaskResponse, Error, Up
   })
 }
 
-/** A removed task leaves every list; the failed row stays and its screen offers a retry. */
-export function useDeleteTask(): UseMutationResult<void, Error, string> {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: deleteTask,
-    onSuccess: () => void invalidateTasks(queryClient),
-  })
-}
-
 /**
  * Completing or reopening changes the row before the request settles; a failure
  * puts the previous cache back (spec 2). The settle always reads the server.
@@ -223,42 +213,43 @@ export function useToggleTaskCompletion(): UseMutationResult<
   })
 }
 
-function toggleOccurrenceRequest(input: OccurrenceToggleInput): Promise<OccurrenceMutationResult> {
+function toggleOccurrenceRequest(input: OccurrenceStatusInput): Promise<OccurrenceMutationResult> {
   const { taskId, date } = input.occurrence
   const statusInput: OccurrenceInput = { taskId, date }
-  if (!input.completed) {
+  if (input.status === OccurrenceStatus.OPEN) {
     return clearTaskOccurrenceStatus(statusInput).then(() => undefined)
   }
-  return setTaskOccurrenceStatus({
-    ...statusInput,
-    status: OccurrenceStatus.COMPLETED,
-  })
+  return setTaskOccurrenceStatus({ ...statusInput, status: input.status })
 }
 
 async function optimisticOccurrence(
   queryClient: QueryClient,
-  input: OccurrenceToggleInput,
+  input: OccurrenceStatusInput,
 ): Promise<OccurrenceContext> {
   await queryClient.cancelQueries({ queryKey: occurrencesPrefix })
   const previous = queryClient.getQueriesData<TaskOccurrenceResponse[]>({
     queryKey: occurrencesPrefix,
   })
-  const status = input.completed ? OccurrenceStatus.COMPLETED : OccurrenceStatus.OPEN
   queryClient.setQueriesData<TaskOccurrenceResponse[]>(
     { queryKey: occurrencesPrefix },
     (occurrences) =>
       occurrences === undefined
         ? occurrences
-        : withOccurrenceStatus(occurrences, input.occurrence.taskId, input.occurrence.date, status),
+        : withOccurrenceStatus(
+            occurrences,
+            input.occurrence.taskId,
+            input.occurrence.date,
+            input.status,
+          ),
   )
   return { previous }
 }
 
-/** The occurrence row sets COMPLETED or clears the stored status (spec 2, 8). */
+/** The occurrence row sets COMPLETED or SKIPPED, and OPEN clears the stored status (spec 2, 8). */
 export function useToggleTaskOccurrence(): UseMutationResult<
   OccurrenceMutationResult,
   Error,
-  OccurrenceToggleInput,
+  OccurrenceStatusInput,
   OccurrenceContext
 > {
   const queryClient = useQueryClient()

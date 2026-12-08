@@ -10,6 +10,7 @@ import type {
   SetTaskOccurrenceStatusResponse,
   TagResponse,
   TaskOccurrenceResponse,
+  TaskPositionResponse,
   TaskResponse,
   UpdateTaskRequest,
   UpdateTaskResponse,
@@ -28,6 +29,11 @@ export type TaskFilters = Pick<
 export interface UpdateTaskInput {
   readonly id: string
   readonly request: UpdateTaskRequest
+}
+
+export interface MoveTaskInput {
+  readonly id: string
+  readonly targetPosition: number
 }
 
 export interface TaskOccurrenceWindow {
@@ -114,6 +120,15 @@ export async function deleteTask(id: string): Promise<void> {
   await serverClient.delete<unknown>(operationPath('deleteTask', { id }))
 }
 
+/** Moves one open task of its list or of the Inbox to a 1-based position. */
+export async function moveTask(input: MoveTaskInput): Promise<TaskPositionResponse[]> {
+  const response = await serverClient.put<TaskPositionResponse[]>(
+    operationPath('moveTaskPosition', { id: input.id }),
+    { targetPosition: input.targetPosition },
+  )
+  return response.data
+}
+
 export async function completeTask(id: string): Promise<TaskResponse> {
   const response = await serverClient.post<TaskResponse>(operationPath('completeTask', { id }))
   return response.data
@@ -121,6 +136,16 @@ export async function completeTask(id: string): Promise<TaskResponse> {
 
 export async function reopenTask(id: string): Promise<TaskResponse> {
   const response = await serverClient.post<TaskResponse>(operationPath('reopenTask', { id }))
+  return response.data
+}
+
+export async function archiveTask(id: string): Promise<TaskResponse> {
+  const response = await serverClient.post<TaskResponse>(operationPath('archiveTask', { id }))
+  return response.data
+}
+
+export async function restoreTask(id: string): Promise<TaskResponse> {
+  const response = await serverClient.post<TaskResponse>(operationPath('restoreTask', { id }))
   return response.data
 }
 

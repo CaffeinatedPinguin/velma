@@ -20,6 +20,17 @@ export const plTasks = {
     instructions:
       'Aby przenieść listę, wciśnij spację, wybierz strzałkami nowe miejsce i wciśnij spację. Naciśnij Escape, aby anulować.',
   },
+  taskDragHandle: 'Przeciągnij zadanie „{{name}}”',
+  taskDrag: {
+    start: 'Podniesiono zadanie „{{name}}”.',
+    over: 'Zadanie „{{name}}” nad zadaniem „{{overName}}”.',
+    outside: 'Zadanie „{{name}}” poza listą.',
+    droppedOn: 'Upuszczono zadanie „{{name}}” na miejsce zadania „{{overName}}”.',
+    dropped: 'Upuszczono zadanie „{{name}}”.',
+    cancel: 'Anulowano przenoszenie zadania „{{name}}”.',
+    instructions:
+      'Aby przenieść zadanie, wciśnij spację, wybierz strzałkami nowe miejsce i wciśnij spację. Naciśnij Escape, aby anulować.',
+  },
   defaultList: 'domyślna',
   empty: 'Nie masz jeszcze list.',
   loadError: 'Nie udało się wczytać list.',

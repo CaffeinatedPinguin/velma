@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 import type { TaskResponse } from '../../../shared/api/generated/types'
 import { TaskListsStatus } from '../model'
 import { TaskEmptyState, TaskLoadingRows, TaskLoadError } from '../rows/TaskScreenStates'
+import type { TaskRowActions, TaskRowScreen } from './taskRowView'
+import { TaskArchivedCard } from './TaskArchivedCard'
 import { TaskCompletedCard } from './TaskCompletedCard'
 import { TaskOpenCard } from './TaskOpenCard'
 import type { TaskScreenFilter, TaskScreenModel } from './taskScreenModel'
@@ -12,15 +14,14 @@ interface TaskScreenContentProps {
   readonly model: TaskScreenModel
   readonly filter: TaskScreenFilter
   readonly today: string
+  readonly precisePointer: boolean
+  readonly actions: TaskRowActions
   readonly onOpen: (task: TaskResponse) => void
-  readonly onDelete: (task: TaskResponse) => void
 }
 
 interface OpenSectionProps {
   readonly model: TaskScreenModel
-  readonly today: string
-  readonly onOpen: (task: TaskResponse) => void
-  readonly onDelete: (task: TaskResponse) => void
+  readonly screen: TaskRowScreen
   readonly emptyTitle: string
 }
 
@@ -28,21 +29,15 @@ interface OpenSectionProps {
  * The open card, or a message. The mockup's empty state belongs only to a list
  * without any task; a list with completed rows gets the short "no open" text.
  */
-function OpenSection({
-  model,
-  today,
-  onOpen,
-  onDelete,
-  emptyTitle,
-}: OpenSectionProps): ReactElement | null {
+function OpenSection({ model, screen, emptyTitle }: OpenSectionProps): ReactElement | null {
   const { t } = useTranslation()
   if (model.open.length > 0) {
-    return <TaskOpenCard model={model} today={today} onOpen={onOpen} onDelete={onDelete} />
+    return <TaskOpenCard model={model} screen={screen} />
   }
-  if (model.completedTotal === null) {
+  if (model.completed.total === null) {
     return null
   }
-  if (model.completedTotal === 0) {
+  if (model.completed.total === 0) {
     return <TaskEmptyState title={emptyTitle} message={t('tasks.list.emptyText')} />
   }
   return (
@@ -52,13 +47,14 @@ function OpenSection({
   )
 }
 
-/** The open card, the empty state and the collapsed completed section. */
+/** The open card, the empty state and the collapsed completed and archived sections. */
 export function TaskScreenContent({
   model,
   filter,
   today,
+  precisePointer,
+  actions,
   onOpen,
-  onDelete,
 }: TaskScreenContentProps): ReactElement {
   const { t } = useTranslation()
   if (model.status === TaskListsStatus.ERROR) {
@@ -67,18 +63,22 @@ export function TaskScreenContent({
   if (model.status === TaskListsStatus.LOADING) {
     return <TaskLoadingRows />
   }
+  const screen: TaskRowScreen = {
+    today,
+    precisePointer,
+    pending: model.toggles.pending,
+    movePending: model.order.pending,
+    archivePending: model.archive.pending,
+    actions,
+    onOpen,
+  }
   const emptyTitle =
     'inbox' in filter ? t('tasks.list.inboxEmptyTitle') : t('tasks.list.emptyTitle')
   return (
     <>
-      <OpenSection
-        model={model}
-        today={today}
-        onOpen={onOpen}
-        onDelete={onDelete}
-        emptyTitle={emptyTitle}
-      />
-      <TaskCompletedCard model={model} today={today} onOpen={onOpen} onDelete={onDelete} />
+      <OpenSection model={model} screen={screen} emptyTitle={emptyTitle} />
+      <TaskCompletedCard model={model} screen={screen} />
+      <TaskArchivedCard model={model} screen={screen} />
     </>
   )
 }

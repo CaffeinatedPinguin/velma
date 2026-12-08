@@ -70,6 +70,7 @@
   position: relative;
   z-index: 1;
   background: var(--app-color-selected);
+  box-shadow: 0 0.125rem 0.5rem rgb(0 0 0 / 25%);
 }
 
 .dragHandle {

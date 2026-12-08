@@ -7,7 +7,8 @@ import type { RefObject, SyntheticEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { applyApiException, isNotFoundException } from '../../../shared/api'
 import type { TaskResponse, UpdateTaskResponse } from '../../../shared/api/generated/types'
-import { taskListsQueryKey, useDeleteTask, useUpdateTask } from '../api/tasks.queries'
+import { useDeleteTask } from '../api/taskCommands.queries'
+import { taskListsQueryKey, useUpdateTask } from '../api/tasks.queries'
 import {
   isTaskDraftChanged,
   taskEditorSchema,

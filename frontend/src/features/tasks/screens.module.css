@@ -89,6 +89,15 @@
   border-bottom: 0;
 }
 
+/* A dragged row lifts off the list like the mockup (`.row.moving` / `.prow.moving`):
+   the selected surface and a shadow above the neighbours. */
+.taskRow[data-dragging='true'] {
+  position: relative;
+  z-index: 1;
+  background: var(--app-color-selected);
+  box-shadow: 0 0.125rem 0.5rem rgb(0 0 0 / 25%);
+}
+
 .taskPriority {
   flex: none;
   align-self: stretch;
@@ -146,13 +155,16 @@
 }
 
 /* The title and its metadata share one block so the metadata (and the priority
-   mark inside it) can never move the checkbox. */
+   mark inside it) can never move the checkbox. Without a precise pointer this
+   block is the drag activator; `manipulation` keeps ordinary panning scrolling
+   (https://docs.dndkit.com/api-documentation/sensors/touch). */
 .taskBody {
   display: flex;
   flex: 1;
   align-items: center;
   gap: var(--mantine-spacing-sm);
   min-width: 0;
+  touch-action: manipulation;
 }
 
 .taskTitle {
@@ -215,6 +227,31 @@
   gap: 0.125rem;
 }
 
+/* The deadline never breaks or shrinks, even when the phone metadata line is
+   allowed to wrap: a long tag gives up its width first. */
+.taskDue {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* One small tag per list row (mockup): a soft border, never colour alone. The
+   tag shrinks with an ellipsis instead of pushing the deadline out of the row;
+   the full name stays in its `title`. */
+.taskTag {
+  flex: 0 1 auto;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 0.3125rem;
+  border: 1px solid var(--app-color-border-soft);
+  border-radius: var(--app-radius-control);
+  color: var(--app-color-text-muted);
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .taskAction {
   display: inline-flex;
   flex: none;
@@ -241,12 +278,15 @@
 }
 
 .completedCount {
+  flex: none;
   color: var(--app-color-text-muted);
   font-size: 0.75rem;
   font-weight: 500;
+  white-space: nowrap;
 }
 
 .completedAction {
+  flex: none;
   margin-left: auto;
 }
 
@@ -316,7 +356,7 @@
   }
 
   .taskMeta {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     line-height: 1.3;
     white-space: normal;
   }
