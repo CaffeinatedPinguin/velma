@@ -64,6 +64,8 @@ function hostReducer(state: HostState, action: HostAction): HostState {
 interface TaskEditorHostProps {
   readonly timeZone: string
   readonly today: string
+  readonly initialTask?: TaskResponse | undefined
+  readonly onClosed?: (() => void) | undefined
   readonly children: (openTask: OpenTask) => ReactNode
 }
 
@@ -72,9 +74,27 @@ interface EditorPanelProps {
   readonly timeZone: string
   readonly today: string
   readonly dispatch: Dispatch<HostAction>
+  readonly onClosed: (() => void) | undefined
 }
 
-function EditorPanel({ task, timeZone, today, dispatch }: EditorPanelProps): ReactElement {
+function initialState(task: TaskResponse | undefined): HostState {
+  return task === undefined ? EMPTY_HOST_STATE : { ...EMPTY_HOST_STATE, editing: task }
+}
+
+function openTaskAction(state: HostState, task: TaskResponse): HostAction {
+  if (state.editing !== null && state.editing.id !== task.id && state.dirty) {
+    return { type: HostActionType.ASK, task }
+  }
+  return { type: HostActionType.OPEN, task }
+}
+
+function EditorPanel({
+  task,
+  timeZone,
+  today,
+  dispatch,
+  onClosed,
+}: EditorPanelProps): ReactElement {
   return (
     <div className={styles.panel}>
       <TaskEditor
@@ -85,6 +105,7 @@ function EditorPanel({ task, timeZone, today, dispatch }: EditorPanelProps): Rea
         today={today}
         onClose={() => {
           dispatch({ type: HostActionType.CLOSE })
+          onClosed?.()
         }}
         onMissing={() => {
           dispatch({ type: HostActionType.MISSING })
@@ -102,15 +123,17 @@ function EditorPanel({ task, timeZone, today, dispatch }: EditorPanelProps): Rea
  * share one flex row on the desktop; on the phone the editor replaces the list.
  * A click on another task asks before it drops a changed draft.
  */
-export function TaskEditorHost({ timeZone, today, children }: TaskEditorHostProps): ReactElement {
+export function TaskEditorHost({
+  timeZone,
+  today,
+  initialTask,
+  onClosed,
+  children,
+}: TaskEditorHostProps): ReactElement {
   const { t } = useTranslation()
-  const [state, dispatch] = useReducer(hostReducer, EMPTY_HOST_STATE)
+  const [state, dispatch] = useReducer(hostReducer, initialTask, initialState)
   const openTask = (task: TaskResponse): void => {
-    if (state.editing !== null && state.editing.id !== task.id && state.dirty) {
-      dispatch({ type: HostActionType.ASK, task })
-      return
-    }
-    dispatch({ type: HostActionType.OPEN, task })
+    dispatch(openTaskAction(state, task))
   }
   return (
     <div className={styles.layout} data-editor-open={state.editing === null ? undefined : true}>
@@ -119,7 +142,13 @@ export function TaskEditorHost({ timeZone, today, children }: TaskEditorHostProp
         {children(openTask)}
       </div>
       {state.editing === null ? null : (
-        <EditorPanel task={state.editing} timeZone={timeZone} today={today} dispatch={dispatch} />
+        <EditorPanel
+          task={state.editing}
+          timeZone={timeZone}
+          today={today}
+          dispatch={dispatch}
+          onClosed={onClosed}
+        />
       )}
       {state.pending === null ? null : (
         <DiscardChangesDialog

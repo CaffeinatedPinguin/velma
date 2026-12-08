@@ -91,11 +91,16 @@ export const MoveDirection = {
 
 export type MoveDirection = (typeof MoveDirection)[keyof typeof MoveDirection]
 
-const TASK_LIST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** A route parameter that cannot be a list id never reaches the API. */
 export function isTaskListId(value: string): boolean {
-  return TASK_LIST_ID.test(value)
+  return UUID.test(value)
+}
+
+/** The same check for the addressed task route (`/tasks/{id}`). */
+export function isTaskId(value: string): boolean {
+  return UUID.test(value)
 }
 
 /** The server trims the edges; validation and the request body normalise the same way. */

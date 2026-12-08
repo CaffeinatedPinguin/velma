@@ -108,6 +108,12 @@ export async function createTask(request: CreateTaskRequest): Promise<CreateTask
   return response.data
 }
 
+/** One task by id, for the addressed editor (`/tasks/{id}`). */
+export async function getTask(id: string): Promise<TaskResponse> {
+  const response = await serverClient.get<TaskResponse>(operationPath('getTask', { id }))
+  return response.data
+}
+
 export async function updateTask(input: UpdateTaskInput): Promise<UpdateTaskResponse> {
   const response = await serverClient.put<UpdateTaskResponse>(
     operationPath('updateTask', { id: input.id }),

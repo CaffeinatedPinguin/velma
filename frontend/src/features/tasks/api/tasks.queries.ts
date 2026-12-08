@@ -21,6 +21,7 @@ import {
   completeTask,
   countTasks,
   createTask,
+  getTask,
   listTaskOccurrences,
   listTaskTagOptions,
   listTasks,
@@ -78,6 +79,14 @@ export const tasksCountQueryKey = (filters: TaskFilters) => [...taskCountsPrefix
 
 export const taskOccurrencesQueryKey = (window: TaskOccurrenceWindow) =>
   [...occurrencesPrefix, window] as const
+
+/** One task by id; it sits under the tasks prefix, so a save or delete refreshes it too. */
+export const taskQueryKey = (id: string) => [...tasksQueryKey, 'detail', id] as const
+
+export const taskQueryOptions = (
+  id: string,
+): UseQueryOptions<TaskResponse, Error, TaskResponse, ReturnType<typeof taskQueryKey>> =>
+  queryOptions({ queryKey: taskQueryKey(id), queryFn: () => getTask(id) })
 
 type TasksQueryOptions = UseQueryOptions<
   TaskResponse[],

@@ -11,11 +11,12 @@ import {
   kanbanColumnsPath,
 } from '../../test/kanbanApi'
 import { renderApp } from '../../test/renderApp'
-import { hasRequest, LIST_WORK, sentBody } from '../../test/taskListsApi'
+import { DragKey, pressDragKey, settle, stubRowRects } from '../../test/taskListDrag'
+import { hasRequest, LIST_WORK, internalFailure, sentBody } from '../../test/taskListsApi'
 import { setUpTaskListsScreen } from '../../test/taskListsScreen'
 import { TASK_TODAY } from '../../test/tasksApi'
 import type { TaskDataset } from '../../test/tasksApi'
-import { PHONE_WIDTH, viewport } from '../../test/viewport'
+import { PHONE_WIDTH, setPrecisePointer, viewport } from '../../test/viewport'
 
 setUpTaskListsScreen()
 
@@ -28,6 +29,27 @@ const BOARD_TASK = {
   kanbanPosition: 1,
 }
 const DATASET: TaskDataset = { tasks: [BOARD_TASK], occurrences: [] }
+
+const SECOND_BOARD_TASK = {
+  ...BOARD_TASK,
+  id: 'bbbb1111-1111-4111-8111-111111111111',
+  title: 'Przygotować ofertę',
+  kanbanPosition: 2,
+}
+const DRAG_TITLES = [BOARD_TASK.title, SECOND_BOARD_TASK.title]
+
+interface DeferredReply {
+  readonly reply: Promise<ApiReply>
+  readonly release: (reply: ApiReply) => void
+}
+
+function deferredReply(): DeferredReply {
+  let release: (reply: ApiReply) => void = () => undefined
+  const reply = new Promise<ApiReply>((resolve) => {
+    release = resolve
+  })
+  return { reply, release }
+}
 
 type Overrides = Readonly<Record<string, ApiReply | Promise<ApiReply>>>
 
@@ -64,6 +86,31 @@ function openColumnMenu(region: HTMLElement, name: string): void {
 
 function openCardMenu(region: HTMLElement, title: string): void {
   fireEvent.click(within(region).getByRole('button', { name: `Akcje karty „${title}”` }))
+}
+
+function cardTitles(region: HTMLElement, titles: readonly string[]): string[] {
+  return within(region)
+    .getAllByRole('listitem')
+    .map((row) => titles.find((title) => row.textContent.includes(title)) ?? '')
+}
+
+async function startCardDrag(region: HTMLElement, title: string): Promise<void> {
+  const body = within(region).getByText(title).closest('[role="button"]')
+  if (body === null) {
+    throw new Error('The card body is not the drag activator')
+  }
+  fireEvent.keyDown(body, { code: DragKey.DROP })
+  await settle()
+}
+
+async function expectCardOrder(
+  titles: readonly string[],
+  expected: readonly string[],
+): Promise<void> {
+  await waitFor(() => {
+    const column = screen.getByRole('region', { name: 'Kolumna Do zrobienia' })
+    expect(cardTitles(column, titles)).toEqual(expected)
+  })
 }
 
 describe('the List/Kanban switch', () => {
@@ -197,6 +244,39 @@ describe('a failed card move', () => {
     const movePath = kanbanCardPath(BOARD_TASK.id)
     const moveRequests = requests.filter((request) => request.url === movePath)
     expect(moveRequests).toHaveLength(1)
+  })
+})
+
+describe('a failed card drag', () => {
+  it('puts the card back and shows the alert', async () => {
+    setPrecisePointer(true)
+    const gate = deferredReply()
+    const base = kanbanBoardResponder({
+      listId: LIST_WORK.id,
+      tasks: { tasks: [BOARD_TASK, SECOND_BOARD_TASK], occurrences: [] },
+      columns: [COLUMN_TODO, COLUMN_DOING],
+    })
+    const requests = mockApi((request) =>
+      request.method === 'PUT' && request.url === kanbanCardPath(BOARD_TASK.id)
+        ? gate.reply
+        : base(request),
+    )
+    renderApp(`/lists/${LIST_WORK.id}?view=kanban`)
+    const todo = await column('Do zrobienia')
+    stubRowRects()
+    await startCardDrag(todo, BOARD_TASK.title)
+    await pressDragKey(DragKey.DOWN)
+    await pressDragKey(DragKey.DROP)
+    await expectCardOrder(DRAG_TITLES, [SECOND_BOARD_TASK.title, BOARD_TASK.title])
+
+    gate.release(internalFailure())
+    expect(await screen.findByText('Nie udało się przenieść zadania.')).toBeTruthy()
+    await expectCardOrder(DRAG_TITLES, [BOARD_TASK.title, SECOND_BOARD_TASK.title])
+    expect(
+      requests.filter(
+        (request) => request.method === 'PUT' && request.url === kanbanCardPath(BOARD_TASK.id),
+      ),
+    ).toHaveLength(1)
   })
 })
 

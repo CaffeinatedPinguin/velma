@@ -158,6 +158,8 @@ describe('a failed move', () => {
   })
 })
 
+const ORDER_ERROR = 'Nie udało się zmienić kolejności zadań.'
+
 describe('dragging an open row', () => {
   it('moves it by the handle on a precise pointer', async () => {
     setPrecisePointer(true)
@@ -176,9 +178,19 @@ describe('dragging an open row', () => {
     })
     expect(JSON.parse(positionRequests(requests)[0]?.data as string)).toEqual({ targetPosition: 2 })
   })
-})
 
-const ORDER_ERROR = 'Nie udało się zmienić kolejności zadań.'
+  it('puts the saved order back when the drop fails', async () => {
+    mockApi(listResponder({ [`PUT ${TASKS_PATH}/${FIRST.id}/position`]: internalFailure() }))
+    renderApp(`/lists/${LIST_WORK.id}`)
+    await screen.findByRole('region', { name: 'Otwarte' })
+    stubRowRects()
+    await startKeyboardDrag('Przeciągnij zadanie „Pierwsze”')
+    await pressDragKey(DragKey.DOWN)
+    await pressDragKey(DragKey.DROP)
+    expect(await screen.findByText(ORDER_ERROR)).toBeTruthy()
+    expect(rowLabels()[0]).toBe('Oznacz jako ukończone: Pierwsze')
+  })
+})
 
 describe('a failed move of one row', () => {
   it('keeps its alert when another row moves', async () => {

@@ -11,6 +11,7 @@ import { listsInboxRoute } from '../routes/lists-inbox'
 import { listsRoute } from '../routes/lists'
 import { settingsRoute } from '../routes/settings'
 import { tagsRoute } from '../routes/tags'
+import { taskDetailRoute } from '../routes/task-detail'
 import { todayRoute } from '../routes/today'
 import { upcomingRoute } from '../routes/upcoming'
 
@@ -18,6 +19,7 @@ const routeTree = rootRoute.addChildren([
   appLayoutRoute.addChildren([
     homeRoute,
     todayRoute,
+    taskDetailRoute,
     upcomingRoute,
     tagsRoute,
     settingsRoute,

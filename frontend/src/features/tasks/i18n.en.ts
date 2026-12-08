@@ -90,6 +90,12 @@ export const enTasks = {
     emptyTitle: 'Nothing for today',
     emptyText: 'Add a task in the field above.',
   },
+  taskRoute: {
+    notFoundTitle: 'Task not found.',
+    notFoundText: 'The task may have been deleted or belongs to someone else.',
+    goToToday: 'Go to “Today”',
+    loadError: 'Could not load the task.',
+  },
   upcoming: {
     heading: 'Upcoming',
     emptyTitle: 'Nothing upcoming',

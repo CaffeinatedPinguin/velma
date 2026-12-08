@@ -5,6 +5,7 @@ export const RoutePath = {
   LOGIN: '/login',
   LOGGED_OUT: '/logged-out',
   TODAY: '/today',
+  TASK_DETAIL: '/tasks/$taskId',
   UPCOMING: '/upcoming',
   TAGS: '/tags',
   SETTINGS: '/settings',
