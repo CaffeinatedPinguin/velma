@@ -41,14 +41,13 @@ function PhoneRowMenu({ label, items }: TaskRowMenuProps): ReactElement {
   const [opened, { open, close }] = useDisclosure(false)
   return (
     <>
-      <Trigger label={label} aria-haspopup="menu" aria-expanded={opened} onClick={open} />
+      <Trigger label={label} aria-haspopup="dialog" aria-expanded={opened} onClick={open} />
       {opened ? (
         <AppDialog title={label} onClose={close}>
-          <div role="menu" aria-label={label}>
+          <div>
             {items.map((item) => (
               <UnstyledButton
                 key={item.key}
-                role="menuitem"
                 className={styles.sheetAction}
                 data-danger={item.danger || undefined}
                 disabled={item.disabled}

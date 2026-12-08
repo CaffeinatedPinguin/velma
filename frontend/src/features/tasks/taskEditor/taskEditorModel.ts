@@ -19,7 +19,6 @@ import {
 /** The API limit of tags on one task. */
 export const TASK_TAGS_MAX_COUNT = 20
 
-const LOCAL_DATE_TIME_LENGTH = 'YYYY-MM-DDTHH:mm'.length
 const SUNDAY = 0
 const SATURDAY = 6
 const WEEKEND_DAYS: readonly number[] = [SUNDAY, SATURDAY]
@@ -182,19 +181,15 @@ export const taskEditorSchema = z.object(taskEditorShape).superRefine((values, c
 export type TaskEditorValues = z.infer<typeof taskEditorSchema>
 
 /** The editable copy of the task; every API field is present from the first render. */
-/** The server sends seconds; the editor works in minutes. */
-function toMinutes(value: string | null | undefined): string | null {
-  return value?.slice(0, LOCAL_DATE_TIME_LENGTH) ?? null
-}
-
+/** Keep server precision in the draft; time controls display and edit minutes only. */
 export function taskEditorValues(task: TaskResponse): TaskEditorValues {
   return {
     title: task.title,
     description: task.description ?? '',
     startDate: task.startDate ?? null,
     endDateExclusive: task.endDateExclusive ?? null,
-    startAt: toMinutes(task.startAt),
-    endAt: toMinutes(task.endAt),
+    startAt: task.startAt ?? null,
+    endAt: task.endAt ?? null,
     listId: task.listId ?? null,
     kanbanColumnId: task.kanbanColumnId ?? null,
     priority: task.priority,
@@ -247,13 +242,17 @@ export function normalizedTaskEditorValues(values: TaskEditorValues): TaskEditor
 /** The full body, so one changed value keeps the reminders, tags, column and zone; no due, no zone. */
 export function taskUpdateRequest(values: TaskEditorValues, task: TaskResponse): TaskUpdateRequest {
   const normalized = normalizedTaskEditorValues(values)
+  // The editor only exposes minute precision. Keep stored seconds when that
+  // minute has not changed, so editing an unrelated field preserves the due time.
+  const preserveSeconds = (value: string | null, stored: string | null | undefined): string | null =>
+    value !== null && stored?.startsWith(value) ? stored : value
   return {
     title: normalized.title,
     description: normalized.description === '' ? null : normalized.description,
     startDate: normalized.startDate,
     endDateExclusive: normalized.endDateExclusive,
-    startAt: normalized.startAt,
-    endAt: normalized.endAt,
+    startAt: preserveSeconds(normalized.startAt, task.startAt),
+    endAt: preserveSeconds(normalized.endAt, task.endAt),
     listId: normalized.listId,
     kanbanColumnId: columnAfterListChange(normalized, task),
     priority: normalized.priority,
