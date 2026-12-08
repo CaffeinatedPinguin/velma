@@ -26,6 +26,7 @@ const WEEKEND_DAYS: readonly number[] = [SUNDAY, SATURDAY]
 export const TaskEditorProperty = {
   DUE: 'due',
   LIST: 'list',
+  COLUMN: 'column',
   PRIORITY: 'priority',
   RECURRENCE: 'recurrence',
   REMINDERS: 'reminders',
@@ -217,8 +218,19 @@ function columnAfterListChange(values: TaskEditorValues, task: TaskResponse): st
   return values.listId === (task.listId ?? null) ? values.kanbanColumnId : null
 }
 
+/** Choosing another list drops the column; choosing the list already there leaves both values alone. */
+export function listChoice(
+  values: TaskEditorValues,
+  listId: string | null,
+): Pick<TaskEditorValues, 'listId' | 'kanbanColumnId'> | null {
+  if (values.listId === listId) {
+    return null
+  }
+  return { listId, kanbanColumnId: null }
+}
+
 /** The text as the API stores it: without surrounding blanks and without an empty description. */
-function normalizedTaskEditorValues(values: TaskEditorValues): TaskEditorValues {
+export function normalizedTaskEditorValues(values: TaskEditorValues): TaskEditorValues {
   return {
     ...values,
     title: values.title.trim(),

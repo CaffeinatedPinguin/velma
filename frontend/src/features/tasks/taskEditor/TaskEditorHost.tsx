@@ -80,6 +80,7 @@ function EditorPanel({ task, timeZone, today, dispatch }: EditorPanelProps): Rea
       <TaskEditor
         key={task.id}
         task={task}
+        create={false}
         timeZone={timeZone}
         today={today}
         onClose={() => {

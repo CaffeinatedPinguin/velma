@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { DEFAULT_LANGUAGE } from '../../shared/i18n/language'
+import { TOUCH_TARGET_REM } from '../../shared/ui'
 import { apiKey, mockApi, restoreApi } from '../../test/apiAdapter'
 import type { ApiResponder } from '../../test/apiAdapter'
 import { renderApp } from '../../test/renderApp'
@@ -73,6 +74,14 @@ describe('desktop shell', () => {
     expect(css).toContain('--app-shell-header-height:var(--shell-header-height)')
     expect(css).toContain('--app-shell-navbar-width:var(--shell-navbar-width)')
   })
+
+  it('shows the plus and the menu arrow the mockup puts in the add button', async () => {
+    mockApi(respondWith())
+    renderApp('/')
+
+    const add = await screen.findByRole('button', { name: 'Dodaj' })
+    expect(add.querySelectorAll('svg')).toHaveLength(2)
+  })
 })
 
 describe('phone footer', () => {
@@ -129,6 +138,7 @@ describe('phone shell', () => {
     fireEvent.click(more)
 
     const sheet = await screen.findByRole('dialog', { name: 'Więcej' })
+    expect(sheet.getAttribute('aria-modal')).toBe('true')
     expect(within(sheet).getByRole('link', { name: 'Ustawienia' })).toBeTruthy()
     expect(within(sheet).getByRole('button', { name: 'Wyloguj' })).toBeTruthy()
 
@@ -143,23 +153,78 @@ describe('phone shell', () => {
   })
 })
 
+describe('the phone quick-add sheet', () => {
+  async function openQuickAdd(): Promise<{
+    readonly add: HTMLElement
+    readonly sheet: HTMLElement
+    readonly footer: HTMLElement
+  }> {
+    viewport(PHONE_WIDTH)
+    mockApi(tasksResponder())
+    renderApp('/today')
+    const footer = await screen.findByRole('contentinfo')
+    const add = within(footer).getByRole('button', { name: 'Dodaj' })
+    add.focus()
+    fireEvent.click(add)
+    const sheet = await screen.findByRole('dialog', { name: 'Szybkie dodawanie' })
+    return { add, sheet, footer }
+  }
+
+  it('is a non-modal named dialog that keeps the bottom bar reachable by keyboard', async () => {
+    const { add, sheet, footer } = await openQuickAdd()
+    expect(sheet.getAttribute('aria-modal')).toBe('false')
+
+    const more = within(footer).getByRole('button', { name: 'Więcej' })
+    more.focus()
+    expect(document.activeElement).toBe(more)
+
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Szybkie dodawanie' })).toBeNull()
+    })
+    expect(document.activeElement).toBe(add)
+  })
+
+  it('closes when the dimmed page under it is tapped', async () => {
+    await openQuickAdd()
+    fireEvent.click(screen.getByTestId('quick-add-backdrop'))
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Szybkie dodawanie' })).toBeNull()
+    })
+  })
+})
+
+describe('the phone add control', () => {
+  it('stays a round 44 px target instead of a stretched cell', async () => {
+    viewport(PHONE_WIDTH)
+    mockApi(tasksResponder())
+    renderApp('/today')
+
+    const footer = await screen.findByRole('contentinfo')
+    const add = within(footer).getByRole('button', { name: 'Dodaj' })
+    expect(add.style.getPropertyValue('--ai-size')).toBe(TOUCH_TARGET_REM)
+    expect(add.style.getPropertyValue('--ai-radius')).toBe('var(--mantine-radius-xl)')
+  })
+})
+
 describe('phone bottom bar', () => {
-  it('shows Today, Upcoming and More, highlights Upcoming and keeps it out of the sheet', async () => {
+  it('shows exactly Today, Add and More and keeps Upcoming in the More sheet', async () => {
     viewport(PHONE_WIDTH)
     mockApi(tasksResponder())
     renderApp('/upcoming')
 
     const footer = await screen.findByRole('contentinfo')
     expect(within(footer).getByRole('link', { name: 'Dziś' })).toBeTruthy()
-    const upcoming = within(footer).getByRole('link', { name: 'Nadchodzące' })
-    expect(upcoming.getAttribute('aria-current')).toBe('page')
+    expect(within(footer).getByRole('button', { name: 'Dodaj' })).toBeTruthy()
     const more = within(footer).getByRole('button', { name: 'Więcej' })
+    expect(more.hasAttribute('data-active')).toBe(true)
     expect(more.hasAttribute('aria-current')).toBe(false)
-    expect(more.hasAttribute('data-active')).toBe(false)
+    expect(within(footer).queryByRole('link', { name: 'Nadchodzące' })).toBeNull()
 
     fireEvent.click(more)
     const sheet = await screen.findByRole('dialog', { name: 'Więcej' })
-    expect(within(sheet).queryByRole('link', { name: 'Nadchodzące' })).toBeNull()
+    const upcoming = within(sheet).getByRole('link', { name: 'Nadchodzące' })
+    expect(upcoming.getAttribute('aria-current')).toBe('page')
     expect(within(sheet).getByRole('link', { name: 'Dziś' })).toBeTruthy()
   })
 

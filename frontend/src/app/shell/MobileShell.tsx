@@ -4,6 +4,7 @@ import {
   IconClock,
   IconDots,
   IconLogout,
+  IconPlus,
   IconSettings,
   IconTag,
 } from '@tabler/icons-react'
@@ -12,8 +13,10 @@ import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TaskListsNav } from '../../features/tasks'
 import { RoutePath } from '../../shared/routing/paths'
-import { SHEET_CONTENT_STYLES } from '../../shared/ui'
+import { SHEET_CONTENT_STYLES, TOUCH_TARGET_REM, TooltipActionIcon } from '../../shared/ui'
 import styles from './shell.module.css'
+
+const ADD_ICON_SIZE = '1.25rem'
 
 interface MobileNavItemProps {
   readonly to: RoutePath
@@ -95,10 +98,33 @@ interface MoreSheetContentProps {
   readonly onLogout: () => void
 }
 
+function MoreSheetLogout({ onLogout }: { readonly onLogout: () => void }): ReactElement {
+  const { t } = useTranslation()
+  return (
+    <Button
+      variant="subtle"
+      color="gray"
+      fullWidth
+      className={styles.touchTarget}
+      leftSection={<IconLogout className={styles.icon} aria-hidden />}
+      onClick={onLogout}
+    >
+      {t('shell.logout')}
+    </Button>
+  )
+}
+
 function MoreSheetContent({ pathname, onClose, onLogout }: MoreSheetContentProps): ReactElement {
   const { t } = useTranslation()
   return (
     <Stack gap="sm" className={styles.sheet}>
+      <MoreSheetNav
+        to={RoutePath.UPCOMING}
+        label={t('shell.nav.upcoming')}
+        icon={<IconClock className={styles.icon} aria-hidden />}
+        active={pathname === RoutePath.UPCOMING}
+        onClose={onClose}
+      />
       <MoreSheetNav
         to={RoutePath.TODAY}
         label={t('shell.nav.today')}
@@ -121,16 +147,7 @@ function MoreSheetContent({ pathname, onClose, onLogout }: MoreSheetContentProps
         active={pathname === RoutePath.SETTINGS}
         onClose={onClose}
       />
-      <Button
-        variant="subtle"
-        color="gray"
-        fullWidth
-        className={styles.touchTarget}
-        leftSection={<IconLogout className={styles.icon} aria-hidden />}
-        onClick={onLogout}
-      >
-        {t('shell.logout')}
-      </Button>
+      <MoreSheetLogout onLogout={onLogout} />
     </Stack>
   )
 }
@@ -152,31 +169,45 @@ export function MoreSheet({ opened, pathname, onClose, onLogout }: MoreSheetProp
   )
 }
 
-interface MobileFooterProps {
-  readonly pathname: string
+interface AddButtonProps {
   readonly onOpen: () => void
 }
 
-export function MobileFooter({ pathname, onOpen }: MobileFooterProps): ReactElement {
+/** The round phone add button; its label is the tooltip and the accessible name. */
+function AddButton({ onOpen }: AddButtonProps): ReactElement {
   const { t } = useTranslation()
   return (
-    <Group grow h="100%" gap="0">
+    <TooltipActionIcon
+      label={t('shell.add')}
+      className={styles.addButton}
+      radius="xl"
+      size={TOUCH_TARGET_REM}
+      variant="filled"
+      onClick={onOpen}
+    >
+      <IconPlus size={ADD_ICON_SIZE} aria-hidden />
+    </TooltipActionIcon>
+  )
+}
+
+interface MobileFooterProps {
+  readonly pathname: string
+  readonly onOpen: () => void
+  readonly onAdd: () => void
+}
+
+export function MobileFooter({ pathname, onOpen, onAdd }: MobileFooterProps): ReactElement {
+  const { t } = useTranslation()
+  return (
+    <Group h="100%" gap="0">
       <MobileNavItem
         to={RoutePath.TODAY}
         label={t('shell.nav.today')}
         icon={<IconCalendar className={styles.icon} aria-hidden />}
         active={pathname === RoutePath.TODAY}
       />
-      <MobileNavItem
-        to={RoutePath.UPCOMING}
-        label={t('shell.nav.upcoming')}
-        icon={<IconClock className={styles.icon} aria-hidden />}
-        active={pathname === RoutePath.UPCOMING}
-      />
-      <MoreButton
-        active={pathname !== RoutePath.TODAY && pathname !== RoutePath.UPCOMING}
-        onOpen={onOpen}
-      />
+      <AddButton onOpen={onAdd} />
+      <MoreButton active={pathname !== RoutePath.TODAY} onOpen={onOpen} />
     </Group>
   )
 }

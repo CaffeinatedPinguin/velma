@@ -11,8 +11,10 @@ export interface RowsDragModel extends DragAnnouncements {
 }
 
 // A precise pointer gets the handle; a touch device holds the row (dnd-kit's
-// delay and tolerance keep taps and scrolling intact). Both paths keep the
-// keyboard sensor, so the activator never promises keyboard support it lacks.
+// delay and tolerance keep taps and scrolling intact). The keyboard sensor
+// stays for the list rows, whose touch body also drags from the keyboard; a
+// touch task row leaves Enter and Space to its title button and offers the same
+// order in the row menu, so its instruction names that menu.
 // The list screen and the open task rows share this one mechanism.
 export function useRowsDrag(
   rows: readonly DragRow[],
@@ -28,7 +30,7 @@ export function useRowsDrag(
   })
   const keyboard = useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   const sensors = useSensors(...(precisePointer ? [pointer, keyboard] : [touch, keyboard]))
-  const announcements = useDragAnnouncements(rows, kind)
+  const announcements = useDragAnnouncements(rows, kind, precisePointer)
 
   return {
     sensors,

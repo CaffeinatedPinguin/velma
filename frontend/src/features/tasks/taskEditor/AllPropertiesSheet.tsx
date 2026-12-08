@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useActiveTaskLists } from '../api/taskLists.queries'
 import { useTaskTagOptions } from '../api/tasks.queries'
+import { useTaskColumns } from '../kanban/api/kanban.queries'
 import { propertyDescriptors } from './propertyDescriptors'
 import type { PropertyDescriptor } from './propertyDescriptors'
 import type { TaskEditorProperty, TaskEditorValues } from './taskEditorModel'
@@ -16,6 +17,7 @@ const PROPERTIES_ICON_SIZE = '1rem'
 interface AllPropertiesProps {
   readonly form: UseFormReturnType<TaskEditorValues>
   readonly today: string
+  readonly columnVisible: boolean
   readonly onOpen: (property: TaskEditorProperty) => void
 }
 
@@ -80,19 +82,27 @@ function PropertyRows({ descriptors, onOpen }: PropertyRowsProps): ReactElement 
  * The phone "all properties" section: it expands inside the editor page, never
  * in a sheet, so the label and its value stay on one 44 px row.
  */
-export function AllProperties({ form, today, onOpen }: AllPropertiesProps): ReactElement {
+export function AllProperties({
+  form,
+  today,
+  columnVisible,
+  onOpen,
+}: AllPropertiesProps): ReactElement {
   const { t, i18n } = useTranslation()
   const lists = useActiveTaskLists()
   const tags = useTaskTagOptions()
+  const columns = useTaskColumns(form.values.listId)
   const [open, setOpen] = useState(false)
   const descriptors = propertyDescriptors({
     t,
     locale: i18n.language,
     values: form.values,
     lists: lists.data ?? [],
+    columns: columns.data ?? [],
     tags: tags.data ?? [],
     errors: form.errors,
     today,
+    columnVisible,
   })
   return (
     <div className={styles.allProperties}>

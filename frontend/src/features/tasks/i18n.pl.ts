@@ -30,6 +30,8 @@ export const plTasks = {
     cancel: 'Anulowano przenoszenie zadania „{{name}}”.',
     instructions:
       'Aby przenieść zadanie, wciśnij spację, wybierz strzałkami nowe miejsce i wciśnij spację. Naciśnij Escape, aby anulować.',
+    touchInstructions:
+      'Aby zmienić kolejność zadań, użyj menu wiersza: „Przenieś wyżej” albo „Przenieś niżej”. Przytrzymanie wiersza przeciąga go palcem.',
   },
   defaultList: 'domyślna',
   empty: 'Nie masz jeszcze list.',
@@ -101,12 +103,15 @@ export const plTasks = {
   },
   editor: {
     title: 'Zadanie',
+    createTitle: 'Nowe zadanie',
     phoneTitle: 'Edytuj zadanie',
     titleLabel: 'Tytuł',
     descriptionLabel: 'Opis',
     descriptionPlaceholder: 'Dodaj opis…',
     due: 'Termin',
     list: 'Lista',
+    column: 'Kolumna',
+    columnNone: 'Bez kolumny',
     priority: 'Priorytet',
     recurrence: 'Powtarzanie',
     reminders: 'Przypomnienia',
@@ -125,6 +130,7 @@ export const plTasks = {
     close: 'Zamknij',
     back: 'Wstecz',
     save: 'Zapisz',
+    create: 'Utwórz',
     saveChanges: 'Zapisz zmiany',
     delete: 'Usuń',
     deleteTitle: 'Usunąć zadanie „{{title}}”?',

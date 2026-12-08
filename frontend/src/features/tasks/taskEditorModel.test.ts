@@ -5,6 +5,7 @@ import { TASK_TODAY, TODAY } from '../../test/tasksApi'
 import {
   canAddReminder,
   isTaskDraftChanged,
+  listChoice,
   TaskEditorRule,
   taskEditorSchema,
   taskEditorValues,
@@ -99,5 +100,25 @@ describe('the full update body', () => {
     const values = taskEditorValues(TASK)
     expect(isTaskDraftChanged({ ...values, title: `  ${TASK.title}  ` }, TASK)).toBe(false)
     expect(isTaskDraftChanged({ ...values, title: `${TASK.title}!` }, TASK)).toBe(true)
+  })
+})
+
+describe('a list choice in the editor', () => {
+  const VALUES = valuesOf({
+    listId: LIST_WORK.id,
+    kanbanColumnId: 'column-1',
+  })
+
+  it('keeps the chosen column when the list does not change', () => {
+    expect(listChoice(VALUES, LIST_WORK.id)).toBeNull()
+    expect(listChoice({ ...VALUES, listId: null }, null)).toBeNull()
+  })
+
+  it('clears the column when another list is chosen', () => {
+    expect(listChoice(VALUES, LIST_HOME.id)).toEqual({
+      listId: LIST_HOME.id,
+      kanbanColumnId: null,
+    })
+    expect(listChoice(VALUES, null)).toEqual({ listId: null, kanbanColumnId: null })
   })
 })

@@ -13,6 +13,7 @@ import type { TaskEditorModel } from './useTaskEditor'
 
 interface TaskEditorProps {
   readonly task: TaskResponse
+  readonly create: boolean
   readonly timeZone: string
   readonly today: string
   readonly onClose: () => void
@@ -46,36 +47,57 @@ function EditorDialogs({
   )
 }
 
-/** The desktop inspector and the phone editor, sharing one draft. */
-export function TaskEditor({
-  task,
-  timeZone,
-  today,
-  onClose,
-  onMissing,
-  onDirtyChange,
-}: TaskEditorProps): ReactElement {
-  const model = useTaskEditorModel({ task, onClose, onMissing, onDirtyChange })
-  const isPhone = useMediaQuery(MOBILE_QUERY, false, { getInitialValueInEffect: false })
+/** The create editor starts with the title focused, on both presentations. */
+function useEditorProperty() {
   const [open, setOpen] = useState<TaskEditorProperty | null>(null)
-  const routeProperty = (property: TaskEditorProperty): void => {
+  const route = (property: TaskEditorProperty): void => {
     setOpen(
       property === TaskEditorProperty.REMINDERS || property === TaskEditorProperty.RECURRENCE
         ? TaskEditorProperty.DUE
         : property,
     )
   }
+  return {
+    open,
+    onOpen: route,
+    onClose: () => {
+      setOpen(null)
+    },
+  }
+}
+
+/** The desktop inspector and the phone editor, sharing one draft. */
+export function TaskEditor({
+  task,
+  create,
+  timeZone,
+  today,
+  onClose,
+  onMissing,
+  onDirtyChange,
+}: TaskEditorProps): ReactElement {
+  const model = useTaskEditorModel({ task, create, onClose, onMissing, onDirtyChange })
+  const isPhone = useMediaQuery(MOBILE_QUERY, false, { getInitialValueInEffect: false })
+  const property = useEditorProperty()
+  // The server drops the column of a changed list, so the draft must not offer
+  // one until the edited list is the stored one again; create sends both.
+  const columnVisible = create || model.form.values.listId === task.listId
 
   return (
     <>
-      <TaskEditorSurface model={model} isPhone={isPhone} today={today} onOpen={routeProperty} />
+      <TaskEditorSurface
+        model={model}
+        create={create}
+        isPhone={isPhone}
+        today={today}
+        columnVisible={columnVisible}
+        onOpen={property.onOpen}
+      />
       <TaskEditorSheets
         form={model.form}
-        open={open}
+        open={property.open}
         timeZone={timeZone}
-        onClose={() => {
-          setOpen(null)
-        }}
+        onClose={property.onClose}
       />
       <EditorDialogs model={model} taskTitle={task.title} />
     </>

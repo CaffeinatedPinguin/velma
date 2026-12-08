@@ -3,13 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { TaskResponse } from '../../shared/api/generated/types'
 import { mockApi } from '../../test/apiAdapter'
 import type { ApiReply, ApiResponder } from '../../test/apiAdapter'
-import {
-  DragKey,
-  pressDragKey,
-  settle,
-  startKeyboardDrag,
-  stubRowRects,
-} from '../../test/taskListDrag'
+import { DragKey, pressDragKey, startKeyboardDrag, stubRowRects } from '../../test/taskListDrag'
 import { internalFailure, LIST_WORK, taskListsResponder } from '../../test/taskListsApi'
 import { TASK_TODAY, TASKS_PATH, TODAY, tasksResponder } from '../../test/tasksApi'
 import type { TaskDataset } from '../../test/tasksApi'
@@ -267,24 +261,25 @@ describe('dragging an open row on touch', () => {
     expect(activator?.getAttribute('tabindex')).toBe('0')
   })
 
-  it('moves the row with the keyboard on the touch path too', async () => {
+  it('keeps the order on the menu instead of the title keys on the touch path', async () => {
     setPrecisePointer(false)
     const requests = mockApi(listResponder())
     renderApp(`/lists/${LIST_WORK.id}`)
     await screen.findByRole('region', { name: 'Otwarte' })
     stubRowRects()
-    const activator = screen
+    const title = screen
       .getByText('Pierwsze')
       .closest<HTMLElement>('[aria-roledescription="sortable"]')
-    if (activator === null) {
+    if (title === null) {
       throw new Error('The row body is not the touch drag activator')
     }
 
-    fireEvent.keyDown(activator, { code: DragKey.DROP })
-    await settle()
-    await pressDragKey(DragKey.DOWN)
-    await pressDragKey(DragKey.DROP)
+    // Space is the title button's own key: it must open the editor, not lift the row.
+    expect(fireEvent.keyDown(title, { code: DragKey.DROP })).toBe(true)
+    expect(title.getAttribute('aria-pressed')).toBeNull()
 
+    await openRowMenu('Pierwsze')
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Przenieś niżej' }))
     await waitFor(() => {
       expect(positionRequests(requests)).toHaveLength(1)
     })

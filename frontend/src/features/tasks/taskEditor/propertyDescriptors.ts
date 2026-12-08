@@ -1,6 +1,7 @@
 import {
   IconBell,
   IconCalendar,
+  IconColumns,
   IconFlag,
   IconList,
   IconRepeat,
@@ -11,7 +12,11 @@ import type { TFunction } from 'i18next'
 import { createElement } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import { TaskPriority } from '../../../shared/api/generated/enums'
-import type { TagResponse, TaskListResponse } from '../../../shared/api/generated/types'
+import type {
+  KanbanColumnResponse,
+  TagResponse,
+  TaskListResponse,
+} from '../../../shared/api/generated/types'
 import { dueSummaryOf, TaskEditorProperty } from './taskEditorModel'
 import type { TaskEditorValues } from './taskEditorModel'
 import { reminderText } from './taskEditorReminders'
@@ -31,9 +36,12 @@ export interface PropertyInput {
   readonly locale: string
   readonly values: TaskEditorValues
   readonly lists: readonly TaskListResponse[]
+  readonly columns: readonly KanbanColumnResponse[]
   readonly tags: readonly TagResponse[]
   readonly errors: Readonly<Record<string, ReactNode>>
   readonly today: string
+  /** An edited task hides the column while its draft list differs from the stored one. */
+  readonly columnVisible: boolean
 }
 
 export interface PropertyDescriptor {
@@ -132,6 +140,29 @@ function listProperty(input: PropertyInput): PropertyDescriptor {
   }
 }
 
+function columnText(
+  columns: readonly KanbanColumnResponse[],
+  values: TaskEditorValues,
+): string | null {
+  if (values.kanbanColumnId === null) {
+    return null
+  }
+  return columns.find((column) => column.id === values.kanbanColumnId)?.name ?? null
+}
+
+function columnProperty(input: PropertyInput): PropertyDescriptor {
+  const { t, values, columns, errors } = input
+  return {
+    property: TaskEditorProperty.COLUMN,
+    label: t('tasks.editor.column'),
+    value: columnText(columns, values),
+    icon: iconOf(IconColumns),
+    set: values.kanbanColumnId !== null,
+    invalid: hasError(errors, 'kanbanColumnId'),
+    priority: null,
+  }
+}
+
 function priorityProperty(input: PropertyInput): PropertyDescriptor {
   const { t, values, errors } = input
   return {
@@ -184,11 +215,13 @@ function tagsProperty(input: PropertyInput): PropertyDescriptor {
   }
 }
 
-/** The six property chips of the editor, in the mockup order. */
+/** The six property chips of the editor, in the mockup order; the column only for a kanban list. */
 export function propertyDescriptors(input: PropertyInput): readonly PropertyDescriptor[] {
+  const column = input.columnVisible && input.columns.length > 0 ? [columnProperty(input)] : []
   return [
     dueProperty(input),
     listProperty(input),
+    ...column,
     priorityProperty(input),
     recurrenceProperty(input),
     remindersProperty(input),

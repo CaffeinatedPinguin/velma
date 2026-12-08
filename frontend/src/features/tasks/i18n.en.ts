@@ -30,6 +30,8 @@ export const enTasks = {
     cancel: 'Moving task “{{name}}” was cancelled.',
     instructions:
       'To move a task, press space, choose the new place with the arrow keys and press space again. Press Escape to cancel.',
+    touchInstructions:
+      'To reorder tasks, use the row menu: “Move up” or “Move down”. Holding a row drags it with a finger.',
   },
   defaultList: 'default',
   empty: 'You have no lists yet.',
@@ -101,12 +103,15 @@ export const enTasks = {
   },
   editor: {
     title: 'Task',
+    createTitle: 'New task',
     phoneTitle: 'Edit task',
     titleLabel: 'Title',
     descriptionLabel: 'Description',
     descriptionPlaceholder: 'Add a description…',
     due: 'Due',
     list: 'List',
+    column: 'Column',
+    columnNone: 'No column',
     priority: 'Priority',
     recurrence: 'Repeat',
     reminders: 'Reminders',
@@ -125,6 +130,7 @@ export const enTasks = {
     close: 'Close',
     back: 'Back',
     save: 'Save',
+    create: 'Create',
     saveChanges: 'Save changes',
     delete: 'Delete',
     deleteTitle: 'Delete task “{{title}}”?',

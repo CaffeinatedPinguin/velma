@@ -23,9 +23,22 @@ function keysOf(kind: DragKind): string {
   return kind === DragKind.TASK ? 'tasks.taskDrag' : 'tasks.drag'
 }
 
+function taskInstructionsKey(kind: DragKind, precisePointer: boolean): string {
+  if (kind === DragKind.TASK && !precisePointer) {
+    return 'tasks.taskDrag.touchInstructions'
+  }
+  return `${keysOf(kind)}.instructions`
+}
+
 // Screen readers hear the same moves in both languages (ADR 0008). The list
 // screen and the task rows share the mechanics and differ only in the words.
-export function useDragAnnouncements(rows: readonly DragRow[], kind: DragKind): DragAnnouncements {
+// A touch task row drags by holding, so its instruction names the row menu for
+// the keyboard instead of the space bar the title button no longer binds.
+export function useDragAnnouncements(
+  rows: readonly DragRow[],
+  kind: DragKind,
+  precisePointer: boolean,
+): DragAnnouncements {
   const { t } = useTranslation()
   const keys = keysOf(kind)
   const nameOf = (id: UniqueIdentifier): string =>
@@ -45,9 +58,7 @@ export function useDragAnnouncements(rows: readonly DragRow[], kind: DragKind): 
       onDragCancel: ({ active }) => t(`${keys}.cancel`, { name: nameOf(active.id) }),
     },
     instructions: {
-      draggable: t(
-        kind === DragKind.TASK ? 'tasks.taskDrag.instructions' : 'tasks.drag.instructions',
-      ),
+      draggable: t(taskInstructionsKey(kind, precisePointer)),
     },
   }
 }

@@ -30,4 +30,16 @@ describe('the editor layout contract', () => {
     expect(MODULE_CSS).toContain(".propertyButton[data-property='list'] .propertyText")
     expect(MODULE_CSS).toContain('max-width: 5rem')
   })
+
+  // The shell's create layout wraps the routed page, which may open its own
+  // task editor. A descendant selector would reserve the panel column on both
+  // the outer and the inner content, so the list would lose it twice.
+  it('reserves the editor column for its own content only, never for a nested page editor', () => {
+    const openRules = MODULE_CSS.match(/\.layout\[data-editor-open='true'\][^{]*\{/g) ?? []
+    expect(openRules).toHaveLength(2)
+    for (const rule of openRules) {
+      expect(rule).toContain(".layout[data-editor-open='true'] > .content")
+    }
+    expect(MODULE_CSS).not.toMatch(/\.layout\[data-editor-open='true'\] \.content/)
+  })
 })
