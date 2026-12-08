@@ -89,33 +89,50 @@ class NoteAppendIntegrationTest extends NoteTestSupport {
 
     @Test
     void retriesReturnTheOriginalNoteSnapshotAfterAnEdit() throws Exception {
+        // given
         Person owner = person("note-append-snapshot-" + UUID.randomUUID());
-        UUID id = uuidOf(createNote(owner, "Przed", "start"));
+        JsonNode created = createNote(owner, "Przed", "start");
+        UUID id = uuidOf(created);
         String requestId = UUID.randomUUID().toString();
         String body = appendBody("fragment", requestId);
-        JsonNode first = bodyJson(callAppend(owner, id, body));
-        callUpdate(owner, id, noteBody("Po", "nowa treść", List.of()));
+        MvcResult firstResponse = callAppend(owner, id, body);
+        JsonNode first = bodyJson(firstResponse);
+        String updateBody = noteBody("Po", "nowa treść", List.of());
+        MvcResult update = callUpdate(owner, id, updateBody);
+        assertStatus(update, 200);
 
+        // when
         MvcResult retry = callAppend(owner, id, body);
 
+        // then
+        JsonNode retryBody = bodyJson(retry);
+        JsonNode currentNote = readNote(owner, id);
         assertStatus(retry, 200);
-        assertThat(bodyJson(retry)).isEqualTo(first);
-        assertText(readNote(owner, id), "content", "nowa treść");
+        assertThat(retryBody).isEqualTo(first);
+        assertText(currentNote, "content", "nowa treść");
     }
 
     @Test
     void rejectsMoreThanTwentyDistinctTags() throws Exception {
+        // given
         Person owner = person("note-tag-limit-" + UUID.randomUUID());
         List<UUID> tagIds = IntStream.range(0, NoteDraft.TAG_MAX_COUNT + 1)
-                .mapToObj(index -> tagOf(owner, "tag-" + index).id())
+                .mapToObj(index -> {
+                    var tag = tagOf(owner, "tag-" + index);
+                    return tag.id();
+                })
                 .toList();
+        String body = noteBody(null, "Treść", tagIds);
 
-        MvcResult result = callCreate(owner, noteBody(null, "Treść", tagIds));
+        // when
+        MvcResult result = callCreate(owner, body);
 
+        // then
+        JsonNode response = bodyJson(result);
         assertStatus(result, 400);
-        assertText(bodyJson(result), "code", NoteError.NOTE_TAGS_INVALID.getCode());
-        assertThat(bodyJson(result).path("errors").get(0).path("pointer").asText())
-                .isEqualTo("/tagIds");
+        assertText(response, "code", NoteError.NOTE_TAGS_INVALID.getCode());
+        String pointer = response.path("errors").get(0).path("pointer").asText();
+        assertThat(pointer).isEqualTo("/tagIds");
     }
 
     @Test

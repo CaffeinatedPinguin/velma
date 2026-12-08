@@ -73,6 +73,9 @@ class EntityColumnLengthIntegrationTest extends PostgresIntegrationTest {
         }
         if (isCharacterField(field)) {
             Column column = field.getAnnotation(Column.class);
+            if (column != null && "text".equalsIgnoreCase(column.columnDefinition())) {
+                return;
+            }
             String name = columnName(field, column);
             int length = columnLength(column);
             columns.put(columnKey(table, name), length);

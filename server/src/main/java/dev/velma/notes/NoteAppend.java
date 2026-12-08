@@ -1,5 +1,9 @@
 package dev.velma.notes;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.UUID;
 
 /**
@@ -8,7 +12,19 @@ import java.util.UUID;
  */
 public record NoteAppend(UUID requestId, String content) {
 
+    private static final String HASH_ALGORITHM = "SHA-256";
+
     public NoteAppend {
         content = content == null ? "" : content;
+    }
+
+    public String contentHash() {
+        try {
+            MessageDigest digest = MessageDigest.getInstance(HASH_ALGORITHM);
+            byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+            return HexFormat.of().formatHex(digest.digest(bytes));
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("The JDK is missing " + HASH_ALGORITHM + ".", exception);
+        }
     }
 }

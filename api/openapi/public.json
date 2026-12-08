@@ -283,8 +283,8 @@
             "type" : "string"
           },
           "tagIds" : {
-            "description" : "The ids of the person's tags",
             "items" : {
+              "description" : "The ids of the person's tags",
               "format" : "uuid",
               "type" : "string"
             },

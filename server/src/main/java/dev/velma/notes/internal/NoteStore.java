@@ -9,12 +9,8 @@ import dev.velma.notes.NoteDraft;
 import dev.velma.notes.NoteError;
 import dev.velma.notes.NoteFlagChange;
 import dev.velma.web.ApiException;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,15 +18,11 @@ import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.ObjectMapper;
 
 /** The persistence steps of one note; each write is its own transaction under the owner lock. */
 @Component
 @RequiredArgsConstructor
 public class NoteStore {
-
-    private static final String HASH_ALGORITHM = "SHA-256";
 
     private static final String CONTENT_POINTER = "/content";
 
@@ -46,7 +38,7 @@ public class NoteStore {
 
     private final Clock clock;
 
-    private final ObjectMapper objectMapper;
+    private final NoteMapper mapper;
 
     @Transactional
     public Note create(PersonId owner, NoteDraft draft) {
@@ -122,7 +114,7 @@ public class NoteStore {
             return Optional.empty();
         }
         NoteEntity entity = found.get();
-        String hash = hashOf(append.content());
+        String hash = append.contentHash();
         UUID requestId = append.requestId();
         Optional<NoteAppendEntity> previous = appends.findByNoteIdAndRequestIdAndPersonId(id, requestId, owner.value());
         AppendResult result;
@@ -154,7 +146,7 @@ public class NoteStore {
         }
         Note note = accepted.getResponseSnapshot() == null
                 ? currentNote(entity, owner)
-                : readSnapshot(accepted.getResponseSnapshot());
+                : mapper.readSnapshot(accepted.getResponseSnapshot());
         int start = accepted.getAppendedContentStart();
         return new AppendResult(note, start);
     }
@@ -173,30 +165,16 @@ public class NoteStore {
         UUID requestId = append.requestId();
         List<UUID> tagIds = noteTags.tagIdsOf(owner, id);
         Note note = NoteMapper.toNote(entity, tagIds);
-        NoteAppendRow row = new NoteAppendRow(id, requestId, hash, start, writeSnapshot(note));
+        NoteAppendRow row = new NoteAppendRow(id, requestId, hash, start, mapper.writeSnapshot(note));
         appends.save(new NoteAppendEntity(owner, row));
         appends.flush();
         return new AppendResult(note, start);
     }
 
     private Note currentNote(NoteEntity entity, PersonId owner) {
-        return NoteMapper.toNote(entity, noteTags.tagIdsOf(owner, entity.getId()));
-    }
-
-    private String writeSnapshot(Note note) {
-        try {
-            return objectMapper.writeValueAsString(note);
-        } catch (JacksonException exception) {
-            throw new IllegalStateException("Could not store the append response snapshot.", exception);
-        }
-    }
-
-    private Note readSnapshot(String snapshot) {
-        try {
-            return objectMapper.readValue(snapshot, Note.class);
-        } catch (JacksonException exception) {
-            throw new IllegalStateException("Could not read the append response snapshot.", exception);
-        }
+        UUID id = entity.getId();
+        List<UUID> tagIds = noteTags.tagIdsOf(owner, id);
+        return NoteMapper.toNote(entity, tagIds);
     }
 
     private static void requireNotArchived(NoteEntity entity) {
@@ -207,16 +185,5 @@ public class NoteStore {
 
     private static int codePointCount(String value) {
         return value.codePointCount(0, value.length());
-    }
-
-    private static String hashOf(String content) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance(HASH_ALGORITHM);
-            byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
-            byte[] hash = digest.digest(bytes);
-            return HexFormat.of().formatHex(hash);
-        } catch (NoSuchAlgorithmException exception) {
-            throw new IllegalStateException("The JDK is missing " + HASH_ALGORITHM + ".", exception);
-        }
     }
 }
