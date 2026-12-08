@@ -3,7 +3,7 @@ import { useMediaQuery } from '@mantine/hooks'
 import { IconRepeat } from '@tabler/icons-react'
 import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Recurrence, TaskPriority } from '../../../shared/api/generated/types'
+import type { Recurrence, TaskPriority, TaskResponse } from '../../../shared/api/generated/types'
 import { MOBILE_QUERY } from '../model'
 import styles from '../screens.module.css'
 import { TaskPriorityMark } from './TaskPriorityMark'
@@ -19,14 +19,13 @@ export interface TaskRowToggle {
 }
 
 export interface TaskRowProps {
-  readonly title: string
+  readonly task: TaskResponse
   readonly meta: string | null
   readonly overdue: boolean
-  readonly priority: TaskPriority
-  readonly recurrence: Recurrence | null
   readonly state: TaskRowState
   readonly toggle: TaskRowToggle | null
   readonly action?: ReactNode
+  readonly onOpen: () => void
 }
 
 interface TaskRowMetaProps {
@@ -92,6 +91,7 @@ function TaskRowToggleBox({ title, state, toggle }: TaskRowToggleBoxProps): Reac
 
 interface TaskRowBodyProps extends TaskRowMetaProps {
   readonly title: string
+  readonly onOpen: () => void
 }
 
 function TaskRowBody({
@@ -101,10 +101,13 @@ function TaskRowBody({
   recurrence,
   skipped,
   priority,
+  onOpen,
 }: TaskRowBodyProps): ReactElement {
   return (
     <span className={styles.taskBody}>
-      <span className={styles.taskTitle}>{title}</span>
+      <button type="button" className={styles.taskTitle} onClick={onOpen}>
+        {title}
+      </button>
       <TaskRowMeta
         meta={meta}
         overdue={overdue}
@@ -120,21 +123,20 @@ function TaskRowBody({
  * One compact task row. The completion box and the title column never move:
  * the priority text mark lives in the metadata line, after the title, so a set
  * priority cannot shift the checkbox (desktop and phone). On the desktop the
- * metadata sits at the end of the line; on the phone it is the second line
- * under the title. A repeating series has no box, because the API completes
- * its occurrences; the list screen puts the row menu in the action slot. The
- * priority bar and the overdue text carry the state together with the text,
- * never colour alone (ADR 0009).
+ * metadata sits at the end of the line and on the phone it is the second line
+ * under the title. The title opens the editor. A repeating series has no box,
+ * because the API completes its occurrences; the list screen puts the row menu
+ * in the action slot. The priority bar and the overdue text carry the state
+ * together with the text, never colour alone (ADR 0009).
  */
 export function TaskRow({
-  title,
+  task,
   meta,
   overdue,
-  priority,
-  recurrence,
   state,
   toggle,
   action,
+  onOpen,
 }: TaskRowProps): ReactElement {
   const skipped = state === TaskRowState.SKIPPED
   return (
@@ -144,15 +146,18 @@ export function TaskRow({
       data-completed={state === TaskRowState.COMPLETED}
       data-skipped={state === TaskRowState.SKIPPED}
     >
-      <span className={styles.taskPriority} data-priority={priority} aria-hidden />
-      {toggle === null ? null : <TaskRowToggleBox title={title} state={state} toggle={toggle} />}
+      <span className={styles.taskPriority} data-priority={task.priority} aria-hidden />
+      {toggle === null ? null : (
+        <TaskRowToggleBox title={task.title} state={state} toggle={toggle} />
+      )}
       <TaskRowBody
-        title={title}
+        title={task.title}
         meta={meta}
         overdue={overdue}
-        recurrence={recurrence}
+        recurrence={task.recurrence ?? null}
         skipped={skipped}
-        priority={priority}
+        priority={task.priority}
+        onOpen={onOpen}
       />
       {action === undefined ? null : <span className={styles.taskAction}>{action}</span>}
     </li>

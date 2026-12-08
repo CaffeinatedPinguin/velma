@@ -46,6 +46,14 @@ describe('the date panel draft', () => {
     })
   })
 
+  it('keeps a one-day range in range mode instead of collapsing it', () => {
+    expect(datePanelDraft(draft({ startDate: '2026-12-09', endDate: '2026-12-09' }))).toEqual({
+      mode: PanelMode.RANGE,
+      startDate: '2026-12-09',
+      endDate: '2026-12-09',
+    })
+  })
+
   it('keeps a chosen start when the mode changes to range', () => {
     const single = selectDatePanelDay(datePanelDraft(EMPTY_DUE_DRAFT), '2026-12-09')
     const ranged = changeDatePanelMode(single, PanelMode.RANGE)

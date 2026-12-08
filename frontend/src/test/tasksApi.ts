@@ -1,102 +1,35 @@
 import type {
   CreateTaskRequest,
   GetTasksQuery,
-  PageResponseTaskResponse,
   TaskOccurrenceResponse,
   TaskResponse,
 } from '../shared/api/generated/types'
 import { OccurrenceStatus } from '../shared/api/generated/enums'
 import { apiKey } from './apiAdapter'
 import type { ApiReply, ApiRequest, ApiResponder } from './apiAdapter'
-import { ME_PATH, PERSON } from './taskListsApi'
+import {
+  LIST_HOME,
+  LIST_WORK,
+  ME_PATH,
+  PERSON,
+  TASK_LISTS_PATH,
+  taskListPage,
+} from './taskListsApi'
+import { TAGS, TAGS_PATH, tagPage } from './tagsApi'
 import { dueDayOf } from './tasksDueDay'
-export const TASKS_PATH = ['', 'api', 'v1', 'tasks'].join('/')
-export const OCCURRENCES_PATH = `${TASKS_PATH}/occurrences`
-export const FROZEN_NOW = '2026-12-07T12:00:00Z'
-export const TODAY = '2026-12-07'
-export const TOMORROW = '2026-12-08'
-export const LAST_UPCOMING_DAY = '2026-12-21'
-export const OVERDUE_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-export const TODAY_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
-export const UPCOMING_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
-export const RECURRING_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
-export const CREATED_ID = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
-function task(overrides: Partial<TaskResponse> & Pick<TaskResponse, 'id' | 'title'>): TaskResponse {
-  return {
-    description: null,
-    priority: 'NONE',
-    listId: null,
-    kanbanColumnId: null,
-    kanbanPosition: null,
-    tagIds: [],
-    recurrence: null,
-    zone: 'Europe/Warsaw',
-    startDate: null,
-    endDateExclusive: null,
-    startAt: null,
-    endAt: null,
-    dueDay: null,
-    completedAt: null,
-    archivedAt: null,
-    overdue: false,
-    reminders: [],
-    ...overrides,
-  }
-}
-export const TASK_OVERDUE = task({
-  id: OVERDUE_ID,
-  title: 'Wysłać fakturę',
-  priority: 'HIGH',
-  startAt: '2026-12-05T17:00',
-  dueDay: '2026-12-05',
-  overdue: true,
-})
-export const TASK_TODAY = task({
-  id: TODAY_ID,
-  title: 'Zamówić materiały',
-  priority: 'LOW',
-  startAt: '2026-12-07T18:00',
-  dueDay: TODAY,
-})
-export const TASK_TOMORROW = task({
-  id: UPCOMING_ID,
-  title: 'Przegląd kopii',
-  startAt: '2026-12-08T09:00',
-  dueDay: TOMORROW,
-})
-export const TASK_RECURRING = task({
-  id: RECURRING_ID,
-  title: 'Kopia zapasowa',
-  startDate: '2026-01-05',
-  recurrence: 'WEEKLY',
-})
-export const NEXT_WEEK_ID = 'ffffffff-ffff-4fff-8fff-ffffffffffff'
-export const TASK_NEXT_WEEK = task({
-  id: NEXT_WEEK_ID,
-  title: 'Zadanie w przyszłym tygodniu',
-  startAt: '2026-12-10T09:00',
-  dueDay: '2026-12-10',
-})
-function occurrence(date: string): TaskOccurrenceResponse {
-  return { taskId: RECURRING_ID, date, status: 'OPEN', overdue: false, start: null, end: null }
-}
-export const OCCURRENCE_TODAY = occurrence(TODAY)
-export const OCCURRENCE_TOMORROW = occurrence(TOMORROW)
-export interface TaskDataset {
-  readonly tasks: readonly TaskResponse[]
-  readonly occurrences: readonly TaskOccurrenceResponse[]
-}
-export const DEFAULT_DATASET: TaskDataset = {
-  tasks: [TASK_OVERDUE, TASK_TODAY, TASK_TOMORROW, TASK_RECURRING],
-  occurrences: [OCCURRENCE_TODAY, OCCURRENCE_TOMORROW],
-}
-export function taskPage(
-  items: readonly TaskResponse[],
-  page = 0,
-  totalPages = 1,
-): PageResponseTaskResponse {
-  return { items: [...items], page, size: 100, totalElements: items.length, totalPages }
-}
+import {
+  CREATED_ID,
+  DEFAULT_DATASET,
+  FROZEN_NOW,
+  OCCURRENCES_PATH,
+  TASKS_PATH,
+  task,
+  taskPage,
+} from './tasksApiData'
+import type { TaskDataset } from './tasksApiData'
+
+export * from './tasksApiData'
+
 export interface TaskStore {
   readonly tasks: TaskResponse[]
   readonly occurrences: TaskOccurrenceResponse[]
@@ -202,6 +135,28 @@ function createdTask(request: ApiRequest, store: TaskStore): ApiReply {
 function taskPathParts(url: string): string[] {
   return url.slice(TASKS_PATH.length + 1).split('/')
 }
+
+function hasSchedule(body: Partial<TaskResponse>): boolean {
+  return [body.startDate, body.endDateExclusive, body.startAt, body.endAt].some(isSet)
+}
+
+// The real server rejects a zone without a schedule at the `/zone` pointer.
+function zoneFailure(body: Partial<TaskResponse>): ApiReply | null {
+  if (!isSet(body.zone) || hasSchedule(body)) {
+    return null
+  }
+  return {
+    status: 400,
+    data: {
+      status: 400,
+      code: 'task_zone_invalid',
+      detail: 'The task time zone is invalid.',
+      params: {},
+      errors: [{ pointer: '/zone', code: 'task_zone_invalid', params: {} }],
+    },
+  }
+}
+
 function toggleTask(request: ApiRequest, store: TaskStore, completed: boolean): ApiReply {
   const [id = ''] = taskPathParts(request.url)
   const found = store.tasks.find((value) => value.id === id)
@@ -218,13 +173,17 @@ function updatedTask(request: ApiRequest, store: TaskStore): ApiReply {
     return { status: 404, data: { code: 'task_not_found' } }
   }
   const body = JSON.parse(request.data as string) as Partial<TaskResponse>
+  const rejection = zoneFailure(body)
+  if (rejection !== null) {
+    return rejection
+  }
   Object.assign(found, body)
   // The real server replaces the reminders with an empty list when the body omits them.
   found.reminders = body.reminders ?? []
   found.dueDay = dueDayOf(found)
   return { status: 200, data: found }
 }
-function removedTask(request: ApiRequest, store: TaskStore): ApiReply {
+function deletedTask(request: ApiRequest, store: TaskStore): ApiReply {
   const [id = ''] = taskPathParts(request.url)
   const index = store.tasks.findIndex((value) => value.id === id)
   if (index < 0) {
@@ -233,6 +192,7 @@ function removedTask(request: ApiRequest, store: TaskStore): ApiReply {
   store.tasks.splice(index, 1)
   return { status: 204 }
 }
+
 function occurrenceStatus(
   request: ApiRequest,
   store: TaskStore,
@@ -251,6 +211,20 @@ function occurrenceStatus(
 const OCCURRENCE_STATUS_PATH = `${TASKS_PATH}/${PATH_ID}/occurrences/${PATH_ID}/status`
 const ROUTES: readonly Route[] = [
   { method: 'GET', pattern: exactPath(ME_PATH), handle: () => ({ status: 200, data: PERSON }) },
+  {
+    method: 'GET',
+    pattern: exactPath(TASK_LISTS_PATH),
+    handle: (request) => {
+      const params = request.params as { readonly archived?: boolean; readonly page?: number }
+      const items = params.archived === true ? [] : [LIST_WORK, LIST_HOME]
+      return { status: 200, data: taskListPage(items, params.page ?? 0) }
+    },
+  },
+  {
+    method: 'GET',
+    pattern: exactPath(TAGS_PATH),
+    handle: () => ({ status: 200, data: tagPage(TAGS) }),
+  },
   { method: 'GET', pattern: exactPath(TASKS_PATH), handle: tasksPage },
   { method: 'GET', pattern: exactPath(OCCURRENCES_PATH), handle: occurrencesReply },
   { method: 'POST', pattern: exactPath(TASKS_PATH), handle: createdTask },
@@ -275,7 +249,7 @@ const ROUTES: readonly Route[] = [
     handle: (request, store) => occurrenceStatus(request, store, OccurrenceStatus.OPEN),
   },
   { method: 'PUT', pattern: exactPath(`${TASKS_PATH}/${PATH_ID}`), handle: updatedTask },
-  { method: 'DELETE', pattern: exactPath(`${TASKS_PATH}/${PATH_ID}`), handle: removedTask },
+  { method: 'DELETE', pattern: exactPath(`${TASKS_PATH}/${PATH_ID}`), handle: deletedTask },
 ]
 function dispatch(request: ApiRequest, store: TaskStore): ApiReply {
   const route = ROUTES.find(

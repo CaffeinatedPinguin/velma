@@ -210,15 +210,16 @@ describe('the due-date sheet presets', () => {
 })
 
 describe('the active due-date preset', () => {
-  it('marks the active preset for assistive technology, not only by colour', () => {
+  it('marks the active preset with an accent border, not a check mark', () => {
     renderDueSheet({ value: { kind: 'singleDay', startDate: '2026-12-05' } })
 
     const active = screen.getByRole('button', { name: 'Dziś' })
     const inactive = screen.getByRole('button', { name: 'Jutro' })
     expect(active.getAttribute('aria-pressed')).toBe('true')
-    expect(active.querySelector('svg')).not.toBeNull()
+    expect(active.getAttribute('data-active')).toBe('true')
+    expect(active.querySelector('svg')).toBeNull()
     expect(inactive.getAttribute('aria-pressed')).toBe('false')
-    expect(inactive.querySelector('svg')).toBeNull()
+    expect(inactive.getAttribute('data-active')).toBeNull()
   })
 
   it('moves to the next weekend when chosen on Sunday', () => {
@@ -240,10 +241,11 @@ describe('the active due-date preset', () => {
 })
 
 describe('closing the due-date sheet', () => {
-  it('asks before discarding a changed draft', () => {
+  it('has no close mark and asks before discarding a changed draft', () => {
     const { onClose } = renderDueSheet({ value: null })
+    expect(screen.queryByRole('button', { name: 'Zamknij' })).toBeNull()
     press('Dziś')
-    press('Zamknij')
+    press('Anuluj')
 
     expect(screen.getByText('Odrzucić zmiany?')).toBeDefined()
     press('Odrzuć')
@@ -253,7 +255,7 @@ describe('closing the due-date sheet', () => {
 
   it('closes a clean draft without a confirmation', () => {
     const { onClose } = renderDueSheet({ value: null })
-    press('Zamknij')
+    press('Anuluj')
 
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(screen.queryByText('Odrzucić zmiany?')).toBeNull()

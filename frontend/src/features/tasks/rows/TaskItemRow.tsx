@@ -10,25 +10,33 @@ interface TaskItemRowProps {
   readonly today: string
   readonly pending: boolean
   readonly onToggle: (task: TaskResponse, completed: boolean) => void
+  readonly onOpen: (task: TaskResponse) => void
 }
 
 /** A task row wired to the completion mutation of its screen. */
-export function TaskItemRow({ task, today, pending, onToggle }: TaskItemRowProps): ReactElement {
+export function TaskItemRow({
+  task,
+  today,
+  pending,
+  onToggle,
+  onOpen,
+}: TaskItemRowProps): ReactElement {
   const { i18n } = useTranslation()
   const completed = task.completedAt !== undefined && task.completedAt !== null
   return (
     <TaskRow
-      title={task.title}
+      task={task}
       meta={formatTaskDue(task, today, i18n.language)}
       overdue={task.overdue}
-      priority={task.priority}
-      recurrence={task.recurrence ?? null}
       state={completed ? TaskRowState.COMPLETED : TaskRowState.OPEN}
       toggle={{
         pending,
         onToggle: () => {
           onToggle(task, !completed)
         },
+      }}
+      onOpen={() => {
+        onOpen(task)
       }}
     />
   )

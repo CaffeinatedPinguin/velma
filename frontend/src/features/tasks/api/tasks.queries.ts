@@ -10,8 +10,10 @@ import { OccurrenceStatus } from '../../../shared/api/generated/enums'
 import type {
   CreateTaskRequest,
   CreateTaskResponse,
+  TagResponse,
   TaskOccurrenceResponse,
   TaskResponse,
+  UpdateTaskResponse,
 } from '../../../shared/api/generated/types'
 import { moveTaskToToday } from '../due/dueShift'
 import {
@@ -21,12 +23,18 @@ import {
   createTask,
   deleteTask,
   listTaskOccurrences,
+  listTaskTagOptions,
   listTasks,
   reopenTask,
   setTaskOccurrenceStatus,
   updateTask,
 } from './tasks.api'
-import type { OccurrenceInput, TaskFilters, TaskOccurrenceWindow } from './tasks.api'
+import type {
+  OccurrenceInput,
+  TaskFilters,
+  TaskOccurrenceWindow,
+  UpdateTaskInput,
+} from './tasks.api'
 
 interface TaskCompletionInput {
   readonly task: TaskResponse
@@ -61,6 +69,7 @@ export const tasksQueryKey = ['tasks'] as const
 export const taskListsQueryKey = [...tasksQueryKey, 'list'] as const
 const taskCountsPrefix = [...tasksQueryKey, 'count'] as const
 const occurrencesPrefix = [...tasksQueryKey, 'occurrences'] as const
+const tagOptionsKey = [...tasksQueryKey, 'tag-options'] as const
 
 export const tasksByFilterQueryKey = (filters: TaskFilters) =>
   [...taskListsQueryKey, filters] as const
@@ -121,6 +130,10 @@ export function useTaskOccurrences(
   return useQuery(taskOccurrencesQueryOptions(window))
 }
 
+export function useTaskTagOptions(): UseQueryResult<TagResponse[]> {
+  return useQuery({ queryKey: tagOptionsKey, queryFn: listTaskTagOptions })
+}
+
 function invalidateTasks(queryClient: QueryClient): Promise<void> {
   return queryClient.invalidateQueries({ queryKey: tasksQueryKey })
 }
@@ -160,12 +173,21 @@ export function useCreateTask(): UseMutationResult<CreateTaskResponse, Error, Cr
   })
 }
 
+export function useUpdateTask(): UseMutationResult<UpdateTaskResponse, Error, UpdateTaskInput> {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: updateTask,
+    // Do not await the refetch: the caller writes the cache and closes the editor (spec 4).
+    onSuccess: () => void invalidateTasks(queryClient),
+  })
+}
+
 /** A removed task leaves every list; the failed row stays and its screen offers a retry. */
 export function useDeleteTask(): UseMutationResult<void, Error, string> {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: deleteTask,
-    onSuccess: () => invalidateTasks(queryClient),
+    onSuccess: () => void invalidateTasks(queryClient),
   })
 }
 

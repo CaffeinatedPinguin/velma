@@ -1,6 +1,7 @@
 import { Button } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { TaskResponse } from '../../../shared/api/generated/types'
 import { TaskGroupCard } from '../rows/TaskGroupCard'
 import { TaskItemRow } from '../rows/TaskItemRow'
 import { TaskOccurrenceItemRow } from '../rows/TaskOccurrenceItemRow'
@@ -12,9 +13,10 @@ import type { TodayScreenModel } from './useTodayScreen'
 interface TodayGroupProps {
   readonly model: TodayScreenModel
   readonly today: string
+  readonly onOpen: (task: TaskResponse) => void
 }
 
-function OverdueGroup({ model, today }: TodayGroupProps): ReactElement {
+function OverdueGroup({ model, today, onOpen }: TodayGroupProps): ReactElement {
   const { t } = useTranslation()
   return (
     <TaskGroupCard
@@ -43,13 +45,14 @@ function OverdueGroup({ model, today }: TodayGroupProps): ReactElement {
           today={today}
           pending={model.toggles.pending}
           onToggle={model.toggles.toggleTask}
+          onOpen={onOpen}
         />
       ))}
     </TaskGroupCard>
   )
 }
 
-function CurrentDayGroup({ model, today }: TodayGroupProps): ReactElement {
+function CurrentDayGroup({ model, today, onOpen }: TodayGroupProps): ReactElement {
   const { t } = useTranslation()
   return (
     <TaskGroupCard
@@ -63,6 +66,7 @@ function CurrentDayGroup({ model, today }: TodayGroupProps): ReactElement {
           today={today}
           pending={model.toggles.pending}
           onToggle={model.toggles.toggleTask}
+          onOpen={onOpen}
         />
       ))}
       {model.occurrences.map(({ occurrence, task }) => (
@@ -72,6 +76,7 @@ function CurrentDayGroup({ model, today }: TodayGroupProps): ReactElement {
           task={task}
           pending={model.toggles.pending}
           onToggle={model.toggles.toggleOccurrence}
+          onOpen={onOpen}
         />
       ))}
     </TaskGroupCard>
@@ -81,9 +86,10 @@ function CurrentDayGroup({ model, today }: TodayGroupProps): ReactElement {
 export interface TodayContentProps {
   readonly model: TodayScreenModel
   readonly today: string
+  readonly onOpen: (task: TaskResponse) => void
 }
 
-export function TodayContent({ model, today }: TodayContentProps): ReactElement {
+export function TodayContent({ model, today, onOpen }: TodayContentProps): ReactElement {
   const { t } = useTranslation()
   if (model.status === TaskListsStatus.ERROR) {
     return <TaskLoadError message={t('tasks.taskLoadError')} onRetry={model.retry} />
@@ -98,9 +104,11 @@ export function TodayContent({ model, today }: TodayContentProps): ReactElement 
   }
   return (
     <>
-      {model.overdue.length === 0 ? null : <OverdueGroup model={model} today={today} />}
+      {model.overdue.length === 0 ? null : (
+        <OverdueGroup model={model} today={today} onOpen={onOpen} />
+      )}
       {model.dueToday.length + model.occurrences.length === 0 ? null : (
-        <CurrentDayGroup model={model} today={today} />
+        <CurrentDayGroup model={model} today={today} onOpen={onOpen} />
       )}
     </>
   )

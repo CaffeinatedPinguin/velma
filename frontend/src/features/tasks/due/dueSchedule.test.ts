@@ -4,6 +4,7 @@ import {
   DEFAULT_START_TIME,
   DueError,
   dueDraftFromValue,
+  dueScheduleFields,
   dueValueFromDraft,
   exclusiveEnd,
   inclusiveLastDay,
@@ -13,6 +14,11 @@ import {
 import type { DueDraft, TaskDueValue } from './dueSchedule'
 
 const SINGLE_DAY: TaskDueValue = { kind: 'singleDay', startDate: '2026-12-05' }
+const ONE_DAY_RANGE: TaskDueValue = {
+  kind: 'dayRange',
+  startDate: '2026-12-05',
+  endDateExclusive: '2026-12-06',
+}
 const DAY_RANGE: TaskDueValue = {
   kind: 'dayRange',
   startDate: '2026-12-08',
@@ -31,9 +37,24 @@ function draft(overrides: Partial<DueDraft>): DueDraft {
 
 describe('the due-date value', () => {
   it('round-trips every shape through the draft', () => {
-    for (const value of [null, SINGLE_DAY, DAY_RANGE, POINT, TIME_RANGE]) {
+    for (const value of [null, SINGLE_DAY, ONE_DAY_RANGE, DAY_RANGE, POINT, TIME_RANGE]) {
       expect(dueValueFromDraft(dueDraftFromValue(value))).toEqual(value)
     }
+  })
+
+  it('keeps both stored forms of one day exactly as the API sent them', () => {
+    expect(dueScheduleFields(dueValueFromDraft(dueDraftFromValue(SINGLE_DAY)))).toEqual({
+      startDate: '2026-12-05',
+      endDateExclusive: null,
+      startAt: null,
+      endAt: null,
+    })
+    expect(dueScheduleFields(dueValueFromDraft(dueDraftFromValue(ONE_DAY_RANGE)))).toEqual({
+      startDate: '2026-12-05',
+      endDateExclusive: '2026-12-06',
+      startAt: null,
+      endAt: null,
+    })
   })
 
   it('converts the inclusive UI range to the exclusive API end at month ends', () => {

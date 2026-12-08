@@ -1,10 +1,10 @@
 import { Button, Group } from '@mantine/core'
-import { IconCheck } from '@tabler/icons-react'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { activePreset, DUE_PRESETS } from '../duePreset'
 import type { DuePreset } from '../duePreset'
 import type { DueDraft } from '../dueSchedule'
+import styles from '../../due.module.css'
 
 interface DuePresetsProps {
   readonly draft: DueDraft
@@ -18,14 +18,15 @@ export function DuePresets({ draft, today, onPreset }: DuePresetsProps): ReactEl
   const { t } = useTranslation()
   const active = activePreset(draft, today)
   return (
-    <Group gap="xs" wrap="wrap">
+    <Group gap="xs" wrap="wrap" className={styles.presets}>
       {DUE_PRESETS.map((preset) => (
         <Button
           key={preset}
           variant={preset === active ? 'light' : 'default'}
           size="sm"
           aria-pressed={preset === active}
-          leftSection={preset === active ? <IconCheck size="1rem" aria-hidden /> : undefined}
+          data-active={preset === active ? true : undefined}
+          className={styles.preset}
           onClick={() => {
             onPreset(preset)
           }}

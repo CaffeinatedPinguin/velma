@@ -8,6 +8,7 @@ const RANGE_DASH = '–'
 const LOCAL_DATE_FORMAT = 'YYYY-MM-DD'
 const DATE_TIME_SEPARATOR = 'T'
 const ONE_DAY = 1
+const TOMORROW_OFFSET = 1
 
 function capitalize(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1)
@@ -128,6 +129,76 @@ function dueMeta(
 /** The compact due text of a task row under a day heading; null without a schedule. */
 export function formatTaskDue(task: TaskDueFields, today: string, locale: string): string | null {
   return dueMeta(task, today, locale, true)
+}
+
+/** The two relative day names the editor property reads instead of a date. */
+export interface DueDayLabels {
+  readonly today: string
+  readonly tomorrow: string
+}
+
+function editorDayLabel(date: string, today: string, locale: string, labels: DueDayLabels): string {
+  if (date === today) {
+    return labels.today
+  }
+  if (date === dayjs(today).add(TOMORROW_OFFSET, 'day').format(LOCAL_DATE_FORMAT)) {
+    return labels.tomorrow
+  }
+  return formatDueDate(date, locale)
+}
+
+/** A timed point or range with the editor's relative day names. */
+function timedProperty(
+  task: TaskDueFields,
+  today: string,
+  locale: string,
+  labels: DueDayLabels,
+): string {
+  const startAt = task.startAt ?? ''
+  const startTime = timePart(startAt)
+  const startDay = datePart(startAt)
+  const day = editorDayLabel(startDay, today, locale, labels)
+  if (task.endAt === undefined || task.endAt === null) {
+    return `${day} ${startTime}`
+  }
+  const endTime = timePart(task.endAt)
+  if (startDay === datePart(task.endAt)) {
+    return `${day} ${startTime}${RANGE_DASH}${endTime}`
+  }
+  const endLabel = editorDayLabel(datePart(task.endAt), today, locale, labels)
+  return `${day} ${startTime}${RANGE_DASH}${endLabel} ${endTime}`
+}
+
+function allDayProperty(
+  task: TaskDueFields,
+  today: string,
+  locale: string,
+  labels: DueDayLabels,
+): string | null {
+  if (task.startDate === undefined || task.startDate === null) {
+    return null
+  }
+  const lastDay = taskDueDate(task)
+  if (lastDay === null || lastDay === task.startDate) {
+    return editorDayLabel(task.startDate, today, locale, labels)
+  }
+  return formatDueDateRange(task.startDate, lastDay, locale)
+}
+
+/**
+ * The compact due value of the editor property bar: the day comes first, for
+ * example "Dziś 18:00" or "Jutro 09:00"; null means no schedule.
+ */
+export function formatDueProperty(
+  task: TaskDueFields,
+  today: string,
+  locale: string,
+  labels: DueDayLabels,
+): string | null {
+  if (task.startAt !== undefined && task.startAt !== null) {
+    return timedProperty(task, today, locale, labels)
+  }
+  return allDayProperty(task, today, locale, labels)
 }
 
 /**

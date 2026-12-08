@@ -27,3 +27,9 @@ if (typeof window !== 'undefined') {
 }
 
 globalThis.ResizeObserver = ResizeObserverStub
+
+// jsdom has no layout, so it does not implement scrolling; Mantine calls this
+// after a dropdown selection and would otherwise fail asynchronously.
+if (typeof Element !== 'undefined') {
+  Element.prototype.scrollIntoView = () => undefined
+}

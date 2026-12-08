@@ -1,9 +1,12 @@
 import { Drawer, Group, Paper, Stack, Text } from '@mantine/core'
 import type { ReactElement, ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
 import styles from '../../due.module.css'
 
 const PANEL_WIDTH = '20rem'
+const PANEL_DRAWER_STYLES = {
+  content: { height: 'auto', maxHeight: '90dvh' },
+  body: { display: 'flex', flexDirection: 'column', minHeight: 0 },
+} as const
 
 interface DuePanelShellProps {
   readonly title: string
@@ -34,7 +37,6 @@ export function DuePanelCard({ title, subtitle, children }: DuePanelShellProps):
       role="region"
       aria-label={title}
       withBorder
-      shadow="md"
       p="md"
       w={PANEL_WIDTH}
       className={styles.panel}
@@ -48,28 +50,19 @@ export function DuePanelCard({ title, subtitle, children }: DuePanelShellProps):
 }
 
 // Phone: the nested panel is a bottom sheet above the main one, as in the mockup.
-export function DuePanelDrawer({
-  title,
-  subtitle,
-  onClose,
-  children,
-}: DuePanelDrawerProps): ReactElement {
-  const { t } = useTranslation()
+export function DuePanelDrawer({ title, onClose, children }: DuePanelDrawerProps): ReactElement {
   return (
     <Drawer
       opened
       onClose={onClose}
       position="bottom"
       padding="md"
-      closeButtonProps={{ 'aria-label': t('common.close') }}
+      withCloseButton={false}
       title={title}
+      classNames={{ content: styles.panelDrawer }}
+      styles={PANEL_DRAWER_STYLES}
     >
-      <Stack gap="md">
-        <Text size="xs" c="dimmed">
-          {subtitle}
-        </Text>
-        {children}
-      </Stack>
+      <Stack gap="md">{children}</Stack>
     </Drawer>
   )
 }

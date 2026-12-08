@@ -9,6 +9,7 @@ interface TaskOccurrenceItemRowProps {
   readonly task: TaskResponse
   readonly pending: boolean
   readonly onToggle: (occurrence: TaskOccurrenceResponse, completed: boolean) => void
+  readonly onOpen: (task: TaskResponse) => void
 }
 
 function rowState(status: OccurrenceStatus): TaskRowState {
@@ -31,21 +32,23 @@ export function TaskOccurrenceItemRow({
   task,
   pending,
   onToggle,
+  onOpen,
 }: TaskOccurrenceItemRowProps): ReactElement {
   const state = rowState(occurrence.status)
   return (
     <TaskRow
-      title={task.title}
+      task={task}
       meta={null}
       overdue={occurrence.overdue}
-      priority={task.priority}
-      recurrence={task.recurrence ?? null}
       state={state}
       toggle={{
         pending,
         onToggle: () => {
           onToggle(occurrence, state === TaskRowState.OPEN)
         },
+      }}
+      onOpen={() => {
+        onOpen(task)
       }}
     />
   )

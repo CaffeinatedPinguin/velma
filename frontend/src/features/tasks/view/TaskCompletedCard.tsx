@@ -12,10 +12,11 @@ import type { TaskScreenModel } from './taskScreenModel'
 interface TaskCompletedCardProps {
   readonly model: TaskScreenModel
   readonly today: string
+  readonly onOpen: (task: TaskResponse) => void
   readonly onDelete: (task: TaskResponse) => void
 }
 
-function CompletedBody({ model, today, onDelete }: TaskCompletedCardProps): ReactElement {
+function CompletedBody({ model, today, onOpen, onDelete }: TaskCompletedCardProps): ReactElement {
   const { t } = useTranslation()
   if (model.completedStatus === TaskListsStatus.ERROR) {
     return <TaskLoadError message={t('tasks.taskLoadError')} onRetry={model.retryCompleted} />
@@ -39,6 +40,7 @@ function CompletedBody({ model, today, onDelete }: TaskCompletedCardProps): Reac
           today={today}
           pending={model.toggles.pending}
           onToggle={model.toggles.toggleTask}
+          onOpen={onOpen}
           onDelete={onDelete}
         />
       ))}
@@ -53,6 +55,7 @@ function CompletedBody({ model, today, onDelete }: TaskCompletedCardProps): Reac
 export function TaskCompletedCard({
   model,
   today,
+  onOpen,
   onDelete,
 }: TaskCompletedCardProps): ReactElement {
   const { t } = useTranslation()
@@ -76,7 +79,7 @@ export function TaskCompletedCard({
         </span>
       </header>
       {model.completedShown ? (
-        <CompletedBody model={model} today={today} onDelete={onDelete} />
+        <CompletedBody model={model} today={today} onOpen={onOpen} onDelete={onDelete} />
       ) : null}
     </section>
   )

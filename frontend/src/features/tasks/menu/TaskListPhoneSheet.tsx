@@ -1,9 +1,9 @@
-import { ActionIcon, Drawer, Tooltip, UnstyledButton } from '@mantine/core'
+import { Drawer, UnstyledButton } from '@mantine/core'
 import { IconDots } from '@tabler/icons-react'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TaskListResponse } from '../../../shared/api/generated/types'
-import { TOUCH_TARGET_REM } from '../../../shared/ui'
+import { TooltipActionIcon, TOUCH_TARGET_REM } from '../../../shared/ui'
 import type { TaskListMenuItem } from '../model'
 import styles from '../tasks.module.css'
 import { useTaskListMenu } from './useTaskListMenu'
@@ -21,17 +21,15 @@ interface PhoneMenuButtonProps {
 
 function PhoneMenuButton({ label, onOpen }: PhoneMenuButtonProps): ReactElement {
   return (
-    <Tooltip label={label} events={{ hover: true, focus: true, touch: false }}>
-      <ActionIcon
-        variant="subtle"
-        color="gray"
-        aria-label={label}
-        onClick={onOpen}
-        style={{ minWidth: TOUCH_TARGET_REM, minHeight: TOUCH_TARGET_REM }}
-      >
-        <IconDots aria-hidden />
-      </ActionIcon>
-    </Tooltip>
+    <TooltipActionIcon
+      variant="subtle"
+      color="gray"
+      label={label}
+      onClick={onOpen}
+      style={{ minWidth: TOUCH_TARGET_REM, minHeight: TOUCH_TARGET_REM }}
+    >
+      <IconDots aria-hidden />
+    </TooltipActionIcon>
   )
 }
 
