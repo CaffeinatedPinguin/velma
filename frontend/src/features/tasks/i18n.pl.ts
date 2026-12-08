@@ -92,6 +92,12 @@ export const plTasks = {
     emptyTitle: 'Nic na dziś',
     emptyText: 'Dodaj zadanie w polu u góry.',
   },
+  taskRoute: {
+    notFoundTitle: 'Nie znaleziono zadania.',
+    notFoundText: 'Zadanie mogło zostać usunięte lub należy do innej osoby.',
+    goToToday: 'Przejdź do „Dziś”',
+    loadError: 'Nie udało się wczytać zadania.',
+  },
   upcoming: {
     heading: 'Nadchodzące',
     emptyTitle: 'Nic nadchodzącego',
