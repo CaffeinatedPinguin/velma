@@ -151,6 +151,7 @@ function TaskRowHandle({ drag }: { readonly drag: TaskRowDrag }): ReactElement {
       attributes={drag.activatorAttributes}
       listeners={drag.activatorListeners}
       disabled={drag.disabled}
+      dragging={drag.dragging}
     />
   )
 }

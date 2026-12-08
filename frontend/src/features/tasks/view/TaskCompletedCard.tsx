@@ -1,6 +1,8 @@
 import { Button, Text } from '@mantine/core'
+import { useMediaQuery } from '@mantine/hooks'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
+import { MOBILE_QUERY, TOUCH_TARGET_REM } from '../../../shared/ui'
 import { TaskListsStatus } from '../model'
 import { TaskCountText } from '../rows/TaskCountText'
 import { TaskLoadingRows, TaskLoadError } from '../rows/TaskScreenStates'
@@ -52,6 +54,7 @@ function CompletedBody({ model, screen }: TaskCompletedCardProps): ReactElement 
  */
 export function TaskCompletedCard({ model, screen }: TaskCompletedCardProps): ReactElement {
   const { t } = useTranslation()
+  const isPhone = useMediaQuery(MOBILE_QUERY)
   return (
     <section className={styles.group} aria-label={t('tasks.list.completed')}>
       <header className={styles.completedHeader}>
@@ -65,6 +68,7 @@ export function TaskCompletedCard({ model, screen }: TaskCompletedCardProps): Re
           <Button
             variant="subtle"
             size="compact-sm"
+            style={isPhone ? { minHeight: TOUCH_TARGET_REM } : undefined}
             onClick={model.completed.shown ? model.completed.hide : model.completed.show}
           >
             {model.completed.shown ? t('tasks.list.hideCompleted') : t('tasks.list.showCompleted')}

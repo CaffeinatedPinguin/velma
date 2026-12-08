@@ -227,15 +227,22 @@
   gap: 0.125rem;
 }
 
-/* One small tag per list row (mockup): a soft border, never colour alone. */
+/* One small tag per list row (mockup): a soft border, never colour alone. The
+   tag shrinks with an ellipsis instead of pushing the deadline out of the row;
+   the full name stays in its `title`. */
 .taskTag {
-  flex: none;
+  flex: 0 1 auto;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
   padding: 0 0.3125rem;
   border: 1px solid var(--app-color-border-soft);
   border-radius: var(--app-radius-control);
   color: var(--app-color-text-muted);
   font-size: 0.6875rem;
   line-height: 1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .taskAction {
@@ -264,12 +271,15 @@
 }
 
 .completedCount {
+  flex: none;
   color: var(--app-color-text-muted);
   font-size: 0.75rem;
   font-weight: 500;
+  white-space: nowrap;
 }
 
 .completedAction {
+  flex: none;
   margin-left: auto;
 }
 
@@ -339,7 +349,7 @@
   }
 
   .taskMeta {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     line-height: 1.3;
     white-space: normal;
   }

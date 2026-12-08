@@ -1,6 +1,8 @@
 import { Button, Text } from '@mantine/core'
+import { useMediaQuery } from '@mantine/hooks'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
+import { MOBILE_QUERY, TOUCH_TARGET_REM } from '../../../shared/ui'
 import { TaskListsStatus } from '../model'
 import { TaskCountText } from '../rows/TaskCountText'
 import { TaskLoadingRows, TaskLoadError } from '../rows/TaskScreenStates'
@@ -52,6 +54,7 @@ function ArchivedBody({ model, screen }: TaskArchivedCardProps): ReactElement {
  */
 export function TaskArchivedCard({ model, screen }: TaskArchivedCardProps): ReactElement {
   const { t } = useTranslation()
+  const isPhone = useMediaQuery(MOBILE_QUERY)
   return (
     <section className={styles.group} aria-label={t('tasks.list.archived')}>
       <header className={styles.completedHeader}>
@@ -65,6 +68,7 @@ export function TaskArchivedCard({ model, screen }: TaskArchivedCardProps): Reac
           <Button
             variant="subtle"
             size="compact-sm"
+            style={isPhone ? { minHeight: TOUCH_TARGET_REM } : undefined}
             onClick={model.archived.shown ? model.archived.hide : model.archived.show}
           >
             {model.archived.shown ? t('tasks.list.hideArchived') : t('tasks.list.showArchived')}

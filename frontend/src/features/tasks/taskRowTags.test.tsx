@@ -55,6 +55,7 @@ describe('the tag of a list row', () => {
 
     const row = await rowOf('Z tagiem')
     expect(within(row).getByText('Praca')).toBeTruthy()
+    expect(within(row).getByText('Praca').getAttribute('title')).toBe('Praca')
     expect(within(row).queryByText('Dom')).toBeNull()
     expect(within(open).getAllByText('Praca')).toHaveLength(1)
   })
