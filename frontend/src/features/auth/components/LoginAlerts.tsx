@@ -1,5 +1,6 @@
-import { Alert } from '@mantine/core'
+import { Alert, VisuallyHidden } from '@mantine/core'
 import { IconAlertCircle, IconClock, IconInfoCircle } from '@tabler/icons-react'
+import { useState } from 'react'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LoginStatus } from '../model'
@@ -27,9 +28,14 @@ function RateLimitAlert({ seconds }: { readonly seconds: number }): ReactElement
       <IconClock size={ICON_SIZE} />
     </FieldIcon>
   )
+  const message = t('auth.login.rateLimited', { time })
+  // The live region keeps the first wait, so it is announced once; the ticking
+  // text is only for the eyes.
+  const [announced] = useState(message)
   return (
     <Alert color="yellow" role="alert" icon={icon}>
-      {t('auth.login.rateLimited', { time })}
+      <span aria-hidden>{message}</span>
+      <VisuallyHidden>{announced}</VisuallyHidden>
     </Alert>
   )
 }

@@ -87,6 +87,16 @@ describe('archiving a task', () => {
 })
 
 describe('restoring a task', () => {
+  it('marks a series only on a row of a repeating task', async () => {
+    const series: TaskResponse = { ...ARCHIVED_TASK, id: 'series', recurrence: 'WEEKLY' }
+    mockApi(listResponder([{ ...ARCHIVED_TASK, recurrence: null }, series]))
+    renderApp(`/lists/${LIST_WORK.id}`)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Pokaż zarchiwizowane' }))
+    await within(archivedCard()).findAllByText('Do archiwum')
+    expect(within(archivedCard()).getAllByTitle('Zadanie cykliczne')).toHaveLength(1)
+  })
+
   it('restores an archived task from its own section', async () => {
     const requests = mockApi(listResponder([ARCHIVED_TASK]))
     renderApp(`/lists/${LIST_WORK.id}`)

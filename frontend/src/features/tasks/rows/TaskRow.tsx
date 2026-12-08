@@ -176,14 +176,27 @@ function TaskRowSeriesMark(): ReactElement {
   )
 }
 
-/** The box of a task, or the series mark where the API completes occurrences. */
+/**
+ * The box of a task, or the series mark where the API completes occurrences.
+ * Another row without a box keeps the column empty, so the titles stay aligned.
+ */
 function TaskRowLead({
+  task,
+  state,
   toggle,
-  ...rest
-}: Omit<TaskRowToggleBoxProps, 'toggle'> & {
+}: {
+  readonly task: TaskResponse
+  readonly state: TaskRowState
   readonly toggle: TaskRowToggle | null
 }): ReactElement {
-  return toggle === null ? <TaskRowSeriesMark /> : <TaskRowToggleBox {...rest} toggle={toggle} />
+  if (toggle !== null) {
+    return <TaskRowToggleBox title={task.title} state={state} toggle={toggle} />
+  }
+  return (task.recurrence ?? null) !== null ? (
+    <TaskRowSeriesMark />
+  ) : (
+    <span className={styles.taskToggle} />
+  )
 }
 
 /** The handle of a precise pointer; a touch holds the row body instead. */
@@ -236,7 +249,7 @@ export function TaskRow({
     >
       <TaskRowHandle drag={drag} />
       <span className={styles.taskPriority} data-priority={task.priority} aria-hidden />
-      <TaskRowLead title={task.title} state={state} toggle={toggle} />
+      <TaskRowLead task={task} state={state} toggle={toggle} />
       <TaskRowBody
         title={task.title}
         meta={meta}

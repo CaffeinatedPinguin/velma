@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../../app/i18n'
 import { Language } from '../../shared/i18n/language'
@@ -118,22 +118,26 @@ describe('local sign-in failure', () => {
   })
 })
 
+async function signInWhileRateLimited(): Promise<void> {
+  mockApi(
+    respondWith({
+      [apiKey('POST', LOGIN_PATH)]: {
+        status: 429,
+        data: { status: 429 },
+        headers: { 'retry-after': '2' },
+      },
+    }),
+  )
+  renderApp('/login')
+
+  await submitLocalLogin()
+}
+
 describe('too many sign-in attempts', () => {
   it('names the wait, locks both methods and unlocks them when it ends', async () => {
-    mockApi(
-      respondWith({
-        [apiKey('POST', LOGIN_PATH)]: {
-          status: 429,
-          data: { status: 429 },
-          headers: { 'retry-after': '2' },
-        },
-      }),
-    )
-    renderApp('/login')
+    await signInWhileRateLimited()
 
-    await submitLocalLogin()
-
-    expect(await screen.findByText(/Spróbuj ponownie za 2 s/)).toBeTruthy()
+    expect(await screen.findAllByText(/Spróbuj ponownie za 2 s/)).toBeTruthy()
     const submit = screen.getByRole<HTMLButtonElement>('button', { name: 'Zaloguj' })
     const sso = screen.getByRole<HTMLButtonElement>('button', { name: 'Zaloguj przez SSO' })
     expect([submit.disabled, sso.disabled]).toEqual([true, true])
@@ -144,6 +148,27 @@ describe('too many sign-in attempts', () => {
       { timeout: 4000 },
     )
     expect(screen.queryByText(/Zbyt wiele prób/)).toBeNull()
+  })
+})
+
+describe('the announcement of the wait', () => {
+  it('announces the first wait once while the visible number counts down', async () => {
+    await signInWhileRateLimited()
+
+    const alert = await screen.findByRole('alert')
+    const ticking = within(alert).getByText(/Spróbuj ponownie/, {
+      selector: '[aria-hidden="true"]',
+    })
+    expect(ticking.textContent).toMatch(/Spróbuj ponownie za 2 s/)
+    const announced = ticking.nextElementSibling
+    expect(announced?.textContent).toMatch(/Spróbuj ponownie za 2 s/)
+    await waitFor(
+      () => {
+        expect(ticking.textContent).toMatch(/za 1 s/)
+      },
+      { timeout: 4000 },
+    )
+    expect(announced?.textContent).toMatch(/za 2 s/)
   })
 })
 
