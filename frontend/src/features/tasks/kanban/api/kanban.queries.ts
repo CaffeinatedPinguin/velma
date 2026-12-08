@@ -59,6 +59,14 @@ export function useKanbanColumns(listId: string): UseQueryResult<KanbanColumnRes
   return useQuery(kanbanColumnsQueryOptions(listId))
 }
 
+/** The columns of the task's list; no list means no request and no column property. */
+export function useTaskColumns(listId: string | null): UseQueryResult<KanbanColumnResponse[]> {
+  return useQuery({
+    ...kanbanColumnsQueryOptions(listId ?? ''),
+    enabled: listId !== null,
+  })
+}
+
 export function useKanbanTags(): UseQueryResult<TagResponse[]> {
   return useQuery(kanbanTagsQueryOptions)
 }

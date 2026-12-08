@@ -221,6 +221,7 @@
 /* Only the two names that can be long are shortened; the due date, priority,
    recurrence and reminders always stay whole on the desktop. */
 .propertyButton[data-property='list'] .propertyText,
+.propertyButton[data-property='column'] .propertyText,
 .propertyButton[data-property='tags'] .propertyText {
   max-width: 12rem;
   overflow: hidden;
@@ -385,8 +386,10 @@
 @media (min-width: 48em) {
   /* The panel is fixed so it runs from the very top of the window to the
      bottom and touches the right edge; the list keeps its own width minus the
-     reserved column. */
-  .layout[data-editor-open='true'] .content {
+     reserved column. Only the direct child is reserved: a page may open its own
+     editor inside the shell's create layout, and its content must not lose the
+     column twice. */
+  .layout[data-editor-open='true'] > .content {
     margin-right: calc(var(--editor-panel-width) - var(--mantine-spacing-md));
   }
 
@@ -403,7 +406,7 @@
 }
 
 @media (max-width: 47.99em) {
-  .layout[data-editor-open='true'] .content {
+  .layout[data-editor-open='true'] > .content {
     display: none;
   }
 
@@ -441,6 +444,7 @@
   }
 
   .propertyButton[data-property='list'] .propertyText,
+  .propertyButton[data-property='column'] .propertyText,
   .propertyButton[data-property='tags'] .propertyText {
     max-width: 5rem;
   }

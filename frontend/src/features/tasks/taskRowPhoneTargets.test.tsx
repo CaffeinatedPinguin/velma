@@ -40,6 +40,51 @@ async function renderPhone(tasks: readonly TaskResponse[] = [TASK]): Promise<voi
   await screen.findByRole('region', { name: 'Otwarte' })
 }
 
+// A row without any metadata would otherwise expose a second button named like
+// the title, because the touch activator wraps the title button.
+const BARE_TASK: TaskResponse = {
+  ...TASK,
+  id: 'phone-bare',
+  title: 'Bez metadanych',
+  priority: 'NONE',
+  startAt: null,
+  endAt: null,
+  startDate: null,
+  endDateExclusive: null,
+  dueDay: null,
+  recurrence: null,
+  tagIds: [],
+}
+
+describe('the touch drag activator name', () => {
+  it('keeps the title the only button with that name and makes it the activator', async () => {
+    await renderPhone([BARE_TASK])
+
+    const titles = screen.getAllByRole('button', { name: BARE_TASK.title })
+    expect(titles).toHaveLength(1)
+    expect(titles[0]?.getAttribute('aria-roledescription')).toBe('sortable')
+  })
+})
+
+describe('the touch keyboard on a title', () => {
+  it('leaves Enter and Space to the title, so they open the editor instead of a drag', async () => {
+    await renderPhone()
+
+    const title = screen.getByRole('button', { name: TASK.title })
+    for (const [key, code] of [
+      ['Enter', 'Enter'],
+      [' ', 'Space'],
+    ] as const) {
+      const notPrevented = fireEvent.keyDown(title, { key, code })
+      expect(notPrevented).toBe(true)
+      expect(title.getAttribute('aria-pressed')).toBeNull()
+    }
+
+    fireEvent.click(title)
+    expect(await screen.findByRole('textbox', { name: 'Tytuł' })).toBeTruthy()
+  })
+})
+
 describe('the row menu on the phone', () => {
   it('gives every item a full touch target', async () => {
     await renderPhone()

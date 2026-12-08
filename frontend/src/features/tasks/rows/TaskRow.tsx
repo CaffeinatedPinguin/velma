@@ -109,8 +109,21 @@ interface TaskRowBodyProps extends TaskRowMetaProps {
   readonly drag?: TaskRowDrag | undefined
 }
 
-// Without a precise pointer the body is the drag activator, so a hold moves the
-// row while a tap still opens the editor and a swipe still scrolls.
+const KEYBOARD_LISTENER = 'onKeyDown'
+
+// On the touch path the title button is the drag activator, but Enter and Space
+// must keep opening the editor instead of lifting the row: those are the native
+// button keys, and dnd-kit's keyboard sensor would take them over. The pointer
+// listeners stay, so a hold still drags, and the row menu carries the keyboard
+// order.
+function pointerListeners(
+  listeners: TaskRowDrag['activatorListeners'],
+): TaskRowDrag['activatorListeners'] {
+  return Object.fromEntries(
+    Object.entries(listeners ?? {}).filter(([eventName]) => eventName !== KEYBOARD_LISTENER),
+  )
+}
+
 function TaskRowBody({
   title,
   meta,
@@ -123,13 +136,14 @@ function TaskRowBody({
 }: TaskRowBodyProps): ReactElement {
   const body = drag?.viaBody === true ? drag : undefined
   return (
-    <span
-      ref={body?.activatorRef}
-      className={styles.taskBody}
-      {...(body?.activatorAttributes ?? {})}
-      {...(body?.activatorListeners ?? {})}
-    >
-      <button type="button" className={styles.taskTitle} onClick={onOpen}>
+    <span className={styles.taskBody} {...pointerListeners(body?.activatorListeners)}>
+      <button
+        ref={body?.activatorRef}
+        type="button"
+        className={styles.taskTitle}
+        onClick={onOpen}
+        {...(body?.activatorAttributes ?? {})}
+      >
         {title}
       </button>
       <TaskRowMeta

@@ -1,5 +1,14 @@
-import { Button, NavLink, Stack, Text } from '@mantine/core'
-import { IconCalendar, IconClock, IconLogout, IconSettings, IconTag } from '@tabler/icons-react'
+import { Button, Menu, NavLink, Stack, Text } from '@mantine/core'
+import {
+  IconCalendar,
+  IconCheck,
+  IconChevronDown,
+  IconClock,
+  IconLogout,
+  IconPlus,
+  IconSettings,
+  IconTag,
+} from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -8,12 +17,39 @@ import { TaskListsNav } from '../../features/tasks'
 import { RoutePath } from '../../shared/routing/paths'
 import styles from './shell.module.css'
 
+const ADD_ICON_SIZE = '1rem'
+
 function Brand(): ReactElement {
   const { t } = useTranslation()
   return (
     <Text fw={700} size="lg" px="xs">
       {t('common.appName')}
     </Text>
+  )
+}
+
+/** The desktop "+ Add" button; its menu has one entry until notes arrive. */
+export function DesktopAddAction({ onAdd }: { readonly onAdd: () => void }): ReactElement {
+  const { t } = useTranslation()
+  return (
+    <Menu position="bottom-end" withinPortal>
+      <Menu.Target>
+        <Button
+          leftSection={<IconPlus size={ADD_ICON_SIZE} aria-hidden />}
+          rightSection={<IconChevronDown size={ADD_ICON_SIZE} aria-hidden />}
+        >
+          {t('shell.add')}
+        </Button>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Item leftSection={<IconCheck size={ADD_ICON_SIZE} aria-hidden />} onClick={onAdd}>
+          <Text size="sm">{t('shell.addMenu.task')}</Text>
+          <Text size="xs" c="dimmed">
+            {t('shell.addMenu.taskHint')}
+          </Text>
+        </Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
   )
 }
 

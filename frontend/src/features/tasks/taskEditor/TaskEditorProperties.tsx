@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { TOOLTIP_EVENTS } from '../../../shared/ui'
 import { useActiveTaskLists } from '../api/taskLists.queries'
 import { useTaskTagOptions } from '../api/tasks.queries'
+import { useTaskColumns } from '../kanban/api/kanban.queries'
 import { propertyDescriptors } from './propertyDescriptors'
 import type { PropertyDescriptor } from './propertyDescriptors'
 import type { TaskEditorProperty, TaskEditorValues } from './taskEditorModel'
@@ -15,6 +16,7 @@ interface TaskEditorPropertiesProps {
   readonly values: TaskEditorValues
   readonly errors: Readonly<Record<string, ReactNode>>
   readonly today: string
+  readonly columnVisible: boolean
   readonly onOpen: (property: TaskEditorProperty) => void
 }
 
@@ -66,19 +68,23 @@ export function TaskEditorProperties({
   values,
   errors,
   today,
+  columnVisible,
   onOpen,
 }: TaskEditorPropertiesProps): ReactElement {
   const { t, i18n } = useTranslation()
   const lists = useActiveTaskLists()
   const tags = useTaskTagOptions()
+  const columns = useTaskColumns(values.listId)
   const descriptors = propertyDescriptors({
     t,
     locale: i18n.language,
     values,
     lists: lists.data ?? [],
+    columns: columns.data ?? [],
     tags: tags.data ?? [],
     errors,
     today,
+    columnVisible,
   })
   return (
     <div className={styles.propertyBar}>

@@ -122,6 +122,22 @@ function taskPathParts(url: string): string[] {
   return url.slice(TASKS_PATH.length + 1).split('/')
 }
 
+// The contract answers columns with a page, never an empty 204; the plain task
+// responder serves lists without kanban, so the page is empty.
+function emptyColumnsPage(request: ApiRequest): ApiReply {
+  const params = request.params as { readonly page?: number; readonly size?: number }
+  return {
+    status: 200,
+    data: {
+      items: [],
+      page: params.page ?? 0,
+      size: params.size ?? 100,
+      totalElements: 0,
+      totalPages: 1,
+    },
+  }
+}
+
 function hasSchedule(body: Partial<TaskResponse>): boolean {
   return [body.startDate, body.endDateExclusive, body.startAt, body.endAt].some(isSet)
 }
@@ -212,6 +228,11 @@ const ROUTES: readonly Route[] = [
       const items = params.archived === true ? [] : [LIST_WORK, LIST_HOME]
       return { status: 200, data: taskListPage(items, params.page ?? 0) }
     },
+  },
+  {
+    method: 'GET',
+    pattern: exactPath(`${TASK_LISTS_PATH}/${PATH_ID}/kanban-columns`),
+    handle: emptyColumnsPage,
   },
   {
     method: 'GET',

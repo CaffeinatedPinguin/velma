@@ -1,4 +1,4 @@
-import { Checkbox, MultiSelect, Radio, Select, Text } from '@mantine/core'
+import { Checkbox, MultiSelect, Select, Text } from '@mantine/core'
 import type { UseFormReturnType } from '@mantine/form'
 import { useMediaQuery } from '@mantine/hooks'
 import type { ReactElement } from 'react'
@@ -9,7 +9,11 @@ import { useActiveTaskLists } from '../api/taskLists.queries'
 import { useTaskTagOptions } from '../api/tasks.queries'
 import { dueScheduleFields } from '../due/dueSchedule'
 import { TaskDueSheet } from '../due/TaskDueSheet'
-import { dueValueOf, TaskEditorProperty } from './taskEditorModel'
+import { ColumnSheet } from './TaskEditorColumnSheet'
+import { RadioRows, SheetError } from './TaskEditorSheetParts'
+import { ROW_CLASS_NAMES } from './sheetRowClassNames'
+import type { FormSheetProps, SheetOption } from './TaskEditorSheetParts'
+import { dueValueOf, listChoice, TaskEditorProperty } from './taskEditorModel'
 import type { TaskEditorValues } from './taskEditorModel'
 import { dueFieldError, fieldErrorText } from './taskEditorErrors'
 import styles from './taskEditor.module.css'
@@ -24,23 +28,12 @@ const PRIORITY_OPTIONS: readonly TaskPriority[] = [
 // The API models "no list" as null, a radio value cannot be null.
 const INBOX_VALUE = ''
 
-interface SheetOption {
-  readonly value: string
-  readonly label: string
-}
-
-interface FormSheetProps {
-  readonly form: UseFormReturnType<TaskEditorValues>
-  readonly onClose: () => void
-  readonly isPhone: boolean
-}
-
-/** The API drops the kanban column when the list changes; returning to it restores the column. */
+/** The API drops the kanban column when the list changes; the same list keeps the chosen column. */
 function applyListId(form: UseFormReturnType<TaskEditorValues>, value: string): void {
-  const listId = value === INBOX_VALUE ? null : value
-  const initial = form.getInitialValues()
-  form.setFieldValue('listId', listId)
-  form.setFieldValue('kanbanColumnId', listId === initial.listId ? initial.kanbanColumnId : null)
+  const change = listChoice(form.values, value === INBOX_VALUE ? null : value)
+  if (change !== null) {
+    form.setValues(change)
+  }
 }
 
 function applyPriority(form: UseFormReturnType<TaskEditorValues>, value: string): void {
@@ -48,47 +41,6 @@ function applyPriority(form: UseFormReturnType<TaskEditorValues>, value: string)
   if (priority !== undefined) {
     form.setFieldValue('priority', priority)
   }
-}
-
-function SheetError({ message }: { readonly message: string | undefined }): ReactElement | null {
-  return message === undefined ? null : (
-    <Text size="sm" c="red">
-      {message}
-    </Text>
-  )
-}
-
-interface RadioRowsProps {
-  readonly options: readonly SheetOption[]
-  readonly selected: string
-  readonly onSelect: (value: string) => void
-}
-
-/** One 44 px row per option: the label fills the row, so a touch anywhere picks it. */
-const ROW_CLASS_NAMES = {
-  root: styles.sheetOption,
-  body: styles.sheetOptionBody,
-  labelWrapper: styles.sheetOptionLabelWrapper,
-  label: styles.sheetOptionLabel,
-}
-
-/** The phone rows: the options sit in the sheet itself, never in a floating list. */
-function RadioRows({ options, selected, onSelect }: RadioRowsProps): ReactElement {
-  return (
-    <Radio.Group value={selected} onChange={onSelect} className={styles.sheetOptions}>
-      {options.map((option) => (
-        <Radio
-          key={option.value}
-          value={option.value}
-          label={option.label}
-          classNames={ROW_CLASS_NAMES}
-          onClick={() => {
-            onSelect(option.value)
-          }}
-        />
-      ))}
-    </Radio.Group>
-  )
 }
 
 interface TagRowsProps {
@@ -239,6 +191,8 @@ function EditorSheet({ form, open, isPhone, onClose }: EditorSheetProps): ReactE
   switch (open) {
     case TaskEditorProperty.LIST:
       return <ListSheet form={form} isPhone={isPhone} onClose={onClose} />
+    case TaskEditorProperty.COLUMN:
+      return <ColumnSheet form={form} isPhone={isPhone} onClose={onClose} />
     case TaskEditorProperty.PRIORITY:
       return <PrioritySheet form={form} isPhone={isPhone} onClose={onClose} />
     case TaskEditorProperty.TAGS:

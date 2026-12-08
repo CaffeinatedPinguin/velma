@@ -1,87 +1,26 @@
-import { Alert, Button, Group, Text, Textarea, TextInput, Title } from '@mantine/core'
+import { Alert, Button, Group, Text, Textarea, TextInput } from '@mantine/core'
 import type { UseFormReturnType } from '@mantine/form'
-import { IconArrowLeft, IconTrash, IconX } from '@tabler/icons-react'
 import type { ReactElement } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { TOUCH_TARGET_REM, TooltipActionIcon } from '../../../shared/ui'
 import { AllProperties } from './AllPropertiesSheet'
 import { errorMessages, fieldErrorText } from './taskEditorErrors'
+import { EditorHeader } from './TaskEditorHeader'
 import type { TaskEditorProperty, TaskEditorValues } from './taskEditorModel'
 import { TaskEditorProperties } from './TaskEditorProperties'
 import type { TaskEditorModel } from './useTaskEditor'
 import styles from './taskEditor.module.css'
 
-const ITEM_ICON_SIZE = '1rem'
-const FORM_TITLE_ORDER = 3
-
-interface EditorHeaderProps {
-  readonly title: string
-  readonly isPhone: boolean
-  readonly onClose: () => void
-  readonly onDelete: () => void
-}
-
-function PhoneHeader({
-  onClose,
-  onDelete,
-}: Omit<EditorHeaderProps, 'title' | 'isPhone'>): ReactElement {
-  const { t } = useTranslation()
-  return (
-    <div className={styles.phoneHeader}>
-      <TooltipActionIcon
-        variant="subtle"
-        color="gray"
-        size={TOUCH_TARGET_REM}
-        label={t('tasks.editor.back')}
-        onClick={onClose}
-      >
-        <IconArrowLeft size={ITEM_ICON_SIZE} aria-hidden />
-      </TooltipActionIcon>
-      <span className={styles.phoneTitle}>{t('tasks.editor.phoneTitle')}</span>
-      <TooltipActionIcon
-        variant="subtle"
-        color="red"
-        size={TOUCH_TARGET_REM}
-        label={t('tasks.editor.delete')}
-        onClick={onDelete}
-      >
-        <IconTrash size={ITEM_ICON_SIZE} aria-hidden />
-      </TooltipActionIcon>
-    </div>
-  )
-}
-
-function DesktopHeader({
-  title,
-  onClose,
-}: Omit<EditorHeaderProps, 'isPhone' | 'onDelete'>): ReactElement {
-  const { t } = useTranslation()
-  return (
-    <div className={styles.header}>
-      <Title order={FORM_TITLE_ORDER} className={styles.headerTitle}>
-        {title}
-      </Title>
-      <TooltipActionIcon
-        variant="subtle"
-        color="gray"
-        label={t('tasks.editor.close')}
-        onClick={onClose}
-      >
-        <IconX size={ITEM_ICON_SIZE} aria-hidden />
-      </TooltipActionIcon>
-    </div>
-  )
-}
-
-function EditorHeader({ title, isPhone, onClose, onDelete }: EditorHeaderProps): ReactElement {
-  if (isPhone) {
-    return <PhoneHeader onClose={onClose} onDelete={onDelete} />
+function saveLabelOf(isPhone: boolean, create: boolean): string {
+  if (create) {
+    return 'tasks.editor.create'
   }
-  return <DesktopHeader title={title} onClose={onClose} />
+  return isPhone ? 'tasks.editor.saveChanges' : 'tasks.editor.save'
 }
 
 interface EditorFooterProps {
   readonly isPhone: boolean
+  readonly create: boolean
   readonly submitting: boolean
   readonly canSubmit: boolean
   readonly onCancel: () => void
@@ -90,16 +29,17 @@ interface EditorFooterProps {
 
 function EditorFooter({
   isPhone,
+  create,
   submitting,
   canSubmit,
   onCancel,
   onDelete,
 }: EditorFooterProps): ReactElement {
   const { t } = useTranslation()
-  const saveLabel = isPhone ? 'tasks.editor.saveChanges' : 'tasks.editor.save'
+  const saveLabel = saveLabelOf(isPhone, create)
   return (
     <div className={styles.footer}>
-      {isPhone ? null : (
+      {isPhone || create ? null : (
         <Button variant="subtle" color="red" onClick={onDelete}>
           {t('tasks.editor.delete')}
         </Button>
@@ -120,20 +60,31 @@ interface EditorFormProps {
   readonly model: TaskEditorModel
   readonly today: string
   readonly isPhone: boolean
+  readonly create: boolean
+  readonly columnVisible: boolean
   readonly onOpen: (property: TaskEditorProperty) => void
   readonly onDelete: () => void
 }
 
 function EditorFields({
   form,
+  autoFocus,
 }: {
   readonly form: UseFormReturnType<TaskEditorValues>
+  readonly autoFocus: boolean
 }): ReactElement {
   const { t } = useTranslation()
+  const titleInput = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (autoFocus) {
+      titleInput.current?.focus()
+    }
+  }, [autoFocus])
   return (
     <>
       <TextInput
         {...form.getInputProps('title')}
+        ref={titleInput}
         className={styles.titleInput}
         aria-label={t('tasks.editor.titleLabel')}
         placeholder={t('tasks.editor.titleLabel')}
@@ -154,10 +105,12 @@ function EditorFields({
 function PhoneProperties({
   form,
   today,
+  columnVisible,
   onOpen,
 }: {
   readonly form: UseFormReturnType<TaskEditorValues>
   readonly today: string
+  readonly columnVisible: boolean
   readonly onOpen: (property: TaskEditorProperty) => void
 }): ReactElement {
   return (
@@ -166,37 +119,87 @@ function PhoneProperties({
         values={form.values}
         errors={form.errors}
         today={today}
+        columnVisible={columnVisible}
         onOpen={onOpen}
       />
-      <AllProperties form={form} today={today} onOpen={onOpen} />
+      <AllProperties form={form} today={today} columnVisible={columnVisible} onOpen={onOpen} />
     </>
   )
 }
 
-function EditorForm({ model, today, isPhone, onOpen, onDelete }: EditorFormProps): ReactElement {
+function DesktopProperties({
+  form,
+  today,
+  columnVisible,
+  onOpen,
+}: {
+  readonly form: UseFormReturnType<TaskEditorValues>
+  readonly today: string
+  readonly columnVisible: boolean
+  readonly onOpen: (property: TaskEditorProperty) => void
+}): ReactElement {
+  return (
+    <TaskEditorProperties
+      values={form.values}
+      errors={form.errors}
+      today={today}
+      columnVisible={columnVisible}
+      onOpen={onOpen}
+    />
+  )
+}
+
+function FormFooter({
+  model,
+  isPhone,
+  create,
+  onDelete,
+}: Pick<EditorFormProps, 'model' | 'isPhone' | 'create' | 'onDelete'>): ReactElement {
+  return (
+    <EditorFooter
+      isPhone={isPhone}
+      create={create}
+      submitting={model.submitting}
+      canSubmit={model.canSubmit}
+      onCancel={model.requestClose}
+      onDelete={onDelete}
+    />
+  )
+}
+
+function EditorForm({
+  model,
+  today,
+  isPhone,
+  create,
+  columnVisible,
+  onOpen,
+  onDelete,
+}: EditorFormProps): ReactElement {
   const { form } = model
   return (
     <form className={styles.body} onSubmit={model.submit} noValidate>
       <div className={styles.scroll}>
-        <EditorFields form={form} />
-        {isPhone ? <PhoneProperties form={form} today={today} onOpen={onOpen} /> : null}
+        <EditorFields form={form} autoFocus={create} />
+        {isPhone ? (
+          <PhoneProperties
+            form={form}
+            today={today}
+            columnVisible={columnVisible}
+            onOpen={onOpen}
+          />
+        ) : null}
       </div>
       {isPhone ? null : (
-        <TaskEditorProperties
-          values={form.values}
-          errors={form.errors}
+        <DesktopProperties
+          form={form}
           today={today}
+          columnVisible={columnVisible}
           onOpen={onOpen}
         />
       )}
       <EditorAlerts model={model} />
-      <EditorFooter
-        isPhone={isPhone}
-        submitting={model.submitting}
-        canSubmit={model.canSubmit}
-        onCancel={model.requestClose}
-        onDelete={onDelete}
-      />
+      <FormFooter model={model} isPhone={isPhone} create={create} onDelete={onDelete} />
     </form>
   )
 }
@@ -233,27 +236,32 @@ function EditorAlerts({ model }: { readonly model: TaskEditorModel }): ReactElem
 
 export interface TaskEditorSurfaceProps {
   readonly model: TaskEditorModel
+  readonly create: boolean
   readonly isPhone: boolean
   readonly today: string
+  readonly columnVisible: boolean
   readonly onOpen: (property: TaskEditorProperty) => void
 }
 
 /** The desktop inspector and the phone page; both share the one draft. */
 export function TaskEditorSurface({
   model,
+  create,
   isPhone,
   today,
+  columnVisible,
   onOpen,
 }: TaskEditorSurfaceProps): ReactElement {
   const { t } = useTranslation()
+  const titleKey = create ? 'tasks.editor.createTitle' : 'tasks.editor.title'
+  const phoneTitleKey = create ? 'tasks.editor.createTitle' : 'tasks.editor.phoneTitle'
+  const title = t(isPhone ? phoneTitleKey : titleKey)
   return (
-    <section
-      className={styles.editor}
-      aria-label={isPhone ? t('tasks.editor.phoneTitle') : t('tasks.editor.title')}
-    >
+    <section className={styles.editor} aria-label={title}>
       <EditorHeader
-        title={t('tasks.editor.title')}
+        title={title}
         isPhone={isPhone}
+        create={create}
         onClose={model.requestClose}
         onDelete={model.requestDelete}
       />
@@ -261,6 +269,8 @@ export function TaskEditorSurface({
         model={model}
         today={today}
         isPhone={isPhone}
+        create={create}
+        columnVisible={columnVisible}
         onOpen={onOpen}
         onDelete={model.requestDelete}
       />
