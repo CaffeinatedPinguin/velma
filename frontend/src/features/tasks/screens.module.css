@@ -227,6 +227,13 @@
   gap: 0.125rem;
 }
 
+/* The deadline never breaks or shrinks, even when the phone metadata line is
+   allowed to wrap: a long tag gives up its width first. */
+.taskDue {
+  flex: none;
+  white-space: nowrap;
+}
+
 /* One small tag per list row (mockup): a soft border, never colour alone. The
    tag shrinks with an ellipsis instead of pushing the deadline out of the row;
    the full name stays in its `title`. */

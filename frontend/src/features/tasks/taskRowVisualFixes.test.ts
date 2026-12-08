@@ -26,6 +26,9 @@ describe('a long tag in a row', () => {
 
   it('keeps the deadline on the same line on the phone', () => {
     expect(ruleOf(PHONE_CSS, '.taskMeta')).toContain('flex-wrap: nowrap')
+    const due = ruleOf(CSS, '.taskDue')
+    expect(due).toContain('white-space: nowrap')
+    expect(due).toContain('flex: none')
   })
 })
 

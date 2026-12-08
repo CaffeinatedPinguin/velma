@@ -61,7 +61,7 @@ function TaskRowMetaLine({ due, tag }: TaskRowMetaLineProps): ReactElement | nul
           {tag}
         </span>
       )}
-      {due === null ? null : <span>{due}</span>}
+      {due === null ? null : <span className={styles.taskDue}>{due}</span>}
     </>
   )
 }
