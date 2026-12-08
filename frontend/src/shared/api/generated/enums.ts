@@ -2,6 +2,7 @@
 // Source: api/openapi/public.json
 
 export const ErrorCode = {
+  APPEND_REQUEST_CONFLICT: 'append_request_conflict',
   BAD_REQUEST: 'bad_request',
   FILE_NAME_INVALID: 'file_name_invalid',
   FILE_TOO_LARGE: 'file_too_large',
@@ -23,6 +24,12 @@ export const ErrorCode = {
   METHOD_NOT_ALLOWED: 'method_not_allowed',
   NOT_ACCEPTABLE: 'not_acceptable',
   NOT_FOUND: 'not_found',
+  NOTE_ARCHIVED: 'note_archived',
+  NOTE_CONTENT_INVALID: 'note_content_invalid',
+  NOTE_FLAGS_INVALID: 'note_flags_invalid',
+  NOTE_NOT_FOUND: 'note_not_found',
+  NOTE_TAGS_INVALID: 'note_tags_invalid',
+  NOTE_TITLE_INVALID: 'note_title_invalid',
   NOTIFICATION_ENCRYPTION_UNAVAILABLE: 'notification_encryption_unavailable',
   OCCURRENCE_NOT_IN_SERIES: 'occurrence_not_in_series',
   OCCURRENCE_STATUS_INVALID: 'occurrence_status_invalid',

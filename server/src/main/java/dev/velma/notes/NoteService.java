@@ -1,0 +1,143 @@
+package dev.velma.notes;
+
+import dev.velma.identity.PersonId;
+import dev.velma.notes.internal.NotePageStore;
+import dev.velma.notes.internal.NoteStore;
+import dev.velma.web.ApiException;
+import dev.velma.web.CommonError;
+import dev.velma.web.PageQuery;
+import dev.velma.web.PageResponse;
+import java.util.Optional;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.Page;
+import org.springframework.stereotype.Service;
+
+/** The public note service: one person's continuous plain-text notes and their idempotent appends. */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class NoteService {
+
+    private static final String TITLE_POINTER = "/title";
+
+    private static final String CONTENT_POINTER = "/content";
+
+    private static final String REQUEST_ID_POINTER = "/requestId";
+
+    private static final String TAGS_POINTER = "/tagIds";
+
+    private final NoteStore store;
+
+    private final NotePageStore pages;
+
+    /** Creates a note in the active state with the title, content and tags of the draft. */
+    public Note create(PersonId person, NoteDraft draft) {
+        NoteDraft valid = requireValid(draft);
+        Note created = store.create(person, valid);
+        int tagCount = created.tagIds().size();
+        log.info("Created note {} of person {} with {} tags.", created.id(), person.value(), tagCount);
+        return created;
+    }
+
+    /** One page of the person's notes under the validated filters. */
+    public PageResponse<Note> list(PersonId person, NoteFilter filter, PageQuery query) {
+        Page<Note> page = pages.page(person, filter, query);
+        return new PageResponse<>(
+                page.getContent(), page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages());
+    }
+
+    /** The note of the person; empty for a missing or another person's note. */
+    public Optional<Note> find(PersonId person, UUID id) {
+        return store.find(person, id);
+    }
+
+    /** The note of the person or a not-found error. */
+    public Note get(PersonId person, UUID id) {
+        return find(person, id).orElseThrow(NoteError.NOTE_NOT_FOUND::exception);
+    }
+
+    /**
+     * Replaces the title, content and tags. An archived note refuses the change; the row lock inside
+     * the store decides that under the same lock an append or another edit takes.
+     */
+    public Note update(PersonId person, UUID id, NoteDraft draft) {
+        NoteDraft valid = requireValid(draft);
+        Note updated = store.update(person, id, valid).orElseThrow(() -> {
+            log.info("Rejected an update: note {} of person {} does not exist.", id, person.value());
+            return NoteError.NOTE_NOT_FOUND.exception();
+        });
+        int tagCount = updated.tagIds().size();
+        log.info("Updated note {} of person {} with {} tags.", updated.id(), person.value(), tagCount);
+        return updated;
+    }
+
+    /** Changes exactly one flag; an archived note can still be pinned, restored, read or deleted. */
+    public Note changeFlags(PersonId person, UUID id, @Nullable NoteFlagChange change) {
+        if (change == null || !change.isValid()) {
+            throw new ApiException(NoteError.NOTE_FLAGS_INVALID);
+        }
+        Note changed = store.changeFlags(person, id, change).orElseThrow(() -> {
+            log.info("Rejected a flag change: note {} of person {} does not exist.", id, person.value());
+            return NoteError.NOTE_NOT_FOUND.exception();
+        });
+        log.info("Changed flags of note {} of person {}.", id, person.value());
+        return changed;
+    }
+
+    /**
+     * Appends a fragment after an empty line under the note row lock. A repeated request with the
+     * same key and content returns the original offset and changes nothing.
+     */
+    public AppendResult append(PersonId person, UUID id, @Nullable NoteAppend append) {
+        if (append == null) {
+            throw new ApiException(NoteError.NOTE_CONTENT_INVALID);
+        }
+        requireValidFragment(append.content());
+        if (append.requestId() == null) {
+            throw ApiException.atField(CommonError.VALIDATION_FAILED, REQUEST_ID_POINTER);
+        }
+        AppendResult result = store.append(person, id, append).orElseThrow(() -> {
+            log.info("Rejected an append: note {} of person {} does not exist.", id, person.value());
+            return NoteError.NOTE_NOT_FOUND.exception();
+        });
+        log.info("Appended to note {} of person {} at {}.", id, person.value(), result.appendedContentStart());
+        return result;
+    }
+
+    /** Removes the note physically; its tag assignments go through the database cascade. */
+    public void delete(PersonId person, UUID id) {
+        if (!store.delete(person, id)) {
+            log.info("Rejected a delete: note {} of person {} does not exist.", id, person.value());
+            throw NoteError.NOTE_NOT_FOUND.exception();
+        }
+        log.info("Deleted note {} of person {}.", id, person.value());
+    }
+
+    private static NoteDraft requireValid(NoteDraft draft) {
+        requireValidContent(draft.content());
+        @Nullable String title = draft.title();
+        if (title != null && title.codePointCount(0, title.length()) > NoteDraft.TITLE_MAX_LENGTH) {
+            throw ApiException.atField(NoteError.NOTE_TITLE_INVALID, TITLE_POINTER);
+        }
+        if (draft.tagIds().size() > NoteDraft.TAG_MAX_COUNT) {
+            throw ApiException.atField(NoteError.NOTE_TAGS_INVALID, TAGS_POINTER);
+        }
+        return draft;
+    }
+
+    private static void requireValidContent(String content) {
+        int length = content.codePointCount(0, content.length());
+        if (content.isBlank() || length > NoteDraft.CONTENT_MAX_LENGTH) {
+            throw ApiException.atField(NoteError.NOTE_CONTENT_INVALID, CONTENT_POINTER);
+        }
+    }
+
+    private static void requireValidFragment(String fragment) {
+        if (fragment.isBlank()) {
+            throw ApiException.atField(NoteError.NOTE_CONTENT_INVALID, CONTENT_POINTER);
+        }
+    }
+}

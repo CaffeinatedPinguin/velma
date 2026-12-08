@@ -38,7 +38,7 @@ w grill-me 2026-11-30.
 | `notifications` | port `NotificationChannel`, `LogNotificationChannel`, kanał Pushover z kluczami osoby szyfrowanymi po stronie serwera, tabela dostaw z roszczeniem, zadania dostaw i retencji, anulowanie oczekujących dostaw po prefiksie klucza | web, identity, background, persistence |
 | `files` | port `FileStorage` + `LocalDiskFileStorage`, metadane plików, wzorzec załącznika | web, identity, persistence |
 | `tags` | katalog tagów osoby, port `TagUsage` i suma liczników użycia | web, identity, persistence |
-| `notes` | notatki, dopisywanie, flagi, załączniki notatek, `TagUsage` dla notatek | web, tags, files |
+| `notes` | notatki, dopisywanie, flagi, załączniki notatek, `TagUsage` dla notatek | web, tags, identity, persistence |
 | `tasks` | listy zadań osoby (Skrzynka jako lista wirtualna); zadania z harmonogramem i `TagUsage` dla zadań; powtarzanie, wystąpienia, kolumny kanban i przypomnienia zadań; załączniki dochodzą w kolejnej fali | web, identity, persistence, tags, notifications, background |
 | `payments` | metody, usługi, wystąpienia, materializacja, auto-rozliczenie, dashboard, prognoza, przypomnienia, ustawienia, załączniki, `TagUsage` dla płatności | web, identity, tags, files, notifications, background |
 | `search` | wyszukiwanie złożone z publicznych operacji modułów | web, notes, tasks, tags |
