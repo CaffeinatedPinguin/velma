@@ -25,7 +25,7 @@ export function TaskGroupCard({
         <TaskShortCount count={count} className={styles.groupCount} />
         {action === undefined ? null : <span className={styles.groupAction}>{action}</span>}
       </header>
-      <ul className={styles.groupRows}>{children}</ul>
+      {children === null ? null : <ul className={styles.groupRows}>{children}</ul>}
     </section>
   )
 }

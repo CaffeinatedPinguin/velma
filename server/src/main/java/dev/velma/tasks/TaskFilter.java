@@ -16,4 +16,6 @@ public record TaskFilter(
         @Nullable LocalDate dueFrom,
         @Nullable LocalDate dueTo,
         @Nullable Boolean overdue,
-        @Nullable UUID tagId) {}
+        @Nullable UUID tagId,
+        @Nullable LocalDate completedFrom,
+        @Nullable LocalDate completedTo) {}

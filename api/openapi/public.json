@@ -3598,6 +3598,22 @@
             "format" : "uuid",
             "type" : [ "string", "null" ]
           }
+        }, {
+          "in" : "query",
+          "name" : "completedFrom",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "completedTo",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
         } ],
         "responses" : {
           "200" : {

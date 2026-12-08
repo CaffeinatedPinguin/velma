@@ -277,6 +277,7 @@ describe('the Today states', () => {
     renderTaskRoute('/today')
 
     expect(await screen.findByText('Nic na dziś')).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Ukończone dziś' })).toBeNull()
   })
 
   it('shows the load error with a retry', async () => {

@@ -117,9 +117,11 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 ### Lista i filtry
 - `GET /api/v1/tasks` zwraca stronę zadań osoby. Filtry łączone I: lista albo Skrzynka, stan
   (`OPEN` domyślnie, `COMPLETED`, `ARCHIVED`, `ALL`), okno terminu (`dueFrom` i `dueTo` włącznie,
-  według dnia terminu opisanego niżej, okno najwyżej 366 dni), przeterminowanie w chwili odczytu
-  i tag. Podanie listy i Skrzynki razem albo okna szerszego niż 366 dni = 400. Lista lub tag innej
-  osoby albo nieistniejące dają pustą stronę, nie 404.
+  według dnia terminu opisanego niżej, okno najwyżej 366 dni), przeterminowanie w chwili odczytu,
+  tag i okno ukończenia (`completedFrom` i `completedTo` włącznie, według dnia ukończenia w efektywnej
+  strefie osoby, okno najwyżej 366 dni; ma sens ze stanem `COMPLETED`). Podanie listy i Skrzynki razem,
+  okna szerszego niż 366 dni albo okna z odwróconymi granicami = 400. Lista lub tag innej osoby albo
+  nieistniejące dają pustą stronę, nie 404.
 - Sortowanie z białej listy: `deadline` (domyślnie rosnąco, zadania bez terminu na końcu),
   `createdAt`, `title`, `priority`; stronicowanie jak w pozostałych listach.
 - Termin to północ dnia po ostatnim dniu harmonogramu całodniowego, start punktu albo koniec
@@ -259,11 +261,11 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
   `PUT /api/v1/tasks/{id}/kanban-card` przenosi kartę do kolumny (albo
   do „Bez kolumny” przy pustym `kanbanColumnId`) i przycina cel do 1..N+1; zadanie ukończone albo
   zarchiwizowane odpowiada 409.
-- Ukończone zadania są w zwiniętej sekcji „Ukończone” pod tablicą.
+- Ukończone zadania są w zwiniętej sekcji „Ukończone” pod tablicą na komputerze.
 - Karta: pole ukończenia, priorytet, tytuł w dwóch liniach, termin, znacznik powtarzania, najwyżej
   dwa tagi i `+N`, menu („Przenieś do kolumny”, „Usuń”).
-- Desktop: przeciąganie między kolumnami i w kolumnie. Dotyk: kolumny przewijane poziomo
-  z przyciąganiem i dialog „Przenieś do kolumny”.
+- Desktop: przeciąganie między kolumnami i w kolumnie. Telefon to podgląd jednej wybranej kolumny,
+  bez przenoszenia kart i bez sekcji ukończonych; kolumnę zmienia się w edytorze zadania.
 
 ### Kolejność zadań na liście
 - `PUT /api/v1/tasks/{id}/position {targetPosition}`: pozycje gęste 1..N wśród otwartych,

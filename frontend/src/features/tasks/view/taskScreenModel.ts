@@ -4,6 +4,7 @@ import { useState } from 'react'
 import type { TaskResponse } from '../../../shared/api/generated/types'
 import { screenStatus } from '../api/screenStatus'
 import { tasksCountQueryOptions, tasksQueryOptions, useTasks } from '../api/tasks.queries'
+import type { TaskFilters } from '../api/tasks.api'
 import type { TaskListsStatus } from '../model'
 import { PRECISE_POINTER_QUERY, TASK_LIST_ORDER } from '../model'
 import type { TaskRowToggles } from '../rows/useTaskRowToggles'
@@ -27,6 +28,7 @@ type TaskSectionState = (typeof TaskSectionState)[keyof typeof TaskSectionState]
 export interface TaskSection {
   readonly rows: readonly TaskResponse[]
   readonly status: TaskListsStatus
+  readonly countStatus: TaskListsStatus
   readonly total: number | null
   readonly shown: boolean
   readonly show: () => void
@@ -34,17 +36,19 @@ export interface TaskSection {
   readonly retry: () => void
 }
 
-function useTaskSection(filter: TaskScreenFilter, state: TaskSectionState): TaskSection {
+/** A collapsed section: the count reads at once, the rows only after expanding. */
+export function useTaskSection(filters: TaskFilters): TaskSection {
   const [shown, setShown] = useState(false)
   const rows = useQuery({
-    ...tasksQueryOptions({ state, ...filter }),
+    ...tasksQueryOptions(filters),
     enabled: shown,
   })
-  const count = useQuery(tasksCountQueryOptions({ state, ...filter }))
+  const count = useQuery(tasksCountQueryOptions(filters))
   const loaded = shown && rows.data !== undefined ? rows.data.length : null
   return {
     rows: rows.data ?? [],
     status: screenStatus([rows]),
+    countStatus: screenStatus([count]),
     total: loaded ?? count.data ?? null,
     shown,
     show: () => {
@@ -55,6 +59,7 @@ function useTaskSection(filter: TaskScreenFilter, state: TaskSectionState): Task
     },
     retry: () => {
       void rows.refetch()
+      void count.refetch()
     },
   }
 }
@@ -78,8 +83,8 @@ export interface TaskScreenModel {
  */
 export function useTaskScreenModel(filter: TaskScreenFilter): TaskScreenModel {
   const open = useTasks({ state: 'OPEN', sort: TASK_LIST_ORDER, ...filter })
-  const completed = useTaskSection(filter, TaskSectionState.COMPLETED)
-  const archived = useTaskSection(filter, TaskSectionState.ARCHIVED)
+  const completed = useTaskSection({ state: TaskSectionState.COMPLETED, ...filter })
+  const archived = useTaskSection({ state: TaskSectionState.ARCHIVED, ...filter })
   const precisePointer = useMediaQuery(PRECISE_POINTER_QUERY, false, {
     getInitialValueInEffect: false,
   })

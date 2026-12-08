@@ -3229,6 +3229,8 @@ export interface operations {
                 dueTo?: string | null;
                 overdue?: boolean | null;
                 tagId?: string | null;
+                completedFrom?: string | null;
+                completedTo?: string | null;
             };
             header?: never;
             path?: never;
