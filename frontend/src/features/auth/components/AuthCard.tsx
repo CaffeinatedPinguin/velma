@@ -1,11 +1,23 @@
-import { Box } from '@mantine/core'
+import { Text } from '@mantine/core'
 import type { ReactElement, ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { BrandMark } from '../../../shared/ui'
+import styles from './auth.module.css'
 
-/** The login and logged-out content in one centred column (docs/specs/screens/login.html). */
+/** The login and logged-out frame: brand, then the content, on a dotted page. */
 export function AuthCard({ children }: { readonly children: ReactNode }): ReactElement {
+  const { t } = useTranslation()
   return (
-    <Box maw="var(--app-size-auth-card)" mx="auto" py="xl" px="md">
-      {children}
-    </Box>
+    <div className={styles.stage}>
+      <div className={styles.card}>
+        <div>
+          <BrandMark large />
+          <Text c="dimmed" size="sm" mt="xs">
+            {t('common.tagline')}
+          </Text>
+        </div>
+        {children}
+      </div>
+    </div>
   )
 }

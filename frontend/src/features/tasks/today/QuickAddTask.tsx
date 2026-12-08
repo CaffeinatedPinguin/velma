@@ -54,7 +54,13 @@ export function QuickAddTask({ today }: QuickAddTaskProps): ReactElement {
             add.onChange(event.currentTarget.value)
           }}
         />
-        <Button type="submit" loading={add.pending} disabled={add.title.trim() === ''}>
+        <Button
+          type="submit"
+          variant="default"
+          className={styles.quickSubmit}
+          loading={add.pending}
+          disabled={add.title.trim() === ''}
+        >
           {t('tasks.today.add')}
         </Button>
       </form>

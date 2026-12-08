@@ -1,21 +1,18 @@
-import { Stack, Text, Title } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TaskCountText } from '../rows/TaskCountText'
-import styles from '../screens.module.css'
+import { TaskPageHeader } from '../view/TaskPageHeader'
 
 interface UpcomingHeaderProps {
-  readonly count: number
+  readonly count: number | null
 }
 
 export function UpcomingHeader({ count }: UpcomingHeaderProps): ReactElement {
   const { t } = useTranslation()
   return (
-    <Stack gap={0} className={styles.screenHeader}>
-      <Title order={1}>{t('tasks.upcoming.heading')}</Title>
-      <Text size="sm" c="dimmed">
-        <TaskCountText count={count} />
-      </Text>
-    </Stack>
+    <TaskPageHeader
+      title={t('tasks.upcoming.heading')}
+      meta={count === null ? null : <TaskCountText count={count} />}
+    />
   )
 }

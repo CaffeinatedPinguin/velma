@@ -79,7 +79,7 @@ describe('desktop shell', () => {
     mockApi(respondWith())
     renderApp('/')
 
-    const add = await screen.findByRole('button', { name: 'Dodaj' })
+    const add = await screen.findByRole('button', { name: 'Dodaj', expanded: false })
     expect(add.querySelectorAll('svg')).toHaveLength(2)
   })
 })

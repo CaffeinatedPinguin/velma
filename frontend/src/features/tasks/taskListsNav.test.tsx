@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { TOUCH_TARGET_REM } from '../../shared/ui'
 import { mockApi } from '../../test/apiAdapter'
-import { taskListsResponder } from '../../test/taskListsApi'
+import { internalFailure, taskListsResponder } from '../../test/taskListsApi'
 import { setUpTaskListsScreen } from '../../test/taskListsScreen'
 import { renderApp } from '../../test/renderApp'
 import { PHONE_WIDTH, viewport } from '../../test/viewport'
@@ -22,6 +22,20 @@ describe('the touch targets on the phone', () => {
     expect(within(sheet).getByRole('link', { name: 'Nowa lista' }).style.minHeight).toBe(
       TOUCH_TARGET_REM,
     )
+  })
+
+  it('gives the reload of failed lists the touch target', async () => {
+    viewport(PHONE_WIDTH)
+    const healthy = taskListsResponder()
+    mockApi((request) =>
+      request.url.includes('task-lists') ? internalFailure() : healthy(request),
+    )
+    renderApp('/')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Więcej' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Więcej' })
+    const retry = await within(sheet).findByRole('button', { name: 'Wczytaj listy ponownie' })
+    expect(retry.style.minHeight).toBe(TOUCH_TARGET_REM)
   })
 
   it('gives the archived actions the touch target', async () => {

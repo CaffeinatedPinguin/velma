@@ -17,9 +17,11 @@ function SettingsPage(): ReactElement {
 
   return (
     <Stack gap="lg" className={styles.page}>
-      <Title order={1} size="h2">
-        {t('shell.settingsHeading')}
-      </Title>
+      <div className={`app-page-header ${styles.header ?? ''}`}>
+        <Title order={1} size="h2">
+          {t('shell.settingsHeading')}
+        </Title>
+      </div>
       <ProfileSettings person={me} />
       <NotificationsSettings />
       <SessionsScreen timeZone={me.data?.timeZone} />

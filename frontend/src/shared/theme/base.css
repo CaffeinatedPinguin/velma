@@ -1,5 +1,6 @@
 @import '@mantine/core/styles.css';
 @import '@mantine/dates/styles.css';
+@import './mantine/components.css';
 
 * {
   box-sizing: border-box;
@@ -19,6 +20,15 @@ body {
   background: var(--app-color-page);
   color: var(--app-color-text-body);
   -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--app-color-text-heading);
 }
 
 /* Content links keep the browser underline; Mantine anchors and buttons set
@@ -54,8 +64,9 @@ a {
 
 /* Mobile and touch: every control is at least 44 px and fields use 16 px text,
    so iOS does not zoom the view when a field gets focus. */
-@media (max-width: 63.99em), (pointer: coarse) {
+@media (max-width: 47.99em), (pointer: coarse) {
   html[data-mantine-color-scheme] {
+    --app-size-hit-min: var(--app-size-control-touch);
     --app-size-control-compact: var(--app-size-control-touch);
     --app-size-control-desktop: var(--app-size-control-touch);
     --app-type-button-size: var(--app-type-button-touch-size);

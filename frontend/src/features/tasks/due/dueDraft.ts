@@ -1,5 +1,6 @@
 import { dayjs } from '../../../shared/date/dayjs'
 import {
+  LOCAL_TIME_FORMAT,
   DEFAULT_START_TIME,
   DueError,
   EMPTY_DUE_DRAFT,
@@ -28,7 +29,7 @@ export function inclusiveLastDay(endDateExclusive: string): string {
 
 export function dateAndTime(value: string): { readonly date: string; readonly time: string } {
   const [date = '', time = ''] = value.split(LOCAL_DATE_TIME_SEPARATOR)
-  return { date, time }
+  return { date, time: time.slice(0, LOCAL_TIME_FORMAT.length) }
 }
 
 export function dueDraftFromValue(value: TaskDueValue): DueDraft {

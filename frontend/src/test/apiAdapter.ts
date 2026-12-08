@@ -13,6 +13,7 @@ export interface ApiRequest {
 export interface ApiReply {
   readonly status: number
   readonly data?: unknown
+  readonly headers?: Readonly<Record<string, string>>
 }
 
 export type ApiResponder = (request: ApiRequest) => ApiReply | Promise<ApiReply>
@@ -38,7 +39,7 @@ export function mockApi(respond: ApiResponder): ApiRequest[] {
       data: reply.data ?? null,
       status: reply.status,
       statusText: '',
-      headers: new AxiosHeaders(),
+      headers: new AxiosHeaders({ ...reply.headers }),
       config,
     }
     if (reply.status >= 200 && reply.status < 300) {

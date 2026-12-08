@@ -6,7 +6,8 @@ import { useBusinessDate } from '../../../shared/date'
 import { MOBILE_QUERY, PRECISE_POINTER_QUERY, TaskListsStatus } from '../model'
 import { TaskListRetryAlert } from '../page/TaskListRetryAlert'
 import { TaskToggleAlert } from '../rows/TaskToggleAlert'
-import { TaskListHeader } from '../view/TaskListHeader'
+import { TaskPageHeader } from '../view/TaskPageHeader'
+import { TaskCountText } from '../rows/TaskCountText'
 import { KanbanBoardView } from './KanbanBoardView'
 import type { KanbanBoardHandlers } from './KanbanBoardView'
 import { KanbanDialogs } from './KanbanDialogs'
@@ -128,7 +129,15 @@ export function KanbanBoard({
   const model = useKanbanHandlers({ listId, data, move })
   return (
     <Stack gap="md" className={styles.root}>
-      <TaskListHeader title={title} count={countCards(data.columns)} action={headerAction} />
+      <TaskPageHeader
+        title={title}
+        meta={
+          data.status === TaskListsStatus.READY ? (
+            <TaskCountText count={countCards(data.columns)} />
+          ) : null
+        }
+        action={headerAction}
+      />
       <BoardAlerts model={model} move={move} />
       <BoardStatus
         listId={listId}

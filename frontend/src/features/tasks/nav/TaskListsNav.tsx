@@ -1,6 +1,7 @@
-import { Stack } from '@mantine/core'
+import { Button, Skeleton, Stack } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
+import { TOUCH_TARGET_REM } from '../../../shared/ui'
 import { useActiveTaskLists } from '../api/taskLists.queries'
 import { TaskListNavHeading } from './TaskListNavHeading'
 import { TaskListNavInbox } from './TaskListNavInbox'
@@ -14,8 +15,38 @@ interface TaskListsNavProps {
   readonly touch?: boolean
 }
 
+interface ListsStateProps {
+  readonly pending: boolean
+  readonly failed: boolean
+  readonly onRetry: () => void
+  readonly touch: boolean
+}
+
+function ListsState({ pending, failed, onRetry, touch }: ListsStateProps): ReactElement | null {
+  const { t } = useTranslation()
+  if (pending) {
+    return <Skeleton height="0.75rem" width="60%" my="sm" mx="xs" />
+  }
+  if (!failed) {
+    return null
+  }
+  return (
+    <Stack gap="0" align="flex-start" px="xs">
+      <Button
+        variant="subtle"
+        size="compact-sm"
+        onClick={onRetry}
+        {...(touch ? { style: { minHeight: TOUCH_TARGET_REM } } : {})}
+      >
+        {t('tasks.navRetry')}
+      </Button>
+    </Stack>
+  )
+}
+
 // The Inbox is a fixed first entry, then the active lists in server order. A
-// failed or pending list load leaves the rest of the navigation alone.
+// pending load shows a skeleton and a failed one offers a retry, without
+// touching the rest of the navigation.
 export function TaskListsNav({
   pathname,
   onNavigate,
@@ -25,9 +56,17 @@ export function TaskListsNav({
   const lists = useActiveTaskLists()
 
   return (
-    <Stack gap="xs" component="nav" aria-label={t('tasks.heading')}>
+    <Stack gap="0" component="nav" aria-label={t('tasks.heading')}>
       <TaskListNavHeading touch={touch} onNavigate={onNavigate} />
       <TaskListNavInbox pathname={pathname} touch={touch} onNavigate={onNavigate} />
+      <ListsState
+        pending={lists.isPending}
+        failed={lists.isError}
+        touch={touch}
+        onRetry={() => {
+          void lists.refetch()
+        }}
+      />
       {(lists.data ?? []).map((list) => (
         <TaskListNavItem
           key={list.id}

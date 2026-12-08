@@ -4,8 +4,8 @@ import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MOBILE_QUERY, TOUCH_TARGET_REM } from '../../../shared/ui'
 import { TaskListsStatus } from '../model'
-import { TaskCountText } from '../rows/TaskCountText'
 import { TaskLoadingRows, TaskLoadError } from '../rows/TaskScreenStates'
+import { TaskShortCount } from '../rows/TaskShortCount'
 import styles from '../screens.module.css'
 import { TaskListItemRow } from './TaskListItemRow'
 import type { TaskScreenModel } from './taskScreenModel'
@@ -60,9 +60,7 @@ export function TaskArchivedCard({ model, screen }: TaskArchivedCardProps): Reac
       <header className={styles.completedHeader}>
         <h2 className={styles.groupTitle}>{t('tasks.list.archived')}</h2>
         {model.archived.total === null ? null : (
-          <span className={styles.completedCount}>
-            <TaskCountText count={model.archived.total} />
-          </span>
+          <TaskShortCount count={model.archived.total} className={styles.completedCount} />
         )}
         <span className={styles.completedAction}>
           <Button

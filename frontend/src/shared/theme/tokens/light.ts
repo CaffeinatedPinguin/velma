@@ -14,6 +14,12 @@ export const lightTokens = {
   '--app-color-primary-hover': '#5A4FC0',
   '--app-color-on-primary': '#FFFFFF',
   '--app-color-subtle': '#F1F1F4',
+  '--app-color-raised': '#FFFFFF',
+  '--app-color-chip': '#EEF0F4',
+  '--app-color-priority-medium': '#D9A400',
+  '--app-color-success-text': '#166534',
+  '--app-color-success-bg': '#DCFCE7',
+  '--app-color-dot': '#E4E4EA',
   '--app-color-selected':
     'color-mix(in srgb, var(--app-color-accent) 8%, var(--app-color-surface))',
   '--app-color-danger': '#B22F31',

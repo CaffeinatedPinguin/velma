@@ -4,27 +4,6 @@ import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MOBILE_QUERY, SHEET_CONTENT_STYLES } from './tokens'
 
-const DIALOG_STYLES = {
-  content: {
-    background: 'var(--app-color-surface)',
-  },
-  header: { background: 'var(--app-color-surface)' },
-  title: {
-    fontWeight: 600,
-    color: 'var(--app-color-text-heading)',
-  },
-} as const
-
-function dialogStyles(isPhone: boolean) {
-  if (!isPhone) {
-    return DIALOG_STYLES
-  }
-  return {
-    ...DIALOG_STYLES,
-    content: { ...DIALOG_STYLES.content, height: SHEET_CONTENT_STYLES.content.height },
-  }
-}
-
 interface AppDialogProps {
   readonly title: string
   readonly onClose: () => void
@@ -54,7 +33,7 @@ export function AppDialog(props: AppDialogProps): ReactElement {
         withCloseButton={props.withCloseButton ?? true}
         padding="md"
         classNames={classNames}
-        styles={dialogStyles(isPhone)}
+        styles={SHEET_CONTENT_STYLES}
       >
         {props.children}
       </Drawer>
@@ -70,7 +49,6 @@ export function AppDialog(props: AppDialogProps): ReactElement {
       withCloseButton={props.withCloseButton ?? true}
       centered
       classNames={classNames}
-      styles={dialogStyles(isPhone)}
       {...(props.size === undefined ? {} : { size: props.size })}
     >
       {props.children}

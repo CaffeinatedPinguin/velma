@@ -12,7 +12,7 @@ import {
 import { IconExternalLink } from '@tabler/icons-react'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import { TOUCH_TARGET_REM } from '../../../shared/ui'
+import { SectionBlock, SettingRow, TOUCH_TARGET_REM } from '../../../shared/ui'
 import { PushoverStatus } from '../model'
 import type { PushoverModel } from '../model'
 import { usePushoverSettings } from '../usePushoverSettings'
@@ -30,7 +30,9 @@ function PushoverState({ configured }: PushoverStateProps): ReactElement {
   const { t } = useTranslation()
   return (
     <Group gap="sm" wrap="wrap">
-      <Text fw={500}>{t('notifications.pushover.heading')}</Text>
+      <Text fw={600} size="sm">
+        {t('notifications.pushover.heading')}
+      </Text>
       <Badge color={configured ? 'green' : 'gray'}>
         {configured
           ? t('notifications.pushover.configured')
@@ -94,23 +96,25 @@ function KeyField({
   onChange,
 }: KeyFieldProps): ReactElement {
   return (
-    <PasswordInput
-      label={label}
-      name={name}
-      autoComplete="off"
-      value={value}
-      disabled={disabled}
-      onChange={(event) => {
-        onChange(event.currentTarget.value)
-      }}
-      styles={FIELD_STYLES}
-      visibilityToggleFocusable
-      visibilityToggleButtonProps={{
-        'aria-label': toggleLabel,
-        title: toggleLabel,
-        style: { minHeight: TOUCH_TARGET_REM, minWidth: TOUCH_TARGET_REM },
-      }}
-    />
+    <SettingRow label={label}>
+      <PasswordInput
+        aria-label={label}
+        name={name}
+        autoComplete="off"
+        value={value}
+        disabled={disabled}
+        onChange={(event) => {
+          onChange(event.currentTarget.value)
+        }}
+        styles={FIELD_STYLES}
+        visibilityToggleFocusable
+        visibilityToggleButtonProps={{
+          'aria-label': toggleLabel,
+          title: toggleLabel,
+          style: { minHeight: TOUCH_TARGET_REM, minWidth: TOUCH_TARGET_REM },
+        }}
+      />
+    </SettingRow>
   )
 }
 
@@ -120,7 +124,7 @@ function PushoverFields({ model }: PushoverBlockProps): ReactElement {
   const toggleLabel = t('notifications.pushover.toggleVisibility')
 
   return (
-    <Stack gap="sm">
+    <>
       <KeyField
         label={t('notifications.pushover.applicationToken')}
         toggleLabel={toggleLabel}
@@ -137,7 +141,7 @@ function PushoverFields({ model }: PushoverBlockProps): ReactElement {
         disabled={disabled}
         onChange={model.setUserKey}
       />
-    </Stack>
+    </>
   )
 }
 
@@ -180,41 +184,64 @@ function PushoverButtons({ model }: PushoverBlockProps): ReactElement {
   )
 }
 
-function PushoverContent({ model }: PushoverBlockProps): ReactElement {
-  const { t } = useTranslation()
-  if (model.status === PushoverStatus.LOADING) {
-    return <Text c="dimmed">{t('notifications.loading')}</Text>
-  }
-  if (model.status === PushoverStatus.ERROR) {
-    return (
-      <Alert color="red" title={t('notifications.loadError')}>
-        <Button variant="default" onClick={model.retry} style={{ minHeight: TOUCH_TARGET_REM }}>
-          {t('common.tryAgain')}
-        </Button>
-      </Alert>
-    )
+function PushoverNotice({ model }: PushoverBlockProps): ReactElement | null {
+  if (model.notice === null) {
+    return null
   }
   return (
-    <Stack gap="md">
-      <PushoverState configured={model.configured} />
-      {model.available ? null : (
-        <Alert color="yellow" role="alert">
-          {t('notifications.error.notification_encryption_unavailable')}
+    <SectionBlock>
+      <Alert
+        color={model.notice.error ? 'red' : 'green'}
+        role={model.notice.error ? 'alert' : 'status'}
+      >
+        {model.notice.text}
+      </Alert>
+    </SectionBlock>
+  )
+}
+
+function PushoverUnready({ model }: PushoverBlockProps): ReactElement {
+  const { t } = useTranslation()
+  return (
+    <SectionBlock>
+      {model.status === PushoverStatus.LOADING ? (
+        <Text c="dimmed">{t('notifications.loading')}</Text>
+      ) : (
+        <Alert color="red" title={t('notifications.loadError')}>
+          <Button variant="default" onClick={model.retry} style={{ minHeight: TOUCH_TARGET_REM }}>
+            {t('common.tryAgain')}
+          </Button>
         </Alert>
       )}
-      <PushoverHint />
+    </SectionBlock>
+  )
+}
+
+function PushoverContent({ model }: PushoverBlockProps): ReactElement {
+  const { t } = useTranslation()
+  if (model.status === PushoverStatus.LOADING || model.status === PushoverStatus.ERROR) {
+    return <PushoverUnready model={model} />
+  }
+  return (
+    <>
+      <SectionBlock>
+        <Stack gap="xs">
+          <PushoverState configured={model.configured} />
+          {model.available ? null : (
+            <Alert color="yellow" role="alert">
+              {t('notifications.error.notification_encryption_unavailable')}
+            </Alert>
+          )}
+          <PushoverHint />
+        </Stack>
+      </SectionBlock>
       <PushoverFields model={model} />
-      <PushoverButtons model={model} />
-      {model.notice === null ? null : (
-        <Alert
-          color={model.notice.error ? 'red' : 'green'}
-          role={model.notice.error ? 'alert' : 'status'}
-        >
-          {model.notice.text}
-        </Alert>
-      )}
+      <SectionBlock>
+        <PushoverButtons model={model} />
+      </SectionBlock>
+      <PushoverNotice model={model} />
       {model.confirming ? <PushoverDeleteDialog model={model} /> : null}
-    </Stack>
+    </>
   )
 }
 

@@ -1,4 +1,4 @@
-import { Anchor, Button, Drawer, Group, NavLink, Stack, Text, UnstyledButton } from '@mantine/core'
+import { Anchor, Drawer, Group, NavLink, Stack, Text, UnstyledButton } from '@mantine/core'
 import {
   IconCalendar,
   IconClock,
@@ -80,7 +80,7 @@ function MoreSheetNav({ to, label, icon, active, onClose }: MoreSheetNavProps): 
       label={label}
       leftSection={icon}
       onClick={onClose}
-      className={styles.touchTarget}
+      className={styles.sheetRow}
     />
   )
 }
@@ -101,23 +101,22 @@ interface MoreSheetContentProps {
 function MoreSheetLogout({ onLogout }: { readonly onLogout: () => void }): ReactElement {
   const { t } = useTranslation()
   return (
-    <Button
-      variant="subtle"
-      color="gray"
-      fullWidth
-      className={styles.touchTarget}
+    <NavLink
+      component="button"
+      type="button"
+      label={t('shell.logout')}
       leftSection={<IconLogout className={styles.icon} aria-hidden />}
+      className={styles.sheetRow}
       onClick={onLogout}
-    >
-      {t('shell.logout')}
-    </Button>
+    />
   )
 }
 
 function MoreSheetContent({ pathname, onClose, onLogout }: MoreSheetContentProps): ReactElement {
   const { t } = useTranslation()
   return (
-    <Stack gap="sm" className={styles.sheet}>
+    <Stack gap="0" className={styles.sheet}>
+      <Text className={styles.sheetSection}>{t('shell.section.tasks')}</Text>
       <MoreSheetNav
         to={RoutePath.UPCOMING}
         label={t('shell.nav.upcoming')}
@@ -133,6 +132,7 @@ function MoreSheetContent({ pathname, onClose, onLogout }: MoreSheetContentProps
         onClose={onClose}
       />
       <TaskListsNav pathname={pathname} touch onNavigate={onClose} />
+      <Text className={styles.sheetSection}>{t('shell.section.global')}</Text>
       <MoreSheetNav
         to={RoutePath.TAGS}
         label={t('shell.nav.tags')}

@@ -5,6 +5,7 @@ export const LoginStatus = {
   LOGIN_ERROR: 'login_error',
   OIDC_ERROR: 'oidc_error',
   SESSION_EXPIRED: 'session_expired',
+  RATE_LIMITED: 'rate_limited',
 } as const
 
 export type LoginStatus = (typeof LoginStatus)[keyof typeof LoginStatus]
@@ -28,6 +29,8 @@ export interface LoginViewProps {
   readonly onOidc: () => void
   readonly status?: LoginStatus | undefined
   readonly redirectTo?: string | undefined
+  /** Seconds until the server accepts another attempt; only with RATE_LIMITED. */
+  readonly retrySeconds?: number | undefined
 }
 
 export interface LoggedOutViewProps {

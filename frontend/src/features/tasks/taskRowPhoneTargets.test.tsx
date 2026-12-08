@@ -90,9 +90,9 @@ describe('the row menu on the phone', () => {
     await renderPhone()
     fireEvent.click(await screen.findByRole('button', { name: 'Akcje zadania „Telefon”' }))
 
-    const archive = await screen.findByRole('menuitem', { name: 'Archiwizuj' })
+    const archive = await screen.findByRole('button', { name: 'Archiwizuj' })
     expect(archive.style.minHeight).toBe(TOUCH_TARGET_REM)
-    expect(screen.getByRole('menuitem', { name: 'Przenieś wyżej' }).style.minHeight).toBe(
+    expect(screen.getByRole('button', { name: 'Przenieś wyżej' }).style.minHeight).toBe(
       TOUCH_TARGET_REM,
     )
   })

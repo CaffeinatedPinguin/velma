@@ -1,6 +1,6 @@
 import type { ReactElement, ReactNode } from 'react'
-import { TaskCountText } from './TaskCountText'
 import styles from '../screens.module.css'
+import { TaskShortCount } from './TaskShortCount'
 
 interface TaskGroupCardProps {
   readonly title: string
@@ -22,9 +22,7 @@ export function TaskGroupCard({
     <section className={styles.group} aria-label={title}>
       <header className={styles.groupHeader} data-overdue={overdue}>
         <h2 className={styles.groupTitle}>{title}</h2>
-        <span className={styles.groupCount}>
-          <TaskCountText count={count} />
-        </span>
+        <TaskShortCount count={count} className={styles.groupCount} />
         {action === undefined ? null : <span className={styles.groupAction}>{action}</span>}
       </header>
       <ul className={styles.groupRows}>{children}</ul>

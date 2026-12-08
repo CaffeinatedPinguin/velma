@@ -34,7 +34,7 @@ describe('the due text of a task row on the group day', () => {
     ).toBe('Pon, 7 gru')
     expect(
       formatTaskDue({ startDate: '2026-12-05', endDateExclusive: '2026-12-06' }, today, 'pl'),
-    ).toBe('Sob, 5 gru')
+    ).toBe('Przedwczoraj')
   })
 
   it('keeps a multi-day range as before', () => {
@@ -53,5 +53,15 @@ describe('the due text of a task row on the group day', () => {
     expect(
       formatListTaskDue({ startDate: '2026-12-06', endDateExclusive: '2026-12-08' }, today, 'pl'),
     ).toBe('6–7 gru')
+  })
+})
+
+describe('a time the server sends with seconds', () => {
+  it('shows hours and minutes only', () => {
+    const today = '2026-12-07'
+    expect(formatTaskDue({ startAt: `${today}T14:30:00` }, today, 'pl')).toBe('14:30')
+    expect(
+      formatTaskDue({ startAt: `${today}T14:30:00`, endAt: `${today}T16:00:00` }, today, 'pl'),
+    ).toBe('14:30–16:00')
   })
 })

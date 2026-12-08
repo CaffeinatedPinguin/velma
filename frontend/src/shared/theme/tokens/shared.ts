@@ -22,4 +22,11 @@ export const sharedTokens = {
   '--app-size-control-touch': rem(44),
   '--app-radius-control': rem(5),
   '--app-radius-card': rem(8),
+  // List cards, dialogs and bottom sheets of the stage 2a mockups.
+  '--app-radius-panel': rem(10),
+  '--app-radius-dialog': rem(12),
+  '--app-radius-sheet': rem(16),
+  // The smallest height of a control that opts into the touch target: nothing
+  // with a precise pointer, 44 px on a phone or touch screen (base.css).
+  '--app-size-hit-min': '0rem',
 } as const

@@ -1,4 +1,4 @@
-import { redirect } from '@tanstack/react-router'
+import { notFound, redirect } from '@tanstack/react-router'
 import { SESSION_PROBE_META } from '../app/queryClient'
 import { isNotFoundException, isUnauthorizedException } from '../shared/api'
 import { meQueryOptions } from '../features/auth'
@@ -44,13 +44,13 @@ interface TaskListGuardArgs {
   readonly params: { readonly listId: string }
 }
 
-// A missing, foreign or malformed list id returns to Today; a transport error
-// stays an error instead of pretending the list does not exist (spec 2). The
+// A missing, foreign or malformed list id shows the not-found state; a transport
+// error stays an error instead of pretending the list does not exist (spec 2). The
 // guard and the view share the query options, so a stale entry refetches
 // instead of passing on a deleted or renamed row (round 4).
 export async function requireTaskList({ context, params }: TaskListGuardArgs): Promise<void> {
   if (!isTaskListId(params.listId)) {
-    redirect({ throw: true, to: RoutePath.HOME })
+    notFound({ throw: true })
   }
   try {
     await context.queryClient.query(taskListQueryOptions(params.listId))
@@ -58,6 +58,6 @@ export async function requireTaskList({ context, params }: TaskListGuardArgs): P
     if (!isNotFoundException(error)) {
       rethrowRequestError(error)
     }
-    redirect({ throw: true, to: RoutePath.HOME })
+    notFound({ throw: true })
   }
 }

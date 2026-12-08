@@ -23,6 +23,7 @@ function ReminderChips({ model }: { readonly model: DueDraftModel }): ReactEleme
         <Pill
           key={minutes}
           size="sm"
+          className={styles.reminderChip}
           withRemoveButton
           removeButtonProps={{
             'aria-hidden': false,
@@ -57,6 +58,7 @@ function ReminderPresets({ model }: { readonly model: DueDraftModel }): ReactEle
           key={preset.key}
           variant="default"
           size="compact-xs"
+          className={styles.reminderPreset}
           disabled={reminderDisabled(model, preset.minutes)}
           onClick={() => {
             model.addReminder(preset.minutes)

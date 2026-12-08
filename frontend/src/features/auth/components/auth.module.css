@@ -1,0 +1,52 @@
+.stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: 1.5rem;
+  background-color: var(--app-color-page);
+  background-image: radial-gradient(var(--app-color-dot) 1px, transparent 1px);
+  background-size: 1.125rem 1.125rem;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  width: 100%;
+  max-width: var(--app-size-auth-card);
+}
+
+/* 44 px fields and 8 px corners on every screen size (login mockup). */
+.card :global(.mantine-Input-wrapper) {
+  --input-height: var(--app-size-control-touch);
+  --input-radius: 0.5rem;
+  --input-fz: 0.9375rem;
+}
+
+.card :global(.mantine-Button-root) {
+  height: var(--app-size-control-touch);
+  border-radius: 0.5rem;
+  font-size: 0.9375rem;
+}
+
+.card .sso {
+  border-color: var(--app-color-border-soft);
+  background: var(--app-color-raised);
+}
+
+.info {
+  border: 1px solid var(--app-color-border-soft);
+  background: var(--app-color-selected);
+}
+
+.info :global(.mantine-Alert-message) {
+  color: var(--app-color-text-body);
+}
+
+@media (max-width: 47.99em) {
+  .stage {
+    align-items: flex-start;
+    padding: calc(2.5rem + env(safe-area-inset-top)) 1.25rem 1.5rem;
+  }
+}

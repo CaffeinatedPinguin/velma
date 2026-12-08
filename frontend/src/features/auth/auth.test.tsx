@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../../app/i18n'
 import { Language } from '../../shared/i18n/language'
@@ -49,7 +49,7 @@ async function expectFallbackRedirect(redirect: string): Promise<void> {
   await submitLocalLogin()
 
   await waitFor(() => {
-    expect(router.state.location.pathname).toBe('/')
+    expect(router.state.location.pathname).toBe('/today')
   })
 }
 
@@ -115,6 +115,60 @@ describe('local sign-in failure', () => {
 
     expect(await screen.findByText('Nie udało się zalogować. Spróbuj ponownie.')).toBeTruthy()
     expect(router.state.location.pathname).toBe('/login')
+  })
+})
+
+async function signInWhileRateLimited(): Promise<void> {
+  mockApi(
+    respondWith({
+      [apiKey('POST', LOGIN_PATH)]: {
+        status: 429,
+        data: { status: 429 },
+        headers: { 'retry-after': '2' },
+      },
+    }),
+  )
+  renderApp('/login')
+
+  await submitLocalLogin()
+}
+
+describe('too many sign-in attempts', () => {
+  it('names the wait, locks both methods and unlocks them when it ends', async () => {
+    await signInWhileRateLimited()
+
+    expect(await screen.findAllByText(/Spróbuj ponownie za 2 s/)).toBeTruthy()
+    const submit = screen.getByRole<HTMLButtonElement>('button', { name: 'Zaloguj' })
+    const sso = screen.getByRole<HTMLButtonElement>('button', { name: 'Zaloguj przez SSO' })
+    expect([submit.disabled, sso.disabled]).toEqual([true, true])
+    await waitFor(
+      () => {
+        expect([submit.disabled, sso.disabled]).toEqual([false, false])
+      },
+      { timeout: 4000 },
+    )
+    expect(screen.queryByText(/Zbyt wiele prób/)).toBeNull()
+  })
+})
+
+describe('the announcement of the wait', () => {
+  it('announces the first wait once while the visible number counts down', async () => {
+    await signInWhileRateLimited()
+
+    const alert = await screen.findByRole('alert')
+    const ticking = within(alert).getByText(/Spróbuj ponownie/, {
+      selector: '[aria-hidden="true"]',
+    })
+    expect(ticking.textContent).toMatch(/Spróbuj ponownie za 2 s/)
+    const announced = ticking.nextElementSibling
+    expect(announced?.textContent).toMatch(/Spróbuj ponownie za 2 s/)
+    await waitFor(
+      () => {
+        expect(ticking.textContent).toMatch(/za 1 s/)
+      },
+      { timeout: 4000 },
+    )
+    expect(announced?.textContent).toMatch(/za 2 s/)
   })
 })
 

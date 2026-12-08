@@ -1,3 +1,4 @@
+import { TOUCH_TARGET_REM } from '../../shared/ui'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import i18n from '../../app/i18n'
@@ -56,8 +57,8 @@ describe('tag list', () => {
     expect(within(row as HTMLElement).getByText('4')).toBeTruthy()
     expect(screen.queryByText('4 zadania')).toBeNull()
     const menu = screen.getByRole('button', { name: 'Akcje tagu „Dom”' })
-    expect(menu.style.minWidth).toBe('2.75rem')
-    expect(menu.style.minHeight).toBe('2.75rem')
+    expect(menu.style.minWidth).toBe(TOUCH_TARGET_REM)
+    expect(menu.style.minHeight).toBe(TOUCH_TARGET_REM)
   })
 
   it('renders a name from the API as text, never as markup', async () => {

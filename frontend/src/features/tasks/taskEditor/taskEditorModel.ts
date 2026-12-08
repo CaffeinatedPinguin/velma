@@ -181,6 +181,7 @@ export const taskEditorSchema = z.object(taskEditorShape).superRefine((values, c
 export type TaskEditorValues = z.infer<typeof taskEditorSchema>
 
 /** The editable copy of the task; every API field is present from the first render. */
+/** Keep server precision in the draft; time controls display and edit minutes only. */
 export function taskEditorValues(task: TaskResponse): TaskEditorValues {
   return {
     title: task.title,
@@ -241,13 +242,19 @@ export function normalizedTaskEditorValues(values: TaskEditorValues): TaskEditor
 /** The full body, so one changed value keeps the reminders, tags, column and zone; no due, no zone. */
 export function taskUpdateRequest(values: TaskEditorValues, task: TaskResponse): TaskUpdateRequest {
   const normalized = normalizedTaskEditorValues(values)
+  // The editor only exposes minute precision. Keep stored seconds when that
+  // minute has not changed, so editing an unrelated field preserves the due time.
+  const preserveSeconds = (
+    value: string | null,
+    stored: string | null | undefined,
+  ): string | null => (value !== null && stored?.startsWith(value) ? stored : value)
   return {
     title: normalized.title,
     description: normalized.description === '' ? null : normalized.description,
     startDate: normalized.startDate,
     endDateExclusive: normalized.endDateExclusive,
-    startAt: normalized.startAt,
-    endAt: normalized.endAt,
+    startAt: preserveSeconds(normalized.startAt, task.startAt),
+    endAt: preserveSeconds(normalized.endAt, task.endAt),
     listId: normalized.listId,
     kanbanColumnId: columnAfterListChange(normalized, task),
     priority: normalized.priority,

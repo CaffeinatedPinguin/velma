@@ -1,9 +1,9 @@
-import { Alert, Button, Group, Stack, Text } from '@mantine/core'
+import { Alert, Button, Text } from '@mantine/core'
 import type { UseQueryResult } from '@tanstack/react-query'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { GetMeResponse } from '../../../shared/api/generated/types'
-import { SectionCard, TOUCH_TARGET_REM } from '../../../shared/ui'
+import { SectionBlock, SectionCard, SettingRow, TOUCH_TARGET_REM } from '../../../shared/ui'
 
 function loginMethodLabel(method: GetMeResponse['loginMethod']): string {
   return method === 'LOCAL' ? 'profile.loginMethod.local' : 'profile.loginMethod.oidc'
@@ -12,16 +12,14 @@ function loginMethodLabel(method: GetMeResponse['loginMethod']): string {
 function ProfileFields({ person }: { readonly person: GetMeResponse }): ReactElement {
   const { t } = useTranslation()
   return (
-    <Stack gap="xs">
-      <Group gap="xs">
-        <Text c="dimmed">{t('profile.displayName')}</Text>
+    <>
+      <SettingRow label={t('profile.displayName')}>
         <Text>{person.displayName}</Text>
-      </Group>
-      <Group gap="xs">
-        <Text c="dimmed">{t('profile.loginMethod.label')}</Text>
+      </SettingRow>
+      <SettingRow label={t('profile.loginMethod.label')}>
         <Text>{t(loginMethodLabel(person.loginMethod))}</Text>
-      </Group>
-    </Stack>
+      </SettingRow>
+    </>
   )
 }
 
@@ -49,18 +47,22 @@ export function ProfileDetailsCard({
   if (person.isPending) {
     return (
       <SectionCard heading={heading}>
-        <Text c="dimmed">{t('profile.loading')}</Text>
+        <SectionBlock>
+          <Text c="dimmed">{t('profile.loading')}</Text>
+        </SectionBlock>
       </SectionCard>
     )
   }
   if (person.isError) {
     return (
       <SectionCard heading={heading}>
-        <ProfileFailure
-          onRetry={() => {
-            void person.refetch()
-          }}
-        />
+        <SectionBlock>
+          <ProfileFailure
+            onRetry={() => {
+              void person.refetch()
+            }}
+          />
+        </SectionBlock>
       </SectionCard>
     )
   }

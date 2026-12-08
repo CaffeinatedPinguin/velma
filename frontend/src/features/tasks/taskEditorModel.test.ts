@@ -103,6 +103,42 @@ describe('the full update body', () => {
   })
 })
 
+describe('preserving due-time precision in the editor', () => {
+  it('preserves due seconds unless the corresponding minute changes', () => {
+    const timed: TaskResponse = {
+      ...TASK_TODAY,
+      startAt: '2026-12-08T09:30:42',
+      endAt: '2026-12-08T10:45:17',
+    }
+    const values = taskEditorValues(timed)
+    expect(taskUpdateRequest({ ...values, title: values.title + '!' }, timed)).toMatchObject({
+      startAt: timed.startAt,
+      endAt: timed.endAt,
+    })
+    expect(taskUpdateRequest({ ...values, startAt: '2026-12-08T09:31' }, timed).startAt).toBe(
+      '2026-12-08T09:31',
+    )
+  })
+})
+
+describe('saving a valid sub-minute time range', () => {
+  it('allows saving unrelated fields without changing the range', () => {
+    const timed: TaskResponse = {
+      ...TASK_TODAY,
+      startDate: null,
+      endDateExclusive: null,
+      reminders: [],
+      startAt: '2026-12-08T12:30:10',
+      endAt: '2026-12-08T12:30:45',
+    }
+    const values = taskEditorValues(timed)
+    expect(taskEditorSchema.safeParse({ ...values, title: values.title + '!' }).success).toBe(true)
+    expect(taskUpdateRequest({ ...values, title: values.title + '!' }, timed)).toMatchObject({
+      startAt: timed.startAt,
+      endAt: timed.endAt,
+    })
+  })
+})
 describe('a list choice in the editor', () => {
   const VALUES = valuesOf({
     listId: LIST_WORK.id,

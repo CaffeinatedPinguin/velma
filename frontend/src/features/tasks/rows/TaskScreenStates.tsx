@@ -41,7 +41,7 @@ export function TaskLoadError({ message, onRetry }: TaskLoadErrorProps): ReactEl
 
 export function TaskLoadingRows(): ReactElement {
   return (
-    <ul className={styles.groupRows} aria-busy="true">
+    <ul className={`${styles.groupRows ?? ''} ${styles.loading ?? ''}`} aria-busy="true">
       {SKELETON_ROWS.map((row) => (
         <li key={row} className={styles.skeletonRow}>
           <Skeleton height="1rem" />

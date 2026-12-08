@@ -43,12 +43,13 @@ interface SaveCallbacksOptions {
 /** A response for a task the editor no longer shows must not touch the new one. */
 export function useMountedRef(): RefObject<boolean> {
   const mounted = useRef(true)
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // StrictMode runs the cleanup once before the real mount, so set it back.
+    mounted.current = true
+    return () => {
       mounted.current = false
-    },
-    [],
-  )
+    }
+  }, [])
   return mounted
 }
 

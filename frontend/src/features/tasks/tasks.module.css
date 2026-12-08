@@ -1,7 +1,9 @@
 /* The screens take the full main area; a future edit panel narrows it, so the
    layout stays flexible instead of a fixed card width. */
+/* The mockup's lists card is 720 px, like the tag catalog. */
 .page {
   width: 100%;
+  max-width: 45rem;
 }
 
 .header {
@@ -14,7 +16,7 @@
 .card {
   overflow: hidden;
   border: 1px solid var(--app-color-border-soft);
-  border-radius: var(--app-radius-card);
+  border-radius: var(--app-radius-panel);
   background: var(--app-color-surface);
 }
 
@@ -25,7 +27,7 @@
   min-height: 2.125rem;
   padding-inline: var(--mantine-spacing-md);
   border-bottom: 1px solid var(--app-color-border-soft);
-  background: var(--app-color-surface);
+  background: var(--app-color-subtle);
   color: var(--app-color-text-muted);
   font-size: 0.75rem;
   font-weight: 600;
@@ -35,7 +37,8 @@
 
 .cardHint {
   margin-left: auto;
-  font-size: 0.6875rem;
+  color: var(--app-color-accent-text);
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -83,7 +86,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--app-color-text-muted);
+  color: var(--app-color-border-default);
   font-size: 0.8125rem;
   line-height: 1;
   cursor: grab;
@@ -141,11 +144,22 @@
 }
 
 .sectionToggle {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
   width: 100%;
-  min-height: var(--app-size-control-touch);
-  justify-content: flex-start;
+  min-height: max(2.125rem, var(--app-size-hit-min));
+  padding-inline: var(--mantine-spacing-md);
+  background: var(--app-color-subtle);
   color: var(--app-color-text-muted);
+  font-size: 0.75rem;
   font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sectionCount {
+  margin-left: auto;
 }
 
 .rowActions {
@@ -194,7 +208,7 @@
   display: flex;
   align-items: center;
   min-height: 2rem;
-  padding-inline: var(--mantine-spacing-sm);
+  padding-inline: 0.5rem;
   color: var(--app-color-text-muted);
   font-size: 0.6875rem;
   font-weight: 600;
@@ -204,5 +218,5 @@
 }
 
 .navItem {
-  min-height: 2rem;
+  flex: none;
 }

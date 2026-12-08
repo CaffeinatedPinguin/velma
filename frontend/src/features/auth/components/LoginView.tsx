@@ -1,80 +1,36 @@
 import { Alert, Button, Divider, PasswordInput, Stack, Text, TextInput, Title } from '@mantine/core'
 import type { ReactElement, SyntheticEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { TOUCH_TARGET_REM } from '../../../shared/ui'
+import { IconLock, IconShield, IconUser } from '@tabler/icons-react'
 import { LoginStatus } from '../model'
 import type { LoginViewProps } from '../model'
 import { AuthCard } from './AuthCard'
 import { useLoginView } from '../useLoginView'
+import { AUTH_CONTROL_STYLE } from './authControl'
+import { FieldIcon } from './FieldIcon'
+import { LoginAlerts } from './LoginAlerts'
+import styles from './auth.module.css'
 
-interface HeaderProps {
-  readonly expired: boolean
-}
+const ICON_SIZE = '1rem'
+const USER_ICON = <IconUser size={ICON_SIZE} />
+const LOCK_ICON = <IconLock size={ICON_SIZE} />
 
-function LoginHeader({ expired }: HeaderProps): ReactElement {
+function LoginHeader({ status }: { readonly status: LoginStatus }): ReactElement {
   const { t } = useTranslation()
+  const expired = status === LoginStatus.SESSION_EXPIRED
+  const quiet = expired || status === LoginStatus.RATE_LIMITED
   return (
-    <Stack gap="md">
-      <Stack gap={4}>
-        <Text fw={600} size="xl">
-          {t('common.appName')}
-        </Text>
-        <Text c="dimmed" size="sm">
-          {t('common.tagline')}
-        </Text>
-      </Stack>
-      <div>
-        <Title order={1}>
-          {expired ? t('auth.login.sessionExpired.heading') : t('auth.login.heading')}
-        </Title>
+    <div>
+      <Title order={1} size="h2" mt="xs">
+        {expired ? t('auth.login.sessionExpired.heading') : t('auth.login.heading')}
+      </Title>
+      {quiet ? null : (
         <Text c="dimmed" size="sm">
           {t('auth.login.subtitle')}
         </Text>
-      </div>
-    </Stack>
+      )}
+    </div>
   )
-}
-
-interface AlertsProps {
-  readonly status: LoginStatus
-  readonly redirectTo?: string | undefined
-}
-
-function LoginAlerts({ status, redirectTo }: AlertsProps): ReactElement | null {
-  const { t } = useTranslation()
-  const target = redirectTo
-
-  if (status === LoginStatus.INVALID_CREDENTIALS) {
-    return (
-      <Alert color="red" role="alert">
-        {t('auth.login.invalidCredentials')}
-      </Alert>
-    )
-  }
-  if (status === LoginStatus.LOGIN_ERROR) {
-    return (
-      <Alert color="red" role="alert">
-        {t('auth.login.loginError')}
-      </Alert>
-    )
-  }
-  if (status === LoginStatus.OIDC_ERROR) {
-    return (
-      <Alert color="red" role="alert">
-        {t('auth.login.providerError')}
-      </Alert>
-    )
-  }
-  if (status === LoginStatus.SESSION_EXPIRED) {
-    return (
-      <Alert color="blue" role="status">
-        {target === undefined
-          ? t('auth.login.sessionExpired.messageFallback')
-          : t('auth.login.sessionExpired.message', { target })}
-      </Alert>
-    )
-  }
-  return null
 }
 
 interface CredentialsProps {
@@ -86,13 +42,41 @@ interface CredentialsProps {
   readonly onPasswordChange: (value: string) => void
 }
 
+function PasswordField(props: CredentialsProps): ReactElement {
+  const { t } = useTranslation()
+  const { password, disabled, invalid, onPasswordChange } = props
+  return (
+    <PasswordInput
+      label={t('auth.login.password')}
+      leftSectionPointerEvents="all"
+      leftSection={<FieldIcon label={t('auth.login.password')}>{LOCK_ICON}</FieldIcon>}
+      name="password"
+      autoComplete="current-password"
+      placeholder={t('auth.login.passwordPlaceholder')}
+      value={password}
+      onChange={(event) => {
+        onPasswordChange(event.currentTarget.value)
+      }}
+      disabled={disabled}
+      error={invalid}
+      aria-invalid={invalid}
+      visibilityToggleFocusable
+      visibilityToggleButtonProps={{
+        style: { ...AUTH_CONTROL_STYLE, minWidth: AUTH_CONTROL_STYLE.minHeight },
+      }}
+    />
+  )
+}
+
 function CredentialsFields(props: CredentialsProps): ReactElement {
   const { t } = useTranslation()
-  const { username, password, disabled, invalid, onUsernameChange, onPasswordChange } = props
+  const { username, disabled, invalid, onUsernameChange } = props
   return (
     <>
       <TextInput
         label={t('auth.login.username')}
+        leftSectionPointerEvents="all"
+        leftSection={<FieldIcon label={t('auth.login.username')}>{USER_ICON}</FieldIcon>}
         name="username"
         autoComplete="username"
         placeholder={t('auth.login.usernamePlaceholder')}
@@ -104,35 +88,20 @@ function CredentialsFields(props: CredentialsProps): ReactElement {
         error={invalid}
         aria-invalid={invalid}
       />
-      <PasswordInput
-        label={t('auth.login.password')}
-        name="password"
-        autoComplete="current-password"
-        placeholder={t('auth.login.passwordPlaceholder')}
-        value={password}
-        onChange={(event) => {
-          onPasswordChange(event.currentTarget.value)
-        }}
-        disabled={disabled}
-        error={invalid}
-        aria-invalid={invalid}
-        visibilityToggleFocusable
-        visibilityToggleButtonProps={{
-          style: { minHeight: TOUCH_TARGET_REM, minWidth: TOUCH_TARGET_REM },
-        }}
-      />
+      <PasswordField {...props} />
     </>
   )
 }
 
 interface LocalLoginFormProps extends CredentialsProps {
   readonly submitting: boolean
+  readonly locked: boolean
   readonly onSubmit: (event: SyntheticEvent<HTMLFormElement>) => void
 }
 
 function LocalLoginForm(props: LocalLoginFormProps): ReactElement {
   const { t } = useTranslation()
-  const { submitting, onSubmit } = props
+  const { submitting, locked, onSubmit } = props
   return (
     <form onSubmit={onSubmit} aria-busy={submitting}>
       <Stack gap="sm">
@@ -141,8 +110,8 @@ function LocalLoginForm(props: LocalLoginFormProps): ReactElement {
           type="submit"
           fullWidth
           loading={submitting}
-          disabled={submitting}
-          style={{ minHeight: TOUCH_TARGET_REM }}
+          disabled={submitting || locked}
+          style={AUTH_CONTROL_STYLE}
         >
           {submitting ? t('auth.login.submitting') : t('auth.login.submit')}
         </Button>
@@ -162,13 +131,40 @@ function SsoButton({ label, disabled, onClick }: SsoButtonProps): ReactElement {
     <Button
       type="button"
       variant="default"
+      className={styles.sso}
+      leftSection={
+        <FieldIcon label={label}>
+          <IconShield size={ICON_SIZE} />
+        </FieldIcon>
+      }
       fullWidth
       onClick={onClick}
       disabled={disabled}
-      style={{ minHeight: TOUCH_TARGET_REM }}
+      style={AUTH_CONTROL_STYLE}
     >
       {label}
     </Button>
+  )
+}
+
+function SsoSection({
+  status,
+  disabled,
+  onClick,
+}: {
+  readonly status: LoginStatus
+  readonly disabled: boolean
+  readonly onClick: () => void
+}): ReactElement {
+  const { t } = useTranslation()
+  const label = status === LoginStatus.OIDC_ERROR ? t('auth.login.ssoRetry') : t('auth.login.sso')
+  return (
+    <>
+      <SsoButton label={label} disabled={disabled} onClick={onClick} />
+      <Text c="dimmed" size="xs" ta="center">
+        {t('auth.login.redirectNotice')}
+      </Text>
+    </>
   )
 }
 
@@ -181,18 +177,31 @@ function UnavailableNotice(): ReactElement {
   )
 }
 
+function LoginIntro(props: LoginViewProps): ReactElement {
+  const status = props.status ?? LoginStatus.IDLE
+  return (
+    <>
+      <LoginHeader status={status} />
+      <LoginAlerts
+        status={status}
+        redirectTo={props.redirectTo}
+        retrySeconds={props.retrySeconds ?? 0}
+      />
+    </>
+  )
+}
+
 export function LoginView(props: LoginViewProps): ReactElement {
   const { t } = useTranslation()
   const view = useLoginView(props)
   const status = props.status ?? LoginStatus.IDLE
-  const ssoLabel =
-    status === LoginStatus.OIDC_ERROR ? t('auth.login.ssoRetry') : t('auth.login.sso')
+  const locked = status === LoginStatus.RATE_LIMITED
+  const disabled = view.submitting || locked
 
   return (
     <AuthCard>
       <Stack gap="md">
-        <LoginHeader expired={view.expired} />
-        <LoginAlerts status={status} redirectTo={props.redirectTo} />
+        <LoginIntro {...props} />
         {props.local ? (
           <LocalLoginForm
             username={view.username}
@@ -200,6 +209,7 @@ export function LoginView(props: LoginViewProps): ReactElement {
             invalid={view.invalid}
             disabled={view.submitting}
             submitting={view.submitting}
+            locked={locked}
             onUsernameChange={view.handleUsernameChange}
             onPasswordChange={view.handlePasswordChange}
             onSubmit={view.handleSubmit}
@@ -209,12 +219,7 @@ export function LoginView(props: LoginViewProps): ReactElement {
           <Divider label={t('auth.login.divider')} labelPosition="center" />
         ) : null}
         {props.oidc ? (
-          <>
-            <SsoButton label={ssoLabel} disabled={view.submitting} onClick={props.onOidc} />
-            <Text c="dimmed" size="xs" ta="center">
-              {t('auth.login.redirectNotice')}
-            </Text>
-          </>
+          <SsoSection status={status} disabled={disabled} onClick={props.onOidc} />
         ) : null}
         {props.local || props.oidc ? null : <UnavailableNotice />}
       </Stack>

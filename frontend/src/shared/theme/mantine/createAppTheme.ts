@@ -24,6 +24,34 @@ const BRAND_COLORS: MantineColorsTuple = [
   '#37308C',
 ]
 
+// The neutral palettes are built from the tokens, so no component falls back to
+// Mantine's own greys.
+const DARK_COLORS: MantineColorsTuple = [
+  '#C6C6CE',
+  '#B4B4BE',
+  '#93939F',
+  '#74747F',
+  '#2D2D34',
+  '#232328',
+  '#1B1B1F',
+  '#121316',
+  '#0F1013',
+  '#0B0C0E',
+]
+
+const GRAY_COLORS: MantineColorsTuple = [
+  '#F6F6F8',
+  '#F1F1F4',
+  '#E9E9EE',
+  '#E3E3E9',
+  '#C9C9D1',
+  '#8A8A97',
+  '#62626F',
+  '#3D3D48',
+  '#2A2A33',
+  '#1C1C23',
+]
+
 const theme: MantineThemeOverride = createTheme({
   fontFamily: 'var(--app-font-sans)',
   fontFamilyMonospace: 'var(--app-font-mono)',
@@ -45,7 +73,7 @@ const theme: MantineThemeOverride = createTheme({
     lg: '1rem',
     xl: '1.125rem',
   },
-  colors: { brand: BRAND_COLORS },
+  colors: { brand: BRAND_COLORS, dark: DARK_COLORS, gray: GRAY_COLORS },
   primaryColor: 'brand',
   primaryShade: { light: 6, dark: 6 },
   defaultRadius: 'md',
@@ -56,6 +84,10 @@ const theme: MantineThemeOverride = createTheme({
   white: '#FFFFFF',
   black: '#1C1C23',
   components: {
+    Badge: { defaultProps: { variant: 'light' } },
+    Card: { defaultProps: { radius: 'var(--app-radius-panel)' } },
+    Switch: { defaultProps: { withThumbIndicator: false } },
+    Alert: { defaultProps: { radius: 'lg' } },
     Button: {
       defaultProps: { size: 'sm' },
       styles: {

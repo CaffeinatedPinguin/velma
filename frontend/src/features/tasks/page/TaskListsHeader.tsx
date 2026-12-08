@@ -12,7 +12,7 @@ export function TaskListsHeader({ notice, onCreate }: TaskListsHeaderProps): Rea
   const { t } = useTranslation()
   return (
     <>
-      <div className={styles.header}>
+      <div className={`app-page-header ${styles.header ?? ''}`}>
         <Title order={1}>{t('tasks.heading')}</Title>
         <Button onClick={onCreate}>{t('tasks.newList')}</Button>
       </div>
