@@ -37,6 +37,9 @@ class NoteAppendEntity extends BaseEntity {
     @Column(name = "appended_content_start", nullable = false)
     private int appendedContentStart;
 
+    @Column(name = "response_snapshot", columnDefinition = "text")
+    private String responseSnapshot;
+
     NoteAppendEntity(PersonId owner, NoteAppendRow row) {
         super(UUID.randomUUID());
         this.personId = owner.value();
@@ -44,5 +47,6 @@ class NoteAppendEntity extends BaseEntity {
         this.requestId = row.requestId();
         this.contentHash = row.contentHash();
         this.appendedContentStart = row.appendedContentStart();
+        this.responseSnapshot = row.responseSnapshot();
     }
 }

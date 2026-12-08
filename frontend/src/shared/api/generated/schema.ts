@@ -575,7 +575,7 @@ export interface components {
     schemas: {
         ApiException: {
             /** @enum {string} */
-            code: "file_too_large" | "file_type_not_allowed" | "file_name_invalid" | "note_not_found" | "note_archived" | "note_content_invalid" | "note_title_invalid" | "note_flags_invalid" | "append_request_conflict" | "notification_encryption_unavailable" | "pushover_not_configured" | "pushover_test_failed" | "invalid_credentials" | "tag_not_found" | "tag_name_taken" | "tag_name_invalid" | "task_list_not_found" | "task_list_name_invalid" | "task_list_position_invalid" | "kanban_column_not_found" | "kanban_column_name_invalid" | "kanban_column_position_invalid" | "kanban_column_not_in_list" | "task_list_not_empty" | "task_not_found" | "task_archived" | "task_not_active" | "task_not_reorderable" | "task_position_invalid" | "task_title_invalid" | "task_description_invalid" | "task_zone_invalid" | "task_tags_too_many" | "invalid_task_filter" | "invalid_schedule" | "invalid_schedule_range" | "recurrence_requires_schedule" | "recurrence_not_allowed_for_multi_day_range" | "recurrence_weekdays_anchor_invalid" | "invalid_occurrence_window" | "occurrence_not_in_series" | "task_not_recurring" | "occurrence_status_invalid" | "invalid_reminder" | "reminder_requires_schedule" | "reminder_not_allowed_for_range" | "bad_request" | "validation_failed" | "invalid_body" | "unknown_field" | "invalid_sort" | "valid_time_zone" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "not_acceptable" | "unsupported_media_type" | "payload_too_large" | "too_many_requests" | "internal_error";
+            code: "file_too_large" | "file_type_not_allowed" | "file_name_invalid" | "note_not_found" | "note_archived" | "note_content_invalid" | "note_title_invalid" | "note_tags_invalid" | "note_flags_invalid" | "append_request_conflict" | "notification_encryption_unavailable" | "pushover_not_configured" | "pushover_test_failed" | "invalid_credentials" | "tag_not_found" | "tag_name_taken" | "tag_name_invalid" | "task_list_not_found" | "task_list_name_invalid" | "task_list_position_invalid" | "kanban_column_not_found" | "kanban_column_name_invalid" | "kanban_column_position_invalid" | "kanban_column_not_in_list" | "task_list_not_empty" | "task_not_found" | "task_archived" | "task_not_active" | "task_not_reorderable" | "task_position_invalid" | "task_title_invalid" | "task_description_invalid" | "task_zone_invalid" | "task_tags_too_many" | "invalid_task_filter" | "invalid_schedule" | "invalid_schedule_range" | "recurrence_requires_schedule" | "recurrence_not_allowed_for_multi_day_range" | "recurrence_weekdays_anchor_invalid" | "invalid_occurrence_window" | "occurrence_not_in_series" | "task_not_recurring" | "occurrence_status_invalid" | "invalid_reminder" | "reminder_requires_schedule" | "reminder_not_allowed_for_range" | "bad_request" | "validation_failed" | "invalid_body" | "unknown_field" | "invalid_sort" | "valid_time_zone" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "not_acceptable" | "unsupported_media_type" | "payload_too_large" | "too_many_requests" | "internal_error";
             detail: string;
             errors: {
                 code: string;
@@ -1490,7 +1490,7 @@ export interface operations {
                     "application/json": components["schemas"]["NoteResponse"];
                 };
             };
-            /** @description The title or content is invalid. */
+            /** @description The title, content or tag count is invalid. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1592,7 +1592,7 @@ export interface operations {
                     "application/json": components["schemas"]["NoteResponse"];
                 };
             };
-            /** @description The title or content is invalid. */
+            /** @description The title, content or tag count is invalid. */
             400: {
                 headers: {
                     [name: string]: unknown;

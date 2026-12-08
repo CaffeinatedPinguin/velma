@@ -22,6 +22,8 @@ import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /** The persistence steps of one note; each write is its own transaction under the owner lock. */
 @Component
@@ -43,6 +45,8 @@ public class NoteStore {
     private final PersonService persons;
 
     private final Clock clock;
+
+    private final ObjectMapper objectMapper;
 
     @Transactional
     public Note create(PersonId owner, NoteDraft draft) {
@@ -118,7 +122,6 @@ public class NoteStore {
             return Optional.empty();
         }
         NoteEntity entity = found.get();
-        requireNotArchived(entity);
         String hash = hashOf(append.content());
         UUID requestId = append.requestId();
         Optional<NoteAppendEntity> previous = appends.findByNoteIdAndRequestIdAndPersonId(id, requestId, owner.value());
@@ -126,6 +129,7 @@ public class NoteStore {
         if (previous.isPresent()) {
             result = repeated(previous.get(), entity, owner, hash);
         } else {
+            requireNotArchived(entity);
             result = appended(owner, entity, append, hash);
         }
         return Optional.of(result);
@@ -148,9 +152,9 @@ public class NoteStore {
         if (!accepted.getContentHash().equals(hash)) {
             throw NoteError.APPEND_REQUEST_CONFLICT.exception();
         }
-        UUID id = entity.getId();
-        List<UUID> tagIds = noteTags.tagIdsOf(owner, id);
-        Note note = NoteMapper.toNote(entity, tagIds);
+        Note note = accepted.getResponseSnapshot() == null
+                ? currentNote(entity, owner)
+                : readSnapshot(accepted.getResponseSnapshot());
         int start = accepted.getAppendedContentStart();
         return new AppendResult(note, start);
     }
@@ -165,13 +169,34 @@ public class NoteStore {
         }
         int start = codePointCount(current) + codePointCount(APPEND_SEPARATOR);
         entity.appendContent(updated);
-        UUID requestId = append.requestId();
-        NoteAppendRow row = new NoteAppendRow(id, requestId, hash, start);
-        appends.save(new NoteAppendEntity(owner, row));
         notes.flush();
+        UUID requestId = append.requestId();
         List<UUID> tagIds = noteTags.tagIdsOf(owner, id);
         Note note = NoteMapper.toNote(entity, tagIds);
+        NoteAppendRow row = new NoteAppendRow(id, requestId, hash, start, writeSnapshot(note));
+        appends.save(new NoteAppendEntity(owner, row));
+        appends.flush();
         return new AppendResult(note, start);
+    }
+
+    private Note currentNote(NoteEntity entity, PersonId owner) {
+        return NoteMapper.toNote(entity, noteTags.tagIdsOf(owner, entity.getId()));
+    }
+
+    private String writeSnapshot(Note note) {
+        try {
+            return objectMapper.writeValueAsString(note);
+        } catch (JacksonException exception) {
+            throw new IllegalStateException("Could not store the append response snapshot.", exception);
+        }
+    }
+
+    private Note readSnapshot(String snapshot) {
+        try {
+            return objectMapper.readValue(snapshot, Note.class);
+        } catch (JacksonException exception) {
+            throw new IllegalStateException("Could not read the append response snapshot.", exception);
+        }
     }
 
     private static void requireNotArchived(NoteEntity entity) {

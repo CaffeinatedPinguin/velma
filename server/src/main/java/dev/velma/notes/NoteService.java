@@ -27,6 +27,8 @@ public class NoteService {
 
     private static final String REQUEST_ID_POINTER = "/requestId";
 
+    private static final String TAGS_POINTER = "/tagIds";
+
     private final NoteStore store;
 
     private final NotePageStore pages;
@@ -119,6 +121,9 @@ public class NoteService {
         @Nullable String title = draft.title();
         if (title != null && title.codePointCount(0, title.length()) > NoteDraft.TITLE_MAX_LENGTH) {
             throw ApiException.atField(NoteError.NOTE_TITLE_INVALID, TITLE_POINTER);
+        }
+        if (draft.tagIds().size() > NoteDraft.TAG_MAX_COUNT) {
+            throw ApiException.atField(NoteError.NOTE_TAGS_INVALID, TAGS_POINTER);
         }
         return draft;
     }

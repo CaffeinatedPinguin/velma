@@ -60,8 +60,8 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 
 - Notatka to ciągły dokument w **czystym tekście**. Treści nie interpretujemy jako Markdown ani
   HTML.
-- **Pola:** tytuł opcjonalny (pusty albo z samych spacji = brak; najwyżej 180 znaków), treść 1–10 000
-  znaków **bez przycinania** (pusta albo z samych białych znaków = 400), tagi, flagi `pinned`
+- **Pola:** tytuł opcjonalny (pusty albo z samych spacji = brak; najwyżej 180 znaków), treść 1-10 000
+  znaków **bez przycinania** (pusta albo z samych białych znaków = 400), najwyżej 20 różnych tagów, flagi `pinned`
   i `archived`, czasy utworzenia i zmiany.
 - **Akcje:** otwarcie (tylko odczyt), edycja, dopisanie, przypięcie, archiwizacja, skasowanie.
 - **Flagi:** `PATCH` przyjmuje dokładnie jedno z `{pinned}` albo `{archived}`; oba albo żadne = 400.

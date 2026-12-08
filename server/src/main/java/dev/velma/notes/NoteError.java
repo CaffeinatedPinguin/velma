@@ -14,6 +14,7 @@ public enum NoteError implements ErrorCode {
     NOTE_ARCHIVED(HttpStatus.CONFLICT, "The note is archived."),
     NOTE_CONTENT_INVALID(HttpStatus.BAD_REQUEST, "The note content is invalid."),
     NOTE_TITLE_INVALID(HttpStatus.BAD_REQUEST, "The note title is invalid."),
+    NOTE_TAGS_INVALID(HttpStatus.BAD_REQUEST, "The note has too many tags."),
     NOTE_FLAGS_INVALID(HttpStatus.BAD_REQUEST, "Exactly one note flag must be set."),
     APPEND_REQUEST_CONFLICT(HttpStatus.CONFLICT, "The append request was already used with different content.");
 

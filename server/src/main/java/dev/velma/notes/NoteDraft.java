@@ -21,6 +21,8 @@ public record NoteDraft(
 
     public static final int CONTENT_MAX_LENGTH = 10_000;
 
+    public static final int TAG_MAX_COUNT = 20;
+
     private static final String TAG_POINTER = "/tags";
 
     public NoteDraft {

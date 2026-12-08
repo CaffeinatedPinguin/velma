@@ -14,7 +14,7 @@ import java.lang.annotation.Target;
 @Operation(operationId = "updateNote", summary = "Replace the title, content and tags of one note")
 @ApiResponses({
     @ApiResponse(responseCode = "200", description = "The updated note."),
-    @ApiResponse(responseCode = "400", description = "The title or content is invalid."),
+    @ApiResponse(responseCode = "400", description = "The title, content or tag count is invalid."),
     @ApiResponse(responseCode = "404", description = "The note or a tag was not found."),
     @ApiResponse(responseCode = "409", description = "The note is archived.")
 })

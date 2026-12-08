@@ -14,7 +14,7 @@ import java.lang.annotation.Target;
 @Operation(operationId = "createNote", summary = "Create a note of the authenticated person")
 @ApiResponses({
     @ApiResponse(responseCode = "201", description = "The created note."),
-    @ApiResponse(responseCode = "400", description = "The title or content is invalid."),
+    @ApiResponse(responseCode = "400", description = "The title, content or tag count is invalid."),
     @ApiResponse(responseCode = "404", description = "A tag was not found.")
 })
 @interface CreateNoteOperation {}

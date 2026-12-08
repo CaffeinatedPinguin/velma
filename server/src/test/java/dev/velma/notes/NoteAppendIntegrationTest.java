@@ -14,6 +14,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -84,6 +85,37 @@ class NoteAppendIntegrationTest extends NoteTestSupport {
         int firstStart = first.path("appendedContentStart").asInt();
         assertThat(retriedStart).isEqualTo(firstStart);
         assertThat(countRows("note_append", "note_id", id)).isEqualTo(1L);
+    }
+
+    @Test
+    void retriesReturnTheOriginalNoteSnapshotAfterAnEdit() throws Exception {
+        Person owner = person("note-append-snapshot-" + UUID.randomUUID());
+        UUID id = uuidOf(createNote(owner, "Przed", "start"));
+        String requestId = UUID.randomUUID().toString();
+        String body = appendBody("fragment", requestId);
+        JsonNode first = bodyJson(callAppend(owner, id, body));
+        callUpdate(owner, id, noteBody("Po", "nowa treść", List.of()));
+
+        MvcResult retry = callAppend(owner, id, body);
+
+        assertStatus(retry, 200);
+        assertThat(bodyJson(retry)).isEqualTo(first);
+        assertText(readNote(owner, id), "content", "nowa treść");
+    }
+
+    @Test
+    void rejectsMoreThanTwentyDistinctTags() throws Exception {
+        Person owner = person("note-tag-limit-" + UUID.randomUUID());
+        List<UUID> tagIds = IntStream.range(0, NoteDraft.TAG_MAX_COUNT + 1)
+                .mapToObj(index -> tagOf(owner, "tag-" + index).id())
+                .toList();
+
+        MvcResult result = callCreate(owner, noteBody(null, "Treść", tagIds));
+
+        assertStatus(result, 400);
+        assertText(bodyJson(result), "code", NoteError.NOTE_TAGS_INVALID.getCode());
+        assertThat(bodyJson(result).path("errors").get(0).path("pointer").asText())
+                .isEqualTo("/tagIds");
     }
 
     @Test

@@ -58,4 +58,21 @@ class NoteArchiveIntegrationTest extends NoteTestSupport {
         assertStatus(updated, 200);
         assertText(readNote(owner, id), "content", "Nowa treść");
     }
+
+    @Test
+    void anAcceptedAppendCanBeRetriedAfterArchiving() throws Exception {
+        Person owner = person("note-archive-retry-" + UUID.randomUUID());
+        UUID id = uuidOf(createNote(owner, null, "Treść"));
+        String requestId = UUID.randomUUID().toString();
+        String body = appendBody("Dopisek", requestId);
+        JsonNode first = bodyJson(callAppend(owner, id, body));
+        assertStatus(callPatch(owner, id, "{\"archived\":true}"), 200);
+
+        MvcResult retry = callAppend(owner, id, body);
+
+        assertStatus(retry, 200);
+        assertThat(bodyJson(retry)).isEqualTo(first);
+        assertText(readNote(owner, id), "content", "Treść\n\nDopisek");
+        assertThat(countRows("note_append", "note_id", id)).isEqualTo(1L);
+    }
 }

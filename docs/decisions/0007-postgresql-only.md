@@ -106,6 +106,7 @@ bez zmian (D3, D20).
 | Natywny `TIMESTAMPTZ` kolumn audytu w tabeli przypisań tagów notatek | `server/src/main/resources/db/changelog/changes/0022-note.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
 | Natywny `UUID` w tabeli żądań dopisania | `server/src/main/resources/db/changelog/changes/0022-note.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
 | Natywny `TIMESTAMPTZ` kolumn audytu w tabeli żądań dopisania | `server/src/main/resources/db/changelog/changes/0022-note.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
+| Typ `TEXT` na snapshot odpowiedzi dopisania | `server/src/main/resources/db/changelog/changes/0023-note-append-snapshot.xml` | Zastąp typem tekstowym obsługiwanym przez docelową bazę i zmień mapowanie Hibernate. |
 
 ## Migracja na inną bazę
 

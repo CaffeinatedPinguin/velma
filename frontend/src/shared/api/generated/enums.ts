@@ -28,6 +28,7 @@ export const ErrorCode = {
   NOTE_CONTENT_INVALID: 'note_content_invalid',
   NOTE_FLAGS_INVALID: 'note_flags_invalid',
   NOTE_NOT_FOUND: 'note_not_found',
+  NOTE_TAGS_INVALID: 'note_tags_invalid',
   NOTE_TITLE_INVALID: 'note_title_invalid',
   NOTIFICATION_ENCRYPTION_UNAVAILABLE: 'notification_encryption_unavailable',
   OCCURRENCE_NOT_IN_SERIES: 'occurrence_not_in_series',

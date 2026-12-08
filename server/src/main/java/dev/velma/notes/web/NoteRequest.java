@@ -1,6 +1,7 @@
 package dev.velma.notes.web;
 
 import dev.velma.notes.NoteDraft;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 import java.util.UUID;
@@ -18,7 +19,8 @@ record NoteRequest(
                 maxLength = NoteDraft.CONTENT_MAX_LENGTH)
         String content,
 
-        @Schema(description = "The ids of the person's tags") @Nullable
+        @ArraySchema(schema = @Schema(description = "The ids of the person's tags"), maxItems = NoteDraft.TAG_MAX_COUNT)
+        @Nullable
         List<UUID> tagIds) {
 
     NoteDraft toDraft() {
