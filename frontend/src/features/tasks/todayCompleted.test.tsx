@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { ApiRequest } from '../../test/apiAdapter'
+import { internalFailure } from '../../test/taskListsApi'
 import {
   DEFAULT_DATASET,
   FROZEN_NOW,
@@ -55,5 +56,84 @@ describe('the completed today section of Today', () => {
     await waitFor(() => {
       expect(screen.queryByRole('region', { name: 'Ukończone dziś' })).toBeNull()
     })
+  })
+
+  it('shows a count error and retries the count query', async () => {
+    let failCount = true
+    const responder = tasksResponder({
+      tasks: [...DEFAULT_DATASET.tasks, COMPLETED_TODAY],
+      occurrences: DEFAULT_DATASET.occurrences,
+    })
+    const requests = renderTaskScreen('/today', (request) => {
+      const params = request.params as { readonly completedFrom?: string; readonly size?: number }
+      if (
+        failCount &&
+        request.method === 'GET' &&
+        request.url === TASKS_PATH &&
+        params.completedFrom !== undefined &&
+        params.size === 1
+      ) {
+        failCount = false
+        return internalFailure()
+      }
+      return responder(request)
+    })
+
+    expect(await screen.findByText('Nie udało się wczytać zadań.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }))
+
+    const section = await screen.findByRole('region', { name: 'Ukończone dziś' })
+    expect(within(section).getByText(/1 zadanie/)).toBeTruthy()
+    expect(
+      requests.filter((request) => {
+        const params = request.params as { readonly completedFrom?: string; readonly size?: number }
+        return (
+          request.method === 'GET' &&
+          request.url === TASKS_PATH &&
+          params.completedFrom !== undefined &&
+          params.size === 1
+        )
+      }),
+    ).toHaveLength(2)
+  })
+
+  it('shows a completed rows error and retries the rows query', async () => {
+    let failRows = true
+    const responder = tasksResponder({
+      tasks: [...DEFAULT_DATASET.tasks, COMPLETED_TODAY],
+      occurrences: DEFAULT_DATASET.occurrences,
+    })
+    const requests = renderTaskScreen('/today', (request) => {
+      const params = request.params as { readonly completedFrom?: string; readonly size?: number }
+      if (
+        failRows &&
+        request.method === 'GET' &&
+        request.url === TASKS_PATH &&
+        params.completedFrom !== undefined &&
+        params.size === 100
+      ) {
+        failRows = false
+        return internalFailure()
+      }
+      return responder(request)
+    })
+    const section = await screen.findByRole('region', { name: 'Ukończone dziś' })
+    fireEvent.click(within(section).getByRole('button', { name: 'Pokaż' }))
+    expect(await within(section).findByText('Nie udało się wczytać zadań.')).toBeTruthy()
+
+    fireEvent.click(within(section).getByRole('button', { name: 'Spróbuj ponownie' }))
+
+    expect(await within(section).findByText('Oddać raport')).toBeTruthy()
+    expect(
+      requests.filter((request) => {
+        const params = request.params as { readonly completedFrom?: string; readonly size?: number }
+        return (
+          request.method === 'GET' &&
+          request.url === TASKS_PATH &&
+          params.completedFrom !== undefined &&
+          params.size === 100
+        )
+      }),
+    ).toHaveLength(2)
   })
 })

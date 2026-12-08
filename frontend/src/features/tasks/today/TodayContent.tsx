@@ -1,4 +1,4 @@
-import { Button } from '@mantine/core'
+import { Button, Text } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TaskResponse } from '../../../shared/api/generated/types'
@@ -83,6 +83,37 @@ function CurrentDayGroup({ model, today, onOpen }: TodayGroupProps): ReactElemen
   )
 }
 
+function CompletedTodayBody({ model, today, onOpen }: TodayGroupProps): ReactElement {
+  const { t } = useTranslation()
+  if (model.completed.status === TaskListsStatus.ERROR) {
+    return <TaskLoadError message={t('tasks.taskLoadError')} onRetry={model.completed.retry} />
+  }
+  if (model.completed.status === TaskListsStatus.LOADING) {
+    return <TaskLoadingRows />
+  }
+  if (model.completed.rows.length === 0) {
+    return (
+      <Text size="sm" c="dimmed" p="md">
+        {t('tasks.list.noCompleted')}
+      </Text>
+    )
+  }
+  return (
+    <>
+      {model.completed.rows.map((task) => (
+        <TaskItemRow
+          key={task.id}
+          task={task}
+          today={today}
+          pending={model.toggles.pending}
+          onToggle={model.toggles.toggleTask}
+          onOpen={onOpen}
+        />
+      ))}
+    </>
+  )
+}
+
 function CompletedTodayGroup({ model, today, onOpen }: TodayGroupProps): ReactElement {
   const { t } = useTranslation()
   return (
@@ -99,18 +130,9 @@ function CompletedTodayGroup({ model, today, onOpen }: TodayGroupProps): ReactEl
         </Button>
       }
     >
-      {model.completed.shown
-        ? model.completed.rows.map((task) => (
-            <TaskItemRow
-              key={task.id}
-              task={task}
-              today={today}
-              pending={model.toggles.pending}
-              onToggle={model.toggles.toggleTask}
-              onOpen={onOpen}
-            />
-          ))
-        : null}
+      {model.completed.shown ? (
+        <CompletedTodayBody model={model} today={today} onOpen={onOpen} />
+      ) : null}
     </TaskGroupCard>
   )
 }

@@ -28,6 +28,7 @@ type TaskSectionState = (typeof TaskSectionState)[keyof typeof TaskSectionState]
 export interface TaskSection {
   readonly rows: readonly TaskResponse[]
   readonly status: TaskListsStatus
+  readonly countStatus: TaskListsStatus
   readonly total: number | null
   readonly shown: boolean
   readonly show: () => void
@@ -47,6 +48,7 @@ export function useTaskSection(filters: TaskFilters): TaskSection {
   return {
     rows: rows.data ?? [],
     status: screenStatus([rows]),
+    countStatus: screenStatus([count]),
     total: loaded ?? count.data ?? null,
     shown,
     show: () => {
@@ -57,6 +59,7 @@ export function useTaskSection(filters: TaskFilters): TaskSection {
     },
     retry: () => {
       void rows.refetch()
+      void count.refetch()
     },
   }
 }

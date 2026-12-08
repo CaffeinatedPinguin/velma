@@ -2,7 +2,7 @@ import type { TaskResponse } from '../../../shared/api/generated/types'
 import { screenStatus } from '../api/screenStatus'
 import { useTaskOccurrences, useTasks } from '../api/tasks.queries'
 import { dueDateWillChange } from '../due/dueShift'
-import type { TaskListsStatus } from '../model'
+import { TaskListsStatus } from '../model'
 import type { OccurrenceItem } from '../rows/occurrenceItems'
 import { countedOccurrences, pairOccurrences } from '../rows/occurrenceItems'
 import type { TaskRowToggles } from '../rows/useTaskRowToggles'
@@ -47,9 +47,14 @@ export function useTodayScreen(today: string): TodayScreenModel {
   const occurrenceItems = pairOccurrences(occurrences.data ?? [], open.data ?? [])
   const occurrenceCount = countedOccurrences(occurrenceItems).length
   const status = screenStatus([overdue, dueToday, occurrences, open])
+  const screenState = completed.countStatus === TaskListsStatus.ERROR
+    ? TaskListsStatus.ERROR
+    : completed.countStatus === TaskListsStatus.LOADING && status === TaskListsStatus.READY
+      ? TaskListsStatus.LOADING
+      : status
 
   return {
-    status,
+    status: screenState,
     overdue: overdueTasks,
     movableOverdue,
     dueToday: todayTasks,
@@ -64,6 +69,7 @@ export function useTodayScreen(today: string): TodayScreenModel {
       void dueToday.refetch()
       void occurrences.refetch()
       void open.refetch()
+      completed.retry()
     },
   }
 }
