@@ -9,12 +9,13 @@ interface DueTileProps {
   readonly title: string
   readonly value: string
   readonly detail: string
+  readonly set: boolean
   readonly onClick: () => void
 }
 
-function DueTile({ title, value, detail, onClick }: DueTileProps): ReactElement {
+function DueTile({ title, value, detail, set, onClick }: DueTileProps): ReactElement {
   return (
-    <UnstyledButton className={styles.tile} onClick={onClick}>
+    <UnstyledButton className={styles.tile} data-set={set} onClick={onClick}>
       <Group justify="space-between" gap="xs">
         <Text size="xs" fw={600} c="dimmed">
           {title}
@@ -69,14 +70,15 @@ interface DueTilesProps {
 
 export function DueTiles({ model, locale, onOpenDate, onOpenTime }: DueTilesProps): ReactElement {
   const { t } = useTranslation()
-  const { startDate, endDate } = model.draft
+  const { startDate, endDate, startTime } = model.draft
   const dateRange = endDate !== null && endDate !== startDate
   return (
-    <Group grow align="stretch" gap="sm">
+    <Group grow align="stretch" gap="sm" className={styles.tiles}>
       <DueTile
         title={t('tasks.due.date')}
         value={startDate === null ? t('tasks.due.pickDate') : dateValue(model, locale)}
         detail={dateRange ? t('tasks.due.dateRange') : t('tasks.due.singleDay')}
+        set={startDate !== null}
         onClick={onOpenDate}
       />
       <DueTile
@@ -87,6 +89,7 @@ export function DueTiles({ model, locale, onOpenDate, onOpenTime }: DueTilesProp
           t('tasks.due.hourOfDue'),
           t('tasks.due.timeRange'),
         ])}
+        set={startTime !== null}
         onClick={onOpenTime}
       />
     </Group>

@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { TaskResponse } from '../../../shared/api/generated/types'
 import { formatDayHeading } from '../due/dueFormat'
 import { TaskListsStatus } from '../model'
 import { TaskGroupCard } from '../rows/TaskGroupCard'
@@ -13,9 +14,10 @@ import type { UpcomingScreenModel } from './useUpcomingScreen'
 interface UpcomingDayCardProps {
   readonly day: UpcomingDay
   readonly model: UpcomingScreenModel
+  readonly onOpen: (task: TaskResponse) => void
 }
 
-function UpcomingDayCard({ day, model }: UpcomingDayCardProps): ReactElement {
+function UpcomingDayCard({ day, model, onOpen }: UpcomingDayCardProps): ReactElement {
   const { i18n } = useTranslation()
   return (
     <TaskGroupCard title={formatDayHeading(day.date, i18n.language)} count={day.count}>
@@ -26,6 +28,7 @@ function UpcomingDayCard({ day, model }: UpcomingDayCardProps): ReactElement {
           today={day.date}
           pending={model.toggles.pending}
           onToggle={model.toggles.toggleTask}
+          onOpen={onOpen}
         />
       ))}
       {day.occurrences.map(({ occurrence, task }) => (
@@ -35,6 +38,7 @@ function UpcomingDayCard({ day, model }: UpcomingDayCardProps): ReactElement {
           task={task}
           pending={model.toggles.pending}
           onToggle={model.toggles.toggleOccurrence}
+          onOpen={onOpen}
         />
       ))}
     </TaskGroupCard>
@@ -43,9 +47,10 @@ function UpcomingDayCard({ day, model }: UpcomingDayCardProps): ReactElement {
 
 interface UpcomingContentProps {
   readonly model: UpcomingScreenModel
+  readonly onOpen: (task: TaskResponse) => void
 }
 
-export function UpcomingContent({ model }: UpcomingContentProps): ReactElement {
+export function UpcomingContent({ model, onOpen }: UpcomingContentProps): ReactElement {
   const { t } = useTranslation()
   if (model.status === TaskListsStatus.ERROR) {
     return <TaskLoadError message={t('tasks.taskLoadError')} onRetry={model.retry} />
@@ -64,7 +69,7 @@ export function UpcomingContent({ model }: UpcomingContentProps): ReactElement {
   return (
     <>
       {model.days.map((day) => (
-        <UpcomingDayCard key={day.date} day={day} model={model} />
+        <UpcomingDayCard key={day.date} day={day} model={model} onOpen={onOpen} />
       ))}
     </>
   )

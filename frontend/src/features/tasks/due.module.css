@@ -1,3 +1,59 @@
+.sheet {
+  border: 1px solid var(--app-color-border-soft);
+  background: var(--app-color-surface);
+}
+
+.sheet :global(.mantine-Modal-body),
+.sheet :global(.mantine-Drawer-body) {
+  padding: 0;
+}
+
+.columns {
+  align-items: flex-start;
+}
+
+.mainColumn {
+  flex: 0 1 22.5rem;
+  max-height: 80dvh;
+  min-width: 0;
+  overflow-y: auto;
+}
+
+.topSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md) var(--mantine-spacing-xs);
+}
+
+.presets {
+  gap: var(--mantine-spacing-xs);
+}
+
+.preset {
+  font-size: 0.8125rem;
+}
+
+.preset[data-active='true'],
+.timePreset[data-active='true'] {
+  border-color: var(--app-color-accent-text);
+  color: var(--app-color-accent-text);
+}
+
+.timePreset {
+  padding-inline: var(--mantine-spacing-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.timePreset :global(.mantine-Button-label) {
+  overflow: visible;
+  white-space: nowrap;
+}
+
+.tiles {
+  gap: var(--mantine-spacing-sm);
+}
+
 .tile {
   display: flex;
   flex-direction: column;
@@ -6,8 +62,12 @@
   padding: var(--mantine-spacing-sm);
   border: 1px solid var(--app-color-border-soft);
   border-radius: var(--app-radius-card);
-  background: var(--app-color-surface);
+  background: var(--app-color-page);
   text-align: start;
+}
+
+.tile[data-set='true'] {
+  border-color: var(--app-color-accent-text);
 }
 
 .tile:hover {
@@ -36,7 +96,143 @@
   content: '';
 }
 
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  min-height: var(--app-size-control-touch);
+  padding-inline: var(--mantine-spacing-md);
+  border-top: 1px solid var(--app-color-border-soft);
+  color: var(--app-color-text-body);
+}
+
+.rowLabel {
+  font-size: var(--app-type-body-size);
+}
+
+.rowValue {
+  color: var(--app-color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+}
+
+.reminderChips,
+.reminderPresets {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md) 0;
+}
+
+.customReminder {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+}
+
+.addLink {
+  display: flex;
+  align-items: center;
+  min-height: var(--app-size-control-touch);
+  padding: 0 var(--mantine-spacing-md);
+  color: var(--app-color-accent-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: start;
+}
+
+.addLink:focus-visible {
+  outline: 2px solid var(--app-color-focus);
+  outline-offset: 2px;
+}
+
+.errorBlock,
+.sectionError {
+  padding: 0 var(--mantine-spacing-md) var(--mantine-spacing-xs);
+}
+
+.footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-top: 1px solid var(--app-color-border-soft);
+  background: var(--app-color-surface);
+}
+
+.footerStart {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+
+.fieldRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+  min-height: var(--app-size-control-touch);
+}
+
+.timeField {
+  width: 6.5rem;
+}
+
+.rowSelect {
+  width: auto;
+}
+
+.rowSelect :global(.mantine-NativeSelect-input) {
+  border: 0;
+  background: transparent;
+  color: var(--app-color-text-body);
+  cursor: pointer;
+  text-align: end;
+}
+
+.rowSelect :global(.mantine-Input-section) {
+  color: var(--app-color-text-muted);
+}
+
 /* The desktop panel card is a second card beside the sheet, never an overlay. */
 .panel {
   flex: 0 0 auto;
+  border-color: var(--app-color-border-soft);
+  background: var(--app-color-surface);
+}
+
+.panelFooter {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  padding-block: var(--mantine-spacing-sm);
+  border-top: 1px solid var(--app-color-border-soft);
+  background: var(--app-color-surface);
+}
+
+@media (max-width: 47.99em) {
+  /* The phone sheet is the full width of the drawer: the fixed 22.5rem basis
+     belongs to the desktop side-by-side card only. */
+  .mainColumn {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .sheet::before,
+  .panelDrawer::before {
+    display: block;
+    width: 2.25rem;
+    height: 0.25rem;
+    margin: var(--mantine-spacing-xs) auto 0;
+    border-radius: 0.125rem;
+    background: var(--app-color-border-default);
+    content: '';
+  }
 }

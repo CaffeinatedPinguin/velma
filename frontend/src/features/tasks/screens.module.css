@@ -159,8 +159,25 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
   text-overflow: ellipsis;
   white-space: nowrap;
+  cursor: pointer;
+}
+
+.taskTitle:hover {
+  text-decoration: underline;
+}
+
+.taskTitle:focus-visible {
+  outline: 2px solid var(--app-color-focus);
+  outline-offset: 2px;
+  border-radius: var(--app-radius-control);
 }
 
 .taskRow[data-completed='true'] .taskTitle {

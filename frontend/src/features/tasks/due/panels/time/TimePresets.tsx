@@ -1,6 +1,6 @@
 import { Button, SimpleGrid } from '@mantine/core'
-import { IconCheck } from '@tabler/icons-react'
 import type { ReactElement } from 'react'
+import styles from '../../../due.module.css'
 
 const TIME_PRESETS = ['09:00', '12:00', '18:00', '21:00'] as const
 
@@ -19,8 +19,10 @@ export function TimePresets({ startTime, onPreset }: TimePresetsProps): ReactEle
           <Button
             key={time}
             variant={selected ? 'light' : 'default'}
+            size="sm"
             aria-pressed={selected}
-            leftSection={selected ? <IconCheck size="1rem" aria-hidden /> : undefined}
+            data-active={selected ? true : undefined}
+            className={styles.timePreset}
             onClick={() => {
               onPreset(time)
             }}

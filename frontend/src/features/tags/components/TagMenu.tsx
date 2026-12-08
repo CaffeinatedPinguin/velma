@@ -1,9 +1,9 @@
-import { ActionIcon, Menu, Tooltip } from '@mantine/core'
+import { Menu } from '@mantine/core'
 import { IconDots } from '@tabler/icons-react'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TagResponse } from '../../../shared/api/generated/types'
-import { TOUCH_TARGET_REM } from '../../../shared/ui'
+import { TooltipActionIcon, TOUCH_TARGET_REM } from '../../../shared/ui'
 import type { TagRowActions } from '../model'
 
 interface TagMenuProps {
@@ -19,18 +19,16 @@ interface TagMenuButtonProps {
 
 function TagMenuButton({ label, isPhone }: TagMenuButtonProps): ReactElement {
   return (
-    <Tooltip label={label} events={{ hover: true, focus: true, touch: false }}>
-      <Menu.Target>
-        <ActionIcon
-          variant="subtle"
-          color="gray"
-          aria-label={label}
-          style={isPhone ? { minWidth: TOUCH_TARGET_REM, minHeight: TOUCH_TARGET_REM } : undefined}
-        >
-          <IconDots aria-hidden />
-        </ActionIcon>
-      </Menu.Target>
-    </Tooltip>
+    <Menu.Target>
+      <TooltipActionIcon
+        variant="subtle"
+        color="gray"
+        label={label}
+        style={isPhone ? { minWidth: TOUCH_TARGET_REM, minHeight: TOUCH_TARGET_REM } : undefined}
+      >
+        <IconDots aria-hidden />
+      </TooltipActionIcon>
+    </Menu.Target>
   )
 }
 
@@ -38,9 +36,6 @@ export function TagMenu({ tag, isPhone, actions }: TagMenuProps): ReactElement {
   const { t } = useTranslation()
   return (
     <Menu position="bottom-end" withinPortal>
-      {/* The dots button has no visible text, so its tooltip repeats the
-          accessible name; Menu.Target forwards the tooltip props to the
-          button. */}
       <TagMenuButton label={t('tags.menuLabel', { name: tag.name })} isPhone={isPhone} />
       <Menu.Dropdown>
         <Menu.Item

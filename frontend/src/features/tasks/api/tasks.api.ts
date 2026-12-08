@@ -5,8 +5,10 @@ import type {
   GetTasksQuery,
   ListTaskOccurrencesQuery,
   OccurrenceStatus,
+  PageResponseTagResponse,
   PageResponseTaskResponse,
   SetTaskOccurrenceStatusResponse,
+  TagResponse,
   TaskOccurrenceResponse,
   TaskResponse,
   UpdateTaskRequest,
@@ -15,6 +17,7 @@ import type {
 import { TASK_COUNT_PAGE_SIZE, TASK_PAGE_SIZE } from '../model'
 
 const TASKS_PATH = operationPath('getTasks', {})
+const TAGS_PATH = operationPath('getTags', {})
 
 /** The supported filters of the task list; a missing filter is not sent. */
 export type TaskFilters = Pick<
@@ -64,6 +67,27 @@ export async function listTasks(filters: TaskFilters = {}): Promise<TaskResponse
   return tasks
 }
 
+async function fetchTagPage(page: number): Promise<PageResponseTagResponse> {
+  const response = await serverClient.get<PageResponseTagResponse>(TAGS_PATH, {
+    params: { page, size: TASK_PAGE_SIZE },
+  })
+  return response.data
+}
+
+/**
+ * The tag names of the editor. Tags belong to their own feature, so the tasks
+ * editor reads the generated contract instead of importing that feature.
+ */
+export async function listTaskTagOptions(): Promise<TagResponse[]> {
+  const first = await fetchTagPage(0)
+  const tags = [...first.items]
+  for (let page = 1; page < first.totalPages; page += 1) {
+    const next = await fetchTagPage(page)
+    tags.push(...next.items)
+  }
+  return tags
+}
+
 /** The total of the filtered list from one small page, without downloading its rows. */
 export async function countTasks(filters: TaskFilters = {}): Promise<number> {
   const page = await fetchTaskPage(filters, 0, TASK_COUNT_PAGE_SIZE)
@@ -86,6 +110,10 @@ export async function updateTask(input: UpdateTaskInput): Promise<UpdateTaskResp
   return response.data
 }
 
+export async function deleteTask(id: string): Promise<void> {
+  await serverClient.delete<unknown>(operationPath('deleteTask', { id }))
+}
+
 export async function completeTask(id: string): Promise<TaskResponse> {
   const response = await serverClient.post<TaskResponse>(operationPath('completeTask', { id }))
   return response.data
@@ -94,10 +122,6 @@ export async function completeTask(id: string): Promise<TaskResponse> {
 export async function reopenTask(id: string): Promise<TaskResponse> {
   const response = await serverClient.post<TaskResponse>(operationPath('reopenTask', { id }))
   return response.data
-}
-
-export async function deleteTask(id: string): Promise<void> {
-  await serverClient.delete<unknown>(operationPath('deleteTask', { id }))
 }
 
 export async function listTaskOccurrences(

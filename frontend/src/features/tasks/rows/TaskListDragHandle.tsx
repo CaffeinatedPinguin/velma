@@ -1,5 +1,6 @@
 import { Tooltip, UnstyledButton } from '@mantine/core'
 import type { ReactElement } from 'react'
+import { TOOLTIP_EVENTS } from '../../../shared/ui'
 import styles from '../tasks.module.css'
 import type { TaskListSortableRow } from './useSortableRow'
 
@@ -12,7 +13,8 @@ interface TaskListDragHandleProps {
 }
 
 // The handle is the row's keyboard and precise-pointer activator; its accessible
-// name names the list it moves (mockup, ADR 0008).
+// name names the list it moves (mockup, ADR 0008). It shows only the ⋮⋮ symbol,
+// so the tooltip repeats the name on hover and keyboard focus.
 export function TaskListDragHandle({
   label,
   activatorRef,
@@ -21,9 +23,7 @@ export function TaskListDragHandle({
   disabled,
 }: TaskListDragHandleProps): ReactElement {
   return (
-    // The handle shows only the ⋮⋮ symbol, so the tooltip names it too and
-    // repeats the accessible name on keyboard focus.
-    <Tooltip label={label} events={{ hover: true, focus: true, touch: false }}>
+    <Tooltip label={label} events={TOOLTIP_EVENTS} withArrow>
       <UnstyledButton
         ref={activatorRef}
         className={styles.dragHandle}

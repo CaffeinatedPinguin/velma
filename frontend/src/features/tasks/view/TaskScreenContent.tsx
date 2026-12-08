@@ -12,12 +12,14 @@ interface TaskScreenContentProps {
   readonly model: TaskScreenModel
   readonly filter: TaskScreenFilter
   readonly today: string
+  readonly onOpen: (task: TaskResponse) => void
   readonly onDelete: (task: TaskResponse) => void
 }
 
 interface OpenSectionProps {
   readonly model: TaskScreenModel
   readonly today: string
+  readonly onOpen: (task: TaskResponse) => void
   readonly onDelete: (task: TaskResponse) => void
   readonly emptyTitle: string
 }
@@ -29,12 +31,13 @@ interface OpenSectionProps {
 function OpenSection({
   model,
   today,
+  onOpen,
   onDelete,
   emptyTitle,
 }: OpenSectionProps): ReactElement | null {
   const { t } = useTranslation()
   if (model.open.length > 0) {
-    return <TaskOpenCard model={model} today={today} onDelete={onDelete} />
+    return <TaskOpenCard model={model} today={today} onOpen={onOpen} onDelete={onDelete} />
   }
   if (model.completedTotal === null) {
     return null
@@ -54,6 +57,7 @@ export function TaskScreenContent({
   model,
   filter,
   today,
+  onOpen,
   onDelete,
 }: TaskScreenContentProps): ReactElement {
   const { t } = useTranslation()
@@ -67,8 +71,14 @@ export function TaskScreenContent({
     'inbox' in filter ? t('tasks.list.inboxEmptyTitle') : t('tasks.list.emptyTitle')
   return (
     <>
-      <OpenSection model={model} today={today} onDelete={onDelete} emptyTitle={emptyTitle} />
-      <TaskCompletedCard model={model} today={today} onDelete={onDelete} />
+      <OpenSection
+        model={model}
+        today={today}
+        onOpen={onOpen}
+        onDelete={onDelete}
+        emptyTitle={emptyTitle}
+      />
+      <TaskCompletedCard model={model} today={today} onOpen={onOpen} onDelete={onDelete} />
     </>
   )
 }
