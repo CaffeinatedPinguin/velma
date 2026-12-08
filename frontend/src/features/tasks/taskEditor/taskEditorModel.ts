@@ -244,8 +244,10 @@ export function taskUpdateRequest(values: TaskEditorValues, task: TaskResponse):
   const normalized = normalizedTaskEditorValues(values)
   // The editor only exposes minute precision. Keep stored seconds when that
   // minute has not changed, so editing an unrelated field preserves the due time.
-  const preserveSeconds = (value: string | null, stored: string | null | undefined): string | null =>
-    value !== null && stored?.startsWith(value) ? stored : value
+  const preserveSeconds = (
+    value: string | null,
+    stored: string | null | undefined,
+  ): string | null => (value !== null && stored?.startsWith(value) ? stored : value)
   return {
     title: normalized.title,
     description: normalized.description === '' ? null : normalized.description,
