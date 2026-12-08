@@ -86,7 +86,7 @@ function TagsPageHeader({ notice, onCreate }: TagsPageHeaderProps): ReactElement
   const { t } = useTranslation()
   return (
     <>
-      <div className={styles.header}>
+      <div className={`app-page-header ${styles.header ?? ''}`}>
         <Title order={1}>{t('tags.heading')}</Title>
         <Button onClick={onCreate}>{t('tags.newTag')}</Button>
       </div>

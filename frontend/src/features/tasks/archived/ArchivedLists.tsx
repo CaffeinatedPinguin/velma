@@ -1,4 +1,5 @@
-import { Button, Collapse } from '@mantine/core'
+import { Collapse, UnstyledButton } from '@mantine/core'
+import { IconChevronDown, IconChevronRight } from '@tabler/icons-react'
 import type { ReactElement } from 'react'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -14,6 +15,11 @@ interface ArchivedListsProps {
   readonly archivePending: boolean
   readonly onToggle: () => void
   readonly actions: ArchivedListActions
+}
+
+function SectionChevron({ opened }: { readonly opened: boolean }): ReactElement {
+  const Chevron = opened ? IconChevronDown : IconChevronRight
+  return <Chevron size="1rem" aria-hidden />
 }
 
 // The owner's addition beyond the mockup: the section exists only while at
@@ -32,26 +38,28 @@ export function ArchivedLists({
     return null
   }
   return (
-    <section className={styles.archived} aria-label={t('tasks.archivedHeading')}>
-      <Button
-        variant="subtle"
-        color="gray"
+    <section
+      className={`${styles.card ?? ''} ${styles.archived ?? ''}`}
+      aria-label={t('tasks.archivedHeading')}
+    >
+      <UnstyledButton
         className={styles.sectionToggle}
+        aria-label={t('tasks.archivedHeading')}
         aria-expanded={opened}
         aria-controls={contentId}
         onClick={onToggle}
       >
-        {t('tasks.archivedHeading')}
-      </Button>
+        <span>{t('tasks.archivedHeading')}</span>
+        <span className={styles.sectionCount}>{lists.length}</span>
+        <SectionChevron opened={opened} />
+      </UnstyledButton>
       <Collapse expanded={opened} id={contentId}>
-        <div className={styles.card}>
-          <ArchivedListRows
-            lists={lists}
-            isPhone={isPhone}
-            pending={archivePending}
-            actions={actions}
-          />
-        </div>
+        <ArchivedListRows
+          lists={lists}
+          isPhone={isPhone}
+          pending={archivePending}
+          actions={actions}
+        />
       </Collapse>
     </section>
   )

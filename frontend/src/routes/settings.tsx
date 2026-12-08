@@ -17,7 +17,7 @@ function SettingsPage(): ReactElement {
 
   return (
     <Stack gap="lg" className={styles.page}>
-      <Title order={1} size="h2">
+      <Title order={1} size="h2" className={`app-page-header ${styles.title ?? ''}`}>
         {t('shell.settingsHeading')}
       </Title>
       <ProfileSettings person={me} />

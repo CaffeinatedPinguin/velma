@@ -1,8 +1,3 @@
-.sheet {
-  border: 1px solid var(--app-color-border-soft);
-  background: var(--app-color-surface);
-}
-
 .sheet :global(.mantine-Modal-body),
 .sheet :global(.mantine-Drawer-body) {
   padding: 0;
@@ -30,8 +25,14 @@
   gap: var(--mantine-spacing-xs);
 }
 
-.preset {
+.preset,
+.reminderPreset {
+  height: max(1.875rem, var(--app-size-hit-min));
+  border-color: var(--app-color-border-soft);
+  border-radius: 1rem;
+  background: var(--app-color-chip);
   font-size: 0.8125rem;
+  font-weight: 500;
 }
 
 .preset[data-active='true'],
@@ -119,6 +120,18 @@
 .section {
   display: flex;
   flex-direction: column;
+  margin: 0 var(--mantine-spacing-md) var(--mantine-spacing-xs);
+  border: 1px solid var(--app-color-border-soft);
+  border-radius: var(--app-radius-panel);
+}
+
+.section .row {
+  border-top: 0;
+}
+
+.reminderChip {
+  background: var(--app-color-selected);
+  color: var(--app-color-accent-text);
 }
 
 .reminderChips,
@@ -161,7 +174,7 @@
   gap: var(--mantine-spacing-sm);
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
   border-top: 1px solid var(--app-color-border-soft);
-  background: var(--app-color-surface);
+  background: var(--app-color-raised);
 }
 
 .footerStart {
@@ -198,11 +211,15 @@
   color: var(--app-color-text-muted);
 }
 
-/* The desktop panel card is a second card beside the sheet, never an overlay. */
+/* The desktop panel stands beside the sheet on the same surface, split by one
+   line, never a card in a card or a second overlay. */
 .panel {
   flex: 0 0 auto;
+  align-self: stretch;
+  border-width: 0 0 0 1px;
   border-color: var(--app-color-border-soft);
-  background: var(--app-color-surface);
+  border-radius: 0;
+  background: transparent;
 }
 
 .panelFooter {
@@ -213,7 +230,7 @@
   gap: var(--mantine-spacing-sm);
   padding-block: var(--mantine-spacing-sm);
   border-top: 1px solid var(--app-color-border-soft);
-  background: var(--app-color-surface);
+  background: var(--app-color-raised);
 }
 
 @media (max-width: 47.99em) {
@@ -223,16 +240,5 @@
     flex: 1 1 auto;
     width: 100%;
     max-width: 100%;
-  }
-
-  .sheet::before,
-  .panelDrawer::before {
-    display: block;
-    width: 2.25rem;
-    height: 0.25rem;
-    margin: var(--mantine-spacing-xs) auto 0;
-    border-radius: 0.125rem;
-    background: var(--app-color-border-default);
-    content: '';
   }
 }

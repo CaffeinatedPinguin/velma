@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { isNotFoundException } from '../../../shared/api'
+import { ApiException, isNotFoundException } from '../../../shared/api'
+import { ErrorCode } from '../../../shared/api/generated/enums'
 import type { TaskListResponse } from '../../../shared/api/generated/types'
 import { useDeleteTaskList } from '../api/taskLists.queries'
 
@@ -33,7 +34,9 @@ export function useTaskListDelete(
             onMissing()
             return
           }
-          setError(t('tasks.deleteError'))
+          const notEmpty =
+            failure instanceof ApiException && failure.code === ErrorCode.TASK_LIST_NOT_EMPTY
+          setError(t(notEmpty ? 'tasks.error.task_list_not_empty' : 'tasks.deleteError'))
         },
       })
     },

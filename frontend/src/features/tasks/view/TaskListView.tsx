@@ -1,6 +1,7 @@
+import { useMediaQuery } from '@mantine/hooks'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChoiceSegmentedControl } from '../../../shared/ui'
+import { ChoiceSegmentedControl, MOBILE_QUERY } from '../../../shared/ui'
 import { useTaskList } from '../api/taskLists.queries'
 import { KanbanBoard } from '../kanban/KanbanBoard'
 import { ListViewMode } from './listViewMode'
@@ -28,6 +29,7 @@ export function TaskListView({
 }: TaskListViewProps): ReactElement {
   const { t } = useTranslation()
   const list = useTaskList(listId)
+  const isPhone = useMediaQuery(MOBILE_QUERY)
   const title = list.data?.name ?? ''
   const control = (
     <ChoiceSegmentedControl
@@ -37,6 +39,7 @@ export function TaskListView({
         { value: ListViewMode.LIST, label: t('tasks.kanban.view.list') },
         { value: ListViewMode.KANBAN, label: t('tasks.kanban.view.kanban') },
       ]}
+      fullWidth={isPhone}
       onChange={onViewChange}
     />
   )

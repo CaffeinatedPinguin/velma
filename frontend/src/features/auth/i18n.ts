@@ -19,6 +19,12 @@ export const resources = {
         loginError: 'Nie udało się zalogować. Spróbuj ponownie.',
         providerError:
           'Nie udało się połączyć z dostawcą logowania. Spróbuj ponownie albo zaloguj się kontem lokalnym.',
+        rateLimited: 'Zbyt wiele prób logowania. Spróbuj ponownie za {{time}}.',
+        minutes: '{{count}} min',
+        seconds: '{{count}} s',
+        waitHint: 'Czas do kolejnej próby',
+        infoHint: 'Informacja',
+        errorHint: 'Błąd',
         sessionExpired: {
           heading: 'Sesja wygasła',
           message: 'Zaloguj się ponownie. Wrócisz do miejsca, w którym byłeś: {{target}}.',
@@ -32,8 +38,11 @@ export const resources = {
           'Ta sesja została zakończona z innego urządzenia. Zaloguj się ponownie, aby kontynuować.',
         submit: 'Zaloguj ponownie',
       },
-      home: {
-        heading: 'Witaj, {{name}}',
+      screens: {
+        lists: 'Moje listy',
+        inbox: 'Skrzynka',
+        list: 'lista zadań',
+        kanban: 'Kanban',
       },
     },
   },
@@ -57,6 +66,12 @@ export const resources = {
         loginError: 'Could not sign in. Try again.',
         providerError:
           'Could not connect to the sign-in provider. Try again or sign in with a local account.',
+        rateLimited: 'Too many sign-in attempts. Try again in {{time}}.',
+        minutes: '{{count}} min',
+        seconds: '{{count}} s',
+        waitHint: 'Time until the next attempt',
+        infoHint: 'Information',
+        errorHint: 'Error',
         sessionExpired: {
           heading: 'Session expired',
           message: 'Sign in again. You will return to where you were: {{target}}.',
@@ -69,8 +84,11 @@ export const resources = {
         otherDevice: 'This session was ended from another device. Sign in again to continue.',
         submit: 'Sign in again',
       },
-      home: {
-        heading: 'Welcome, {{name}}',
+      screens: {
+        lists: 'My lists',
+        inbox: 'Inbox',
+        list: 'task list',
+        kanban: 'Kanban',
       },
     },
   },

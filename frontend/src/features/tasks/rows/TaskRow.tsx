@@ -1,9 +1,10 @@
-import { Checkbox } from '@mantine/core'
+import { Checkbox, Tooltip, VisuallyHidden } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { IconRepeat } from '@tabler/icons-react'
 import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Recurrence, TaskPriority, TaskResponse } from '../../../shared/api/generated/types'
+import { TOOLTIP_EVENTS } from '../../../shared/ui'
 import { MOBILE_QUERY } from '../model'
 import styles from '../screens.module.css'
 import { TaskPriorityMark } from './TaskPriorityMark'
@@ -50,6 +51,20 @@ interface TaskRowMetaProps {
   readonly priority: TaskPriority
 }
 
+/** The short rule; the tooltip says in full that the task repeats. */
+function TaskRowRepeating({ recurrence }: { readonly recurrence: Recurrence }): ReactElement {
+  const { t } = useTranslation()
+  const rule = t(`tasks.recurrence.${recurrence.toLowerCase()}`)
+  const full = t('tasks.row.repeating', { rule })
+  return (
+    <span className={styles.taskRepeating} title={full}>
+      <IconRepeat size="0.75rem" aria-hidden />
+      <span aria-hidden>{rule}</span>
+      <VisuallyHidden>{full}</VisuallyHidden>
+    </span>
+  )
+}
+
 function TaskRowMeta({
   meta,
   overdue,
@@ -61,21 +76,12 @@ function TaskRowMeta({
   if (priority === 'NONE' && !skipped && meta === null && recurrence === null) {
     return null
   }
-  const repeating =
-    recurrence === null
-      ? null
-      : t('tasks.row.repeating', { rule: t(`tasks.recurrence.${recurrence.toLowerCase()}`) })
   return (
     <span className={styles.taskMeta} data-overdue={overdue}>
       <TaskPriorityMark priority={priority} />
       {skipped ? <span className={styles.taskSkipped}>{t('tasks.row.skipped')}</span> : null}
       {meta}
-      {repeating === null ? null : (
-        <span className={styles.taskRepeating}>
-          <IconRepeat size="0.75rem" aria-hidden />
-          {repeating}
-        </span>
-      )}
+      {recurrence === null ? null : <TaskRowRepeating recurrence={recurrence} />}
     </span>
   )
 }
@@ -157,7 +163,34 @@ function TaskRowBody({
   )
 }
 
-function TaskRowHandle({ drag }: { readonly drag: TaskRowDrag }): ReactElement {
+/** A series has no box on a list; the mark keeps the titles aligned. */
+function TaskRowSeriesMark(): ReactElement {
+  const { t } = useTranslation()
+  const label = t('tasks.row.series')
+  return (
+    <Tooltip label={label} events={TOOLTIP_EVENTS} withArrow>
+      <span className={styles.taskToggle} title={label}>
+        <IconRepeat size="1rem" aria-hidden />
+      </span>
+    </Tooltip>
+  )
+}
+
+/** The box of a task, or the series mark where the API completes occurrences. */
+function TaskRowLead({
+  toggle,
+  ...rest
+}: Omit<TaskRowToggleBoxProps, 'toggle'> & {
+  readonly toggle: TaskRowToggle | null
+}): ReactElement {
+  return toggle === null ? <TaskRowSeriesMark /> : <TaskRowToggleBox {...rest} toggle={toggle} />
+}
+
+/** The handle of a precise pointer; a touch holds the row body instead. */
+function TaskRowHandle({ drag }: { readonly drag?: TaskRowDrag | undefined }): ReactElement | null {
+  if (drag === undefined || drag.viaBody) {
+    return null
+  }
   return (
     <TaskListDragHandle
       label={drag.label}
@@ -201,11 +234,9 @@ export function TaskRow({
       data-dragging={drag?.dragging === true ? true : undefined}
       style={drag?.style}
     >
-      {drag === undefined || drag.viaBody ? null : <TaskRowHandle drag={drag} />}
+      <TaskRowHandle drag={drag} />
       <span className={styles.taskPriority} data-priority={task.priority} aria-hidden />
-      {toggle === null ? null : (
-        <TaskRowToggleBox title={task.title} state={state} toggle={toggle} />
-      )}
+      <TaskRowLead title={task.title} state={state} toggle={toggle} />
       <TaskRowBody
         title={task.title}
         meta={meta}
@@ -216,7 +247,7 @@ export function TaskRow({
         drag={drag}
         onOpen={onOpen}
       />
-      {action === undefined ? null : <span className={styles.taskAction}>{action}</span>}
+      <span className={styles.taskAction}>{action}</span>
     </li>
   )
 }

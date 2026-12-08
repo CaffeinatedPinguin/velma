@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import type { TaskResponse } from '../../../shared/api/generated/types'
 import type { BoardColumn } from './model'
 import { columnIdOf } from './model'
+import styles from './kanban.module.css'
 
 interface KanbanCardMenuProps {
   readonly task: TaskResponse
@@ -62,7 +63,7 @@ export function KanbanCardMenu({
     <Menu position="bottom-end" withinPortal>
       <Tooltip label={label} events={{ hover: true, focus: true, touch: false }}>
         <Menu.Target>
-          <ActionIcon variant="subtle" color="gray" aria-label={label}>
+          <ActionIcon variant="subtle" color="gray" aria-label={label} className={styles.cardMenu}>
             <IconDots aria-hidden />
           </ActionIcon>
         </Menu.Target>

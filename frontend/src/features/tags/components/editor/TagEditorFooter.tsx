@@ -14,7 +14,7 @@ export function TagEditorFooter({ model }: TagEditorFooterProps): ReactElement {
     <div className={styles.footer}>
       {model.canDelete ? (
         <Button
-          variant="default"
+          variant="outline"
           color="red"
           className={styles.footerDelete}
           onClick={model.requestDelete}

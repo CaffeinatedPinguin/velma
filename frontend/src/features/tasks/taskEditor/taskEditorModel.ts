@@ -19,6 +19,7 @@ import {
 /** The API limit of tags on one task. */
 export const TASK_TAGS_MAX_COUNT = 20
 
+const LOCAL_DATE_TIME_LENGTH = 'YYYY-MM-DDTHH:mm'.length
 const SUNDAY = 0
 const SATURDAY = 6
 const WEEKEND_DAYS: readonly number[] = [SUNDAY, SATURDAY]
@@ -181,14 +182,19 @@ export const taskEditorSchema = z.object(taskEditorShape).superRefine((values, c
 export type TaskEditorValues = z.infer<typeof taskEditorSchema>
 
 /** The editable copy of the task; every API field is present from the first render. */
+/** The server sends seconds; the editor works in minutes. */
+function toMinutes(value: string | null | undefined): string | null {
+  return value?.slice(0, LOCAL_DATE_TIME_LENGTH) ?? null
+}
+
 export function taskEditorValues(task: TaskResponse): TaskEditorValues {
   return {
     title: task.title,
     description: task.description ?? '',
     startDate: task.startDate ?? null,
     endDateExclusive: task.endDateExclusive ?? null,
-    startAt: task.startAt ?? null,
-    endAt: task.endAt ?? null,
+    startAt: toMinutes(task.startAt),
+    endAt: toMinutes(task.endAt),
     listId: task.listId ?? null,
     kanbanColumnId: task.kanbanColumnId ?? null,
     priority: task.priority,

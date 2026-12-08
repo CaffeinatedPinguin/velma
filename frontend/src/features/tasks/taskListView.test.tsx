@@ -163,7 +163,7 @@ describe('the list view query', () => {
 })
 
 describe('a list deleted elsewhere', () => {
-  it('returns to Today on the next entry to its address after a first entry', async () => {
+  it('shows not-found on the next entry to its address after a first entry', async () => {
     const requests = mockApi(deleteResponder())
     const { router } = renderApp('/lists')
     await screen.findAllByText('Praca')
@@ -192,9 +192,7 @@ describe('a list deleted elsewhere', () => {
     await act(async () => {
       await router.navigate({ to: '/lists/$listId', params: { listId: LIST_HOME.id } })
     })
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/')
-    })
+    expect(await screen.findByRole('heading', { name: 'Nie znaleziono' })).toBeTruthy()
   })
 })
 

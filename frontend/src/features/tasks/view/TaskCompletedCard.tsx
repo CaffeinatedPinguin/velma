@@ -4,8 +4,8 @@ import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MOBILE_QUERY, TOUCH_TARGET_REM } from '../../../shared/ui'
 import { TaskListsStatus } from '../model'
-import { TaskCountText } from '../rows/TaskCountText'
 import { TaskLoadingRows, TaskLoadError } from '../rows/TaskScreenStates'
+import { TaskShortCount } from '../rows/TaskShortCount'
 import styles from '../screens.module.css'
 import { TaskListItemRow } from './TaskListItemRow'
 import type { TaskScreenModel } from './taskScreenModel'
@@ -60,9 +60,7 @@ export function TaskCompletedCard({ model, screen }: TaskCompletedCardProps): Re
       <header className={styles.completedHeader}>
         <h2 className={styles.groupTitle}>{t('tasks.list.completed')}</h2>
         {model.completed.total === null ? null : (
-          <span className={styles.completedCount}>
-            <TaskCountText count={model.completed.total} />
-          </span>
+          <TaskShortCount count={model.completed.total} className={styles.completedCount} />
         )}
         <span className={styles.completedAction}>
           <Button

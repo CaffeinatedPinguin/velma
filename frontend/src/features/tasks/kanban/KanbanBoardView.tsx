@@ -119,7 +119,6 @@ function DesktopBoard({ view, handlers }: DesktopBoardProps): ReactElement {
   }
   return (
     <div className={styles.root}>
-      <KanbanToolbar onAddColumn={handlers.onAddColumn} hasColumns={hasColumns} />
       {hasColumns ? null : (
         <Text size="sm" c="dimmed">
           {t('tasks.kanban.emptyColumnsHint')}
@@ -132,7 +131,10 @@ function DesktopBoard({ view, handlers }: DesktopBoardProps): ReactElement {
         onDragCancel={drag.clear}
         onDragEnd={onDragEnd}
       >
-        <BoardGrid view={view} handlers={columnHandlers} />
+        <div className={styles.boardRow}>
+          <BoardGrid view={view} handlers={columnHandlers} />
+          <KanbanToolbar onAddColumn={handlers.onAddColumn} hasColumns={hasColumns} />
+        </div>
         <BoardOverlay active={drag.active} tagNames={view.tagNames} today={view.today} />
       </DndContext>
     </div>

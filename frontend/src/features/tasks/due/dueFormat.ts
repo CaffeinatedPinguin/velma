@@ -9,6 +9,8 @@ const LOCAL_DATE_FORMAT = 'YYYY-MM-DD'
 const DATE_TIME_SEPARATOR = 'T'
 const ONE_DAY = 1
 const TOMORROW_OFFSET = 1
+const RELATIVE_PAST_DAYS = 2
+const MINUTES_END = 'HH:mm'.length
 
 function capitalize(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1)
@@ -38,9 +40,10 @@ function datePart(value: string): string {
   return date
 }
 
+/** The server sends seconds; the interface shows hours and minutes. */
 function timePart(value: string): string {
   const [, time = ''] = value.split(DATE_TIME_SEPARATOR)
-  return time
+  return time.slice(0, MINUTES_END)
 }
 
 /**
@@ -61,13 +64,23 @@ export function taskDueDate(task: TaskDueFields): string | null {
   return null
 }
 
+/** "Wczoraj" and "przedwczoraj" for the two days before today, else the date. */
+function rowDay(date: string, today: string, locale: string): string {
+  const offset = dayjs(date).diff(dayjs(today), 'day')
+  if (offset < 0 && offset >= -RELATIVE_PAST_DAYS) {
+    const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+    return capitalize(relative.format(offset, 'day'))
+  }
+  return formatDueDate(date, locale)
+}
+
 function pointMeta(task: TaskDueFields, today: string, locale: string): string | null {
   if (task.startAt === undefined || task.startAt === null) {
     return null
   }
   const date = datePart(task.startAt)
   const time = timePart(task.startAt)
-  return date === today ? time : `${formatDueDate(date, locale)}, ${time}`
+  return date === today ? time : `${rowDay(date, today, locale)}, ${time}`
 }
 
 function timedRangeMeta(task: TaskDueFields, today: string, locale: string): string | null {
@@ -83,7 +96,7 @@ function timedRangeMeta(task: TaskDueFields, today: string, locale: string): str
   const endDate = datePart(task.endAt)
   const times = `${timePart(task.startAt)}${RANGE_DASH}${timePart(task.endAt)}`
   if (startDate === endDate) {
-    return startDate === today ? times : `${formatDueDate(startDate, locale)}, ${times}`
+    return startDate === today ? times : `${rowDay(startDate, today, locale)}, ${times}`
   }
   return `${formatDueDate(startDate, locale)}, ${timePart(task.startAt)}${RANGE_DASH}${formatDueDate(endDate, locale)}, ${timePart(task.endAt)}`
 }
@@ -107,7 +120,7 @@ function allDayMeta(
     // spans several days. A screen without a heading keeps every date.
     return hideGroupDay && lastDay === today && task.overdue !== true
       ? null
-      : formatDueDate(lastDay, locale)
+      : rowDay(lastDay, today, locale)
   }
   return formatDueDateRange(task.startDate, lastDay, locale)
 }

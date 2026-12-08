@@ -15,18 +15,10 @@ import { useTranslation } from 'react-i18next'
 import { useLogout } from '../../features/auth'
 import { TaskListsNav } from '../../features/tasks'
 import { RoutePath } from '../../shared/routing/paths'
+import { BrandMark } from '../../shared/ui'
 import styles from './shell.module.css'
 
 const ADD_ICON_SIZE = '1rem'
-
-function Brand(): ReactElement {
-  const { t } = useTranslation()
-  return (
-    <Text fw={700} size="lg" px="xs">
-      {t('common.appName')}
-    </Text>
-  )
-}
 
 /** The desktop "+ Add" button; its menu has one entry until notes arrive. */
 export function DesktopAddAction({ onAdd }: { readonly onAdd: () => void }): ReactElement {
@@ -53,10 +45,10 @@ export function DesktopAddAction({ onAdd }: { readonly onAdd: () => void }): Rea
   )
 }
 
-function ShellNavigation({ pathname }: { readonly pathname: string }): ReactElement {
+function TaskNavigation({ pathname }: { readonly pathname: string }): ReactElement {
   const { t } = useTranslation()
   return (
-    <Stack gap="xs" component="nav">
+    <Stack gap="0" component="nav">
       <NavLink
         component={Link}
         to={RoutePath.TODAY}
@@ -72,6 +64,15 @@ function ShellNavigation({ pathname }: { readonly pathname: string }): ReactElem
         leftSection={<IconClock className={styles.icon} aria-hidden />}
       />
       <TaskListsNav pathname={pathname} />
+    </Stack>
+  )
+}
+
+/** Tags, settings and sign-out, separated at the bottom of the sidebar. */
+function GlobalNavigation({ pathname }: { readonly pathname: string }): ReactElement {
+  const { t } = useTranslation()
+  return (
+    <Stack gap="0" mt="auto" className={styles.sidebarFoot}>
       <NavLink
         component={Link}
         to={RoutePath.TAGS}
@@ -86,27 +87,25 @@ function ShellNavigation({ pathname }: { readonly pathname: string }): ReactElem
         label={t('shell.nav.settings')}
         leftSection={<IconSettings className={styles.icon} aria-hidden />}
       />
+      <LogoutEntry />
     </Stack>
   )
 }
 
-function LogoutButton(): ReactElement {
+function LogoutEntry(): ReactElement {
   const { t } = useTranslation()
   const logout = useLogout()
   return (
-    <Button
-      variant="subtle"
-      color="gray"
-      fullWidth
-      className={styles.touchTarget}
+    <NavLink
+      component="button"
+      type="button"
+      label={t('shell.logout')}
       leftSection={<IconLogout className={styles.icon} aria-hidden />}
-      loading={logout.isPending}
+      disabled={logout.isPending}
       onClick={() => {
         logout.mutate()
       }}
-    >
-      {t('shell.logout')}
-    </Button>
+    />
   )
 }
 
@@ -114,12 +113,12 @@ function LogoutButton(): ReactElement {
 // page keeps its state when the layout switches between desktop and phone.
 export function DesktopSidebar({ pathname }: { readonly pathname: string }): ReactElement {
   return (
-    <Stack h="100%" gap="xs">
-      <Brand />
-      <ShellNavigation pathname={pathname} />
-      <Stack mt="auto">
-        <LogoutButton />
-      </Stack>
+    <Stack h="100%" gap="sm">
+      <div className={styles.brand}>
+        <BrandMark />
+      </div>
+      <TaskNavigation pathname={pathname} />
+      <GlobalNavigation pathname={pathname} />
     </Stack>
   )
 }

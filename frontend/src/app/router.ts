@@ -2,6 +2,7 @@ import { createRouter } from '@tanstack/react-router'
 import type { RouterHistory } from '@tanstack/react-router'
 import type { QueryClient } from '@tanstack/react-query'
 import { rootRoute } from '../routes/__root'
+import { RouteError, RouteNotFound, RoutePending } from './routeStates'
 import { appLayoutRoute } from '../routes/app'
 import { homeRoute } from '../routes/home'
 import { loggedOutRoute } from '../routes/logged-out'
@@ -29,6 +30,9 @@ const routeTree = rootRoute.addChildren([
   loggedOutRoute,
 ])
 
+/** A fast load shows no skeleton at all; a slow one shows it after this delay. */
+const ROUTE_PENDING_DELAY_MS = 200
+
 const createRouterForTree = createRouter<typeof routeTree>
 
 export type AppRouter = ReturnType<typeof createRouterForTree>
@@ -37,6 +41,11 @@ export function createAppRouter(queryClient: QueryClient, history?: RouterHistor
   return createRouterForTree({
     routeTree,
     context: { queryClient },
+    defaultPendingComponent: RoutePending,
+    defaultErrorComponent: RouteError,
+    defaultNotFoundComponent: RouteNotFound,
+    defaultPendingMs: ROUTE_PENDING_DELAY_MS,
+    defaultPendingMinMs: 0,
     ...(history === undefined ? {} : { history }),
   })
 }

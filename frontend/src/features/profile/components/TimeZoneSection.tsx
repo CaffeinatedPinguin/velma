@@ -1,8 +1,8 @@
-import { Autocomplete, Button, Group, Stack, Text } from '@mantine/core'
-import type { ReactElement } from 'react'
+import { Autocomplete, Button, Group, Text } from '@mantine/core'
+import type { ReactElement, ReactNode } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { TOUCH_TARGET_REM } from '../../../shared/ui'
+import { SectionFooter, SettingRow, TOUCH_TARGET_REM } from '../../../shared/ui'
 import type { TimeZoneSectionProps } from '../model'
 
 const SUPPORTED_TIME_ZONES = Intl.supportedValuesOf('timeZone')
@@ -18,7 +18,7 @@ function DefaultRow({ effectiveZone, hasOwnZone, onReset }: DefaultRowProps): Re
   const { t } = useTranslation()
   return (
     <Group gap="sm" wrap="wrap">
-      <Text size="sm" c="dimmed">
+      <Text size="xs" c="dimmed">
         {t('profile.timeZone.default', { zone: effectiveZone })}
       </Text>
       {hasOwnZone ? (
@@ -40,7 +40,7 @@ interface FooterProps {
 function Footer({ dirty, saveAllowed, onCancel, onSave }: FooterProps): ReactElement {
   const { t } = useTranslation()
   return (
-    <Group justify="flex-end" gap="sm">
+    <SectionFooter>
       <Button
         variant="default"
         disabled={!dirty}
@@ -57,8 +57,45 @@ function Footer({ dirty, saveAllowed, onCancel, onSave }: FooterProps): ReactEle
       >
         {t('profile.timeZone.save')}
       </Button>
-    </Group>
+    </SectionFooter>
   )
+}
+
+interface ZoneInputProps {
+  readonly value: string
+  readonly error: ReactNode
+  readonly onChange: (value: string) => void
+  readonly onLeft: (left: boolean) => void
+}
+
+function ZoneInput({ value, error, onChange, onLeft }: ZoneInputProps): ReactElement {
+  const { t } = useTranslation()
+  return (
+    <Autocomplete
+      aria-label={t('profile.timeZone.label')}
+      data={SUPPORTED_TIME_ZONES}
+      limit={MAX_OPTIONS}
+      value={value}
+      error={error}
+      autoComplete="off"
+      onChange={onChange}
+      onFocus={() => {
+        onLeft(false)
+      }}
+      onBlur={() => {
+        onLeft(true)
+      }}
+    />
+  )
+}
+
+/** True once the draft can no longer become a supported zone by typing on. */
+function isUnknownZone(draft: string, left: boolean): boolean {
+  if (SUPPORTED_TIME_ZONES.includes(draft)) {
+    return false
+  }
+  const typed = draft.toLowerCase()
+  return left || !SUPPORTED_TIME_ZONES.some((zone) => zone.toLowerCase().includes(typed))
 }
 
 // The time zone is the only setting with a draft: typing or picking a zone does
@@ -67,31 +104,31 @@ function Footer({ dirty, saveAllowed, onCancel, onSave }: FooterProps): ReactEle
 export function TimeZoneSection(props: TimeZoneSectionProps): ReactElement {
   const { t } = useTranslation()
   const [draft, setDraft] = useState(props.value)
+  const [left, setLeft] = useState(false)
   const dirty = draft !== props.value
-  const known = SUPPORTED_TIME_ZONES.includes(draft)
+  const unknown = dirty && isUnknownZone(draft, left)
 
   return (
-    <Stack gap="sm">
-      <Autocomplete
-        label={t('profile.timeZone.label')}
-        data={SUPPORTED_TIME_ZONES}
-        limit={MAX_OPTIONS}
-        value={draft}
-        error={props.error}
-        autoComplete="off"
-        onChange={setDraft}
-      />
-      <DefaultRow
-        effectiveZone={props.effectiveZone}
-        hasOwnZone={props.hasOwnZone}
-        onReset={() => {
-          setDraft(props.effectiveZone)
-          props.onReset()
-        }}
-      />
+    <>
+      <SettingRow label={t('profile.timeZone.label')}>
+        <ZoneInput
+          value={draft}
+          error={props.error ?? (unknown ? t('profile.timeZone.unknown') : undefined)}
+          onChange={setDraft}
+          onLeft={setLeft}
+        />
+        <DefaultRow
+          effectiveZone={props.effectiveZone}
+          hasOwnZone={props.hasOwnZone}
+          onReset={() => {
+            setDraft(props.effectiveZone)
+            props.onReset()
+          }}
+        />
+      </SettingRow>
       <Footer
         dirty={dirty}
-        saveAllowed={known}
+        saveAllowed={SUPPORTED_TIME_ZONES.includes(draft)}
         onCancel={() => {
           setDraft(props.value)
         }}
@@ -99,6 +136,6 @@ export function TimeZoneSection(props: TimeZoneSectionProps): ReactElement {
           props.onSave(draft)
         }}
       />
-    </Stack>
+    </>
   )
 }

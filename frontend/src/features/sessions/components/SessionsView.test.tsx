@@ -1,3 +1,4 @@
+import { TOUCH_TARGET_REM } from '../../../shared/ui'
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../../../app/i18n'
@@ -130,8 +131,7 @@ describe('SessionsView translation and touch targets', () => {
     renderSessions()
 
     for (const button of screen.getAllByRole('button')) {
-      expect(button.style.minHeight).toBe('2.75rem')
-      expect(Number.parseFloat(button.style.minHeight) * 16).toBeGreaterThanOrEqual(44)
+      expect(button.style.minHeight).toBe(TOUCH_TARGET_REM)
     }
   })
 })

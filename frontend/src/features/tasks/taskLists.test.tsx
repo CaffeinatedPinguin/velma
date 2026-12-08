@@ -182,20 +182,19 @@ describe('list names from the API', () => {
 })
 
 describe('a list view route', () => {
-  it('returns to Today when the list does not exist', async () => {
+  it('shows the not-found state when the list does not exist', async () => {
     mockApi(taskListsResponder())
-    const { router } = renderApp(`/lists/${MISSING_LIST_ID}`)
+    renderApp(`/lists/${MISSING_LIST_ID}`)
 
-    expect(await screen.findByText('Witaj, Anna')).toBeTruthy()
-    expect(router.state.location.pathname).toBe('/')
+    expect(await screen.findByRole('heading', { name: 'Nie znaleziono' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Przejdź do Dziś' })).toBeTruthy()
   })
 
-  it('returns to Today for a malformed id without a detail request', async () => {
+  it('shows the not-found state for a malformed id without a detail request', async () => {
     const requests = mockApi(taskListsResponder())
-    const { router } = renderApp('/lists/not-a-list-id')
+    renderApp('/lists/not-a-list-id')
 
-    expect(await screen.findByText('Witaj, Anna')).toBeTruthy()
-    expect(router.state.location.pathname).toBe('/')
+    expect(await screen.findByRole('heading', { name: 'Nie znaleziono' })).toBeTruthy()
     expect(hasRequest(requests, 'GET', taskListPath('not-a-list-id'))).toBe(false)
   })
 })

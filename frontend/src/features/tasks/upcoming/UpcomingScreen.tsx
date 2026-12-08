@@ -1,6 +1,7 @@
 import { Stack } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useBusinessDate } from '../../../shared/date'
+import { TaskListsStatus } from '../model'
 import { TaskToggleAlert } from '../rows/TaskToggleAlert'
 import styles from '../screens.module.css'
 import { TaskEditorHost } from '../taskEditor/TaskEditorHost'
@@ -23,7 +24,7 @@ export function UpcomingScreen({ timeZone }: UpcomingScreenProps): ReactElement 
     <TaskEditorHost timeZone={timeZone} today={today}>
       {(openTask) => (
         <Stack gap="md" className={styles.page}>
-          <UpcomingHeader count={model.count} />
+          <UpcomingHeader count={model.status === TaskListsStatus.READY ? model.count : null} />
           <TaskToggleAlert toggles={model.toggles} />
           <UpcomingContent model={model} onOpen={openTask} />
         </Stack>

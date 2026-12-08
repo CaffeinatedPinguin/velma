@@ -6,7 +6,7 @@ import { TaskRow } from '../rows/TaskRow'
 import type { TaskRowDrag, TaskRowToggle } from '../rows/TaskRow'
 import { TaskRowState } from '../rows/taskRowState'
 import { useSortableRow } from '../rows/useSortableRow'
-import styles from '../screens.module.css'
+import { TaskRowMetaLine } from '../rows/TaskRowMetaLine'
 import { TaskRowMenu } from './TaskRowMenu'
 import { TaskRowVariant } from './taskRowView'
 import type { TaskRowActions, TaskRowView } from './taskRowView'
@@ -43,27 +43,6 @@ function rowToggle(
       onToggle(task, !completed)
     },
   }
-}
-
-interface TaskRowMetaLineProps {
-  readonly due: string | null
-  readonly tag: string | null
-}
-
-function TaskRowMetaLine({ due, tag }: TaskRowMetaLineProps): ReactElement | null {
-  if (due === null && tag === null) {
-    return null
-  }
-  return (
-    <>
-      {tag === null ? null : (
-        <span className={styles.taskTag} title={tag}>
-          {tag}
-        </span>
-      )}
-      {due === null ? null : <span className={styles.taskDue}>{due}</span>}
-    </>
-  )
 }
 
 function TaskListItemRowBody({

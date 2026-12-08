@@ -1,8 +1,8 @@
 .layout {
   /* One width for the inspector column and the space reserved on its left.
-     34vw keeps the mockup proportion while `position: fixed` resolves against
+     44vw keeps the mockup proportion while `position: fixed` resolves against
      the viewport, not the main area. */
-  --editor-panel-width: clamp(20rem, 34vw, 40rem);
+  --editor-panel-width: clamp(20rem, 44vw, 40rem);
   display: flex;
   align-items: flex-start;
   gap: var(--mantine-spacing-md);
@@ -158,15 +158,18 @@
   padding-inline: var(--mantine-spacing-xs);
   border: 1px solid var(--app-color-border-soft);
   border-radius: var(--app-radius-control);
-  background: var(--app-color-page);
+  background: var(--app-color-subtle);
   color: var(--app-color-text-body);
   font-size: 0.75rem;
   font-weight: 500;
 }
 
 .propertyButton[data-set='true'] {
-  border-color: var(--app-color-border-default);
   color: var(--app-color-text-heading);
+}
+
+.propertyButton[data-property='due'][data-set='true'] {
+  border-color: var(--app-color-accent-text);
 }
 
 .propertyButton[data-invalid='true'] {
@@ -176,10 +179,12 @@
 
 /* The priority reads as a word too; the colour only repeats it (ADR 0009). */
 .propertyButton[data-priority='HIGH'] {
+  border-color: var(--app-color-danger);
   color: var(--app-color-danger);
 }
 
 .propertyButton[data-priority='MEDIUM'] {
+  border-color: var(--app-color-priority-medium);
   color: var(--app-color-warning-text);
 }
 
@@ -390,7 +395,8 @@
      editor inside the shell's create layout, and its content must not lose the
      column twice. */
   .layout[data-editor-open='true'] > .content {
-    margin-right: calc(var(--editor-panel-width) - var(--mantine-spacing-md));
+    margin-right: var(--editor-panel-width);
+    opacity: 0.65;
   }
 
   .panel {
@@ -429,6 +435,20 @@
     min-height: 4.5rem;
     padding-inline: calc(var(--mantine-spacing-md) + env(safe-area-inset-left))
       calc(var(--mantine-spacing-md) + env(safe-area-inset-right));
+  }
+
+  /* Inside the padded scroll area the bar needs no padding or line of its own. */
+  .scroll .propertyBar {
+    padding-inline: 0;
+    border-top: 0;
+  }
+
+  .footerActions {
+    flex: 1;
+  }
+
+  .footerActions > * {
+    flex: 1;
   }
 
   /* Six 44 px chips with a short value still fit in two lines on 390 px; the

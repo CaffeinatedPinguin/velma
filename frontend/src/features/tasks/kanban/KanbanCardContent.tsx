@@ -43,16 +43,16 @@ export function KanbanCardContent({ task, tagNames, today }: KanbanCardContentPr
     <div>
       <span className={styles.cardTitle}>{task.title}</span>
       <div className={styles.cardMeta}>
-        <TaskPriorityMark priority={task.priority} />
+        <TaskPriorityMark priority={task.priority} dot />
         {due === null ? null : (
           <span className={styles.due} data-overdue={task.overdue || undefined}>
             {due}
           </span>
         )}
         {repeating === null ? null : (
-          <span className={styles.recurrence}>
-            <IconRepeat size="0.75rem" aria-hidden />
-            {repeating}
+          <span className={styles.recurrence} title={repeating}>
+            <IconRepeat size="0.75rem" aria-label={repeating} />
+            {rule}
           </span>
         )}
         <TagsLine names={tags.visible} />

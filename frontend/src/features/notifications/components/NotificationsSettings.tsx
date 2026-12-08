@@ -1,4 +1,3 @@
-import { Stack } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SectionCard } from '../../../shared/ui'
@@ -10,9 +9,7 @@ export function NotificationsSettings(): ReactElement {
   const { t } = useTranslation()
   return (
     <SectionCard heading={t('notifications.heading')}>
-      <Stack gap="lg">
-        <PushoverSection />
-      </Stack>
+      <PushoverSection />
     </SectionCard>
   )
 }

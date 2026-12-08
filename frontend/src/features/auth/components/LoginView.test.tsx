@@ -10,7 +10,7 @@ const PROVIDER_ERROR =
   'Nie udało się połączyć z dostawcą logowania. Spróbuj ponownie albo zaloguj się kontem lokalnym.'
 const PROVIDER_ERROR_EN =
   'Could not connect to the sign-in provider. Try again or sign in with a local account.'
-const EXPIRED_MESSAGE = 'Zaloguj się ponownie. Wrócisz do miejsca, w którym byłeś: /notes?x=1.'
+const EXPIRED_MESSAGE = 'Zaloguj się ponownie. Wrócisz do miejsca, w którym byłeś: Nadchodzące.'
 
 function renderLogin(overrides: Partial<Parameters<typeof LoginView>[0]> = {}) {
   const onSubmit = vi.fn()
@@ -91,7 +91,7 @@ describe('LoginView submit and error states', () => {
   })
 
   it('shows the expired session and where the person returns', () => {
-    renderLogin({ status: LoginStatus.SESSION_EXPIRED, redirectTo: '/notes?x=1' })
+    renderLogin({ status: LoginStatus.SESSION_EXPIRED, redirectTo: '/upcoming?x=1' })
 
     expect(screen.getByRole('heading', { name: 'Sesja wygasła' })).toBeTruthy()
     expect(screen.getByText(EXPIRED_MESSAGE)).toBeTruthy()
@@ -99,14 +99,14 @@ describe('LoginView submit and error states', () => {
 })
 
 describe('LoginView escaping', () => {
-  it('renders a script in the redirect target as text, not as an element', () => {
+  it('never puts an unknown redirect target on the screen', () => {
     const target = '<script>window.__xss = true</script>'
     const { container } = renderLogin({
       status: LoginStatus.SESSION_EXPIRED,
       redirectTo: target,
     })
 
-    expect(screen.getByRole('status').textContent).toContain(target)
+    expect(screen.getByRole('status').textContent).not.toContain(target)
     expect(container.querySelector('script')).toBeNull()
   })
 })
@@ -198,7 +198,7 @@ describe('LoginView English states', () => {
 
   it('renders the expired state in English', async () => {
     await i18n.changeLanguage(Language.EN)
-    renderLogin({ status: LoginStatus.SESSION_EXPIRED, redirectTo: '/notes?x=1' })
+    renderLogin({ status: LoginStatus.SESSION_EXPIRED, redirectTo: '/upcoming?x=1' })
 
     expect(screen.getByRole('heading', { name: 'Session expired' })).toBeTruthy()
     expect(screen.getByText(/Sign in again\. You will return/)).toBeTruthy()

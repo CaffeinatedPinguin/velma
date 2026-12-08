@@ -12,12 +12,17 @@ const PRIORITY_MARK: Readonly<Record<TaskPriority, string | null>> = {
   HIGH: '!!!',
 }
 
-/** The priority text mark with the same name in a tooltip and the accessible tree. */
+interface TaskPriorityMarkProps {
+  readonly priority: TaskPriority
+  /** A kanban card shows a dot; its name stays in the tooltip. */
+  readonly dot?: boolean
+}
+
+/** The priority mark with the same name in a tooltip and the accessible tree. */
 export function TaskPriorityMark({
   priority,
-}: {
-  readonly priority: TaskPriority
-}): ReactElement | null {
+  dot = false,
+}: TaskPriorityMarkProps): ReactElement | null {
   const { t } = useTranslation()
   const mark = PRIORITY_MARK[priority]
   if (mark === null) {
@@ -27,13 +32,13 @@ export function TaskPriorityMark({
   return (
     <Tooltip label={label} events={{ hover: true, focus: true, touch: false }}>
       <span
-        className={styles.taskPriorityMark}
+        className={dot ? styles.taskPriorityDot : styles.taskPriorityMark}
         data-priority={priority}
         role="img"
         aria-label={label}
         tabIndex={0}
       >
-        <span aria-hidden>{mark}</span>
+        {dot ? null : <span aria-hidden>{mark}</span>}
       </span>
     </Tooltip>
   )

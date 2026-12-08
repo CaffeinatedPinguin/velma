@@ -2,3 +2,9 @@
 .page {
   max-width: 47.5rem;
 }
+
+/* On the phone the title is the top bar and centres its text. */
+.title {
+  display: flex;
+  align-items: center;
+}

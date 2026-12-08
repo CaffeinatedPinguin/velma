@@ -1,8 +1,8 @@
-import { Button, Group, Stack, Text } from '@mantine/core'
+import { Button, Group, Text } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Language } from '../../../shared/i18n/language'
-import { ChoiceSegmentedControl, TOUCH_TARGET_REM } from '../../../shared/ui'
+import { ChoiceSegmentedControl, SettingRow, TOUCH_TARGET_REM } from '../../../shared/ui'
 import type { LanguageSectionProps } from '../model'
 
 const LANGUAGE_OPTIONS: readonly Language[] = [Language.PL, Language.EN]
@@ -34,8 +34,7 @@ function ResetLanguageButton({ disabled, onReset }: ResetLanguageButtonProps): R
 export function LanguageSection(props: LanguageSectionProps): ReactElement {
   const { t } = useTranslation()
   return (
-    <Stack gap="sm">
-      <Text fw={500}>{t('profile.language.heading')}</Text>
+    <SettingRow label={t('profile.language.heading')}>
       <ChoiceSegmentedControl
         label={t('profile.language.label')}
         value={props.selected}
@@ -44,10 +43,11 @@ export function LanguageSection(props: LanguageSectionProps): ReactElement {
           label: t(OPTION_LABEL[language]),
         }))}
         disabled={props.disabled}
+        fullWidth
         onChange={props.onSelect}
       />
       <Group gap="sm" wrap="wrap">
-        <Text size="sm" c="dimmed">
+        <Text size="xs" c="dimmed">
           {t('profile.language.default', {
             language: t(OPTION_LABEL[props.defaultLanguage]),
           })}
@@ -56,6 +56,6 @@ export function LanguageSection(props: LanguageSectionProps): ReactElement {
           <ResetLanguageButton disabled={props.disabled} onReset={props.onReset} />
         ) : null}
       </Group>
-    </Stack>
+    </SettingRow>
   )
 }

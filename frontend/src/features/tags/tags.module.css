@@ -17,7 +17,7 @@
 .catalog {
   overflow: hidden;
   border: 1px solid var(--app-color-border-soft);
-  border-radius: var(--app-radius-card);
+  border-radius: var(--app-radius-panel);
   background: var(--app-color-surface);
 }
 

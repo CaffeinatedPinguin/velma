@@ -8,7 +8,7 @@ import { TaskToggleAlert } from '../rows/TaskToggleAlert'
 import styles from '../screens.module.css'
 import { TaskEditorHost } from '../taskEditor/TaskEditorHost'
 import { TaskDeleteDialog } from './TaskDeleteDialog'
-import { TaskListHeader } from './TaskListHeader'
+import { TaskScreenHeader } from './TaskScreenHeader'
 import { TaskQuickAdd } from './TaskQuickAdd'
 import { TaskScreenAlerts } from './TaskScreenAlerts'
 import { TaskScreenContent } from './TaskScreenContent'
@@ -73,7 +73,7 @@ export function TaskScreen({
     <TaskEditorHost timeZone={timeZone} today={today}>
       {(openTask) => (
         <Stack gap="md" className={styles.page}>
-          <TaskListHeader title={title} count={model.open.length} action={headerAction} />
+          <TaskScreenHeader title={title} model={model} action={headerAction} />
           <TaskQuickAdd filter={filter} />
           <TaskToggleAlert toggles={model.toggles} />
           <TaskScreenAlerts model={model} />

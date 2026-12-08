@@ -1,7 +1,8 @@
-import { Alert, Button, Stack, Text } from '@mantine/core'
+import { Alert } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import { SectionCard, TOUCH_TARGET_REM } from '../../../shared/ui'
+import { SectionBlock, SectionCard } from '../../../shared/ui'
+import { PreferencesUnready } from './PreferencesUnready'
 import { useRegionalPreferences } from '../usePreferences'
 import type { RegionalPreferencesModel } from '../usePreferences'
 import { TimeZoneSection } from './TimeZoneSection'
@@ -10,23 +11,18 @@ function RegionalContent({ model }: { readonly model: RegionalPreferencesModel }
   const { t } = useTranslation()
   const timeZone = model.timeZone.data
 
-  if (model.timeZone.isError) {
-    return (
-      <Alert color="red" title={t('profile.loadError')}>
-        <Button variant="default" onClick={model.retry} style={{ minHeight: TOUCH_TARGET_REM }}>
-          {t('common.tryAgain')}
-        </Button>
-      </Alert>
-    )
-  }
-  if (timeZone === undefined) {
-    return <Text c="dimmed">{t('profile.loading')}</Text>
+  if (model.timeZone.isError || timeZone === undefined) {
+    return <PreferencesUnready failed={model.timeZone.isError} onRetry={model.retry} />
   }
 
   const confirmedZone = timeZone.zone ?? timeZone.effectiveZone
   return (
-    <Stack gap="sm">
-      {model.saveFailed ? <Alert color="red">{t('profile.saveError')}</Alert> : null}
+    <>
+      {model.saveFailed ? (
+        <SectionBlock>
+          <Alert color="red">{t('profile.saveError')}</Alert>
+        </SectionBlock>
+      ) : null}
       <TimeZoneSection
         key={`${confirmedZone}:${String(model.zoneRestoreKey)}`}
         value={confirmedZone}
@@ -36,7 +32,7 @@ function RegionalContent({ model }: { readonly model: RegionalPreferencesModel }
         onSave={model.selectZone}
         onReset={model.resetZone}
       />
-    </Stack>
+    </>
   )
 }
 

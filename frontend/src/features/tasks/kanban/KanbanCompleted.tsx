@@ -1,4 +1,4 @@
-import { Button, Text } from '@mantine/core'
+import { Text, UnstyledButton } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -20,16 +20,16 @@ function CompletedBody({ tasks }: Pick<KanbanCompletedProps, 'tasks'>): ReactEle
 
   return (
     <>
-      <Button
-        variant="subtle"
-        size="compact-sm"
+      <UnstyledButton
+        className={styles.completedToggle}
         aria-expanded={open}
         onClick={() => {
           setOpen((current) => !current)
         }}
       >
-        {`${t('tasks.kanban.completed')} · ${String(tasks.length)} · ${toggle}`}
-      </Button>
+        <span>{t('tasks.kanban.completed')}</span>
+        <span className={styles.completedState}>{`${String(tasks.length)} · ${toggle}`}</span>
+      </UnstyledButton>
       {open ? (
         <ul className={styles.completedList}>
           {tasks.map((task) => (

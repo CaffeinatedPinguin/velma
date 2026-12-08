@@ -1,6 +1,7 @@
 import { Stack } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useBusinessDate } from '../../../shared/date'
+import { TaskListsStatus } from '../model'
 import styles from '../screens.module.css'
 import { TaskEditorHost } from '../taskEditor/TaskEditorHost'
 import { QuickAddTask } from './QuickAddTask'
@@ -24,7 +25,10 @@ export function TodayScreen({ timeZone }: TodayScreenProps): ReactElement {
     <TaskEditorHost timeZone={timeZone} today={today}>
       {(openTask) => (
         <Stack gap="md" className={styles.page}>
-          <TodayHeader today={today} count={model.count} />
+          <TodayHeader
+            today={today}
+            count={model.status === TaskListsStatus.READY ? model.count : null}
+          />
           <QuickAddTask today={today} />
           <TodayAlerts model={model} />
           <TodayContent model={model} today={today} onOpen={openTask} />

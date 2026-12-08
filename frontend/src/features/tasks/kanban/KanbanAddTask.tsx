@@ -89,6 +89,7 @@ export function KanbanAddTask({ listId, column }: KanbanAddTaskProps): ReactElem
       <Button
         variant="default"
         className={styles.addButton}
+        justify="flex-start"
         onClick={() => {
           setOpen(true)
         }}

@@ -1,21 +1,13 @@
-import {
-  Alert,
-  Badge,
-  Box,
-  Button,
-  Divider,
-  Group,
-  Skeleton,
-  Stack,
-  Text,
-  Title,
-} from '@mantine/core'
+import { Alert, Badge, Button, Group, Skeleton, Stack, Text, Title, Tooltip } from '@mantine/core'
+import { IconDeviceDesktop, IconDeviceMobile } from '@tabler/icons-react'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatSessionTime } from '../format'
-import { TOUCH_TARGET_REM } from '../../../shared/ui'
+import { SectionFooter, TOOLTIP_EVENTS, TOUCH_TARGET_REM } from '../../../shared/ui'
 import { SessionsStatus } from '../model'
 import type { SessionSummary, SessionsViewProps } from '../model'
+import { describeAgent, isPhoneAgent } from '../userAgent'
+import styles from './sessions.module.css'
 
 interface SessionRowProps {
   readonly session: SessionSummary
@@ -23,56 +15,73 @@ interface SessionRowProps {
   readonly onEnd: (id: string) => void
 }
 
-interface UserAgentTextProps {
-  readonly userAgent: string
+function DeviceIcon({ userAgent }: { readonly userAgent: string }): ReactElement {
+  const { t } = useTranslation()
+  const phone = isPhoneAgent(userAgent)
+  const label = phone ? t('sessions.phone') : t('sessions.computer')
+  const Icon = phone ? IconDeviceMobile : IconDeviceDesktop
+  return (
+    <Tooltip label={label} events={TOOLTIP_EVENTS} withArrow>
+      <span className={styles.device} role="img" aria-label={label}>
+        <Icon size="1.125rem" aria-hidden />
+      </span>
+    </Tooltip>
+  )
 }
 
-function UserAgentText({ userAgent }: UserAgentTextProps): ReactElement {
+function SessionMeta({ session, timeZone }: Omit<SessionRowProps, 'onEnd'>): ReactElement {
+  const { t, i18n } = useTranslation()
+  const locale = i18n.resolvedLanguage ?? i18n.language
   return (
-    <Text fw={500} style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-      {userAgent}
-    </Text>
+    <div className={styles.meta}>
+      <span>{t('sessions.ipAddress', { ip: session.ipAddress })}</span>
+      <span>
+        {t('sessions.lastUsedAt', {
+          time: formatSessionTime(session.lastUsedAt, locale, timeZone),
+        })}
+      </span>
+      <span>
+        {t('sessions.createdAt', {
+          time: formatSessionTime(session.createdAt, locale, timeZone),
+        })}
+      </span>
+    </div>
   )
 }
 
 function SessionRow({ session, timeZone, onEnd }: SessionRowProps): ReactElement {
-  const { t, i18n } = useTranslation()
-  const locale = i18n.resolvedLanguage ?? i18n.language
-
+  const { t } = useTranslation()
   return (
-    <Stack gap={4}>
-      <Group justify="space-between" wrap="wrap" align="flex-start">
+    <div className={styles.session}>
+      <DeviceIcon userAgent={session.userAgent} />
+      <div className={styles.details}>
         <Group gap="xs">
-          <UserAgentText userAgent={session.userAgent} />
-          {session.current ? <Badge>{t('sessions.current')}</Badge> : null}
-        </Group>
-        {session.current ? null : (
-          <Button
-            variant="subtle"
-            color="red"
-            onClick={() => {
-              onEnd(session.id)
-            }}
-            style={{ minHeight: TOUCH_TARGET_REM }}
+          <Text
+            fw={600}
+            size="sm"
+            title={session.userAgent}
+            style={{ minWidth: 0, overflowWrap: 'anywhere' }}
           >
-            {t('sessions.end')}
-          </Button>
-        )}
-      </Group>
-      <Text size="sm" c="dimmed">
-        {t('sessions.ipAddress', { ip: session.ipAddress })}
-      </Text>
-      <Text size="sm" c="dimmed">
-        {t('sessions.createdAt', {
-          time: formatSessionTime(session.createdAt, locale, timeZone),
-        })}
-      </Text>
-      <Text size="sm" c="dimmed">
-        {t('sessions.lastUsedAt', {
-          time: formatSessionTime(session.lastUsedAt, locale, timeZone),
-        })}
-      </Text>
-    </Stack>
+            {describeAgent(session.userAgent)}
+          </Text>
+          {session.current ? <Badge color="green">{t('sessions.current')}</Badge> : null}
+        </Group>
+        <SessionMeta session={session} timeZone={timeZone} />
+      </div>
+      {session.current ? null : (
+        <Button
+          variant="subtle"
+          color="red"
+          className={styles.end}
+          onClick={() => {
+            onEnd(session.id)
+          }}
+          style={{ minHeight: TOUCH_TARGET_REM }}
+        >
+          {t('sessions.end')}
+        </Button>
+      )}
+    </div>
   )
 }
 
@@ -90,40 +99,39 @@ function SessionList({
   onEndOtherSessions,
 }: SessionListProps): ReactElement {
   const { t } = useTranslation()
-  const hasOtherSessions = sessions.some((session) => !session.current)
+  const others = sessions.filter((session) => !session.current).length
 
   return (
-    <Stack gap="sm">
-      {sessions.map((session, index) => (
-        <Box key={session.id}>
-          {index > 0 ? <Divider /> : null}
-          <SessionRow session={session} timeZone={timeZone} onEnd={onEndSession} />
-        </Box>
+    <>
+      {sessions.map((session) => (
+        <SessionRow key={session.id} session={session} timeZone={timeZone} onEnd={onEndSession} />
       ))}
-      {hasOtherSessions ? (
-        <Button
-          variant="default"
-          onClick={onEndOtherSessions}
-          style={{ minHeight: TOUCH_TARGET_REM }}
-        >
-          {t('sessions.endOthers')}
-        </Button>
-      ) : (
-        <Text size="sm" c="dimmed">
-          {t('sessions.onlyCurrent')}
+      <SectionFooter>
+        <Text size="xs" c="dimmed" mr="auto">
+          {others === 0 ? t('sessions.onlyCurrent') : t('sessions.others', { count: others })}
         </Text>
-      )}
-    </Stack>
+        {others === 0 ? null : (
+          <Button
+            variant="outline"
+            color="red"
+            onClick={onEndOtherSessions}
+            style={{ minHeight: TOUCH_TARGET_REM }}
+          >
+            {t('sessions.endOthers')}
+          </Button>
+        )}
+      </SectionFooter>
+    </>
   )
 }
 
 function LoadingState(): ReactElement {
   const { t } = useTranslation()
   return (
-    <Stack gap="sm" aria-busy="true">
+    <Stack gap="sm" aria-busy="true" p="md">
       <Text c="dimmed">{t('sessions.loading')}</Text>
-      <Skeleton height="2rem" />
-      <Skeleton height="2rem" />
+      <Skeleton height="1rem" width="60%" />
+      <Skeleton height="1rem" width="35%" />
     </Stack>
   )
 }
@@ -135,7 +143,7 @@ interface ErrorStateProps {
 function ErrorState({ onRetry }: ErrorStateProps): ReactElement {
   const { t } = useTranslation()
   return (
-    <Alert color="red" title={t('sessions.error')}>
+    <Alert color="red" title={t('sessions.error')} m="md">
       <Button
         variant="default"
         onClick={() => {
@@ -169,7 +177,7 @@ function SessionsContent(props: SessionsViewProps): ReactElement {
 export function SessionsView(props: SessionsViewProps): ReactElement {
   const { t } = useTranslation()
   return (
-    <Stack gap="md">
+    <Stack gap="0">
       {props.showHeading === false ? null : <Title order={2}>{t('sessions.heading')}</Title>}
       <SessionsContent {...props} />
     </Stack>

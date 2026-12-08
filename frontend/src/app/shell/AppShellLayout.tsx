@@ -1,9 +1,8 @@
-import { AppShell, Group, Text } from '@mantine/core'
+import { AppShell, Group } from '@mantine/core'
 import { useDisclosure, useMediaQuery } from '@mantine/hooks'
 import { Outlet, useRouterState } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
 import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
 import { useLogout, useMe } from '../../features/auth'
 import { TaskCreateEditor } from '../../features/tasks'
 import { RoutePath } from '../../shared/routing/paths'
@@ -22,7 +21,10 @@ const INBOX_SEGMENT = 'inbox'
 function edgeLayout(isMobile: boolean) {
   return isMobile
     ? { footer: { height: 'var(--shell-footer-height)' } }
-    : { navbar: { width: 'var(--shell-navbar-width)', breakpoint: 'sm' as const } }
+    : {
+        header: { height: 'var(--shell-header-height)' },
+        navbar: { width: 'var(--shell-navbar-width)', breakpoint: 'sm' as const },
+      }
 }
 
 /** The list the page shows now, so the create editor starts on it; the Inbox has no id. */
@@ -37,22 +39,11 @@ function openListId(pathname: string): string | null {
   return decodeURIComponent(segment)
 }
 
-function ShellHeader({
-  isMobile,
-  onAdd,
-}: {
-  readonly isMobile: boolean
-  readonly onAdd: () => void
-}): ReactElement {
-  const { t } = useTranslation()
+function ShellHeader({ onAdd }: { readonly onAdd: () => void }): ReactElement {
   return (
     <AppShell.Header className={styles.header}>
-      <Group h="100%" justify={isMobile ? 'flex-start' : 'flex-end'}>
-        {isMobile ? (
-          <Text fw={600}>{t('common.appName')}</Text>
-        ) : (
-          <DesktopAddAction onAdd={onAdd} />
-        )}
+      <Group h="100%" justify="flex-end">
+        <DesktopAddAction onAdd={onAdd} />
       </Group>
     </AppShell.Header>
   )
@@ -156,8 +147,8 @@ function useShellChrome(): ShellChrome {
 // One AppShell owns the guarded layout; only the sidebar, the phone footer and
 // the "More" sheet are conditional. Keeping a single stable AppShell.Main means
 // a viewport change does not remount the routed page and its draft state
-// (ADR 0008, "Mobile i edytory"). The header bar stays on desktop, while the
-// phone shows the application name; the page owns its own title.
+// (ADR 0008, "Mobile i edytory"). The header bar is desktop only: on the phone
+// the page's own header is the top bar.
 export function AppShellLayout(): ReactElement {
   // This is a SPA without SSR: read the media query in the first render instead
   // of rendering the desktop variant until an effect flips the layout.
@@ -165,11 +156,10 @@ export function AppShellLayout(): ReactElement {
   return (
     <AppShell
       layout={chrome.isMobile ? 'default' : 'alt'}
-      header={{ height: 'var(--shell-header-height)' }}
       padding="md"
       {...edgeLayout(chrome.isMobile)}
     >
-      <ShellHeader isMobile={chrome.isMobile} onAdd={chrome.createTask} />
+      {chrome.isMobile ? null : <ShellHeader onAdd={chrome.createTask} />}
       {chrome.isMobile ? null : (
         <AppShell.Navbar className={styles.navbar}>
           <DesktopSidebar pathname={chrome.pathname} />

@@ -186,3 +186,23 @@ describe('a failed delete', () => {
     expect(screen.getByRole('dialog', { name: 'Usunąć listę „Dom”?' })).toBeTruthy()
   })
 })
+
+describe('deleting a list that still has tasks', () => {
+  it('says why it cannot be deleted', async () => {
+    await renderLists({
+      [apiKey('DELETE', taskListPath(LIST_HOME.id))]: {
+        status: 409,
+        data: { status: 409, code: 'task_list_not_empty', detail: '', params: {}, errors: [] },
+      },
+    })
+    openListMenu('Dom')
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Usuń listę' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Usunąć listę „Dom”?' })
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Usuń listę' }))
+
+    expect(
+      await within(dialog).findByText('Nie można usunąć listy, która ma zadania.'),
+    ).toBeTruthy()
+  })
+})

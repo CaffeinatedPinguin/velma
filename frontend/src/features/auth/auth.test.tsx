@@ -49,7 +49,7 @@ async function expectFallbackRedirect(redirect: string): Promise<void> {
   await submitLocalLogin()
 
   await waitFor(() => {
-    expect(router.state.location.pathname).toBe('/')
+    expect(router.state.location.pathname).toBe('/today')
   })
 }
 
@@ -115,6 +115,35 @@ describe('local sign-in failure', () => {
 
     expect(await screen.findByText('Nie udało się zalogować. Spróbuj ponownie.')).toBeTruthy()
     expect(router.state.location.pathname).toBe('/login')
+  })
+})
+
+describe('too many sign-in attempts', () => {
+  it('names the wait, locks both methods and unlocks them when it ends', async () => {
+    mockApi(
+      respondWith({
+        [apiKey('POST', LOGIN_PATH)]: {
+          status: 429,
+          data: { status: 429 },
+          headers: { 'retry-after': '2' },
+        },
+      }),
+    )
+    renderApp('/login')
+
+    await submitLocalLogin()
+
+    expect(await screen.findByText(/Spróbuj ponownie za 2 s/)).toBeTruthy()
+    const submit = screen.getByRole<HTMLButtonElement>('button', { name: 'Zaloguj' })
+    const sso = screen.getByRole<HTMLButtonElement>('button', { name: 'Zaloguj przez SSO' })
+    expect([submit.disabled, sso.disabled]).toEqual([true, true])
+    await waitFor(
+      () => {
+        expect([submit.disabled, sso.disabled]).toEqual([false, false])
+      },
+      { timeout: 4000 },
+    )
+    expect(screen.queryByText(/Zbyt wiele prób/)).toBeNull()
   })
 })
 
