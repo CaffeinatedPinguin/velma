@@ -1,0 +1,29 @@
+package dev.velma.notes.web;
+
+import dev.velma.notes.NoteDraft;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.util.List;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+
+/** The body of creating or replacing a note; the stored title and tags are decided by the draft. */
+record NoteRequest(
+        @Schema(description = "The optional title; blank means none", maxLength = NoteDraft.TITLE_MAX_LENGTH) @Nullable
+        String title,
+
+        @Schema(
+                description = "The plain-text content, stored exactly as sent including whitespace",
+                requiredMode = Schema.RequiredMode.REQUIRED,
+                minLength = 1,
+                maxLength = NoteDraft.CONTENT_MAX_LENGTH)
+        String content,
+
+        @ArraySchema(schema = @Schema(description = "The ids of the person's tags"), maxItems = NoteDraft.TAG_MAX_COUNT)
+        @Nullable
+        List<UUID> tagIds) {
+
+    NoteDraft toDraft() {
+        return new NoteDraft(title, content == null ? "" : content, tagIds);
+    }
+}

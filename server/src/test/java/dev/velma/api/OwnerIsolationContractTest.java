@@ -9,6 +9,9 @@ import dev.velma.files.FileService;
 import dev.velma.files.FileUpload;
 import dev.velma.files.StoredFile;
 import dev.velma.identity.Person;
+import dev.velma.notes.Note;
+import dev.velma.notes.NoteDraft;
+import dev.velma.notes.NoteService;
 import dev.velma.security.session.UserSessions;
 import dev.velma.tags.Tag;
 import dev.velma.tags.TagDraft;
@@ -100,7 +103,12 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
             Map.entry("completeTask", this::completeTask),
             Map.entry("reopenTask", this::reopenTask),
             Map.entry("archiveTask", this::archiveTask),
-            Map.entry("restoreTask", this::restoreTask));
+            Map.entry("restoreTask", this::restoreTask),
+            Map.entry("getNote", this::getNote),
+            Map.entry("updateNote", this::updateNote),
+            Map.entry("patchNoteFlags", this::patchNoteFlags),
+            Map.entry("appendNote", this::appendNote),
+            Map.entry("deleteNote", this::deleteNote));
 
     @Test
     void everyOperationRejectsAnUnauthenticatedCaller() throws Exception {
@@ -577,6 +585,123 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         Task unchanged = taskService().get(owner.id(), task.id());
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(unchanged.archivedAt()).isNotNull();
+    }
+
+    private void getNote(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("note-owner-" + UUID.randomUUID());
+        Person other = person("note-other-" + UUID.randomUUID());
+        Note note = noteOf(owner);
+        String noteId = note.id().toString();
+        String path = operation.path().replace("{id}", noteId);
+        MockHttpServletRequestBuilder read = get(path).with(login(other));
+
+        // when
+        MvcResult result = perform(read);
+
+        // then
+        Note stillThere = noteService().get(owner.id(), note.id());
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(stillThere.id()).isEqualTo(note.id());
+    }
+
+    private void updateNote(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("note-owner-" + UUID.randomUUID());
+        Person other = person("note-other-" + UUID.randomUUID());
+        Note note = noteOf(owner);
+        String noteId = note.id().toString();
+        String path = operation.path().replace("{id}", noteId);
+        MockHttpServletRequestBuilder update = request(HttpMethod.PUT, path)
+                .with(login(other))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"content\":\"Przejęta\"}");
+
+        // when
+        MvcResult result = perform(update);
+
+        // then
+        Note unchanged = noteService().get(owner.id(), note.id());
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(unchanged.content()).isEqualTo(note.content());
+    }
+
+    private void patchNoteFlags(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("note-owner-" + UUID.randomUUID());
+        Person other = person("note-other-" + UUID.randomUUID());
+        Note note = noteOf(owner);
+        String noteId = note.id().toString();
+        String path = operation.path().replace("{id}", noteId);
+        MockHttpServletRequestBuilder patch = request(HttpMethod.PATCH, path)
+                .with(login(other))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pinned\":true}");
+
+        // when
+        MvcResult result = perform(patch);
+
+        // then
+        Note unchanged = noteService().get(owner.id(), note.id());
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(unchanged.pinned()).isFalse();
+    }
+
+    private void appendNote(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("note-owner-" + UUID.randomUUID());
+        Person other = person("note-other-" + UUID.randomUUID());
+        Note note = noteOf(owner);
+        String noteId = note.id().toString();
+        String path = operation.path().replace("{id}", noteId);
+        String body = "{\"content\":\"Przejęte\",\"requestId\":\"" + UUID.randomUUID() + "\"}";
+        MockHttpServletRequestBuilder append = request(HttpMethod.POST, path)
+                .with(login(other))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body);
+
+        // when
+        MvcResult result = perform(append);
+
+        // then
+        Note unchanged = noteService().get(owner.id(), note.id());
+        Long appendRows = jdbc().sql("select count(*) from note_append where note_id = ?")
+                .param(note.id())
+                .query(Long.class)
+                .single();
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(unchanged.content()).isEqualTo(note.content());
+        assertThat(appendRows).isZero();
+    }
+
+    private void deleteNote(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("note-owner-" + UUID.randomUUID());
+        Person other = person("note-other-" + UUID.randomUUID());
+        Note note = noteOf(owner);
+        String noteId = note.id().toString();
+        String path = operation.path().replace("{id}", noteId);
+        MockHttpServletRequestBuilder deletion =
+                request(HttpMethod.DELETE, path).with(login(other)).with(csrf());
+
+        // when
+        MvcResult result = perform(deletion);
+
+        // then
+        boolean stored = noteService().find(owner.id(), note.id()).isPresent();
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(stored).isTrue();
+    }
+
+    private Note noteOf(Person owner) {
+        return noteService().create(owner.id(), new NoteDraft("Notatka", "Treść", List.of()));
+    }
+
+    private NoteService noteService() {
+        return bean(NoteService.class);
     }
 
     private Task taskOf(Person owner) {

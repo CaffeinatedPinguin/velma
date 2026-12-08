@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="note" author="velma">
+    <createTable tableName="note">
+      <!-- postgres-only: identifiers and the owner id use the native PostgreSQL UUID type. -->
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="note_pk" nullable="false"/>
+      </column>
+      <column name="person_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="title" type="VARCHAR(180)">
+        <constraints nullable="true"/>
+      </column>
+      <column name="content" type="VARCHAR(10000)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="pinned" type="BOOLEAN">
+        <constraints nullable="false"/>
+      </column>
+      <!-- postgres-only: the archive moment and the audit columns use the native PostgreSQL TIMESTAMPTZ type. -->
+      <column name="archived_at" type="TIMESTAMPTZ">
+        <constraints nullable="true"/>
+      </column>
+      <column name="created_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+      <column name="updated_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+
+    <!-- Assignment tables reference a note through this owner-scoped key (ADR 0003). -->
+    <addUniqueConstraint tableName="note"
+                         columnNames="person_id, id"
+                         constraintName="note_person_id_id_uk"/>
+
+    <!-- The list filters by owner, archive state and pinning, and sorts by the last change. -->
+    <createIndex tableName="note" indexName="note_person_archived_pinned_updated_idx">
+      <column name="person_id"/>
+      <column name="archived_at"/>
+      <column name="pinned"/>
+      <column name="updated_at"/>
+    </createIndex>
+
+    <createTable tableName="note_tag">
+      <!-- postgres-only: identifiers and references use the native PostgreSQL UUID type. -->
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="note_tag_pk" nullable="false"/>
+      </column>
+      <column name="person_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="note_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="tag_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <!-- postgres-only: the audit columns use the native PostgreSQL TIMESTAMPTZ type. -->
+      <column name="created_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+      <column name="updated_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+
+    <addUniqueConstraint tableName="note_tag"
+                         columnNames="note_id, tag_id"
+                         constraintName="note_tag_note_tag_uk"/>
+
+    <!-- The note counter of a tag filters by person first (GET /api/v1/tags). -->
+    <createIndex tableName="note_tag" indexName="note_tag_person_tag_idx">
+      <column name="person_id"/>
+      <column name="tag_id"/>
+    </createIndex>
+
+    <createIndex tableName="note_tag" indexName="note_tag_person_note_idx">
+      <column name="person_id"/>
+      <column name="note_id"/>
+    </createIndex>
+
+    <!-- The assignment must point at a note and a tag of the same person (ADR 0003). -->
+    <addForeignKeyConstraint baseTableName="note_tag"
+                             baseColumnNames="person_id, note_id"
+                             referencedTableName="note"
+                             referencedColumnNames="person_id, id"
+                             constraintName="note_tag_note_fk"
+                             onDelete="CASCADE"/>
+
+    <addForeignKeyConstraint baseTableName="note_tag"
+                             baseColumnNames="person_id, tag_id"
+                             referencedTableName="tag"
+                             referencedColumnNames="person_id, id"
+                             constraintName="note_tag_tag_fk"
+                             onDelete="CASCADE"/>
+
+    <createTable tableName="note_append">
+      <!-- postgres-only: identifiers and references use the native PostgreSQL UUID type. -->
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="note_append_pk" nullable="false"/>
+      </column>
+      <column name="person_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="note_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="request_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="content_hash" type="VARCHAR(64)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="appended_content_start" type="INTEGER">
+        <constraints nullable="false"/>
+      </column>
+      <!-- postgres-only: the audit columns use the native PostgreSQL TIMESTAMPTZ type. -->
+      <column name="created_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+      <column name="updated_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+
+    <!-- One key is accepted once per note; a repeat is told from a conflict by the stored hash. -->
+    <addUniqueConstraint tableName="note_append"
+                         columnNames="note_id, request_id"
+                         constraintName="note_append_note_request_uk"/>
+
+    <createIndex tableName="note_append" indexName="note_append_person_note_idx">
+      <column name="person_id"/>
+      <column name="note_id"/>
+    </createIndex>
+
+    <!-- The append row must point at a note of the same person; deleting the note deletes its appends. -->
+    <addForeignKeyConstraint baseTableName="note_append"
+                             baseColumnNames="person_id, note_id"
+                             referencedTableName="note"
+                             referencedColumnNames="person_id, id"
+                             constraintName="note_append_note_fk"
+                             onDelete="CASCADE"/>
+  </changeSet>
+</databaseChangeLog>

@@ -1,0 +1,59 @@
+package dev.velma.notes;
+
+import dev.velma.tags.TagError;
+import dev.velma.web.ApiException;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * The input of a note create or replace. The constructor is the single place the title and the tag
+ * set get their final form: a blank title is no title and repeated tag ids collapse into one. The
+ * content is deliberately not trimmed, because the note stores exactly what came in; the service
+ * checks its length and blankness.
+ */
+public record NoteDraft(
+        @Nullable String title, String content, @Nullable List<UUID> tagIds) {
+
+    public static final int TITLE_MAX_LENGTH = 180;
+
+    public static final int CONTENT_MAX_LENGTH = 10_000;
+
+    public static final int TAG_MAX_COUNT = 20;
+
+    private static final String TAG_POINTER = "/tags";
+
+    public NoteDraft {
+        title = stripToNull(title);
+        content = content == null ? "" : content;
+        tagIds = distinct(tagIds);
+    }
+
+    /** The normalized, distinct tag ids, never null even when the request omitted them. */
+    @Override
+    public List<UUID> tagIds() {
+        return Objects.requireNonNull(tagIds);
+    }
+
+    private static @Nullable String stripToNull(@Nullable String value) {
+        if (value == null) {
+            return null;
+        }
+        String stripped = value.strip();
+        return stripped.isEmpty() ? null : stripped;
+    }
+
+    private static List<UUID> distinct(@Nullable List<UUID> ids) {
+        if (ids == null) {
+            return List.of();
+        }
+        for (UUID id : ids) {
+            if (id == null) {
+                throw ApiException.atField(TagError.TAG_NOT_FOUND, TAG_POINTER);
+            }
+        }
+        return List.copyOf(new LinkedHashSet<>(ids));
+    }
+}
