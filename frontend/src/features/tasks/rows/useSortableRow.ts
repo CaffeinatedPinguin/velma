@@ -1,7 +1,6 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { CSSProperties } from 'react'
-import type { TaskListResponse } from '../../../shared/api/generated/types'
 
 type SortableRow = ReturnType<typeof useSortable>
 
@@ -14,11 +13,16 @@ export interface TaskListSortableRow {
   readonly dragging: boolean
 }
 
+/** The one item shape the shared row drag needs: an id and an accessible name. */
+export interface SortableItem {
+  readonly id: string
+}
+
 // A precise pointer drags by the handle, so the row keeps its menu clickable.
 // Without one the row body (not the menu button) is the activator and the touch
 // sensor's hold delay separates a drag from a tap or a scroll (ADR 0008). A
 // move in flight disables the draggable, so a second one cannot start.
-export function useSortableRow(list: TaskListResponse, disabled: boolean): TaskListSortableRow {
+export function useSortableRow(row: SortableItem, disabled: boolean): TaskListSortableRow {
   const {
     setNodeRef,
     setActivatorNodeRef,
@@ -27,7 +31,7 @@ export function useSortableRow(list: TaskListResponse, disabled: boolean): TaskL
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: list.id, disabled })
+  } = useSortable({ id: row.id, disabled })
   const style: CSSProperties = {
     transform: CSS.Transform.toString(transform),
     transition,

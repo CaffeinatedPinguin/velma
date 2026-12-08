@@ -1,6 +1,9 @@
 import type { ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { TaskOccurrenceResponse, TaskResponse } from '../../../shared/api/generated/types'
 import { OccurrenceStatus } from '../../../shared/api/generated/enums'
+import type { TaskListMenuItem } from '../model'
+import { TaskRowMenu } from '../view/TaskRowMenu'
 import { TaskRow } from './TaskRow'
 import { TaskRowState } from './taskRowState'
 
@@ -8,7 +11,7 @@ interface TaskOccurrenceItemRowProps {
   readonly occurrence: TaskOccurrenceResponse
   readonly task: TaskResponse
   readonly pending: boolean
-  readonly onToggle: (occurrence: TaskOccurrenceResponse, completed: boolean) => void
+  readonly onToggle: (occurrence: TaskOccurrenceResponse, status: OccurrenceStatus) => void
   readonly onOpen: (task: TaskResponse) => void
 }
 
@@ -24,8 +27,8 @@ function rowState(status: OccurrenceStatus): TaskRowState {
 
 /**
  * A row of a repeating task occurrence. Ticking an open one sets COMPLETED,
- * unticking a completed one clears the stored status, and a skipped one goes
- * back to OPEN with its own label, so no click stores COMPLETED by accident.
+ * unticking a completed or skipped one clears the stored status. The row menu
+ * skips an open occurrence and undoes a completed or skipped one.
  */
 export function TaskOccurrenceItemRow({
   occurrence,
@@ -34,7 +37,20 @@ export function TaskOccurrenceItemRow({
   onToggle,
   onOpen,
 }: TaskOccurrenceItemRowProps): ReactElement {
+  const { t } = useTranslation()
   const state = rowState(occurrence.status)
+  const open = state === TaskRowState.OPEN
+  const items: TaskListMenuItem[] = [
+    {
+      key: 'skip',
+      label: open ? t('tasks.row.skip') : t('tasks.row.undo'),
+      disabled: pending,
+      danger: false,
+      onSelect: () => {
+        onToggle(occurrence, open ? OccurrenceStatus.SKIPPED : OccurrenceStatus.OPEN)
+      },
+    },
+  ]
   return (
     <TaskRow
       task={task}
@@ -44,9 +60,10 @@ export function TaskOccurrenceItemRow({
       toggle={{
         pending,
         onToggle: () => {
-          onToggle(occurrence, state === TaskRowState.OPEN)
+          onToggle(occurrence, open ? OccurrenceStatus.COMPLETED : OccurrenceStatus.OPEN)
         },
       }}
+      action={<TaskRowMenu label={t('tasks.row.menu', { title: task.title })} items={items} />}
       onOpen={() => {
         onOpen(task)
       }}

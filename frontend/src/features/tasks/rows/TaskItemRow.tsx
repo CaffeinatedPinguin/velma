@@ -23,10 +23,11 @@ export function TaskItemRow({
 }: TaskItemRowProps): ReactElement {
   const { i18n } = useTranslation()
   const completed = task.completedAt !== undefined && task.completedAt !== null
+  const due = formatTaskDue(task, today, i18n.language)
   return (
     <TaskRow
       task={task}
-      meta={formatTaskDue(task, today, i18n.language)}
+      meta={due === null ? null : <span>{due}</span>}
       overdue={task.overdue}
       state={completed ? TaskRowState.COMPLETED : TaskRowState.OPEN}
       toggle={{

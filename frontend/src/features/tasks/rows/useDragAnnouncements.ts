@@ -1,31 +1,53 @@
 import type { Announcements, ScreenReaderInstructions, UniqueIdentifier } from '@dnd-kit/core'
 import { useTranslation } from 'react-i18next'
-import type { TaskListResponse } from '../../../shared/api/generated/types'
+
+export const DragKind = {
+  LIST: 'list',
+  TASK: 'task',
+} as const
+
+export type DragKind = (typeof DragKind)[keyof typeof DragKind]
+
+/** The one item shape the shared row drag needs: an id and an accessible name. */
+export interface DragRow {
+  readonly id: string
+  readonly name: string
+}
 
 export interface DragAnnouncements {
   readonly announcements: Announcements
   readonly instructions: ScreenReaderInstructions
 }
 
-// Screen readers hear the same moves in both languages (ADR 0008).
-export function useDragAnnouncements(lists: readonly TaskListResponse[]): DragAnnouncements {
+function keysOf(kind: DragKind): string {
+  return kind === DragKind.TASK ? 'tasks.taskDrag' : 'tasks.drag'
+}
+
+// Screen readers hear the same moves in both languages (ADR 0008). The list
+// screen and the task rows share the mechanics and differ only in the words.
+export function useDragAnnouncements(rows: readonly DragRow[], kind: DragKind): DragAnnouncements {
   const { t } = useTranslation()
+  const keys = keysOf(kind)
   const nameOf = (id: UniqueIdentifier): string =>
-    lists.find((list) => list.id === String(id))?.name ?? ''
+    rows.find((row) => row.id === String(id))?.name ?? ''
 
   return {
     announcements: {
-      onDragStart: ({ active }) => t('tasks.drag.start', { name: nameOf(active.id) }),
+      onDragStart: ({ active }) => t(`${keys}.start`, { name: nameOf(active.id) }),
       onDragOver: ({ active, over }) =>
         over === null
-          ? t('tasks.drag.outside', { name: nameOf(active.id) })
-          : t('tasks.drag.over', { name: nameOf(active.id), overName: nameOf(over.id) }),
+          ? t(`${keys}.outside`, { name: nameOf(active.id) })
+          : t(`${keys}.over`, { name: nameOf(active.id), overName: nameOf(over.id) }),
       onDragEnd: ({ active, over }) =>
         over === null
-          ? t('tasks.drag.dropped', { name: nameOf(active.id) })
-          : t('tasks.drag.droppedOn', { name: nameOf(active.id), overName: nameOf(over.id) }),
-      onDragCancel: ({ active }) => t('tasks.drag.cancel', { name: nameOf(active.id) }),
+          ? t(`${keys}.dropped`, { name: nameOf(active.id) })
+          : t(`${keys}.droppedOn`, { name: nameOf(active.id), overName: nameOf(over.id) }),
+      onDragCancel: ({ active }) => t(`${keys}.cancel`, { name: nameOf(active.id) }),
     },
-    instructions: { draggable: t('tasks.drag.instructions') },
+    instructions: {
+      draggable: t(
+        kind === DragKind.TASK ? 'tasks.taskDrag.instructions' : 'tasks.drag.instructions',
+      ),
+    },
   }
 }

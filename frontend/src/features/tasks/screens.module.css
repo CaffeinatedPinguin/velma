@@ -89,6 +89,15 @@
   border-bottom: 0;
 }
 
+/* A dragged row lifts off the list like the mockup (`.row.moving` / `.prow.moving`):
+   the selected surface and a shadow above the neighbours. */
+.taskRow[data-dragging='true'] {
+  position: relative;
+  z-index: 1;
+  background: var(--app-color-selected);
+  box-shadow: 0 0.125rem 0.5rem rgb(0 0 0 / 25%);
+}
+
 .taskPriority {
   flex: none;
   align-self: stretch;
@@ -146,13 +155,16 @@
 }
 
 /* The title and its metadata share one block so the metadata (and the priority
-   mark inside it) can never move the checkbox. */
+   mark inside it) can never move the checkbox. Without a precise pointer this
+   block is the drag activator; `manipulation` keeps ordinary panning scrolling
+   (https://docs.dndkit.com/api-documentation/sensors/touch). */
 .taskBody {
   display: flex;
   flex: 1;
   align-items: center;
   gap: var(--mantine-spacing-sm);
   min-width: 0;
+  touch-action: manipulation;
 }
 
 .taskTitle {
@@ -213,6 +225,17 @@
   display: inline-flex;
   align-items: center;
   gap: 0.125rem;
+}
+
+/* One small tag per list row (mockup): a soft border, never colour alone. */
+.taskTag {
+  flex: none;
+  padding: 0 0.3125rem;
+  border: 1px solid var(--app-color-border-soft);
+  border-radius: var(--app-radius-control);
+  color: var(--app-color-text-muted);
+  font-size: 0.6875rem;
+  line-height: 1rem;
 }
 
 .taskAction {

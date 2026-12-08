@@ -1,42 +1,15 @@
-import { KeyboardSensor, PointerSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
-import type { DragEndEvent } from '@dnd-kit/core'
-import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import type { TaskListResponse } from '../../../shared/api/generated/types'
-import { POINTER_DRAG_DISTANCE_PX, TOUCH_DRAG_DELAY_MS, TOUCH_DRAG_TOLERANCE_PX } from '../model'
-import { useDragAnnouncements } from './useDragAnnouncements'
-import type { DragAnnouncements } from './useDragAnnouncements'
+import { DragKind } from './useDragAnnouncements'
+import { useRowsDrag } from './useRowsDrag'
+import type { RowsDragModel } from './useRowsDrag'
 
-export interface ListDragModel extends DragAnnouncements {
-  readonly sensors: ReturnType<typeof useSensors>
-  readonly onDragEnd: (event: DragEndEvent) => void
-}
+export type ListDragModel = RowsDragModel
 
-// A precise pointer gets the handle; a touch device holds the row (dnd-kit's
-// delay and tolerance keep taps and scrolling intact). Both paths keep the
-// keyboard sensor, so the activator never promises keyboard support it lacks.
+/** The list screen wraps the shared row drag with the list wording. */
 export function useListDrag(
   lists: readonly TaskListResponse[],
   precisePointer: boolean,
   onDrop: (activeId: string, overId: string) => void,
 ): ListDragModel {
-  const pointer = useSensor(PointerSensor, {
-    activationConstraint: { distance: POINTER_DRAG_DISTANCE_PX },
-  })
-  const touch = useSensor(TouchSensor, {
-    activationConstraint: { delay: TOUCH_DRAG_DELAY_MS, tolerance: TOUCH_DRAG_TOLERANCE_PX },
-  })
-  const keyboard = useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
-  const sensors = useSensors(...(precisePointer ? [pointer, keyboard] : [touch, keyboard]))
-  const announcements = useDragAnnouncements(lists)
-
-  return {
-    sensors,
-    ...announcements,
-    onDragEnd: (event) => {
-      const { active, over } = event
-      if (over !== null && active.id !== over.id) {
-        onDrop(String(active.id), String(over.id))
-      }
-    },
-  }
+  return useRowsDrag(lists, precisePointer, onDrop, DragKind.LIST)
 }

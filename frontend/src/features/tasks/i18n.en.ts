@@ -20,6 +20,17 @@ export const enTasks = {
     instructions:
       'To move a list, press space, choose the new place with the arrow keys and press space again. Press Escape to cancel.',
   },
+  taskDragHandle: 'Drag task “{{name}}”',
+  taskDrag: {
+    start: 'Picked up task “{{name}}”.',
+    over: 'Task “{{name}}” is over task “{{overName}}”.',
+    outside: 'Task “{{name}}” is outside the list.',
+    droppedOn: 'Dropped task “{{name}}” at the place of task “{{overName}}”.',
+    dropped: 'Dropped task “{{name}}”.',
+    cancel: 'Moving task “{{name}}” was cancelled.',
+    instructions:
+      'To move a task, press space, choose the new place with the arrow keys and press space again. Press Escape to cancel.',
+  },
   defaultList: 'default',
   empty: 'You have no lists yet.',
   loadError: 'Could not load the lists.',
