@@ -727,7 +727,6 @@ export interface components {
         NoteRequest: {
             /** @description The plain-text content, stored exactly as sent including whitespace */
             content: string;
-            /** @description The ids of the person's tags */
             tagIds?: string[] | null;
             /** @description The optional title; blank means none */
             title?: string | null;
