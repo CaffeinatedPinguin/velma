@@ -43,12 +43,22 @@ a {
   outline-offset: 2px;
 }
 
+/* Disabled buttons keep their variant colours and fade out (docs/specs/screens: opacity .5),
+   instead of Mantine's grey disabled fill. */
+.mantine-Button-root:is(:disabled, [data-disabled]):not([data-loading]) {
+  opacity: var(--app-opacity-disabled);
+  color: var(--button-color);
+  background: var(--button-bg, var(--mantine-primary-color-filled));
+  border: var(--button-bd, none);
+}
+
 /* Mobile and touch: every control is at least 44 px and fields use 16 px text,
    so iOS does not zoom the view when a field gets focus. */
 @media (max-width: 63.99em), (pointer: coarse) {
   html[data-mantine-color-scheme] {
     --app-size-control-compact: var(--app-size-control-touch);
     --app-size-control-desktop: var(--app-size-control-touch);
+    --app-type-button-size: var(--app-type-button-touch-size);
   }
 
   .mantine-Input-input,

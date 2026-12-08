@@ -1,12 +1,15 @@
 import {
   createTheme,
   defaultCssVariablesResolver,
+  type ButtonProps,
   type CSSVariablesResolver,
   type MantineColorsTuple,
+  type MantineTheme,
   type MantineThemeOverride,
 } from '@mantine/core'
 import { appTokens } from '../tokens'
 import type { TokenMap } from '../tokens/types'
+import { rem } from '../tokens/types'
 
 const BRAND_COLORS: MantineColorsTuple = [
   '#F1EFFE',
@@ -27,6 +30,13 @@ const theme: MantineThemeOverride = createTheme({
   headings: {
     fontFamily: 'var(--app-font-sans)',
     fontWeight: 'var(--app-type-heading-weight)',
+    // Page titles of docs/specs/screens: 24 px on desktop (tags, kanban), 20 px for
+    // the login card, 16 px for panel headings.
+    sizes: {
+      h1: { fontSize: 'var(--app-type-title-size)', lineHeight: 'var(--app-type-title-line)' },
+      h2: { fontSize: 'var(--app-type-subtitle-size)', lineHeight: rem(26) },
+      h3: { fontSize: 'var(--app-type-panel-size)', lineHeight: rem(22) },
+    },
   },
   fontSizes: {
     xs: '0.75rem',
@@ -55,6 +65,26 @@ const theme: MantineThemeOverride = createTheme({
           '--button-height-md': 'var(--app-size-control-desktop)',
           '--button-height-lg': 'var(--app-size-control-touch)',
           '--button-height-xl': 'var(--app-size-control-touch)',
+          fontWeight: 'var(--app-type-button-weight)',
+          fontSize: 'var(--app-type-button-size)',
+        },
+      },
+      // The secondary button sits on the page with a transparent fill (docs/specs/screens);
+      // the red filled button puts the on-danger text on the danger fill.
+      vars: (_theme: MantineTheme, props: ButtonProps) => ({
+        root: {
+          ...(props.variant === 'default' ? { '--button-bg': 'transparent' } : {}),
+          ...(props.color === 'red' && (props.variant ?? 'filled') === 'filled'
+            ? { '--button-color': 'var(--app-color-on-danger)' }
+            : {}),
+        },
+      }),
+    },
+    ActionIcon: {
+      styles: {
+        root: {
+          '--ai-size-md': 'var(--app-size-control-compact)',
+          '--ai-size-lg': 'var(--app-size-control-desktop)',
         },
       },
     },
@@ -79,7 +109,6 @@ const BRIDGE: TokenMap = {
   '--mantine-color-dimmed': 'var(--app-color-text-muted)',
   '--mantine-color-anchor': 'var(--app-color-accent-text)',
   '--mantine-color-default': 'var(--app-color-surface)',
-  '--mantine-color-default-hover': 'var(--app-color-selected)',
   '--mantine-color-default-color': 'var(--app-color-text-heading)',
   '--mantine-color-default-border': 'var(--app-color-border-default)',
   '--mantine-color-error': 'var(--app-color-danger)',
@@ -90,6 +119,16 @@ const BRIDGE: TokenMap = {
   '--mantine-primary-color-filled': 'var(--app-color-primary)',
   '--mantine-primary-color-light': 'var(--app-color-selected)',
   '--mantine-primary-color-light-color': 'var(--app-color-accent-text)',
+  '--mantine-color-brand-filled-hover': 'var(--app-color-primary-hover)',
+  '--mantine-color-brand-light-color': 'var(--app-color-accent-text)',
+  '--mantine-color-brand-light-hover': 'var(--app-color-selected)',
+  '--mantine-color-default-hover': 'var(--app-color-subtle)',
+  '--mantine-color-gray-light-color': 'var(--app-color-text-body)',
+  '--mantine-color-gray-light-hover': 'var(--app-color-selected)',
+  '--mantine-color-red-filled': 'var(--app-color-danger)',
+  '--mantine-color-red-filled-hover': 'var(--app-color-danger)',
+  '--mantine-color-red-outline': 'var(--app-color-danger)',
+  '--mantine-color-red-outline-hover': 'var(--app-color-danger-bg)',
 }
 
 /** Status palettes for the variants the app renders: Alert light and Button subtle. */

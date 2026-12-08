@@ -11,10 +11,13 @@ export const lightTokens = {
   '--app-color-accent': '#7367F0',
   '--app-color-accent-text': '#5B4FD3',
   '--app-color-primary': '#665AD8',
+  '--app-color-primary-hover': '#5A4FC0',
   '--app-color-on-primary': '#FFFFFF',
+  '--app-color-subtle': '#F1F1F4',
   '--app-color-selected':
     'color-mix(in srgb, var(--app-color-accent) 8%, var(--app-color-surface))',
   '--app-color-danger': '#B22F31',
+  '--app-color-on-danger': '#FFFFFF',
   '--app-color-danger-bg': '#FEE2E2',
   '--app-color-tag-indigo': '#5B4FD3',
   '--app-color-tag-blue': '#2563EB',
