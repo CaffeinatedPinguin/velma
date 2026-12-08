@@ -27,8 +27,43 @@ const COMPLETED_TODAY = {
 function reopenWrites(requests: readonly ApiRequest[]): number {
   return requests.filter(
     (request) =>
-      request.method === 'POST' && request.url === `${TASKS_PATH}/${COMPLETED_TODAY_ID}/reopen`,
+      request.method === 'POST' &&
+      request.url === TASKS_PATH + '/' + COMPLETED_TODAY_ID + '/reopen',
   ).length
+}
+
+function renderWithCompletedQueryFailure(size: number) {
+  let shouldFail = true
+  const responder = tasksResponder({
+    tasks: [...DEFAULT_DATASET.tasks, COMPLETED_TODAY],
+    occurrences: DEFAULT_DATASET.occurrences,
+  })
+  return renderTaskScreen('/today', (request) => {
+    const params = request.params as { readonly completedFrom?: string; readonly size?: number }
+    if (
+      shouldFail &&
+      request.method === 'GET' &&
+      request.url === TASKS_PATH &&
+      params.completedFrom !== undefined &&
+      params.size === size
+    ) {
+      shouldFail = false
+      return internalFailure()
+    }
+    return responder(request)
+  })
+}
+
+function completedQueryCount(requests: readonly ApiRequest[], size: number): number {
+  return requests.filter((request) => {
+    const params = request.params as { readonly completedFrom?: string; readonly size?: number }
+    return (
+      request.method === 'GET' &&
+      request.url === TASKS_PATH &&
+      params.completedFrom !== undefined &&
+      params.size === size
+    )
+  }).length
 }
 
 describe('the completed today section of Today', () => {
@@ -57,83 +92,27 @@ describe('the completed today section of Today', () => {
       expect(screen.queryByRole('region', { name: 'Ukończone dziś' })).toBeNull()
     })
   })
+})
 
-  it('shows a count error and retries the count query', async () => {
-    let failCount = true
-    const responder = tasksResponder({
-      tasks: [...DEFAULT_DATASET.tasks, COMPLETED_TODAY],
-      occurrences: DEFAULT_DATASET.occurrences,
-    })
-    const requests = renderTaskScreen('/today', (request) => {
-      const params = request.params as { readonly completedFrom?: string; readonly size?: number }
-      if (
-        failCount &&
-        request.method === 'GET' &&
-        request.url === TASKS_PATH &&
-        params.completedFrom !== undefined &&
-        params.size === 1
-      ) {
-        failCount = false
-        return internalFailure()
-      }
-      return responder(request)
-    })
-
+describe('the completed today count query error', () => {
+  it('shows an error and retries the count query', async () => {
+    const requests = renderWithCompletedQueryFailure(1)
     expect(await screen.findByText('Nie udało się wczytać zadań.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }))
-
     const section = await screen.findByRole('region', { name: 'Ukończone dziś' })
     expect(within(section).getByText(/1 zadanie/)).toBeTruthy()
-    expect(
-      requests.filter((request) => {
-        const params = request.params as { readonly completedFrom?: string; readonly size?: number }
-        return (
-          request.method === 'GET' &&
-          request.url === TASKS_PATH &&
-          params.completedFrom !== undefined &&
-          params.size === 1
-        )
-      }),
-    ).toHaveLength(2)
+    expect(completedQueryCount(requests, 1)).toBe(2)
   })
+})
 
-  it('shows a completed rows error and retries the rows query', async () => {
-    let failRows = true
-    const responder = tasksResponder({
-      tasks: [...DEFAULT_DATASET.tasks, COMPLETED_TODAY],
-      occurrences: DEFAULT_DATASET.occurrences,
-    })
-    const requests = renderTaskScreen('/today', (request) => {
-      const params = request.params as { readonly completedFrom?: string; readonly size?: number }
-      if (
-        failRows &&
-        request.method === 'GET' &&
-        request.url === TASKS_PATH &&
-        params.completedFrom !== undefined &&
-        params.size === 100
-      ) {
-        failRows = false
-        return internalFailure()
-      }
-      return responder(request)
-    })
+describe('the completed today rows query error', () => {
+  it('shows an error and retries the rows query', async () => {
+    const requests = renderWithCompletedQueryFailure(100)
     const section = await screen.findByRole('region', { name: 'Ukończone dziś' })
     fireEvent.click(within(section).getByRole('button', { name: 'Pokaż' }))
     expect(await within(section).findByText('Nie udało się wczytać zadań.')).toBeTruthy()
-
     fireEvent.click(within(section).getByRole('button', { name: 'Spróbuj ponownie' }))
-
     expect(await within(section).findByText('Oddać raport')).toBeTruthy()
-    expect(
-      requests.filter((request) => {
-        const params = request.params as { readonly completedFrom?: string; readonly size?: number }
-        return (
-          request.method === 'GET' &&
-          request.url === TASKS_PATH &&
-          params.completedFrom !== undefined &&
-          params.size === 100
-        )
-      }),
-    ).toHaveLength(2)
+    expect(completedQueryCount(requests, 100)).toBe(2)
   })
 })

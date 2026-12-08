@@ -32,6 +32,18 @@ export interface TodayScreenModel {
  * of repeating tasks, which have no deadline and never enter the day queries.
  * The collapsed "completed today" section reads the completion day on the server.
  */
+function statusWithCompletedCount(
+  status: TaskListsStatus,
+  countStatus: TaskListsStatus,
+): TaskListsStatus {
+  if (countStatus === TaskListsStatus.ERROR) {
+    return TaskListsStatus.ERROR
+  }
+  if (countStatus === TaskListsStatus.LOADING && status === TaskListsStatus.READY) {
+    return TaskListsStatus.LOADING
+  }
+  return status
+}
 export function useTodayScreen(today: string): TodayScreenModel {
   const overdue = useTasks({ state: 'OPEN', overdue: true })
   const dueToday = useTasks({ state: 'OPEN', dueFrom: today, dueTo: today })
@@ -47,14 +59,9 @@ export function useTodayScreen(today: string): TodayScreenModel {
   const occurrenceItems = pairOccurrences(occurrences.data ?? [], open.data ?? [])
   const occurrenceCount = countedOccurrences(occurrenceItems).length
   const status = screenStatus([overdue, dueToday, occurrences, open])
-  const screenState = completed.countStatus === TaskListsStatus.ERROR
-    ? TaskListsStatus.ERROR
-    : completed.countStatus === TaskListsStatus.LOADING && status === TaskListsStatus.READY
-      ? TaskListsStatus.LOADING
-      : status
 
   return {
-    status: screenState,
+    status: statusWithCompletedCount(status, completed.countStatus),
     overdue: overdueTasks,
     movableOverdue,
     dueToday: todayTasks,
