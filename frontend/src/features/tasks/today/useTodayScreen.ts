@@ -7,6 +7,8 @@ import type { OccurrenceItem } from '../rows/occurrenceItems'
 import { countedOccurrences, pairOccurrences } from '../rows/occurrenceItems'
 import type { TaskRowToggles } from '../rows/useTaskRowToggles'
 import { useTaskRowToggles } from '../rows/useTaskRowToggles'
+import type { TaskSection } from '../view/taskScreenModel'
+import { useTaskSection } from '../view/taskScreenModel'
 import type { MoveOverdueModel } from './useMoveOverdue'
 import { useMoveOverdue } from './useMoveOverdue'
 
@@ -17,6 +19,7 @@ export interface TodayScreenModel {
   readonly dueToday: readonly TaskResponse[]
   readonly occurrences: readonly OccurrenceItem[]
   readonly occurrenceCount: number
+  readonly completed: TaskSection
   readonly count: number
   readonly toggles: TaskRowToggles
   readonly move: MoveOverdueModel
@@ -27,12 +30,14 @@ export interface TodayScreenModel {
  * The Today screen reads the overdue group, the current day's group and the
  * occurrences in the business day; the whole open catalog supplies the titles
  * of repeating tasks, which have no deadline and never enter the day queries.
+ * The collapsed "completed today" section reads the completion day on the server.
  */
 export function useTodayScreen(today: string): TodayScreenModel {
   const overdue = useTasks({ state: 'OPEN', overdue: true })
   const dueToday = useTasks({ state: 'OPEN', dueFrom: today, dueTo: today })
   const occurrences = useTaskOccurrences({ from: today, to: today })
   const open = useTasks({ state: 'OPEN' })
+  const completed = useTaskSection({ state: 'COMPLETED', completedFrom: today, completedTo: today })
   const toggles = useTaskRowToggles()
   const move = useMoveOverdue(today)
   const overdueTasks = overdue.data ?? []
@@ -50,6 +55,7 @@ export function useTodayScreen(today: string): TodayScreenModel {
     dueToday: todayTasks,
     occurrences: occurrenceItems,
     occurrenceCount,
+    completed,
     count: overdueTasks.length + todayTasks.length + occurrenceCount,
     toggles,
     move,

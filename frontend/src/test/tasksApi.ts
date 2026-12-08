@@ -28,6 +28,8 @@ import {
 } from './tasksApiData'
 import type { TaskDataset } from './tasksApiData'
 import { archivedTask, movedTask, sortByPosition } from './taskPositions'
+import { isSet } from './apiValues'
+import { matchesCompletedWindow } from './tasksCompletedWindow'
 
 export * from './tasksApiData'
 
@@ -45,9 +47,6 @@ interface Route {
 const PATH_ID = '([^/]+)'
 function exactPath(path: string): RegExp {
   return new RegExp(`^${path}$`)
-}
-function isSet(value: string | null | undefined): value is string {
-  return value !== undefined && value !== null
 }
 // The list filters the same dueDay the response carries; a task without a day
 // never matches a bounded window.
@@ -88,7 +87,9 @@ function matchesFilters(value: TaskResponse, filters: GetTasksQuery): boolean {
   if (filters.overdue === true && !value.overdue) {
     return false
   }
-  return matchesDeadline(value.dueDay, filters)
+  return (
+    matchesCompletedWindow(value.completedAt, filters) && matchesDeadline(value.dueDay, filters)
+  )
 }
 
 function tasksPage(request: ApiRequest, store: TaskStore): ApiReply {

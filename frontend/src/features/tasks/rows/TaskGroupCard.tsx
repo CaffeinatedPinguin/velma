@@ -27,7 +27,7 @@ export function TaskGroupCard({
         </span>
         {action === undefined ? null : <span className={styles.groupAction}>{action}</span>}
       </header>
-      <ul className={styles.groupRows}>{children}</ul>
+      {children === null ? null : <ul className={styles.groupRows}>{children}</ul>}
     </section>
   )
 }

@@ -25,9 +25,11 @@ record TaskFilterRequest(
         @Nullable LocalDate dueFrom,
         @Nullable LocalDate dueTo,
         @Nullable Boolean overdue,
-        @Nullable UUID tagId) {
+        @Nullable UUID tagId,
+        @Nullable LocalDate completedFrom,
+        @Nullable LocalDate completedTo) {
 
     TaskFilter toFilter() {
-        return new TaskFilter(listId, inbox, state, dueFrom, dueTo, overdue, tagId);
+        return new TaskFilter(listId, inbox, state, dueFrom, dueTo, overdue, tagId, completedFrom, completedTo);
     }
 }

@@ -23,7 +23,15 @@ const TAGS_PATH = operationPath('getTags', {})
 /** The supported filters of the task list; a missing filter is not sent. */
 export type TaskFilters = Pick<
   GetTasksQuery,
-  'state' | 'dueFrom' | 'dueTo' | 'overdue' | 'listId' | 'inbox' | 'sort'
+  | 'state'
+  | 'dueFrom'
+  | 'dueTo'
+  | 'overdue'
+  | 'listId'
+  | 'inbox'
+  | 'sort'
+  | 'completedFrom'
+  | 'completedTo'
 >
 
 export interface UpdateTaskInput {

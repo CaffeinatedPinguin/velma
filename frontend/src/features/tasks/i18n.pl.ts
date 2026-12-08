@@ -85,6 +85,7 @@ export const plTasks = {
     addError: 'Nie udało się dodać zadania.',
     overdue: 'Przeterminowane',
     dueToday: 'Dziś',
+    completedToday: 'Ukończone dziś',
     moveOverdue: 'Przełóż na dziś',
     moveError: 'Nie udało się przełożyć zadań.',
     emptyTitle: 'Nic na dziś',

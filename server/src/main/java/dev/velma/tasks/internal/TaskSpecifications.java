@@ -21,6 +21,8 @@ final class TaskSpecifications {
         TaskState state = listing.state();
         LocalDate from = listing.dueFrom();
         LocalDate to = listing.dueTo();
+        LocalDate completedFrom = listing.completedFrom();
+        LocalDate completedTo = listing.completedTo();
         ZoneId zone = listing.zone();
         boolean overdue = listing.overdue();
         UUID tagId = listing.tagId();
@@ -28,6 +30,7 @@ final class TaskSpecifications {
         specification = specification.and(listOf(listing));
         specification = specification.and(state(state));
         specification = specification.and(dueDay(from, to, zone));
+        specification = specification.and(completedDay(completedFrom, completedTo, zone));
         specification = specification.and(overdue(overdue, now));
         specification = specification.and(tagged(personId, tagId));
         return specification;
@@ -123,6 +126,31 @@ final class TaskSpecifications {
             timedSchedule = builder.and(timedSchedule, beforeTo);
         }
         return timedSchedule;
+    }
+
+    /**
+     * The completion window compares the moment of completion with the days of the effective zone
+     * of the person. A task without a completion moment never matches; the start day begins at its
+     * midnight, the end day ends at the midnight after it, so a daylight saving change is handled by
+     * the JDK zone rules.
+     */
+    private static Specification<TaskEntity> completedDay(
+            @Nullable LocalDate from, @Nullable LocalDate to, ZoneId zone) {
+        if (from == null && to == null) {
+            return (root, query, builder) -> builder.conjunction();
+        }
+        Instant fromInstant = from == null ? null : from.atStartOfDay(zone).toInstant();
+        Instant toInstant =
+                to == null ? null : to.plusDays(1).atStartOfDay(zone).toInstant();
+        return (root, query, builder) -> {
+            Predicate hasCompleted = builder.isNotNull(root.get("completedAt"));
+            Predicate startsOnOrAfter = fromInstant == null
+                    ? builder.conjunction()
+                    : builder.greaterThanOrEqualTo(root.get("completedAt"), fromInstant);
+            Predicate beforeEnd =
+                    toInstant == null ? builder.conjunction() : builder.lessThan(root.get("completedAt"), toInstant);
+            return builder.and(hasCompleted, startsOnOrAfter, beforeEnd);
+        };
     }
 
     private static Specification<TaskEntity> overdue(boolean overdue, Instant now) {

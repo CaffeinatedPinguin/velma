@@ -93,7 +93,5 @@ Rozstrzygnięcia właściciela z partii 1–4. Każda ma makietę w [screens/](s
 - **Termin:** kalendarz z `@mantine/dates` (zatwierdzony w [ADR 0001](../decisions/0001-stack.md)). Zakres dat i
   przypomnienia wielokrotnego wyboru z własnymi wpisami.
 - **Dodaj (telefon):** arkusz „Szybkie dodawanie” bez przycisku „Anuluj”; zamyka się uchwytem albo dotknięciem tła.
-
-**Do uzgodnienia z issue [#21](https://github.com/CaffeinatedPinguin/velma/issues/21):** issue wymaga na telefonie
-dialogu „Przenieś do kolumny”. Właściciel zdecydował, że na telefonie w kanbanie przenoszenia nie ma. Zanim
-powstanie PR, treść issue albo ta decyzja musi zostać zgodna.
+- **Kanban na telefonie:** to podgląd jednej wybranej kolumny, bez przenoszenia kart i bez sekcji ukończonych;
+  kolumnę zadania zmienia się w edytorze zadania.

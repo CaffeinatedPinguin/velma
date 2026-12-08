@@ -85,6 +85,7 @@ export const enTasks = {
     addError: 'Could not add the task.',
     overdue: 'Overdue',
     dueToday: 'Today',
+    completedToday: 'Completed today',
     moveOverdue: 'Move to today',
     moveError: 'Could not move the tasks.',
     emptyTitle: 'Nothing for today',

@@ -13,11 +13,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The validated filters of the task list: the state is a known value, the deadline window is an
- * inclusive range of days under the same rule as the returned due day, and the list and the Inbox are
- * never requested together. The effective zone is kept because the due day of a timed schedule is
- * computed in it. Rejections leave one DEBUG line with the person and the filter name; a successful
- * read logs nothing.
+ * The validated filters of the task list: the state is a known value, the deadline and completion
+ * windows are inclusive ranges of days checked by the same rule, and the list and the Inbox are
+ * never requested together. The effective zone is kept because the due day of a timed schedule and
+ * the day of the completion are computed in it. Rejections leave one DEBUG line with the person and
+ * the filter name; a successful read logs nothing.
  */
 @Slf4j
 public record TaskListing(
@@ -28,19 +28,31 @@ public record TaskListing(
         @Nullable LocalDate dueTo,
         ZoneId zone,
         boolean overdue,
-        @Nullable UUID tagId) {
+        @Nullable UUID tagId,
+        @Nullable LocalDate completedFrom,
+        @Nullable LocalDate completedTo) {
 
-    /** The longest deadline window, counted inclusively. */
+    /** The longest deadline or completion window, counted inclusively. */
     public static final int MAX_DEADLINE_WINDOW_DAYS = 366;
 
     public static TaskListing of(PersonId person, TaskFilter filter, ZoneId zone) {
         boolean inbox = Boolean.TRUE.equals(filter.inbox());
         requireListFilter(person, filter, inbox);
-        requireWindow(person, filter.dueFrom(), filter.dueTo());
+        requireWindow(person, filter.dueFrom(), filter.dueTo(), "deadline");
+        requireWindow(person, filter.completedFrom(), filter.completedTo(), "completion");
         TaskState state = stateOf(person, filter.state());
         boolean overdue = Boolean.TRUE.equals(filter.overdue());
         return new TaskListing(
-                filter.listId(), inbox, state, filter.dueFrom(), filter.dueTo(), zone, overdue, filter.tagId());
+                filter.listId(),
+                inbox,
+                state,
+                filter.dueFrom(),
+                filter.dueTo(),
+                zone,
+                overdue,
+                filter.tagId(),
+                filter.completedFrom(),
+                filter.completedTo());
     }
 
     private static void requireListFilter(PersonId person, TaskFilter filter, boolean inbox) {
@@ -50,14 +62,14 @@ public record TaskListing(
         }
     }
 
-    private static void requireWindow(PersonId person, @Nullable LocalDate from, @Nullable LocalDate to) {
+    private static void requireWindow(PersonId person, @Nullable LocalDate from, @Nullable LocalDate to, String name) {
         if (outsideScheduleYears(from) || outsideScheduleYears(to)) {
-            rejectWindow(person, from, to);
+            rejectWindow(person, from, to, name);
         }
         if (from != null && to != null) {
             long days = ChronoUnit.DAYS.between(from, to) + 1;
             if (days < 1 || days > MAX_DEADLINE_WINDOW_DAYS) {
-                rejectWindow(person, from, to);
+                rejectWindow(person, from, to, name);
             }
         }
     }
@@ -66,8 +78,8 @@ public record TaskListing(
         return date != null && !TaskScheduleYears.allows(date.getYear());
     }
 
-    private static void rejectWindow(PersonId person, @Nullable LocalDate from, @Nullable LocalDate to) {
-        log.debug("Rejected the task filter deadline window of person {}: {}..{}.", person.value(), from, to);
+    private static void rejectWindow(PersonId person, @Nullable LocalDate from, @Nullable LocalDate to, String name) {
+        log.debug("Rejected the task filter {} window of person {}: {}..{}.", name, person.value(), from, to);
         throw TaskError.INVALID_TASK_FILTER.exception();
     }
 

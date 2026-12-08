@@ -83,6 +83,38 @@ function CurrentDayGroup({ model, today, onOpen }: TodayGroupProps): ReactElemen
   )
 }
 
+function CompletedTodayGroup({ model, today, onOpen }: TodayGroupProps): ReactElement {
+  const { t } = useTranslation()
+  return (
+    <TaskGroupCard
+      title={t('tasks.today.completedToday')}
+      count={model.completed.total ?? 0}
+      action={
+        <Button
+          variant="subtle"
+          size="compact-sm"
+          onClick={model.completed.shown ? model.completed.hide : model.completed.show}
+        >
+          {model.completed.shown ? t('tasks.list.hideCompleted') : t('tasks.list.showCompleted')}
+        </Button>
+      }
+    >
+      {model.completed.shown
+        ? model.completed.rows.map((task) => (
+            <TaskItemRow
+              key={task.id}
+              task={task}
+              today={today}
+              pending={model.toggles.pending}
+              onToggle={model.toggles.toggleTask}
+              onOpen={onOpen}
+            />
+          ))
+        : null}
+    </TaskGroupCard>
+  )
+}
+
 export interface TodayContentProps {
   readonly model: TodayScreenModel
   readonly today: string
@@ -97,7 +129,9 @@ export function TodayContent({ model, today, onOpen }: TodayContentProps): React
   if (model.status === TaskListsStatus.LOADING) {
     return <TaskLoadingRows />
   }
-  if (model.overdue.length + model.dueToday.length + model.occurrences.length === 0) {
+  const dayCount = model.overdue.length + model.dueToday.length + model.occurrences.length
+  const completedCount = model.completed.total ?? 0
+  if (dayCount + completedCount === 0) {
     return (
       <TaskEmptyState title={t('tasks.today.emptyTitle')} message={t('tasks.today.emptyText')} />
     )
@@ -109,6 +143,9 @@ export function TodayContent({ model, today, onOpen }: TodayContentProps): React
       )}
       {model.dueToday.length + model.occurrences.length === 0 ? null : (
         <CurrentDayGroup model={model} today={today} onOpen={onOpen} />
+      )}
+      {completedCount === 0 ? null : (
+        <CompletedTodayGroup model={model} today={today} onOpen={onOpen} />
       )}
     </>
   )

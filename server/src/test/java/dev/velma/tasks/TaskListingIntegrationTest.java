@@ -365,6 +365,66 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
+    void filtersCompletedTasksByTheDayOfCompletionInTheEffectiveZone() throws Exception {
+        // given
+        Person owner = person("task-completed-" + UUID.randomUUID());
+        Person other = person("task-completed-" + UUID.randomUUID());
+        profileService().setTimeZone(owner.id(), "Europe/Warsaw");
+        TestClock clock = bean(TestClock.class);
+        Task firstHour = taskOf(owner, "Przed zmianą czasu", TaskPriority.NONE, null);
+        Task lastHour = taskOf(owner, "Po zmianie czasu", TaskPriority.NONE, null);
+        Task nextDay = taskOf(owner, "Następny dzień", TaskPriority.NONE, null);
+        Task foreign = taskOf(other, "Cudze ukończone", TaskPriority.NONE, null);
+
+        // when
+        clock.pinAt(Instant.parse("2025-10-25T22:30:00Z"));
+        taskService().complete(owner.id(), firstHour.id());
+        clock.pinAt(Instant.parse("2025-10-26T22:30:00Z"));
+        taskService().complete(owner.id(), lastHour.id());
+        clock.pinAt(Instant.parse("2025-10-27T10:00:00Z"));
+        taskService().complete(owner.id(), nextDay.id());
+        taskService().complete(other.id(), foreign.id());
+        JsonNode theDay =
+                pageOf(owner, params("state", "COMPLETED", "completedFrom", "2025-10-26", "completedTo", "2025-10-26"));
+        JsonNode theNextDay =
+                pageOf(owner, params("state", "COMPLETED", "completedFrom", "2025-10-27", "completedTo", "2025-10-27"));
+        JsonNode fromOnly = pageOf(owner, params("state", "COMPLETED", "completedFrom", "2025-10-27"));
+        JsonNode toOnly = pageOf(owner, params("state", "COMPLETED", "completedTo", "2025-10-26"));
+
+        // then
+        assertThat(titles(theDay)).containsExactlyInAnyOrder(firstHour.title(), lastHour.title());
+        assertThat(longField(theDay, "totalElements")).isEqualTo(2L);
+        assertThat(titles(theNextDay)).containsExactly(nextDay.title());
+        assertThat(titles(fromOnly)).containsExactly(nextDay.title());
+        assertThat(titles(toOnly)).containsExactlyInAnyOrder(firstHour.title(), lastHour.title());
+    }
+
+    @Test
+    void rejectsACompletedWindowWiderThan366DaysOrReversed() throws Exception {
+        // given
+        Person owner = person("task-completed-" + UUID.randomUUID());
+        MockHttpServletRequestBuilder overLimit = get(TASKS_PATH)
+                .param("completedFrom", "2025-01-01")
+                .param("completedTo", "2026-01-02")
+                .with(login(owner));
+        MockHttpServletRequestBuilder reversed = get(TASKS_PATH)
+                .param("completedFrom", "2025-07-02")
+                .param("completedTo", "2025-07-01")
+                .with(login(owner));
+        MockHttpServletRequestBuilder beforeRange =
+                get(TASKS_PATH).param("completedFrom", "1999-12-31").with(login(owner));
+
+        // when
+        List<MvcResult> results = List.of(perform(overLimit), perform(reversed), perform(beforeRange));
+
+        // then
+        assertThat(results).allSatisfy(result -> {
+            assertThat(statusOf(result)).isEqualTo(400);
+            assertThat(codeOf(result)).isEqualTo(TaskError.INVALID_TASK_FILTER.getCode());
+        });
+    }
+
+    @Test
     void filtersOnlyTasksOverdueAtReadTime() throws Exception {
         // given
         Person owner = person("task-overdue-" + UUID.randomUUID());
