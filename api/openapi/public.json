@@ -1032,13 +1032,21 @@
             "description" : "The zone that the person's dates and times use",
             "type" : "string"
           },
+          "source" : {
+            "$ref" : "#/components/schemas/TimeZoneSource",
+            "description" : "Whether the zone is the person's own or the instance default"
+          },
           "zone" : {
             "description" : "The zone stored for the person; null means the instance default",
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "effectiveZone" ],
+        "required" : [ "effectiveZone", "source" ],
         "type" : "object"
+      },
+      "TimeZoneSource" : {
+        "enum" : [ "PERSON", "DEFAULT" ],
+        "type" : "string"
       }
     }
   },
