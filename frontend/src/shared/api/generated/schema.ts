@@ -3590,6 +3590,15 @@ export interface operations {
                     "application/json": components["schemas"]["TaskResponse"];
                 };
             };
+            /** @description The task repeats; only its occurrences can be completed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
             /** @description Authentication is required. */
             401: {
                 headers: {
@@ -3760,6 +3769,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ApiException"];
                 };
             };
+            /** @description The task is archived. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
         };
     };
     clearTaskOccurrenceStatus: {
@@ -3810,6 +3828,15 @@ export interface operations {
             };
             /** @description The task was not found. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The task is archived. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

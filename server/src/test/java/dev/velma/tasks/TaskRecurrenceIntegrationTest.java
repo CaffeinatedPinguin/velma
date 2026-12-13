@@ -228,6 +228,81 @@ class TaskRecurrenceIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
+    void omitsTheOccurrencesOfAnArchivedSeriesAndBringsThemBackAfterRestore() throws Exception {
+        // given
+        Person owner = person("recurrence-" + UUID.randomUUID());
+        Task archived = dailyTaskOf(owner, "Zarchiwizowane");
+        Task open = dailyTaskOf(owner, "Otwarte");
+        String archivedId = archived.id().toString();
+        String openId = open.id().toString();
+        taskService().archive(owner.id(), archived.id());
+
+        // when
+        MvcResult archivedResult = callList(owner, ANCHOR.toString(), ANCHOR.toString());
+        taskService().restore(owner.id(), archived.id());
+        MvcResult restoredResult = callList(owner, ANCHOR.toString(), ANCHOR.toString());
+
+        // then
+        JsonNode archivedOccurrences = bodyJson(archivedResult);
+        JsonNode restoredOccurrences = bodyJson(restoredResult);
+        assertStatus(archivedResult, 200);
+        assertThat(taskIds(archivedOccurrences)).containsExactly(openId);
+        assertStatus(restoredResult, 200);
+        assertThat(taskIds(restoredOccurrences)).containsExactlyInAnyOrder(openId, archivedId);
+    }
+
+    @Test
+    void rejectsTheStatusChangesOfAnArchivedSeries() throws Exception {
+        // given
+        Person owner = person("recurrence-" + UUID.randomUUID());
+        Task task = dailyTaskOf(owner, "Zarchiwizowane");
+        UUID id = task.id();
+        taskOccurrenceService().setOccurrenceStatus(owner.id(), id, ANCHOR, OccurrenceStatus.COMPLETED);
+        taskService().archive(owner.id(), id);
+
+        // when
+        MvcResult put = callPutStatus(owner, id, ANCHOR.toString(), "{\"status\":\"SKIPPED\"}");
+        MvcResult delete = callDeleteStatus(owner, id, ANCHOR);
+
+        // then
+        assertStatus(put, 409);
+        assertText(bodyJson(put), "code", TaskError.TASK_ARCHIVED.getCode());
+        assertStatus(delete, 409);
+        assertText(bodyJson(delete), "code", TaskError.TASK_ARCHIVED.getCode());
+        Long statuses = statusCount(id);
+        assertThat(statuses).isEqualTo(1L);
+    }
+
+    @Test
+    void keepsTheEndOfASpanOccurrenceAtOrAfterItsStartAcrossTheSpringGap() throws Exception {
+        // given
+        Person owner = person("recurrence-" + UUID.randomUUID());
+        Json fields = new Json();
+        fields.put("title", "Luka czasu");
+        fields.put("startAt", "2025-03-29T02:45");
+        fields.put("endAt", "2025-03-29T03:15");
+        fields.put("recurrence", "DAILY");
+        String body = fields.text();
+        JsonNode created = createTask(owner, body);
+        String id = text(created, "id");
+
+        // when
+        MvcResult result = callList(owner, "2025-03-29", "2025-03-30");
+
+        // then
+        JsonNode occurrences = bodyJson(result);
+        assertStatus(result, 200);
+        for (String date : List.of("2025-03-29", "2025-03-30")) {
+            JsonNode item = occurrence(occurrences, id, date);
+            String startValue = item.path("start").asString();
+            String endValue = item.path("end").asString();
+            Instant start = Instant.parse(startValue);
+            Instant end = Instant.parse(endValue);
+            assertThat(end).as("the end of %s", date).isAfterOrEqualTo(start);
+        }
+    }
+
+    @Test
     void acceptsAWindowOf93DaysAndRejectsAwiderOrReversedOne() throws Exception {
         // given
         Person owner = person("recurrence-" + UUID.randomUUID());
@@ -602,6 +677,15 @@ class TaskRecurrenceIntegrationTest extends SecurityIntegrationTest {
 
     private JsonNode bodyJson(MvcResult result) throws Exception {
         return MAPPER.readTree(bodyOf(result));
+    }
+
+    private static List<String> taskIds(JsonNode occurrences) {
+        List<String> ids = new ArrayList<>();
+        for (JsonNode occurrence : occurrences) {
+            String taskId = occurrence.path("taskId").asString();
+            ids.add(taskId);
+        }
+        return ids;
     }
 
     private static JsonNode occurrence(JsonNode occurrences, String taskId, String date) {

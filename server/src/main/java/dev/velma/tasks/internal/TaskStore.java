@@ -107,12 +107,13 @@ public class TaskStore {
         return tasks.findByIdAndPersonId(id, owner.value()).map(entity -> toTask(owner, entity));
     }
 
-    /** Marks the task completed; refuses an archived task. */
+    /** Marks the task completed; refuses an archived task and a repeating one. */
     @Transactional
     public Optional<StateChange> complete(PersonId owner, UUID id) {
         taskListGuard.lock(owner);
         return tasks.findByIdAndPersonIdForUpdate(id, owner.value()).map(entity -> {
             TaskListGuard.requireNotArchived(entity);
+            TaskListGuard.requireNotRecurring(entity);
             boolean changed = entity.getCompletedAt() == null;
             if (changed) {
                 // The card leaves the column before the flag is written, so the database check never sees a position on

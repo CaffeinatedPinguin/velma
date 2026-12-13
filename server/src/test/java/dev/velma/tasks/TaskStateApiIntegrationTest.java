@@ -11,6 +11,7 @@ import dev.velma.identity.Person;
 import dev.velma.testsupport.SecurityIntegrationTest;
 import dev.velma.testsupport.TestClock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -143,6 +144,26 @@ class TaskStateApiIntegrationTest extends SecurityIntegrationTest {
         assertStatus(restored, 200);
         assertThat(instant(restoredJson, "completedAt")).isEqualTo(FIRST);
         assertNullField(restoredJson, "archivedAt");
+    }
+
+    @Test
+    void rejectsCompletionOfARepeatingTask() throws Exception {
+        // given
+        Person owner = person("task-state-" + UUID.randomUUID());
+        Task task = recurringTaskOf(owner, "Powtarzane");
+        UUID id = task.id();
+        clock().pinAt(FIRST);
+
+        // when
+        MvcResult completion = call(owner, id, "complete");
+
+        // then
+        assertStatus(completion, 400);
+        JsonNode stored = read(owner, id);
+        assertNullField(stored, "completedAt");
+        Task unchanged = bean(TaskService.class).get(owner.id(), id);
+        assertThat(unchanged.completedAt()).isNull();
+        assertThat(unchanged.recurrence()).isEqualTo(Recurrence.DAILY);
     }
 
     @Test
@@ -327,6 +348,23 @@ class TaskStateApiIntegrationTest extends SecurityIntegrationTest {
         LocalDateTime startAt = LocalDateTime.of(2025, 7, 1, 9, 0);
         TaskDraft draft = new TaskDraft(
                 title, null, TaskPriority.NONE, null, List.of(), null, null, startAt, null, null, null, null);
+        return bean(TaskService.class).create(owner.id(), draft);
+    }
+
+    private Task recurringTaskOf(Person owner, String title) {
+        TaskDraft draft = new TaskDraft(
+                title,
+                null,
+                TaskPriority.NONE,
+                null,
+                List.of(),
+                LocalDate.of(2025, 7, 1),
+                null,
+                null,
+                null,
+                null,
+                Recurrence.DAILY,
+                null);
         return bean(TaskService.class).create(owner.id(), draft);
     }
 
