@@ -20,8 +20,9 @@ w dokumentacji wersji z `pom.xml` (linki na końcu).
 
 ### Obrazy i kontekst budowania
 
-- **Dwa obrazy.** Dotychczasowy obraz serwera (`Dockerfile`, distroless, `nonroot`) zostaje bez zmian
-  poza tym, że jar nie zawiera już frontendu. Nowy obraz `deploy/nginx/Dockerfile` bazuje na
+- **Dwa obrazy.** Obraz serwera (`Dockerfile`, distroless, `nonroot`) pozostaje distroless i nonroot,
+  ale przygotowuje katalog `/data/files` dla wolumenu załączników; jar nie zawiera frontendu. Nowy
+  obraz `deploy/nginx/Dockerfile` bazuje na
   `nginxinc/nginx-unprivileged:1.30.6-alpine-slim` przypiętym digestem i kopiuje `frontend/dist` do
   `/usr/share/nginx/html`. Oba obrazy budują się z katalogu repo; `.dockerignore` przepuszcza tylko
   jar, build frontendu i pliki `deploy/nginx/`.
@@ -30,6 +31,15 @@ w dokumentacji wersji z `pom.xml` (linki na końcu).
   użytkownika w CI miało co porównać.
 - **Bez nowych modułów i narzędzi.** nginx używa wbudowanych modułów `http`, `proxy` i `headers`;
   nie ma Lua, rozszerzeń ani dodatkowych obrazów.
+
+### Wolumen plików
+
+- `velma-files` jest montowany pod `/data/files`; compose ustawia `VELMA_FILES_ROOT=/data/files`, bo
+  domyślne `./data/files` wypada w `/app/data/files`. Obraz serwera tworzy katalog z właścicielem
+  `nonroot`, więc świeży wolumen jest zapisywalny przez serwer; kopia zapasowa obejmuje wolumen i bazę
+  razem ([0011](0011-files.md)).
+- `Dockerfile` zaczyna się od `# syntax=docker/dockerfile:1`; heredoc `COPY` i właściciel `WORKDIR`
+  wymagają BuildKit (Docker 20.10+ / BuildKit 0.9+).
 
 ### Ścieżki
 

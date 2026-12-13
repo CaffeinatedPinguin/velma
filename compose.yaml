@@ -3,14 +3,22 @@ services:
     image: postgres:17-alpine
     environment:
       POSTGRES_DB: velma
-      POSTGRES_USER: ${VELMA_DB_USER:?VELMA_DB_USER must be set}
-      POSTGRES_PASSWORD: ${VELMA_DB_PASSWORD:?VELMA_DB_PASSWORD must be set}
+      # The official image makes POSTGRES_USER a superuser. It keeps its own password, used only by
+      # the database container; the server gets neither this role nor its password.
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${VELMA_DB_ADMIN_PASSWORD:?VELMA_DB_ADMIN_PASSWORD must be set}
+      # The application role: created once by the init script with the minimal privileges the
+      # server needs (no superuser, no createdb/createrole, only its database and public schema).
+      VELMA_DB_USER: ${VELMA_DB_USER:?VELMA_DB_USER must be set}
+      VELMA_DB_PASSWORD: ${VELMA_DB_PASSWORD:?VELMA_DB_PASSWORD must be set}
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - ./deploy/postgres/init-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
     networks:
       - backend
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d velma"]
+      # Over TCP, so the socket-only server used by the init scripts does not count as healthy.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d velma"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -20,13 +28,18 @@ services:
     build: .
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/velma
+      # The application role, never the administrative POSTGRES_USER of the database container.
       SPRING_DATASOURCE_USERNAME: ${VELMA_DB_USER:?VELMA_DB_USER must be set}
       SPRING_DATASOURCE_PASSWORD: ${VELMA_DB_PASSWORD:?VELMA_DB_PASSWORD must be set}
+      # The default velma.files.root is ./data/files under WORKDIR /app, which is not the volume.
+      # Without this the server would try to write /app/data/files and fail at startup as nonroot.
+      VELMA_FILES_ROOT: /data/files
       # Loopback (the default) plus exactly the nginx address below. Never a whole private subnet.
       # The CI smoke checks that the last alternative matches the nginx ipv4_address.
       SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES: '127\.0\.0\.1|0:0:0:0:0:0:0:1|::1|172\.28\.0\.10'
     volumes:
-      # Reserved for the LocalDiskFileStorage of a later stage.
+      # Attachment content; /data/files is VELMA_FILES_ROOT above. The image prepares this path
+      # with the nonroot owner, so a fresh volume is writable by the server.
       - velma-files:/data/files
     networks:
       - backend
