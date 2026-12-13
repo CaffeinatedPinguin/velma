@@ -30,7 +30,8 @@ const ERROR_KEY = /(?:^|\.)error\.([a-z_]+)$/
 const API_ERROR_CODES: ReadonlySet<string> = new Set(Object.values(ErrorCode))
 
 // Screens show most failures as their own sentence ("Could not save the list.")
-// and the code only picks the reaction, so these codes have no per-code text.
+// and the code only picks the reaction, so these codes share one generic text
+// per language; the common bundle carries it for every code in this set.
 const GENERIC_API_ERRORS: ReadonlySet<string> = new Set([
   ErrorCode.BAD_REQUEST,
   ErrorCode.FILE_NAME_INVALID,
@@ -116,5 +117,14 @@ describe('API error translations', () => {
     )
 
     expect(unexplained).toEqual([])
+  })
+
+  it('translates every generic error code in both languages', () => {
+    const pl = new Set(bundles.flatMap((bundle) => [...flatten(bundle.resources.pl).keys()]))
+    const en = new Set(bundles.flatMap((bundle) => [...flatten(bundle.resources.en).keys()]))
+    for (const code of GENERIC_API_ERRORS) {
+      expect(pl.has(`error.${code}`), `pl error.${code}`).toBe(true)
+      expect(en.has(`error.${code}`), `en error.${code}`).toBe(true)
+    }
   })
 })
