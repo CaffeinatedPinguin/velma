@@ -8,6 +8,7 @@ export {
   useLogout,
   useMe,
 } from './api/auth.queries'
+export { useSessionIdentityGuard } from './useSessionIdentityGuard'
 export { LoginScreen } from './components/LoginScreen'
 export type { LoginScreenProps } from './components/LoginScreen'
 export { LoggedOutView } from './components/LoggedOutView'
