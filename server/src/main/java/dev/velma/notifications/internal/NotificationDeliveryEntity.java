@@ -61,6 +61,9 @@ class NotificationDeliveryEntity extends BaseEntity {
     @Column(name = "claimed_at")
     private @Nullable Instant claimedAt;
 
+    @Column(name = "claim_token", length = NotificationLimits.CLAIM_TOKEN_MAX_LENGTH)
+    private @Nullable String claimToken;
+
     @ElementCollection
     @CollectionTable(name = "notification_delivery_parameter", joinColumns = @JoinColumn(name = "delivery_id"))
     @MapKeyColumn(name = "parameter_name", length = NotificationLimits.PARAMETER_NAME_MAX_LENGTH)
@@ -80,36 +83,16 @@ class NotificationDeliveryEntity extends BaseEntity {
         this.parameters = new HashMap<>(message.parameters());
     }
 
-    void claim(Instant now) {
+    /** Starts a claim and records its fresh lease token, which every later result write must match. */
+    void claim(Instant now, String token) {
         this.claimedAt = now;
-    }
-
-    void markSent() {
-        this.status = DeliveryStatus.SENT;
-        this.claimedAt = null;
-    }
-
-    /** Records one failed attempt; {@code nextAttemptAt} is used only while attempts remain. */
-    void recordFailure(Instant nextAttemptAt, boolean exhausted) {
-        this.attempts++;
-        this.claimedAt = null;
-        if (exhausted) {
-            this.status = DeliveryStatus.FAILED;
-        } else {
-            this.nextAttemptAt = nextAttemptAt;
-        }
-    }
-
-    /** Ends a delivery whose channel rejected the message permanently. */
-    void markPermanentlyFailed() {
-        this.attempts++;
-        this.status = DeliveryStatus.FAILED;
-        this.claimedAt = null;
+        this.claimToken = token;
     }
 
     /** Ends a delivery whose stored state no longer passes the message validation. */
     void markUnrecoverable() {
         this.status = DeliveryStatus.FAILED;
         this.claimedAt = null;
+        this.claimToken = null;
     }
 }

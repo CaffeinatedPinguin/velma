@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="notification-delivery-claim-token" author="velma">
+    <!-- The lease token is an opaque text value: every claim writes a fresh one, so a late result
+         write can only change the row while its own claim is still current. -->
+    <addColumn tableName="notification_delivery">
+      <column name="claim_token" type="VARCHAR(36)">
+        <constraints nullable="true"/>
+      </column>
+    </addColumn>
+  </changeSet>
+</databaseChangeLog>
