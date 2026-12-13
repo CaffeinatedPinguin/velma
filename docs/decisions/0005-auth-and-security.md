@@ -42,8 +42,11 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
   `local`.
 - Hasła lokalne: hasło dłuższe niż 72 bajty w UTF-8 jest odrzucane; dla nieznanego loginu serwer
   i tak porównuje hasło z atrapą hasha (stały czas, bez wycieku istnienia loginu).
-- **Tożsamość:** osoba (`Person`) jest powiązana z parą `(issuer, wartość claimu)`. Claim jest
-  konfigurowalny (`velma.security.identity-claim`), domyślnie `preferred_username`. Pierwsze
+- **Tożsamość:** osoba (`Person`) jest powiązana z parą `(issuer, wartość claimu)`. Domyślnie claim
+  to `sub`, więc kluczem jest para `(iss, sub)`, którą OIDC gwarantuje jako stabilną i unikalną;
+  `preferred_username` może się zmienić albo zostać przydzielony innej osobie. Claim jest
+  konfigurowalny (`velma.security.identity-claim`); jawne ustawienie `preferred_username` jest
+  możliwe, ale świadomie rezygnuje z tej gwarancji. Pierwsze
   logowanie zakłada tylko osobę. Skrzynka jest listą wirtualną, więc nie powstaje
   ([0002](0002-server-architecture.md)). Ustawień płatności nie zakładamy; brak wiersza oznacza
   ustawienia domyślne. Wyścig dwóch pierwszych logowań kończy się jedną osobą (unikalny klucz +
@@ -162,6 +165,10 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
 
 - Konta lokalne oznaczają przechowywanie hashy haseł w konfiguracji; zmiana hasła to zmiana
   zmiennej środowiska i restart.
+- Zmiana domyślnego claimu nie migruje istniejących powiązań: konto zapisane pod
+  `preferred_username` nie zostanie rozpoznane po przełączeniu na `sub` i dostanie nową osobę.
+  Migracja istniejących wierszy `person_identity` albo świadome pozwolenie na ponowne logowanie jest
+  decyzją właściciela.
 - 404 zamiast 403 dla cudzych rekordów nie zdradza, że rekord istnieje.
 - Bez audytu zmian danych nie ma historii edycji w aplikacji; zostają logi.
 - CSP bez `unsafe-inline` dla skryptów wyklucza biblioteki wstrzykujące skrypty inline.
