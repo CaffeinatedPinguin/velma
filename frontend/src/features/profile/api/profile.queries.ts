@@ -87,6 +87,23 @@ export function useSetLanguage(): UseMutationResult<
   })
 }
 
+// The first-login default writes the detected language without refetching the
+// whole person: the interface follows the stored language, and only the profile
+// answer the language card reads has to change.
+export function useStoreDetectedLanguage(): UseMutationResult<
+  SetLanguageResponse,
+  Error,
+  SetLanguageRequest
+> {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: setLanguage,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: profileLanguageQueryKey })
+    },
+  })
+}
+
 export function useResetLanguage(): UseMutationResult<void, Error, void> {
   const queryClient = useQueryClient()
   return useMutation({

@@ -1,13 +1,13 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, renderHook, screen, waitFor } from '@testing-library/react'
 import type { ReactElement, ReactNode } from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../../app/i18n'
 import { createQueryClient } from '../../app/queryClient'
 import { Language } from '../../shared/i18n/language'
 import { RoutePath } from '../../shared/routing/paths'
 import { apiKey, mockApi, restoreApi } from '../../test/apiAdapter'
-import type { ApiResponder } from '../../test/apiAdapter'
+import type { ApiRequest, ApiResponder } from '../../test/apiAdapter'
 import { renderApp } from '../../test/renderApp'
 import type { ProfileLanguageCode } from './model'
 import { useProfileLanguage } from './useProfileLanguage'
@@ -60,13 +60,25 @@ function renderLanguage(initial: ProfileLanguageCode | undefined) {
   )
 }
 
+function expectLanguageSave(requests: readonly ApiRequest[], language: ProfileLanguageCode): void {
+  expect(requests).toContainEqual(
+    expect.objectContaining({
+      method: 'PUT',
+      url: LANGUAGE_PATH,
+      data: JSON.stringify({ language }),
+    }),
+  )
+}
+
 beforeEach(async () => {
   await i18n.changeLanguage(Language.PL)
+  mockApi(() => ({ status: 204 }))
 })
 
 afterEach(() => {
   cleanup()
   restoreApi()
+  vi.restoreAllMocks()
 })
 
 describe('useProfileLanguage', () => {
@@ -86,6 +98,36 @@ describe('useProfileLanguage', () => {
     renderLanguage(undefined)
 
     expect(i18n.resolvedLanguage).toBe(Language.PL)
+  })
+})
+
+describe('the first login', () => {
+  it('stores English when the browser speaks English', async () => {
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-US')
+    const requests = mockApi(profileResponder('EN'))
+
+    renderLanguage('EN')
+
+    await waitFor(() => {
+      expect(i18n.resolvedLanguage).toBe(Language.EN)
+    })
+    await waitFor(() => {
+      expectLanguageSave(requests, 'EN')
+    })
+  })
+
+  it('falls back to Polish for an unsupported browser', async () => {
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE')
+    const requests = mockApi(profileResponder('EN'))
+
+    renderLanguage('EN')
+
+    await waitFor(() => {
+      expect(i18n.resolvedLanguage).toBe(Language.PL)
+    })
+    await waitFor(() => {
+      expectLanguageSave(requests, 'PL')
+    })
   })
 })
 
