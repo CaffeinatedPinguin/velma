@@ -1,17 +1,12 @@
 import type { PageResponseTaskListResponse, TaskListResponse } from '../shared/api/generated/types'
 import { apiKey } from './apiAdapter'
 import type { ApiReply, ApiRequest, ApiResponder } from './apiAdapter'
+import { person } from './personSession'
 
 export const ME_PATH = ['', 'api', 'v1', 'me'].join('/')
 export const TASK_LISTS_PATH = ['', 'api', 'v1', 'task-lists'].join('/')
 
-export const PERSON = {
-  id: '3f1d1c4e-0000-4000-8000-000000000001',
-  displayName: 'Anna',
-  loginMethod: 'LOCAL',
-  timeZone: 'Europe/Warsaw',
-  language: 'PL',
-}
+export const PERSON = person()
 
 export const LIST_WORK = {
   id: '11111111-1111-4111-8111-111111111111',

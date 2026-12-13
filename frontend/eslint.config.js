@@ -305,7 +305,12 @@ export default defineConfig([
         projectService: {
           // The XSS test lints fixture text through the ESLint API, so that
           // virtual file has no declaration on disk for the project service.
-          allowDefaultProject: ['src/test/xss-fixture.tsx', 'src/app/eslint-fixture.ts'],
+          allowDefaultProject: [
+            'src/test/xss-fixture.tsx',
+            'src/app/eslint-fixture.ts',
+            'src/shared/date/token-fixture.ts',
+            'src/shared/theme/tokens/token-fixture.ts',
+          ],
         },
         tsconfigRootDir: import.meta.dirname,
       },
@@ -370,9 +375,25 @@ export default defineConfig([
     },
   },
   {
+    // Hex colours and px values stay in the theme; the rest of shared uses tokens.
+    files: [...applicationFiles, 'src/shared/**'],
+    ignores: ['src/shared/theme/**'],
+    rules: {
+      'no-restricted-syntax': syntaxRules([
+        ...commonRestrictions,
+        ...xssRestrictions,
+        ...tokenRestrictions,
+      ]),
+    },
+  },
+  {
     files: ['src/shared/config/**'],
     rules: {
-      'no-restricted-syntax': syntaxRules([...configRestrictions, ...xssRestrictions]),
+      'no-restricted-syntax': syntaxRules([
+        ...configRestrictions,
+        ...xssRestrictions,
+        ...tokenRestrictions,
+      ]),
     },
   },
   {
@@ -410,16 +431,6 @@ export default defineConfig([
           enforceConst: true,
         },
       ],
-    },
-  },
-  {
-    files: [...applicationFiles, 'src/shared/ui/**'],
-    rules: {
-      'no-restricted-syntax': syntaxRules([
-        ...commonRestrictions,
-        ...xssRestrictions,
-        ...tokenRestrictions,
-      ]),
     },
   },
   {
