@@ -13,7 +13,7 @@ public record PushoverSettingsRequest(
                 minLength = 1,
                 maxLength = NotificationLimits.PUSHOVER_FIELD_MAX_LENGTH)
         @NotBlank
-        @Size(max = NotificationLimits.PUSHOVER_FIELD_MAX_LENGTH)
+        @Size(min = 1, max = NotificationLimits.PUSHOVER_FIELD_MAX_LENGTH)
         String applicationToken,
 
         @Schema(
@@ -22,7 +22,7 @@ public record PushoverSettingsRequest(
                 minLength = 1,
                 maxLength = NotificationLimits.PUSHOVER_FIELD_MAX_LENGTH)
         @NotBlank
-        @Size(max = NotificationLimits.PUSHOVER_FIELD_MAX_LENGTH)
+        @Size(min = 1, max = NotificationLimits.PUSHOVER_FIELD_MAX_LENGTH)
         String userKey) {
 
     /** The request may be logged by a framework; its key values must stay out of every line. */

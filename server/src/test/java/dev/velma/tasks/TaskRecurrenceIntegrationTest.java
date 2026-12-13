@@ -8,15 +8,24 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import dev.velma.identity.Person;
+import dev.velma.identity.profile.ProfileService;
+import dev.velma.tasks.internal.TaskReminderTask;
 import dev.velma.testsupport.SecurityIntegrationTest;
 import dev.velma.testsupport.TestClock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -41,6 +50,10 @@ class TaskRecurrenceIntegrationTest extends SecurityIntegrationTest {
     private static final String NEW_YORK = "America/New_York";
 
     private static final LocalDate ANCHOR = LocalDate.of(2025, 7, 1);
+
+    private static final int WAIT_SECONDS = 30;
+
+    private static final int PARALLEL_ROUNDS = 10;
 
     private static final ObjectMapper MAPPER = JsonMapper.builder().build();
 
@@ -433,6 +446,72 @@ class TaskRecurrenceIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
+    void changingOnlyTheZoneCancelsPendingRemindersAndOccurrenceStatuses() throws Exception {
+        // given
+        Person owner = person("recurrence-zone-" + UUID.randomUUID());
+        bean(TestClock.class).pinAt(Instant.parse("2025-07-01T00:00:00Z"));
+        String title = "Strefa " + UUID.randomUUID();
+        List<Integer> reminders = List.of(60);
+        bean(ProfileService.class).setTimeZone(owner.id(), WARSAW);
+        Task task = bean(TaskService.class).create(owner.id(), timedDraftOf(title, reminders));
+        UUID id = task.id();
+        runReminders();
+        assertThat(deliveryCount(id)).isPositive();
+        taskOccurrenceService().setOccurrenceStatus(owner.id(), id, ANCHOR, OccurrenceStatus.COMPLETED);
+        Json fields = timedBody(title, NEW_YORK, "DAILY");
+
+        // when
+        MvcResult updated = callPut(owner, id, fields.text());
+
+        // then
+        assertStatus(updated, 200);
+        assertThat(deliveryCount(id)).isZero();
+        assertThat(statusCount(id)).isZero();
+        assertThat(reminderOffsetCount(id)).isEqualTo(1L);
+        runReminders();
+        assertThat(deliveryCount(id)).isEqualTo(30L);
+        assertThat(fireAt(id, ANCHOR, 60)).isEqualTo(Instant.parse("2025-07-01T12:00:00Z"));
+    }
+
+    @Test
+    void aStatusWriteRacingASeriesChangeLeavesNoStatusOutsideTheSeries() throws Exception {
+        // given
+        Person owner = person("recurrence-race-" + UUID.randomUUID());
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            for (int round = 0; round < PARALLEL_ROUNDS; round++) {
+                String title = "Wyścig " + UUID.randomUUID();
+                Task task = timedTaskOf(owner, title);
+                UUID id = task.id();
+                LocalDate removed = ANCHOR.plusDays(1);
+                CountDownLatch ready = new CountDownLatch(2);
+                CountDownLatch start = new CountDownLatch(1);
+
+                // when both the occurrence write and the series change start together
+                Callable<MvcResult> statusAction = () -> settleOccurrence(owner, id, removed);
+                Callable<MvcResult> seriesAction = () -> changeToWeekly(owner, id, title);
+                Future<MvcResult> status = executor.submit(gated(ready, start, statusAction));
+                Future<MvcResult> series = executor.submit(gated(ready, start, seriesAction));
+                assertThat(ready.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
+                start.countDown();
+                MvcResult statusResult = status.get(WAIT_SECONDS, TimeUnit.SECONDS);
+                MvcResult seriesResult = series.get(WAIT_SECONDS, TimeUnit.SECONDS);
+
+                // then the series change wins or loses, but no status of the removed date survives
+                assertStatus(seriesResult, 200);
+                int statusCode = statusOf(statusResult);
+                assertThat(statusCode).isIn(200, 400);
+                if (statusCode == 400) {
+                    assertText(bodyJson(statusResult), "code", TaskError.OCCURRENCE_NOT_IN_SERIES.getCode());
+                }
+                assertThat(statusCount(id)).isZero();
+            }
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
     void deletingATaskCascadesItsOccurrenceStatuses() throws Exception {
         // given
         Person owner = person("recurrence-" + UUID.randomUUID());
@@ -596,6 +675,76 @@ class TaskRecurrenceIntegrationTest extends SecurityIntegrationTest {
         fields.put("startDate", startDate);
         fields.put("recurrence", recurrence);
         return fields.text();
+    }
+
+    private static TaskDraft timedDraftOf(String title, List<Integer> reminders) {
+        return new TaskDraft(
+                title,
+                null,
+                TaskPriority.NONE,
+                null,
+                List.of(),
+                null,
+                null,
+                ANCHOR.atTime(9, 0),
+                null,
+                null,
+                Recurrence.DAILY,
+                reminders);
+    }
+
+    private static Json timedBody(String title, String zone, String recurrence) {
+        String startAt = ANCHOR.atTime(9, 0).toString();
+        Json fields = new Json();
+        fields.put("title", title);
+        fields.put("startAt", startAt);
+        fields.put("zone", zone);
+        fields.put("recurrence", recurrence);
+        fields.put("reminders", List.of(60));
+        return fields;
+    }
+
+    private MvcResult settleOccurrence(Person owner, UUID taskId, LocalDate date) throws Exception {
+        return callPutStatus(owner, taskId, date.toString(), "{\"status\":\"COMPLETED\"}");
+    }
+
+    private MvcResult changeToWeekly(Person owner, UUID taskId, String title) throws Exception {
+        String body = timedBody(title, WARSAW, "WEEKLY").text();
+        return callPut(owner, taskId, body);
+    }
+
+    private void runReminders() {
+        bean(TaskReminderTask.class).run();
+    }
+
+    private long deliveryCount(UUID taskId) {
+        return jdbc().sql("select count(*) from notification_delivery where deduplication_key like ?")
+                .param(TaskReminders.taskPrefix(taskId) + "%")
+                .query(Long.class)
+                .single();
+    }
+
+    private long reminderOffsetCount(UUID taskId) {
+        return jdbc().sql("select count(*) from task_reminder_offset where task_id = ?")
+                .param(taskId)
+                .query(Long.class)
+                .single();
+    }
+
+    private Instant fireAt(UUID taskId, LocalDate date, int minutes) {
+        OffsetDateTime fireAt = jdbc().sql("select fire_at from notification_delivery where deduplication_key = ?")
+                .param(TaskReminders.deliveryKey(taskId, date, minutes))
+                .query(OffsetDateTime.class)
+                .single();
+        return fireAt.toInstant();
+    }
+
+    private static <T> Callable<T> gated(CountDownLatch ready, CountDownLatch start, Callable<T> action) {
+        return () -> {
+            ready.countDown();
+            start.await();
+            return action.call();
+        };
     }
 
     private Long statusCount(UUID taskId) {

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import dev.velma.identity.profile.Language;
+import dev.velma.tasks.TaskReminder;
 import dev.velma.testsupport.ContractFile;
 import dev.velma.testsupport.ContractOperations;
 import dev.velma.testsupport.ContractOperations.ContractOperation;
@@ -168,6 +169,53 @@ class OpenApiContractTest extends PostgresIntegrationTest {
 
         // then
         assertThat(published).isEqualTo(supportedLanguages());
+    }
+
+    @Test
+    void theOccurrenceStatusRequestPublishesOnlyTheSettledStatuses() throws Exception {
+        // given
+        JsonNode status = generatedSchemas()
+                .path("TaskOccurrenceStatusRequest")
+                .path("properties")
+                .path("status");
+
+        // when
+        List<String> published = new ArrayList<>();
+        status.path("enum").forEach(value -> published.add(value.asString()));
+
+        // then
+        String type = status.path("type").asString();
+        assertThat(published).containsExactly("COMPLETED", "SKIPPED");
+        assertThat(type).isEqualTo("string");
+    }
+
+    @Test
+    void everyReminderMinuteItemPublishesTheValidationRange() throws Exception {
+        // when
+        JsonNode schemas = generatedSchemas();
+
+        // then
+        for (String name : List.of("TaskCreateRequest", "TaskUpdateRequest", "TaskResponse")) {
+            JsonNode items =
+                    schemas.path(name).path("properties").path("reminders").path("items");
+            int minimum = items.path("minimum").asInt();
+            int maximum = items.path("maximum").asInt();
+            assertThat(minimum).as(name).isEqualTo(TaskReminder.MIN_MINUTES_BEFORE);
+            assertThat(maximum).as(name).isEqualTo(TaskReminder.MAX_MINUTES_BEFORE);
+        }
+    }
+
+    @Test
+    void thePushoverRequestPublishesTheSameMinLengthForBothKeys() throws Exception {
+        // when
+        JsonNode properties = generatedSchemas().path("PushoverSettingsRequest").path("properties");
+
+        // then
+        int tokenMinLength =
+                properties.path("applicationToken").path("minLength").asInt();
+        int keyMinLength = properties.path("userKey").path("minLength").asInt();
+        assertThat(tokenMinLength).isEqualTo(1);
+        assertThat(keyMinLength).isEqualTo(1);
     }
 
     @Test

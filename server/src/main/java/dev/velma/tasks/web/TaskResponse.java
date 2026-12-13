@@ -5,6 +5,7 @@ import dev.velma.tasks.Task;
 import dev.velma.tasks.TaskPriority;
 import dev.velma.tasks.TaskReminder;
 import dev.velma.tasks.TaskSchedule;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -58,6 +59,7 @@ record TaskResponse(
         @Schema(description = "The recurrence rule; null means the task does not repeat", enumAsRef = true) @Nullable
         Recurrence recurrence,
 
+        @ArraySchema(schema = @Schema(minimum = "1", maximum = "10080"))
         @Schema(
                 description = "The reminder minutes before the reference moment, sorted ascending",
                 requiredMode = Schema.RequiredMode.REQUIRED)
