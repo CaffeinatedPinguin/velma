@@ -127,7 +127,10 @@ velma:
       # The retention of the notification rows of the same person; past-window cannot exceed it.
       notification-retention: ${velma.notifications.retention}
   security:
-    identity-claim: preferred_username
+    # OIDC guarantees that the iss + sub pair is stable and unique; a preferred_username may be
+    # renamed or assigned to another person. An installation that still keys on the user name sets
+    # this property explicitly.
+    identity-claim: sub
     session-max-age: 12h
     local-accounts: []
 

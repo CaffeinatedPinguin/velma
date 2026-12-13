@@ -32,6 +32,11 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
 
     private static final String DISPLAY_NAME = "Admin User";
 
+    private static final String SUBJECT = "person-1";
+
+    // Deliberately different from the subject, so the login cannot pass by accident on either key.
+    private static final String PREFERRED_USERNAME = "person-1-username";
+
     private static final String OIDC_CONFIG = """
             {
               "interactiveLogin": false,
@@ -43,8 +48,8 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
                       "requestParam": "code",
                       "match": "*",
                       "claims": {
-                        "sub": "person-1",
-                        "preferred_username": "person-1",
+                        "sub": "%s",
+                        "preferred_username": "%s",
                         "name": "Admin User"
                       }
                     }
@@ -52,7 +57,7 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
                 }
               ]
             }
-            """;
+            """.formatted(SUBJECT, PREFERRED_USERNAME);
 
     private static final WaitStrategy READY =
             Wait.forHttp("/default/.well-known/openid-configuration").forStatusCode(200);
@@ -71,13 +76,16 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
 
     @DynamicPropertySource
     static void oidcProperties(DynamicPropertyRegistry registry) {
-        String providerPort = String.valueOf(OIDC_PROVIDER.getMappedPort(8080));
-        String issuer = "http://" + OIDC_PROVIDER.getHost() + ":" + providerPort + "/default";
         registry.add("spring.security.oauth2.client.registration.oidc.provider", () -> "oidc");
         registry.add("spring.security.oauth2.client.registration.oidc.client-id", () -> "velma-test-client");
         registry.add("spring.security.oauth2.client.registration.oidc.client-secret", () -> "velma-test-secret");
         registry.add("spring.security.oauth2.client.registration.oidc.scope", () -> "openid,profile,email");
-        registry.add("spring.security.oauth2.client.provider.oidc.issuer-uri", () -> issuer);
+        registry.add("spring.security.oauth2.client.provider.oidc.issuer-uri", OidcProviderIntegrationTest::issuer);
+    }
+
+    private static String issuer() {
+        String providerPort = String.valueOf(OIDC_PROVIDER.getMappedPort(8080));
+        return "http://" + OIDC_PROVIDER.getHost() + ":" + providerPort + "/default";
     }
 
     @Test
@@ -167,6 +175,19 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
+    void theIdentityLinkUsesTheSubjectAndNotThePreferredUsername() throws Exception {
+        // given
+        HttpClient client = noRedirectClient();
+
+        // when
+        completeLogin(client, baseUrl() + "/oauth2/authorization/oidc");
+
+        // then
+        assertThat(identityCount(SUBJECT)).isPositive();
+        assertThat(identityCount(PREFERRED_USERNAME)).isZero();
+    }
+
+    @Test
     void anInternalRedirectTargetIsHonoured() throws Exception {
         // given
         HttpClient client = noRedirectClient();
@@ -248,6 +269,14 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
 
     private long securityEventCount() {
         return jdbc().sql("SELECT count(*) FROM security_event")
+                .query(Long.class)
+                .single();
+    }
+
+    private long identityCount(String subject) {
+        return jdbc().sql("SELECT count(*) FROM person_identity WHERE issuer = ? AND subject = ?")
+                .param(issuer())
+                .param(subject)
                 .query(Long.class)
                 .single();
     }
