@@ -4,7 +4,9 @@ import i18n from '../../app/i18n'
 import { Language } from '../../shared/i18n/language'
 import { apiKey, clearXsrfCookie, mockApi, restoreApi, setXsrfCookie } from '../../test/apiAdapter'
 import type { ApiReply, ApiResponder } from '../../test/apiAdapter'
+import { person } from '../../test/personSession'
 import { renderApp } from '../../test/renderApp'
+import { DESKTOP_WIDTH, PHONE_WIDTH, viewport } from '../../test/viewport'
 import { resources as authTexts } from './i18n'
 
 const OPTIONS_PATH = ['', 'api', 'v1', 'auth', 'options'].join('/')
@@ -12,12 +14,6 @@ const ME_PATH = ['', 'api', 'v1', 'me'].join('/')
 const LOGIN_PATH = ['', 'api', 'v1', 'auth', 'login'].join('/')
 const LOGOUT_PATH = '/logout'
 const OIDC_URL = '/oauth2/authorization/oidc?redirectTo=%2Fnotes'
-
-const PERSON = {
-  id: '3f1d1c4e-0000-4000-8000-000000000001',
-  displayName: 'Anna',
-  loginMethod: 'LOCAL',
-}
 
 function respondWith(replies: Readonly<Record<string, ApiReply>> = {}): ApiResponder {
   return (request) => {
@@ -30,7 +26,7 @@ function respondWith(replies: Readonly<Record<string, ApiReply>> = {}): ApiRespo
       return { status: 200, data: { local: true, oidc: true } }
     }
     if (key === apiKey('GET', ME_PATH)) {
-      return { status: 200, data: PERSON }
+      return { status: 200, data: person() }
     }
     return { status: 204 }
   }
@@ -56,12 +52,14 @@ async function expectFallbackRedirect(redirect: string): Promise<void> {
 beforeEach(async () => {
   await i18n.changeLanguage(Language.PL)
   clearXsrfCookie()
+  viewport(DESKTOP_WIDTH)
 })
 
 afterEach(() => {
   cleanup()
   restoreApi()
   clearXsrfCookie()
+  viewport(DESKTOP_WIDTH)
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
@@ -207,6 +205,42 @@ describe('sign-out', () => {
     const { router } = renderApp('/')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Wyloguj' }))
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/logged-out')
+    })
+    const logoutRequest = requests.find(
+      (request) => request.method === 'POST' && request.url === LOGOUT_PATH,
+    )
+    expect(logoutRequest?.xsrf).toBe('token-123')
+  })
+})
+
+describe('sign-in and sign-out on the phone', () => {
+  it('signs in into the phone layout', async () => {
+    viewport(PHONE_WIDTH)
+    mockApi(respondWith())
+    const { router } = renderApp('/login?redirectTo=%2Ftoday')
+
+    expect(await screen.findByRole('heading', { name: 'Zaloguj się' })).toBeTruthy()
+    await submitLocalLogin()
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/today')
+    })
+    expect(await screen.findByRole('button', { name: 'Więcej' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Ustawienia' })).toBeNull()
+  })
+
+  it('signs out from the More sheet with the CSRF header', async () => {
+    viewport(PHONE_WIDTH)
+    const requests = mockApi(respondWith())
+    setXsrfCookie('token-123')
+    const { router } = renderApp('/')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Więcej' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Więcej' })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Wyloguj' }))
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/logged-out')

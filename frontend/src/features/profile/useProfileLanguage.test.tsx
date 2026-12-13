@@ -8,6 +8,7 @@ import { Language } from '../../shared/i18n/language'
 import { RoutePath } from '../../shared/routing/paths'
 import { apiKey, mockApi, restoreApi } from '../../test/apiAdapter'
 import type { ApiRequest, ApiResponder } from '../../test/apiAdapter'
+import { person, session } from '../../test/personSession'
 import { renderApp } from '../../test/renderApp'
 import type { ProfileLanguageCode } from './model'
 import { useProfileLanguage } from './useProfileLanguage'
@@ -21,16 +22,7 @@ function profileResponder(language: ProfileLanguageCode): ApiResponder {
   return (request) => {
     const key = apiKey(request.method, request.url)
     if (key === apiKey('GET', ME_PATH)) {
-      return {
-        status: 200,
-        data: {
-          id: '3f1d1c4e-0000-4000-8000-000000000001',
-          displayName: 'Anna',
-          loginMethod: 'LOCAL',
-          timeZone: 'Europe/Warsaw',
-          language,
-        },
-      }
+      return { status: 200, data: person({ language }) }
     }
     if (key === apiKey('GET', LANGUAGE_PATH)) {
       return { status: 200, data: { effectiveLanguage: language, language: null } }
@@ -39,7 +31,7 @@ function profileResponder(language: ProfileLanguageCode): ApiResponder {
       return { status: 200, data: { effectiveZone: 'Europe/Warsaw', zone: null } }
     }
     if (key === apiKey('GET', SESSIONS_PATH)) {
-      return { status: 200, data: [] }
+      return { status: 200, data: [session()] }
     }
     return { status: 200, data: {} }
   }

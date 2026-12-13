@@ -5,9 +5,10 @@ const SOURCE_ROOT = `${process.cwd()}/src`
 const TEST_DIRECTORY = `${SOURCE_ROOT}/test`
 const ENTRY_HTML = `${process.cwd()}/index.html`
 
-// Web Storage keeps only UI preferences (theme, list view). No such module exists
-// yet, so every mention in application code fails; the first preferences module
-// updates this rule with the exact keys it persists (ADR 0008).
+// Web Storage keeps only UI preferences (theme, list view). Mantine's color
+// scheme manager persists the theme, so application modules do not touch Web
+// Storage directly; a preferences module updates this rule with its exact keys
+// (ADR 0008).
 const STORAGE_REFERENCE = /\b(?:localStorage|sessionStorage)\b/
 
 function isSourceFile(name: string): boolean {

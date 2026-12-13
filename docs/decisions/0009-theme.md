@@ -24,7 +24,8 @@ velma przejmuje to podejście, bez rozszerzeń domenowych wakey (stany uptime).
 - **Zero tekstów w motywie.** Etykiety przychodzą z aplikacji przez i18n.
 - **Zasady dla komponentów:**
   - kolory, rozmiary, radius i typografia wyłącznie z tokenów `--app-*` albo z theme Mantine; lint
-    odrzuca literały hex i jednostki `px` w `app/`, `features/`, `routes/` i `shared/ui/`;
+    odrzuca literały hex i jednostki `px` w `app/`, `features/`, `routes/` i całym `shared/` poza
+    `shared/theme/`, gdzie żyją tokeny;
   - stan (przeterminowane, rozliczone, pominięte, czeka na fakturę, priorytet) to zawsze kolor
     + ikona + tekst, nigdy sam kolor;
   - kolor błędu nie zalewa ekranu: przeterminowanie jest wyraźne, ale nie dominuje listy;

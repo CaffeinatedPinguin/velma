@@ -134,6 +134,12 @@
   color: var(--app-color-accent-text);
 }
 
+/* The remove mark gets the same touch target as the preset row. */
+.reminderChip :global(.mantine-Pill-remove) {
+  min-width: var(--app-size-hit-min);
+  min-height: var(--app-size-hit-min);
+}
+
 .reminderChips,
 .reminderPresets {
   padding: var(--mantine-spacing-xs) var(--mantine-spacing-md) 0;
