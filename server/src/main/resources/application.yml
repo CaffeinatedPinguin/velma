@@ -114,6 +114,8 @@ velma:
     pushover:
       # The fixed provider address; a person cannot change it.
       api-url: https://api.pushover.net/1/messages.json
+      # Plain HTTP is a local test-server exception; production keeps TLS only.
+      allow-plain-http: false
       connect-timeout: 5s
       read-timeout: 10s
   tasks:

@@ -346,7 +346,7 @@ class PushoverNotificationChannelTest {
         String base = uri();
         URI apiUrl = URI.create(base);
         Duration connectTimeout = Duration.ofSeconds(2);
-        return new PushoverProperties(apiUrl, connectTimeout, readTimeout);
+        return new PushoverProperties(apiUrl, connectTimeout, readTimeout, true);
     }
 
     private String uri() {

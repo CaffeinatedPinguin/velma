@@ -494,13 +494,13 @@
           "applicationToken" : {
             "description" : "The Pushover application token",
             "maxLength" : 100,
-            "minLength" : 0,
+            "minLength" : 1,
             "type" : "string"
           },
           "userKey" : {
             "description" : "The Pushover user key",
             "maxLength" : 100,
-            "minLength" : 0,
+            "minLength" : 1,
             "type" : "string"
           }
         },
@@ -653,6 +653,8 @@
             "description" : "The unique reminder minutes before the reference moment; sorted ascending",
             "items" : {
               "format" : "int32",
+              "maximum" : 10080,
+              "minimum" : 1,
               "type" : "integer"
             },
             "maxItems" : 10,
@@ -785,8 +787,9 @@
       "TaskOccurrenceStatusRequest" : {
         "properties" : {
           "status" : {
-            "$ref" : "#/components/schemas/OccurrenceStatus",
-            "description" : "The settled status of the occurrence"
+            "description" : "The settled status of the occurrence",
+            "enum" : [ "COMPLETED", "SKIPPED" ],
+            "type" : "string"
           }
         },
         "required" : [ "status" ],
@@ -895,6 +898,8 @@
             "description" : "The reminder minutes before the reference moment, sorted ascending",
             "items" : {
               "format" : "int32",
+              "maximum" : 10080,
+              "minimum" : 1,
               "type" : "integer"
             },
             "type" : "array"
@@ -976,6 +981,8 @@
             "description" : "The unique reminder minutes before the reference moment; sorted ascending",
             "items" : {
               "format" : "int32",
+              "maximum" : 10080,
+              "minimum" : 1,
               "type" : "integer"
             },
             "maxItems" : 10,

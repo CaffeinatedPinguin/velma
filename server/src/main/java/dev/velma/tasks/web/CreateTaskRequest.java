@@ -58,7 +58,7 @@ record CreateTaskRequest(
         @Schema(description = "The recurrence rule; requires a schedule", enumAsRef = true) @Nullable
         Recurrence recurrence,
 
-        @ArraySchema(maxItems = TaskDraft.REMINDER_LIMIT)
+        @ArraySchema(maxItems = TaskDraft.REMINDER_LIMIT, schema = @Schema(minimum = "1", maximum = "10080"))
         @Schema(description = "The unique reminder minutes before the reference moment; sorted ascending")
         @Nullable
         List<Integer> reminders) {

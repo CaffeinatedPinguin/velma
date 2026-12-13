@@ -983,8 +983,11 @@ export interface components {
             taskId: string;
         };
         TaskOccurrenceStatusRequest: {
-            /** @description The settled status of the occurrence */
-            status: components["schemas"]["OccurrenceStatus"];
+            /**
+             * @description The settled status of the occurrence
+             * @enum {string}
+             */
+            status: "COMPLETED" | "SKIPPED";
         };
         TaskPositionRequest: {
             /**

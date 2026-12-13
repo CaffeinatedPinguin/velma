@@ -9,6 +9,6 @@ record TaskOccurrenceStatusRequest(
         @Schema(
                 description = "The settled status of the occurrence",
                 requiredMode = Schema.RequiredMode.REQUIRED,
-                enumAsRef = true)
+                allowableValues = {"COMPLETED", "SKIPPED"})
         @NotNull
         OccurrenceStatus status) {}
