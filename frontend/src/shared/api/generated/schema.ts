@@ -1140,9 +1140,13 @@ export interface components {
         TimeZoneResponse: {
             /** @description The zone that the person's dates and times use */
             effectiveZone: string;
+            /** @description Whether the zone is the person's own or the instance default */
+            source: components["schemas"]["TimeZoneSource"];
             /** @description The zone stored for the person; null means the instance default */
             zone?: string | null;
         };
+        /** @enum {string} */
+        TimeZoneSource: "PERSON" | "DEFAULT";
     };
     responses: never;
     parameters: never;

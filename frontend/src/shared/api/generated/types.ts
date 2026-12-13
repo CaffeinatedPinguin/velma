@@ -49,6 +49,7 @@ export type TaskResponse = components['schemas']['TaskResponse']
 export type TaskUpdateRequest = components['schemas']['TaskUpdateRequest']
 export type TimeZoneRequest = components['schemas']['TimeZoneRequest']
 export type TimeZoneResponse = components['schemas']['TimeZoneResponse']
+export type TimeZoneSource = components['schemas']['TimeZoneSource']
 export type AppendNoteResponse = operations['appendNote']['responses'][200]['content']['application/json']
 export type AppendNoteRequest = operations['appendNote']['requestBody']['content']['application/json']
 export type AppendNotePath = NonNullable<operations['appendNote']['parameters']['path']>

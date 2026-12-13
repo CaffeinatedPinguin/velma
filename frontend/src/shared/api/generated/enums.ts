@@ -114,3 +114,10 @@ export const TaskPriority = {
 } as const
 
 export type TaskPriority = (typeof TaskPriority)[keyof typeof TaskPriority]
+
+export const TimeZoneSource = {
+  DEFAULT: 'DEFAULT',
+  PERSON: 'PERSON',
+} as const
+
+export type TimeZoneSource = (typeof TimeZoneSource)[keyof typeof TimeZoneSource]

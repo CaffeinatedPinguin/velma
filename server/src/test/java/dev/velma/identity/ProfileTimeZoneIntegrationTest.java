@@ -152,6 +152,28 @@ class ProfileTimeZoneIntegrationTest extends ProfileIntegrationBase {
         assertPersonZone(timeZoneOf(secondCookie), "Europe/Paris");
     }
 
+    @Test
+    void theSourceSaysWhetherThePersonHasAnOwnZone() throws Exception {
+        // given
+        Person person = person("zone-source-" + UUID.randomUUID());
+        String cookie = authenticatedCookie(person);
+        MvcResult initial = getTimeZone(cookie);
+
+        // when
+        MvcResult set = setTimeZone(cookie, "{\"zone\":\"Europe/Berlin\"}");
+        MvcResult stored = getTimeZone(cookie);
+        MvcResult reset = resetTimeZone(cookie);
+        MvcResult cleared = getTimeZone(cookie);
+
+        // then
+        assertThat(textOf(initial, "source")).isEqualTo("DEFAULT");
+        assertThat(statusOf(set)).isEqualTo(200);
+        assertThat(textOf(set, "source")).isEqualTo("PERSON");
+        assertThat(textOf(stored, "source")).isEqualTo("PERSON");
+        assertThat(statusOf(reset)).isEqualTo(204);
+        assertThat(textOf(cleared, "source")).isEqualTo("DEFAULT");
+    }
+
     private JsonNode timeZoneOf(String cookie) throws Exception {
         MvcResult result = getTimeZone(cookie);
         return jsonOf(result);
@@ -182,10 +204,12 @@ class ProfileTimeZoneIntegrationTest extends ProfileIntegrationBase {
     private static void assertDefault(JsonNode body) {
         assertThat(isNull(body, "zone")).isTrue();
         assertThat(text(body, "effectiveZone")).isEqualTo(DEFAULT_ZONE);
+        assertThat(text(body, "source")).isEqualTo("DEFAULT");
     }
 
     private static void assertPersonZone(JsonNode body, String zone) {
         assertThat(text(body, "zone")).isEqualTo(zone);
         assertThat(text(body, "effectiveZone")).isEqualTo(zone);
+        assertThat(text(body, "source")).isEqualTo("PERSON");
     }
 }
