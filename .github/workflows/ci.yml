@@ -87,10 +87,12 @@ jobs:
           [[ -n "$nginx_address" && -n "$trusted_proxies" ]]
           [[ "$trusted_proxies" == *"|$escaped_address" ]]
 
-      # The database password exists only for this run; it is never a repository secret. It is set
+      # The database passwords exist only for this run; it is never a repository secret. It is set
       # first so the log and cleanup steps can read compose.yaml even when an early step fails.
-      - name: Generate a throwaway database password
-        run: echo "VELMA_DB_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+      - name: Generate throwaway database passwords
+        run: |
+          echo "VELMA_DB_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+          echo "VELMA_DB_ADMIN_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
 
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1

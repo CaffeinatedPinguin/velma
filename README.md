@@ -17,18 +17,67 @@ według [roadmapy](docs/specs/roadmap.md).
 
 Szczegóły i uzasadnienia: [docs/index.md](docs/index.md).
 
+## Uruchomienie
+
+`docker compose up -d --build` wymaga trzech zmiennych: `VELMA_DB_ADMIN_PASSWORD` (konto
+administracyjne `postgres`), `VELMA_DB_USER` i `VELMA_DB_PASSWORD` (konto aplikacji). Skrypt
+`deploy/postgres/init-app-role.sh` zakłada rolę aplikacji tylko przy pierwszym starcie (pusty
+wolumen `postgres-data`) i daje jej `CONNECT` na bazę `velma` oraz `USAGE, CREATE` na schemacie
+`public` (Liquibase); nie ma uprawnień superużytkownika, `CREATEDB` ani `CREATEROLE`. Konto
+administracyjne `postgres` zostaje w kontenerze bazy razem ze swoim hasłem; serwer nie dostaje ani
+tego konta, ani hasła. `VELMA_DB_USER` musi być różne od `postgres`, żeby rola aplikacji nie
+kolidowała z kontem administracyjnym. Na świeżym wolumenie administracja działa przez
+`docker compose exec postgres psql -U postgres` (lokalny socket); projekt nie migruje starych
+wolumenów bazy.
+
+Publiczny jest tylko port nginx (`VELMA_PORT`, domyślnie 8080). Załączniki leżą w wolumenie
+`velma-files` pod `/data/files`; compose ustawia `VELMA_FILES_ROOT=/data/files`, bo domyślne
+`./data/files` wypada poza wolumen (w `/app/data/files`). Jeśli wolumen `velma-files` został
+utworzony wcześniej przez root, nadaj jego zawartości właściciela użytkownika serwera (`nonroot`)
+przed startem; nowy wolumen dostaje go z obrazu.
+
+## Logowanie
+
+Bez skonfigurowanej metody logowania nikt nie wejdzie do aplikacji. Wybierz konta lokalne, OIDC
+albo oba; wartości są sekretami operatora i nie trafiają do repozytorium.
+
+- Konta lokalne: `VELMA_SECURITY_LOCALACCOUNTS_<n>_USERNAME` i
+  `VELMA_SECURITY_LOCALACCOUNTS_<n>_PASSWORDHASH` (bcrypt, koszt ≥ 10), opcjonalnie
+  `VELMA_SECURITY_LOCALACCOUNTS_<n>_LINKEDISSUER` i
+  `VELMA_SECURITY_LOCALACCOUNTS_<n>_LINKEDSUBJECT` (obie albo żadna). Indeks `n` zaczyna się od 0;
+  nazwy wynikają z relaxed binding Spring Boota (kropki → `_`, myślniki usunięte).
+- OIDC: `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_OIDC_CLIENTID`,
+  `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_OIDC_CLIENTSECRET`,
+  `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_OIDC_SCOPE`,
+  `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_OIDC_PROVIDER` oraz
+  `SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_OIDC_ISSUERURI`. Claim tożsamości zmienia
+  `VELMA_SECURITY_IDENTITYCLAIM`.
+- Publiczny adres OIDC zależy od nagłówka `Host`; szczegóły wdrożenia i TLS opisuje
+  [ADR 0012](docs/decisions/0012-nginx-edge.md).
+
+Compose przekazuje do kontenera tylko zmienne wypisane w jego sekcji `environment`; zmienne
+logowania (i pozostałe z sekcji Konfiguracja) dodaj tam albo w pliku override compose.
+
 ## Konfiguracja
 
-Zmienne środowiska operatora (wartości są tylko przykładowymi nazwami, nie sekretami):
+Połączenie z bazą opisują `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` i
+`SPRING_DATASOURCE_PASSWORD`. W `compose.yaml` URL jest stały, a nazwa i hasło pochodzą
+z `VELMA_DB_USER` i `VELMA_DB_PASSWORD` (konto aplikacji); konto administracyjne `postgres`
+ani jego hasło (`VELMA_DB_ADMIN_PASSWORD`) nie są przekazywane do kontenera serwera.
 
-- `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` — połączenie
-  z PostgreSQL.
+Pozostałe zmienne środowiska operatora (repozytorium podaje tylko nazwy, nigdy wartości):
+
 - `VELMA_NOTIFICATIONS_ENCRYPTION_PASSWORD`, `VELMA_NOTIFICATIONS_ENCRYPTION_SALT` — para klucza
   szyfrującego zapisane klucze Pushover; sól to wartość heksadecymalna (co najmniej 8 bajtów).
   Bez obu aplikacja wstaje, ale zapis kluczy Pushover jest odrzucany
   ([ADR 0013](docs/decisions/0013-notification-channels.md)).
 - `VELMA_PUBLIC_URL` — publiczny adres aplikacji (http albo https); bez niego powiadomienia nie
   zawierają linku.
+
+## Test wdrożenia
+
+`bash deploy/verify-deploy.sh` to test ręczny, poza bramką (wymaga Dockera). Renderuje compose,
+sprawdza role i granty na prawdziwym PostgreSQL oraz zapis do wolumenu `/data/files` jako `nonroot`.
 
 ## Licencja
 
