@@ -62,13 +62,59 @@ interface NotificationDeliveryRepository extends JpaRepository<NotificationDeliv
     /** The same literal-prefix delete, without a status filter. */
     long deleteByPersonIdAndDeduplicationKeyStartingWith(UUID personId, String deduplicationKey);
 
+    /**
+     * Clears the claim only when the row is still owned by the claim that asked for the release, so a
+     * run whose lease expired cannot clear a newer claim.
+     */
     @Modifying
     @Query("""
             update NotificationDeliveryEntity delivery
-            set delivery.claimedAt = null
-            where delivery.id in :ids and delivery.status = :status
+            set delivery.claimedAt = null, delivery.claimToken = null
+            where delivery.id = :id and delivery.claimToken = :claimToken and delivery.status = :status
             """)
-    int releaseClaimed(@Param("ids") Collection<UUID> ids, @Param("status") DeliveryStatus status);
+    int releaseClaimed(
+            @Param("id") UUID id, @Param("claimToken") String claimToken, @Param("status") DeliveryStatus status);
+
+    /**
+     * Every claim writes a fresh token, so the update matches only while the row still belongs to the
+     * claim that produced {@code claimToken}; a late result write changes nothing.
+     */
+    @Modifying
+    @Query("""
+            update NotificationDeliveryEntity delivery
+            set delivery.status = :status, delivery.claimedAt = null, delivery.claimToken = null
+            where delivery.id = :id and delivery.claimToken = :claimToken
+            """)
+    int markSentIfClaimed(
+            @Param("id") UUID id, @Param("claimToken") String claimToken, @Param("status") DeliveryStatus status);
+
+    @Modifying
+    @Query("""
+            update NotificationDeliveryEntity delivery
+            set delivery.attempts = delivery.attempts + 1,
+                delivery.status = :status,
+                delivery.claimedAt = null,
+                delivery.claimToken = null
+            where delivery.id = :id and delivery.claimToken = :claimToken
+            """)
+    int markPermanentlyFailedIfClaimed(
+            @Param("id") UUID id, @Param("claimToken") String claimToken, @Param("status") DeliveryStatus status);
+
+    @Modifying
+    @Query("""
+            update NotificationDeliveryEntity delivery
+            set delivery.attempts = delivery.attempts + 1,
+                delivery.status = :status,
+                delivery.nextAttemptAt = :nextAttemptAt,
+                delivery.claimedAt = null,
+                delivery.claimToken = null
+            where delivery.id = :id and delivery.claimToken = :claimToken
+            """)
+    int recordFailureIfClaimed(
+            @Param("id") UUID id,
+            @Param("claimToken") String claimToken,
+            @Param("status") DeliveryStatus status,
+            @Param("nextAttemptAt") Instant nextAttemptAt);
 
     @Modifying
     @Query("""

@@ -8,7 +8,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -92,9 +91,8 @@ public class NotificationDeliveryTask implements BackgroundTask {
      * lease before the next run.
      */
     private void release(List<ClaimedDelivery> unsent) {
-        List<UUID> ids = unsent.stream().map(ClaimedDelivery::id).toList();
-        store.release(ids);
-        log.debug("The notification delivery budget is spent; released {} claimed deliveries.", ids.size());
+        store.release(unsent);
+        log.debug("The notification delivery budget is spent; released {} claimed deliveries.", unsent.size());
     }
 
     private boolean budgetSpent(Instant deadline) {
@@ -108,10 +106,10 @@ public class NotificationDeliveryTask implements BackgroundTask {
             SendResult result = channel.send(delivery.message());
             channelAnswered = true;
             if (result.accepted()) {
-                store.markSent(delivery.id());
+                store.markSent(delivery);
                 log.info("Sent notification {}.", messageKey);
             } else if (result.permanent()) {
-                store.markPermanentlyFailed(delivery.id());
+                store.markPermanentlyFailed(delivery);
                 log.error(
                         "Notification delivery {} ({}) failed permanently: {}",
                         delivery.id(),
@@ -129,7 +127,7 @@ public class NotificationDeliveryTask implements BackgroundTask {
 
     private void recordFailure(ClaimedDelivery delivery, @Nullable String reason) {
         String messageKey = delivery.message().messageKey();
-        boolean exhausted = store.markFailed(delivery.id(), clock.instant());
+        boolean exhausted = store.markFailed(delivery, clock.instant());
         log.warn("Notification delivery {} ({}) was rejected: {}", delivery.id(), messageKey, reason);
         if (exhausted) {
             log.error(

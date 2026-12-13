@@ -34,16 +34,21 @@ trzyma własny store i repozytorium w `internal`, a `background` daje tylko harm
 `BackgroundTask`. Test równoległych roszczeń działa na PostgreSQL.
 
 - Wiersz pracy ma: `status` (`PENDING`, `SENT`, `FAILED`), `fire_at`, `attempts`,
-  `next_attempt_at`, `claimed_at` i unikalny klucz deduplikacji.
+  `next_attempt_at`, `claimed_at`, `claim_token` i unikalny klucz deduplikacji. `claim_token` jest
+  tokenem jednej dzierżawy: każde roszczenie nadaje nowy token, a zapis wyniku musi się na niego
+  powołać.
 - Przebieg:
   1. Krótka transakcja: wybierz partię `PENDING` z `fire_at <= teraz`
      i `next_attempt_at <= teraz` (albo `claimed_at` starszym niż dzierżawa), z
-     `FOR UPDATE SKIP LOCKED` ([0003](0003-persistence-jpa.md)); ustaw `claimed_at = teraz`;
-     zatwierdź. Wielkość partii to `velma.notifications.batch-size` (domyślnie 100).
+     `FOR UPDATE SKIP LOCKED` ([0003](0003-persistence-jpa.md)); ustaw `claimed_at = teraz` i nadaj
+     nowy `claim_token`; zatwierdź. Wielkość partii to `velma.notifications.batch-size` (domyślnie 100).
   2. Poza transakcją: wykonaj pracę (np. `NotificationChannel.send`).
   3. Krótka transakcja: sukces → `SENT`; błąd → `attempts + 1`, `next_attempt_at` według listy
      `velma.notifications.retry-delays` (domyślnie 1 min / 5 min / 15 min / 1 h); próba o numerze
-     równym rozmiarowi listy + 1 kończy się `FAILED`. W obu przypadkach `claimed_at = null`.
+     równym rozmiarowi listy + 1 kończy się `FAILED`. W obu przypadkach `claimed_at = null` i
+     `claim_token = null`. Zapis jest warunkowy: `UPDATE ... WHERE id = ? AND claim_token = ?`;
+     spóźniony przebieg, którego dzierżawę przejęła inna instancja, nie zmienia wiersza i nie
+     czyści nowszej dzierżawy.
 - Przebieg ma budżet `velma.notifications.run-budget` (domyślnie 45 s, poniżej
   `delivery-period`): roszczenie idzie małymi porcjami w pętli, a po przekroczeniu budżetu przebieg
   nie zaczyna kolejnej wysyłki i oddaje roszczone, niewysłane wiersze do puli (`claimed_at = null`),
@@ -54,7 +59,8 @@ trzyma własny store i repozytorium w `internal`, a `background` daje tylko harm
   blokuje partii: przebieg oznacza go `FAILED` i loguje WARN bez treści parametrów, a pozostałe
   wiersze wysyła dalej.
 - Dzierżawa `velma.notifications.lease` (domyślnie 5 min): wiersz z `claimed_at` starszym niż
-  dzierżawa (proces padł) wraca do puli.
+  dzierżawa (proces padł) wraca do puli, a nowe roszczenie nadaje nowy `claim_token`; wynik
+  poprzedniego przebiegu jest wtedy ignorowany.
 - Retencja: wiersze `SENT` i `FAILED` starsze niż `velma.notifications.retention` (domyślnie 30 dni)
   kasuje osobne zadanie `notification-retention`. Okresy zadań ustawiają
   `velma.notifications.delivery-period` i `velma.notifications.retention-period`.
@@ -124,6 +130,8 @@ trzyma własny store i repozytorium w `internal`, a `background` daje tylko harm
 
 - Dostawa jest „co najmniej raz” w rzadkim przypadku: kanał wysłał, a proces padł przed zapisem
   `SENT`. Przy kanale log to bez znaczenia; kanały zewnętrzne muszą to uwzględnić.
+- Wynik przebiegu, którego dzierżawa wygasła, jest ignorowany (warunkowy zapis po `claim_token`),
+  więc nie nadpisze wyniku nowszego roszczenia ani nie wyczyści jego dzierżawy.
 - Czas reakcji zależy od okresu zadania (np. co minutę); przypomnienie może przyjść do jednego
   okresu później niż `fire_at`.
 - Zadania o stałym opóźnieniu dzielą wątek harmonogramu, co wymusza krótkie przebiegi; praca jest

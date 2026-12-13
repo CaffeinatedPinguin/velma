@@ -67,7 +67,7 @@ class NotificationDeliveryBudgetTest {
         assertThat(sends.get()).isEqualTo(3);
         verify(store, times(1)).claim(any(Instant.class), anyInt());
         // then the seven claimed but unsent rows went back to the queue instead of waiting for the lease
-        ArgumentCaptor<List<UUID>> released = releasedIds();
+        ArgumentCaptor<List<ClaimedDelivery>> released = releasedClaims();
         verify(store).release(released.capture());
         assertThat(released.getValue()).hasSize(7);
     }
@@ -90,7 +90,7 @@ class NotificationDeliveryBudgetTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static ArgumentCaptor<List<UUID>> releasedIds() {
+    private static ArgumentCaptor<List<ClaimedDelivery>> releasedClaims() {
         return ArgumentCaptor.forClass(List.class);
     }
 
@@ -121,7 +121,8 @@ class NotificationDeliveryBudgetTest {
             int limit = invocation.getArgument(1);
             List<ClaimedDelivery> chunk = new ArrayList<>();
             while (chunk.size() < limit && next < DUE) {
-                chunk.add(new ClaimedDelivery(UUID.randomUUID(), MESSAGE));
+                String claimToken = UUID.randomUUID().toString();
+                chunk.add(new ClaimedDelivery(UUID.randomUUID(), claimToken, 0, MESSAGE));
                 next++;
             }
             return chunk;

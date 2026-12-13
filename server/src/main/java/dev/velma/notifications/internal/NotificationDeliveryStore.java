@@ -65,9 +65,13 @@ public class NotificationDeliveryStore {
         for (NotificationDeliveryEntity delivery : claimed) {
             UUID deliveryId = delivery.getId();
             Map<String, String> deliveryParameters = parameters.getOrDefault(deliveryId, Map.of());
-            delivery.claim(now);
+            String claimToken = UUID.randomUUID().toString();
+            delivery.claim(now, claimToken);
             try {
-                snapshots.add(new ClaimedDelivery(deliveryId, toMessage(delivery, deliveryParameters)));
+                NotificationMessage message = toMessage(delivery, deliveryParameters);
+                int attempts = delivery.getAttempts();
+                ClaimedDelivery snapshot = new ClaimedDelivery(deliveryId, claimToken, attempts, message);
+                snapshots.add(snapshot);
             } catch (IllegalArgumentException invalid) {
                 delivery.markUnrecoverable();
                 log.warn("Notification delivery {} cannot be rebuilt and is marked FAILED.", deliveryId, invalid);
@@ -89,39 +93,33 @@ public class NotificationDeliveryStore {
 
     /** Returns claimed rows to the queue at once, without waiting for the lease to expire. */
     @Transactional
-    public void release(List<UUID> ids) {
-        if (!ids.isEmpty()) {
-            deliveries.releaseClaimed(ids, DeliveryStatus.PENDING);
+    public void release(List<ClaimedDelivery> claimed) {
+        for (ClaimedDelivery delivery : claimed) {
+            deliveries.releaseClaimed(delivery.id(), delivery.claimToken(), DeliveryStatus.PENDING);
         }
     }
 
     @Transactional
-    public void markSent(UUID id) {
-        deliveries.findById(id).ifPresent(NotificationDeliveryEntity::markSent);
+    public void markSent(ClaimedDelivery delivery) {
+        deliveries.markSentIfClaimed(delivery.id(), delivery.claimToken(), DeliveryStatus.SENT);
     }
 
     /** Marks a delivery as permanently failed without scheduling another attempt (ADR 0013). */
     @Transactional
-    public void markPermanentlyFailed(UUID id) {
-        deliveries.findById(id).ifPresent(NotificationDeliveryEntity::markPermanentlyFailed);
+    public void markPermanentlyFailed(ClaimedDelivery delivery) {
+        deliveries.markPermanentlyFailedIfClaimed(delivery.id(), delivery.claimToken(), DeliveryStatus.FAILED);
     }
 
     /** Records a failed attempt and returns whether the row just became {@code FAILED}. */
     @Transactional
-    public boolean markFailed(UUID id, Instant now) {
-        return deliveries
-                .findById(id)
-                .map(delivery -> {
-                    if (delivery.getStatus() != DeliveryStatus.PENDING) {
-                        return false;
-                    }
-                    int failedAttempts = delivery.getAttempts() + 1;
-                    boolean exhausted = properties.isExhausted(failedAttempts);
-                    Instant nextAttemptAt = now.plus(properties.retryDelay(failedAttempts));
-                    delivery.recordFailure(nextAttemptAt, exhausted);
-                    return exhausted;
-                })
-                .orElse(false);
+    public boolean markFailed(ClaimedDelivery delivery, Instant now) {
+        int failedAttempts = delivery.attempts() + 1;
+        boolean exhausted = properties.isExhausted(failedAttempts);
+        Instant nextAttemptAt = now.plus(properties.retryDelay(failedAttempts));
+        DeliveryStatus nextStatus = exhausted ? DeliveryStatus.FAILED : DeliveryStatus.PENDING;
+        int updated =
+                deliveries.recordFailureIfClaimed(delivery.id(), delivery.claimToken(), nextStatus, nextAttemptAt);
+        return updated > 0 && exhausted;
     }
 
     /** Removes the pending rows of the person whose deduplication key starts with the literal prefix. */
