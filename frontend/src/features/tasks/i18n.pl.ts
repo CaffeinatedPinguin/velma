@@ -36,6 +36,7 @@ export const plTasks = {
   defaultList: 'domyślna',
   empty: 'Nie masz jeszcze list.',
   loadError: 'Nie udało się wczytać list.',
+  archivedLoadError: 'Nie udało się wczytać zarchiwizowanych list.',
   taskLoadError: 'Nie udało się wczytać zadań.',
   saveError: 'Nie udało się zapisać listy.',
   deleteError: 'Nie udało się usunąć listy.',

@@ -36,6 +36,7 @@ export const enTasks = {
   defaultList: 'default',
   empty: 'You have no lists yet.',
   loadError: 'Could not load the lists.',
+  archivedLoadError: 'Could not load the archived lists.',
   taskLoadError: 'Could not load the tasks.',
   saveError: 'Could not save the list.',
   deleteError: 'Could not delete the list.',

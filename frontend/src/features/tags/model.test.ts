@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { TagResponse } from '../../shared/api/generated/types'
 import { TAG_HOME } from '../../test/tagsApi'
-import { validateTagName } from './model'
+import { normalizeTagName, validateTagName } from './model'
 
 const ASTRAL = '\u{1F600}'
 
@@ -17,5 +17,12 @@ describe('tag name validation', () => {
 
     expect(validateTagName('abc', [stored])).toBeNull()
     expect(validateTagName('Abc', [stored])).toBeNull()
+  })
+
+  it('reaches the stored form, so the server strips nothing more', () => {
+    for (const draft of ['##praca', ' # #praca ', '##  praca']) {
+      expect(normalizeTagName(draft)).toBe('praca')
+      expect(normalizeTagName(normalizeTagName(draft))).toBe('praca')
+    }
   })
 })

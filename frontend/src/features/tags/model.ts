@@ -41,14 +41,18 @@ export function tagColorToken(color: TagColor): string {
 }
 
 /**
- * The server trims the edges and drops one leading `#`. Validation and the
- * request body use the same normalisation, so a form error and the stored name
- * cannot disagree (product-features.md, section 3).
+ * The stored form of a name: the server trims the edges and drops one leading
+ * `#`, so this repeats both until that pass changes nothing (product-features.md,
+ * section 3 keeps the `#` out of a name). Validation and the request body use
+ * this one value, so the server's own normalisation cannot turn a name the form
+ * accepted into another one.
  */
 export function normalizeTagName(name: string): string {
-  const trimmed = name.trim()
-  const withoutHash = trimmed.startsWith('#') ? trimmed.slice(1) : trimmed
-  return withoutHash.trim()
+  let value = name.trim()
+  while (value.startsWith('#')) {
+    value = value.slice(1).trim()
+  }
+  return value
 }
 
 /** Returns the translation key of the first name rule that fails, or null. */
