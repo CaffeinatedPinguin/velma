@@ -3,7 +3,7 @@ import { useDisclosure, useMediaQuery } from '@mantine/hooks'
 import { Outlet, useRouterState } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
 import { useState } from 'react'
-import { useLogout, useMe } from '../../features/auth'
+import { useLogout, useMe, useSessionIdentityGuard } from '../../features/auth'
 import { TaskCreateEditor } from '../../features/tasks'
 import { RoutePath } from '../../shared/routing/paths'
 import { DesktopAddAction, DesktopSidebar } from './DesktopShell'
@@ -150,6 +150,9 @@ function useShellChrome(): ShellChrome {
 // (ADR 0008, "Mobile i edytory"). The header bar is desktop only: on the phone
 // the page's own header is the top bar.
 export function AppShellLayout(): ReactElement {
+  // The guard proved who is signed in; the watcher notices when another tab
+  // replaces that person and the cache must go.
+  useSessionIdentityGuard()
   // This is a SPA without SSR: read the media query in the first render instead
   // of rendering the desktop variant until an effect flips the layout.
   const chrome = useShellChrome()
