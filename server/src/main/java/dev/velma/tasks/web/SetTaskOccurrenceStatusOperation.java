@@ -15,6 +15,7 @@ import java.lang.annotation.Target;
 @ApiResponses({
     @ApiResponse(responseCode = "200", description = "The occurrence with the stored status."),
     @ApiResponse(responseCode = "400", description = "The status, the task or the date is invalid."),
-    @ApiResponse(responseCode = "404", description = "The task was not found.")
+    @ApiResponse(responseCode = "404", description = "The task was not found."),
+    @ApiResponse(responseCode = "409", description = "The task is archived.")
 })
 @interface SetTaskOccurrenceStatusOperation {}

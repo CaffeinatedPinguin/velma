@@ -24,7 +24,7 @@ public class TaskOccurrenceService {
 
     private final TaskOccurrenceStore store;
 
-    /** The occurrences of the person's repeating tasks in the inclusive window of at most 93 days. */
+    /** The occurrences of the person's repeating, unarchived tasks in the inclusive window of at most 93 days. */
     public List<TaskOccurrence> occurrences(PersonId person, LocalDate from, LocalDate to) {
         if (to.isBefore(from) || ChronoUnit.DAYS.between(from, to) + 1 > MAX_OCCURRENCE_WINDOW_DAYS) {
             log.debug("Rejected the occurrence window {}..{} of person {}.", from, to, person.value());
@@ -33,7 +33,7 @@ public class TaskOccurrenceService {
         return store.occurrences(person, from, to);
     }
 
-    /** Marks one occurrence as completed or skipped, replacing a previous status of that date. */
+    /** Replaces the status of one occurrence; an archived series is a conflict. */
     public TaskOccurrence setOccurrenceStatus(PersonId person, UUID taskId, LocalDate date, OccurrenceStatus status) {
         requireSettled(person, taskId, status);
         TaskOccurrence occurrence = store.setStatus(person, taskId, date, status);
@@ -41,7 +41,7 @@ public class TaskOccurrenceService {
         return occurrence;
     }
 
-    /** Returns one occurrence to the open state; a date without a stored status is not an error. */
+    /** Returns one occurrence to the open state; an archived series is a conflict, a missing status is fine. */
     public void clearOccurrenceStatus(PersonId person, UUID taskId, LocalDate date) {
         store.clearStatus(person, taskId, date);
         log.info("Cleared occurrence {} of task {} of person {}.", date, taskId, person.value());

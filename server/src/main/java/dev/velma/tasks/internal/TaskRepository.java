@@ -25,7 +25,8 @@ interface TaskRepository extends JpaRepository<TaskEntity, UUID>, JpaSpecificati
     @Query("select task from TaskEntity task where task.id = :id")
     Optional<TaskEntity> findByIdForUpdate(@Param("id") UUID id);
 
-    List<TaskEntity> findAllByPersonIdAndRecurrenceIsNotNull(UUID personId);
+    /** The unarchived repeating tasks of the person; an archived series leaves the working views. */
+    List<TaskEntity> findAllByPersonIdAndRecurrenceIsNotNullAndArchivedAtIsNull(UUID personId);
 
     /**
      * The system-wide candidate ids of the reminder run: open, unarchived tasks with at least one

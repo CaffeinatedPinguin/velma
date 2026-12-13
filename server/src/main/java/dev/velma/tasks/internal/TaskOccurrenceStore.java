@@ -36,10 +36,10 @@ public class TaskOccurrenceStore {
 
     private final NotificationService notifications;
 
-    /** Reads every occurrence of the person's repeating tasks inside one bounded window. */
+    /** Reads every occurrence of the person's repeating, unarchived tasks inside one bounded window. */
     @Transactional(readOnly = true)
     public List<TaskOccurrence> occurrences(PersonId owner, LocalDate from, LocalDate to) {
-        List<TaskEntity> recurring = tasks.findAllByPersonIdAndRecurrenceIsNotNull(owner.value());
+        List<TaskEntity> recurring = tasks.findAllByPersonIdAndRecurrenceIsNotNullAndArchivedAtIsNull(owner.value());
         Map<String, OccurrenceStatus> stored = storedStatuses(owner, from, to);
         List<TaskOccurrence> occurrences = new ArrayList<>();
         for (TaskEntity task : recurring) {
@@ -114,6 +114,7 @@ public class TaskOccurrenceStore {
                             owner.value());
                     return TaskError.TASK_NOT_FOUND.exception();
                 });
+        TaskListGuard.requireNotArchived(task);
         Recurrence recurrence = task.getRecurrence();
         if (recurrence == null) {
             log.info("Rejected an occurrence change: task {} of person {} does not repeat.", taskId, owner.value());

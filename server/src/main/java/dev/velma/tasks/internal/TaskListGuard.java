@@ -5,12 +5,13 @@ import dev.velma.identity.PersonService;
 import dev.velma.tasks.TaskError;
 import dev.velma.tasks.TaskListService;
 import dev.velma.web.ApiException;
+import dev.velma.web.CommonError;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
-/** The guards of a task write: the target list exists and an archived task can still change state. */
+/** The guards of a task write: the target list exists and a state change is allowed for the stored task. */
 @Component
 @RequiredArgsConstructor
 class TaskListGuard {
@@ -35,6 +36,13 @@ class TaskListGuard {
     static void requireNotArchived(TaskEntity entity) {
         if (entity.getArchivedAt() != null) {
             throw TaskError.TASK_ARCHIVED.exception();
+        }
+    }
+
+    /** Refuses the completion of a repeating task: only its occurrences are settled, never the series. */
+    static void requireNotRecurring(TaskEntity entity) {
+        if (entity.getRecurrence() != null) {
+            throw new ApiException(CommonError.BAD_REQUEST);
         }
     }
 }

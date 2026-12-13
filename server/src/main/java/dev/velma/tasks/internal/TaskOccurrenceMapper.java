@@ -43,9 +43,14 @@ class TaskOccurrenceMapper {
             case TaskSchedule.Span span -> {
                 LocalTime startTime = span.startAt().toLocalTime();
                 LocalTime endTime = span.endAt().toLocalTime();
-                start = date.atTime(startTime).atZone(zone).toInstant();
-                end = date.atTime(endTime).atZone(zone).toInstant();
-                deadline = end;
+                Instant resolvedStart = date.atTime(startTime).atZone(zone).toInstant();
+                Instant resolvedEnd = date.atTime(endTime).atZone(zone).toInstant();
+                // A local start in a DST gap moves forward by the length of the gap, so it can pass a
+                // valid local end; an occurrence never ends before it starts.
+                Instant spanEnd = resolvedEnd.isBefore(resolvedStart) ? resolvedStart : resolvedEnd;
+                start = resolvedStart;
+                end = spanEnd;
+                deadline = spanEnd;
             }
         }
         boolean overdue = status == OccurrenceStatus.OPEN && !clock.instant().isBefore(deadline);

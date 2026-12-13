@@ -4039,6 +4039,16 @@
             },
             "description" : "The task with its completion, or the unchanged task."
           },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The task repeats; only its occurrences can be completed."
+          },
           "401" : {
             "content" : {
               "application/problem+json" : {
@@ -4235,6 +4245,16 @@
               }
             },
             "description" : "The task was not found."
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The task is archived."
           }
         },
         "summary" : "Return one occurrence to the open state",
@@ -4319,6 +4339,16 @@
               }
             },
             "description" : "The task was not found."
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The task is archived."
           }
         },
         "summary" : "Settle one occurrence of a repeating task",

@@ -120,7 +120,7 @@ public class TaskService {
         log.info("Deleted task {} of person {}.", id, person.value());
     }
 
-    /** Marks the task completed; completing an archived task is a conflict. */
+    /** Marks the task completed; an archived task is a conflict and a repeating task cannot be completed. */
     public Task complete(PersonId person, UUID id) {
         return changed(store.complete(person, id), person, id, StateAction.COMPLETED);
     }
