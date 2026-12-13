@@ -55,6 +55,13 @@ function archivedActions(dialogs: TaskListDialogsModel, archive: ArchiveList): A
   }
 }
 
+/** A retry of one catalog asks that query again and nothing else. */
+function retryQuery(query: UseQueryResult<TaskListResponse[]>): () => void {
+  return () => {
+    void query.refetch()
+  }
+}
+
 export interface TaskListsScreenOptions {
   /** The route's search param sent by every "New list" entry in the navigation. */
   readonly newListFromSearch?: boolean
@@ -63,6 +70,7 @@ export interface TaskListsScreenOptions {
 
 export interface TaskListsScreenModel {
   readonly status: TaskListsStatus
+  readonly archivedStatus: TaskListsStatus
   readonly activeLists: readonly TaskListResponse[]
   readonly archivedLists: readonly TaskListResponse[]
   readonly isPhone: boolean
@@ -76,6 +84,7 @@ export interface TaskListsScreenModel {
   readonly failedArchive: ArchiveTaskListInput | null
   readonly archivePending: boolean
   readonly retryPage: () => void
+  readonly retryArchivedLists: () => void
   readonly openNew: () => void
   readonly closeEditor: () => void
   readonly closeDelete: () => void
@@ -103,6 +112,7 @@ export function useTaskListsScreen(options: TaskListsScreenOptions = {}): TaskLi
 
   return {
     status: statusOf(active),
+    archivedStatus: statusOf(archived),
     activeLists: active.data ?? [],
     archivedLists: archived.data ?? [],
     ...flags,
@@ -118,9 +128,8 @@ export function useTaskListsScreen(options: TaskListsScreenOptions = {}): TaskLi
     failedArchive: archive.failed,
     archivePending: archive.pending,
     retryArchive: archive.retry,
-    retryPage: () => {
-      void active.refetch()
-    },
+    retryPage: retryQuery(active),
+    retryArchivedLists: retryQuery(archived),
     actions: rowActions(dialogs, order.moveList, archiveList),
     archivedActions: archivedActions(dialogs, archiveList),
   }

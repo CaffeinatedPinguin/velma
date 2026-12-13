@@ -34,10 +34,12 @@ export function TaskListsScreen({
       />
       <ArchivedLists
         lists={model.archivedLists}
+        status={model.archivedStatus}
         isPhone={model.isPhone}
         opened={model.archivedOpened}
         archivePending={model.archivePending}
         onToggle={model.toggleArchived}
+        onRetry={model.retryArchivedLists}
         actions={model.archivedActions}
       />
       <TaskListsDialogs model={model} />
