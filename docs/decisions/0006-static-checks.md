@@ -110,6 +110,11 @@ z wakey, zmieniając `dev.wakey` na `dev.velma`.
 - Pominięte względem wakey: mapa ról `MODULE_ROLES` i reguły ról (velma ma jedną rolę), reguły
   Reactora i kolejki między rolami (velma ich nie ma).
 
+Fixture'y testów reguł ArchUnit, które muszą być encjami JPA, leżą w pakiecie `testfixtures.*` poza
+`dev.velma`, żeby nie trafiły do skanu encji Springa ani do metamodelu testów integracyjnych. Test
+strażnik z `@Tag("guard")` (`TaskEntityFixtureIsolationIntegrationTest`) pilnuje, że metamodel ich nie
+zawiera.
+
 ### Inne testy konwencji (serwer)
 - `PostgresOnlyRegistryTest` ([0007](0007-postgresql-only.md)), `IntegrationContextGuardTest`
   (jeden kontekst Springa na przebieg; `@SpringBootTest` z `properties`, `classes` albo `args` to

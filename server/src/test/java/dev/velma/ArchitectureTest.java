@@ -125,6 +125,33 @@ class ArchitectureTest {
 
     private static final String ENTITY = "jakarta.persistence.Entity";
 
+    private static final String VERSION = "jakarta.persistence.Version";
+
+    private static final String TASKS_PACKAGE = ROOT_PACKAGE + ".tasks";
+
+    /** The persistent entities of a module package, selected for the optimistic-lock rule (ADR 0002 D22). */
+    static DescribedPredicate<JavaClass> taskModuleEntities(String modulePackage) {
+        return new DescribedPredicate<>("an entity of " + modulePackage) {
+            @Override
+            public boolean test(JavaClass type) {
+                String packageName = type.getPackageName();
+                boolean inModule = packageName.equals(modulePackage) || packageName.startsWith(modulePackage + ".");
+                return inModule && type.isAnnotatedWith(ENTITY);
+            }
+        };
+    }
+
+    static final DescribedPredicate<JavaClass> TASK_ENTITIES = taskModuleEntities(TASKS_PACKAGE);
+
+    static ArchRule taskEntitiesDoNotUseVersionIn(String modulePackage) {
+        return noClasses()
+                .that(taskModuleEntities(modulePackage))
+                .should()
+                .dependOnClassesThat()
+                .haveFullyQualifiedName(VERSION)
+                .because("task order changes renumber the whole range without locks or @Version (ADR 0002 D22)");
+    }
+
     private static final String BASE_ENTITY = "dev.velma.persistence.BaseEntity";
 
     /** The append-only security log owns its event time instead of the shared audit columns. */
@@ -328,6 +355,9 @@ class ArchitectureTest {
             .dependOnClassesThat()
             .resideInAPackage("jakarta.persistence..")
             .because("the module model stays free of JPA; entities live in internal (ADR 0002, ADR 0006)");
+
+    @ArchTest
+    static final ArchRule taskEntitiesDoNotUseVersion = taskEntitiesDoNotUseVersionIn(TASKS_PACKAGE);
 
     @ArchTest
     static final ArchRule entitiesInheritTheSharedBaseEntity = classes()

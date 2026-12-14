@@ -116,6 +116,11 @@
   box-shadow: 0 0.125rem 0.5rem rgb(0 0 0 / 25%);
 }
 
+/* The row the dragged row would drop onto gets an accent line at its top edge. */
+.taskRow[data-over] {
+  box-shadow: inset 0 0.125rem 0 var(--app-color-accent-text);
+}
+
 .taskPriority {
   flex: none;
   align-self: stretch;

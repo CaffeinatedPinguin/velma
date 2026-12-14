@@ -124,7 +124,7 @@ notes/
   obsługiwane. Ukończone i zarchiwizowane zadania zachowują ostatnią pozycję, ale nie liczą się do
   zakresu, więc przenumerowanie dotyczy wyłącznie otwartych. Nowe zadanie trafia na koniec,
   a przeniesienie między listami (także do i ze Skrzynki) odkłada je na koniec docelowej
-  i zagęszcza źródłową.
+  i zagęszcza źródłową. Reguła ArchUnit pilnuje, że żadna encja modułu `tasks` nie używa `@Version`.
 
 ### Zadania w tle
 - Harmonogram zadań pochodzi z autokonfiguracji Spring Boota (`spring.task.scheduling.*`);

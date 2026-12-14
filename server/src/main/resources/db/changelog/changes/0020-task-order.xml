@@ -27,6 +27,7 @@
 
     <!-- The completed and archived rows get a creation-order number too, which may collide with an open
          position: only the open range is renumbered densely, and a reopened or restored task moves to its end. -->
+    <!-- postgres-only: the second backfill numbers the completed and archived rows with the PostgreSQL UPDATE ... FROM form over a window query. -->
     <sql>
       with every_task as (
         select id, row_number() over (partition by person_id, list_id order by created_at, id) as position
