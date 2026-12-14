@@ -3,6 +3,7 @@ package dev.velma.identity;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
+import dev.velma.testsupport.MockMvcResponse;
 import dev.velma.testsupport.SecurityIntegrationTest;
 import jakarta.servlet.http.Cookie;
 import java.util.LinkedHashSet;
@@ -10,20 +11,15 @@ import java.util.Set;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 
 /** The helpers shared by the profile endpoint tests: a session cookie per person and the JSON reads. */
 abstract class ProfileIntegrationBase extends SecurityIntegrationTest {
 
     protected static final String ME = "/api/v1/me";
 
-    private static final ObjectMapper MAPPER = JsonMapper.builder().build();
-
     /** Splits the cookie header the superclass helper returns into a MockMvc cookie. */
     protected static Cookie sessionCookie(String header) {
-        int separator = header.indexOf('=');
-        return new Cookie(header.substring(0, separator), header.substring(separator + 1));
+        return MockMvcResponse.sessionCookie(header);
     }
 
     protected MvcResult me(String cookie) throws Exception {
@@ -33,15 +29,15 @@ abstract class ProfileIntegrationBase extends SecurityIntegrationTest {
     }
 
     protected static String text(JsonNode node, String field) {
-        return node.path(field).asString();
+        return MockMvcResponse.text(node, field);
     }
 
     protected static boolean isNull(JsonNode node, String field) {
-        return node.path(field).isNull();
+        return MockMvcResponse.isNull(node, field);
     }
 
     protected static JsonNode jsonOf(MvcResult result) throws Exception {
-        return MAPPER.readTree(bodyOf(result));
+        return MockMvcResponse.json(result);
     }
 
     protected static String textOf(MvcResult result, String field) throws Exception {

@@ -10,10 +10,12 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
@@ -37,7 +39,13 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
     // Deliberately different from the subject, so the login cannot pass by accident on either key.
     private static final String PREFERRED_USERNAME = "person-1-username";
 
-    private static final String OIDC_CONFIG = """
+    // A separate issuer gives the language test its own person; the default subject is shared.
+    private static final String LANGUAGE_SUBJECT = "language-person";
+
+    private static final String LANGUAGE_PREFERRED_USERNAME = "language-person-username";
+
+    private static final String OIDC_CONFIG =
+            """
             {
               "interactiveLogin": false,
               "tokenCallbacks": [
@@ -54,10 +62,24 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
                       }
                     }
                   ]
+                },
+                {
+                  "issuerId": "oidc2",
+                  "requestMappings": [
+                    {
+                      "requestParam": "code",
+                      "match": "*",
+                      "claims": {
+                        "sub": "%s",
+                        "preferred_username": "%s",
+                        "name": "Language User"
+                      }
+                    }
+                  ]
                 }
               ]
             }
-            """.formatted(SUBJECT, PREFERRED_USERNAME);
+            """.formatted(SUBJECT, PREFERRED_USERNAME, LANGUAGE_SUBJECT, LANGUAGE_PREFERRED_USERNAME);
 
     private static final WaitStrategy READY =
             Wait.forHttp("/default/.well-known/openid-configuration").forStatusCode(200);
@@ -81,11 +103,20 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
         registry.add("spring.security.oauth2.client.registration.oidc.client-secret", () -> "velma-test-secret");
         registry.add("spring.security.oauth2.client.registration.oidc.scope", () -> "openid,profile,email");
         registry.add("spring.security.oauth2.client.provider.oidc.issuer-uri", OidcProviderIntegrationTest::issuer);
+        registry.add("spring.security.oauth2.client.registration.oidc2.provider", () -> "oidc2");
+        registry.add("spring.security.oauth2.client.registration.oidc2.client-id", () -> "velma-test-client");
+        registry.add("spring.security.oauth2.client.registration.oidc2.client-secret", () -> "velma-test-secret");
+        registry.add("spring.security.oauth2.client.registration.oidc2.scope", () -> "openid,profile,email");
+        registry.add("spring.security.oauth2.client.provider.oidc2.issuer-uri", () -> issuer("oidc2"));
     }
 
     private static String issuer() {
+        return issuer("default");
+    }
+
+    private static String issuer(String issuerId) {
         String providerPort = String.valueOf(OIDC_PROVIDER.getMappedPort(8080));
-        return "http://" + OIDC_PROVIDER.getHost() + ":" + providerPort + "/default";
+        return "http://" + OIDC_PROVIDER.getHost() + ":" + providerPort + "/" + issuerId;
     }
 
     @Test
@@ -172,6 +203,28 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
                 .contains("\"displayName\":\"" + DISPLAY_NAME + "\"")
                 .contains("\"loginMethod\":\"OIDC\"")
                 .contains("\"id\":");
+    }
+
+    @Test
+    void theFirstLoginStoresTheLanguageOfTheCallback() throws Exception {
+        // given
+        HttpClient client = noRedirectClient();
+        String baseUrl = baseUrl();
+        HttpResponse<String> authorization = send(client, baseUrl + "/oauth2/authorization/oidc2", null);
+        String authorizationCookie = sessionSetCookie(authorization);
+        HttpResponse<String> provider = send(client, location(authorization), null);
+        String callbackUrl = location(provider);
+
+        // when
+        HttpResponse<String> callback =
+                send(client, callbackUrl, cookiePair(authorizationCookie), Map.of(HttpHeaders.ACCEPT_LANGUAGE, "en"));
+        String callbackCookie = cookiePair(sessionSetCookieOrFallback(callback, authorizationCookie));
+        HttpResponse<String> language = send(client, baseUrl + "/api/v1/profile/language", callbackCookie);
+
+        // then
+        assertThat(callback.statusCode()).isEqualTo(HttpStatus.FOUND.value());
+        assertThat(language.statusCode()).isEqualTo(HttpStatus.OK.value());
+        assertThat(language.body()).contains("\"language\":\"EN\"").contains("\"effectiveLanguage\":\"EN\"");
     }
 
     @Test
@@ -311,10 +364,17 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
 
     private static HttpResponse<String> send(HttpClient client, String url, @Nullable String cookie)
             throws IOException, InterruptedException {
+        return send(client, url, cookie, Map.of());
+    }
+
+    private static HttpResponse<String> send(
+            HttpClient client, String url, @Nullable String cookie, Map<String, String> headers)
+            throws IOException, InterruptedException {
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(url)).GET();
         if (cookie != null) {
-            builder.header("Cookie", cookie);
+            builder.header(HttpHeaders.COOKIE, cookie);
         }
+        headers.forEach(builder::header);
         return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
     }
 
