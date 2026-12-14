@@ -1,3 +1,4 @@
+name: velma
 services:
   postgres:
     image: postgres:17-alpine
@@ -13,7 +14,7 @@ services:
       VELMA_DB_PASSWORD: ${VELMA_DB_PASSWORD:?VELMA_DB_PASSWORD must be set}
     volumes:
       - postgres-data:/var/lib/postgresql/data
-      - ./deploy/postgres/init-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+      - ./postgres/init-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
     networks:
       - backend
     healthcheck:
@@ -25,7 +26,9 @@ services:
     restart: unless-stopped
 
   velma:
-    build: .
+    build:
+      context: ../..
+      dockerfile: ops/app/Dockerfile
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/velma
       # The application role, never the administrative POSTGRES_USER of the database container.
@@ -53,8 +56,8 @@ services:
 
   nginx:
     build:
-      context: .
-      dockerfile: deploy/nginx/Dockerfile
+      context: ../..
+      dockerfile: ops/app/nginx/Dockerfile
     ports:
       - "${VELMA_PORT:-8080}:8080"
     networks:

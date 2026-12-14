@@ -20,14 +20,15 @@ w dokumentacji wersji z `pom.xml` (linki na końcu).
 
 ### Obrazy i kontekst budowania
 
-- **Dwa obrazy.** Obraz serwera (`Dockerfile`, distroless, `nonroot`) pozostaje distroless i nonroot,
-  ale przygotowuje katalog `/data/files` dla wolumenu załączników; jar nie zawiera frontendu. Nowy
-  obraz `deploy/nginx/Dockerfile` bazuje na
+- **Dwa obrazy.** Obraz serwera (`ops/app/Dockerfile`, distroless, `nonroot`) pozostaje distroless
+  i nonroot, ale przygotowuje katalog `/data/files` dla wolumenu załączników; jar nie zawiera
+  frontendu. Nowy obraz `ops/app/nginx/Dockerfile` bazuje na
   `nginxinc/nginx-unprivileged:1.30.6-alpine-slim` przypiętym digestem i kopiuje `frontend/dist` do
-  `/usr/share/nginx/html`. Oba obrazy budują się z katalogu repo; `.dockerignore` przepuszcza tylko
-  jar, build frontendu i pliki `deploy/nginx/`.
+  `/usr/share/nginx/html`. Oba obrazy budują się z katalogu repo;
+  `ops/app/Dockerfile.dockerignore` i `ops/app/nginx/Dockerfile.dockerignore` przepuszczają tylko
+  jar, build frontendu i pliki `ops/app/nginx/`.
 - **Bez roota.** Serwer pozostaje na użytkowniku `nonroot`; obraz nginx-unprivileged domyślnie działa
-  jako UID 101 i nasłuchuje na 8080. `USER 101` jest w naszym Dockerfile jawne, żeby sprawdzenie
+  jako UID 101 i nasłuchuje na 8080. `USER 101` jest w `ops/app/nginx/Dockerfile` jawne, żeby sprawdzenie
   użytkownika w CI miało co porównać.
 - **Bez nowych modułów i narzędzi.** nginx używa wbudowanych modułów `http`, `proxy` i `headers`;
   nie ma Lua, rozszerzeń ani dodatkowych obrazów.
@@ -38,7 +39,7 @@ w dokumentacji wersji z `pom.xml` (linki na końcu).
   domyślne `./data/files` wypada w `/app/data/files`. Obraz serwera tworzy katalog z właścicielem
   `nonroot`, więc świeży wolumen jest zapisywalny przez serwer; kopia zapasowa obejmuje wolumen i bazę
   razem ([0011](0011-files.md)).
-- `Dockerfile` zaczyna się od `# syntax=docker/dockerfile:1`; heredoc `COPY` i właściciel `WORKDIR`
+- `ops/app/Dockerfile` zaczyna się od `# syntax=docker/dockerfile:1`; heredoc `COPY` i właściciel `WORKDIR`
   wymagają BuildKit (Docker 20.10+ / BuildKit 0.9+).
 
 ### Ścieżki
@@ -79,7 +80,7 @@ Limit treści żądania w nginx to `21m`, czyli nie mniej niż `velma.files.max-
 - Odpowiedzi statyczne, także 404, mają ten sam zestaw nagłówków bezpieczeństwa co odpowiedzi serwera:
   CSP, `Referrer-Policy`, `Permissions-Policy`, `X-Content-Type-Options`, `X-Frame-Options` oraz
   `X-XSS-Protection` z domyślnych Spring Security. Wszystkie są w jednym pliku
-  `deploy/nginx/security-headers.conf` i włączane przez `include` w każdej lokalizacji statycznej
+  `ops/app/nginx/security-headers.conf` i włączane przez `include` w każdej lokalizacji statycznej
   (dyrektywa `add_header ... always`, bo `add_header` nie dziedziczy się, gdy lokalizacja ma własny
   `add_header`). CI porównuje **pełne wartości** tych sześciu nagłówków między odpowiedzią statyczną,
   404 z `/assets/` i odpowiedzią serwera; różnica kończy smoke błędem.
@@ -102,11 +103,11 @@ Limit treści żądania w nginx to `21m`, czyli nie mniej niż `velma.files.max-
   `server_name`, odrzuca nieoczekiwany `Host` (np. domyślny `server` z `return 421` albo `444`)
   albo podaje jawny publiczny adres bazowy dla OIDC; bez tego klient może wybrać host użyty
   w `redirect_uri`. Repozytorium świadomie nie zawiera takiej konfiguracji.
-- `compose.yaml` stawia oba kontenery w jawnej sieci `backend` (172.28.0.0/24) i daje nginx stały
+- `ops/app/compose.yaml` stawia oba kontenery w jawnej sieci `backend` (172.28.0.0/24) i daje nginx stały
   adres 172.28.0.10. Serwer ufa domyślnemu loopbackowi i **dokładnie temu adresowi** przez
   `SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES`; nie ufa całej podsieci prywatnej. To jedyne miejsce,
   w którym wdrożenie zmienia zaufane proxy — `application.yml` zostaje przy loopbacku. Adres
-  występuje w `compose.yaml` dwa razy (regex zaufanych proxy i `ipv4_address` nginx); CI sprawdza,
+  występuje w `ops/app/compose.yaml` dwa razy (regex zaufanych proxy i `ipv4_address` nginx); CI sprawdza,
   że ostatnia alternatywa regexu to dokładnie ten adres.
 - Port serwera nie jest publikowany na hoście; `VELMA_PORT` publikuje port nginx.
 
@@ -126,9 +127,9 @@ Job `smoke` buduje oba obrazy i sprawdza przez nginx stronę, trasę klienta, `/
 `/assets/` i `/api/nothing`, pełne wartości sześciu nagłówków bezpieczeństwa na statykach, 404
 i odpowiedzi serwera, cache `index.html` i `/assets/` (w tym brak `immutable` na 404), format
 i nagłówki własnych błędów nginx (413, 502), odtworzenie kontenera serwera i powrót `/healthz`,
-start nginx przed serwerem oraz zgodność zaufanego adresu proxy w `compose.yaml`. Sprawdza też
-użytkownika nie-root obu kontenerów. Grupa zmian `server` obejmuje `deploy/*`, a Dependabot śledzi
-również `deploy/nginx/Dockerfile`.
+start nginx przed serwerem oraz zgodność zaufanego adresu proxy w `ops/app/compose.yaml`. Sprawdza też
+użytkownika nie-root obu kontenerów. Grupa zmian `server` obejmuje `ops/*`, a Dependabot śledzi
+również `ops/app/nginx/Dockerfile`.
 
 ### TLS przed nginx
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Manual regression test for the deployment contract. It is not part of the gate (which does not need
-# Docker); run it with: bash deploy/verify-deploy.sh. It fails before the fix because the server used
+# Docker); run it with: bash ops/app/verify-deploy.sh. It fails before the fix because the server used
 # POSTGRES_USER (a superuser), the admin password was the application password, the attachment volume
 # was not the configured files root, and no application role existed.
 #
@@ -8,7 +8,7 @@
 # with the init script, and checks the roles, the two passwords, the grants and the nonroot write to
 # the attachment volume.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 fail() {
     printf 'FAIL: %s\n' "$*" >&2
@@ -36,7 +36,7 @@ while [ "$admin_password" = "$app_password" ]; do
 done
 
 config=$(VELMA_DB_ADMIN_PASSWORD="$admin_password" VELMA_DB_USER="$app_user" \
-    VELMA_DB_PASSWORD="$app_password" docker compose config)
+    VELMA_DB_PASSWORD="$app_password" docker compose -f ops/app/compose.yaml config)
 
 grep -Eq '^ +POSTGRES_USER: postgres$' <<<"$config" \
     || fail "the database administrative role is not the standard postgres superuser"
@@ -52,7 +52,7 @@ grep -Eq '^ +target: /data/files$' <<<"$config" \
     || fail "the attachment volume is not mounted at /data/files"
 grep -Eq '10-app-role\.sh' <<<"$config" \
     || fail "the database init script is not mounted"
-grep -Eq '/data/files' Dockerfile \
+grep -Eq '/data/files' ops/app/Dockerfile \
     || fail "the image does not prepare the attachment volume directory"
 
 # The application container must never see the admin password or its variable.
@@ -92,7 +92,7 @@ if [ ! -f "$jar" ]; then
     : > "$jar"
     created_jar=1
 fi
-docker build -t "$image" . >/dev/null
+docker build -f ops/app/Dockerfile -t "$image" . >/dev/null
 docker create --name "$uid_container" "$image" >/dev/null
 passwd_file=$(mktemp)
 docker cp "$uid_container:/etc/passwd" "$passwd_file" >/dev/null \
@@ -122,7 +122,7 @@ docker run -d --name "$name" --network "$network" \
     -e POSTGRES_PASSWORD="$admin_password" \
     -e VELMA_DB_USER="$app_user" \
     -e VELMA_DB_PASSWORD="$app_password" \
-    -v "$PWD/deploy/postgres/init-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro" \
+    -v "$PWD/ops/app/postgres/init-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro" \
     postgres:17-alpine >/dev/null
 
 for _ in $(seq 1 90); do
