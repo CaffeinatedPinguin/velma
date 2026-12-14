@@ -17,11 +17,14 @@ const features = readdirSync(featuresDir, { withFileTypes: true })
   .map((entry) => entry.name)
   .sort()
 
-// The single matrix of allowed feature-to-feature dependencies. Stage 0 has no
-// features, so every edge is forbidden. The target matrix from ADR 0008 is:
-// notes -> tags; tasks -> tags; payments -> tags; search -> notes, tasks, tags;
-// settings -> auth. A new edge is an entry here and in the ADR table.
-const allowedFeatureDependencies = {}
+// The single matrix of allowed feature-to-feature dependencies. The target matrix
+// from ADR 0008 is: notes -> tags; tasks -> tags; payments -> tags;
+// search -> notes, tasks, tags; settings -> auth. Only an edge whose feature
+// exists today is listed; every other edge stays forbidden. A new edge is an
+// entry here and in the ADR table.
+const allowedFeatureDependencies = {
+  tasks: ['tags'],
+}
 
 function allowedDependenciesOf(feature) {
   return allowedFeatureDependencies[feature] ?? []

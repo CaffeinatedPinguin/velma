@@ -25,6 +25,11 @@ w grill-me 2026-11-30.
   (język i strefa czasowa).
 - `domain/` powstaje tylko przy realnej, czystej logice (np. kalkulator powtarzania). CRUD zostaje
   płaski.
+- Czysta logika może zostać w pakiecie głównym modułu (np. `Recurrence` w `tasks`); ArchUnit traktuje
+  pakiety główne modułów z modelem — dziś `identity`, `tags`, `notes`, `tasks` — jak model: bez
+  Springa i JPA. Wyjątki to bean Springa (`@Component` oraz metaanotowane nim `@Service`,
+  `@RestController`, `@Repository`), klasa `@ConfigurationProperties` i enum `ErrorCode`. Nowy moduł
+  dopisujemy do `MODULE_MAIN_PACKAGES` w `ArchitectureTest`.
 
 | Moduł | Zawartość | Może zależeć od |
 |---|---|---|

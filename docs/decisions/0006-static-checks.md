@@ -74,7 +74,11 @@ z wakey, zmieniając `dev.wakey` na `dev.velma`.
   ([0002](0002-server-architecture.md)).
 - Czas tylko z wstrzykniętego `Clock` (zakaz `Instant.now()`, `LocalDate.now()`, `LocalDateTime.now()`,
   `ZonedDateTime.now()`, `Clock.systemUTC()` poza `config`).
-- `..domain..` bez `org.springframework..` i `jakarta.persistence..`.
+- Model modułu w pakiecie głównym modułów z modelem (`identity`, `tags`, `notes`, `tasks`; nowy moduł
+  dopisujemy do `MODULE_MAIN_PACKAGES` w `ArchitectureTest`) oraz w `..domain..` bez
+  `org.springframework..` i `jakarta.persistence..`. Reguła obejmuje też klasy zagnieżdżone. Wyjątki:
+  bean Springa (`@Component` oraz metaanotowane nim `@Service`, `@RestController`, `@Repository`),
+  klasa `@ConfigurationProperties` i enum `ErrorCode` — to adapter albo kontrakt, nie model.
 - `@RestController` tylko w `dev.velma.<moduł>.web`; metody kontrolerów bez `HttpHeaders`
   i `@RequestHeader`.
 - Klasy wyjątków tylko w `dev.velma.web`; implementacje `ErrorCode` to enumy; nazwa „problem”
@@ -144,7 +148,7 @@ z wakey, zmieniając `dev.wakey` na `dev.velma`.
   (np. `appendWithTheSameRequestIdReturnsTheOriginalStart`).
 - Jeden test sprawdza jedno zachowanie; asercje mówią o wymaganiu, nie powtarzają implementacji.
 - `// given`, `// when`, `// then` w każdym teście dłuższym niż jedna instrukcja.
-- Reguły domeny (`..domain..`) testujemy jednostkowo, bez Springa.
+- Reguły modelu (pakiet główny modułu i `..domain..`) testujemy jednostkowo, bez Springa.
 - Testy integracyjne: jeden kontener PostgreSQL na przebieg (singleton w abstrakcyjnej klasie
   bazowej `dev.velma.testsupport.PostgresIntegrationTest`, start w bloku statycznym,
   `@ServiceConnection`, bez `@Testcontainers`/`@Container`) i jeden kontekst Springa
