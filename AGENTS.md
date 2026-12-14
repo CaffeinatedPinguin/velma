@@ -44,10 +44,14 @@ Domain: backend and frontend (the maintainer's generic rules live outside this r
 - The repository is public: no file, commit, issue or pull request may contain the names of the owner's other projects, local paths, host names, logins, e-mails or personal data. Behaviour taken from the current version of the app is rewritten in own words.
 - Pull requests come only from collaborators; settings and files follow the baseline of the public `CaffeinatedPinguin/templates` repository. Workflows avoid `pull_request_target`, `workflow_run` and `issue_comment`, and carry no secrets in pull requests.
 
+## Development environment
+
+- Run project runtimes in Docker through the root `justfile`; see `ops/README.md` for commands.
+
 ## Verify
 
-- `bash scripts/ci.sh` — checks the documentation links.
-- `./mvnw verify` (compiler, format, Checkstyle and ArchUnit rules plus all tests) and `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build` in `frontend/`. The rules they enforce are listed in `docs/decisions/0006-static-checks.md`.
+- `just docs` — checks the documentation links.
+- `just run java verify` (compiler, format, Checkstyle and ArchUnit rules plus all tests) and the frontend checks in `ops/README.md`. The rules they enforce are listed in `docs/decisions/0006-static-checks.md`.
 
 ## Never
 

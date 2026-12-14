@@ -15,7 +15,7 @@ bez zmian (D3, D20).
 
 ## Decision
 
-- PostgreSQL jest jedyną obsługiwaną bazą: lokalnie, w testach i w obrazie (`compose.yaml`
+- PostgreSQL jest jedyną obsługiwaną bazą: lokalnie, w testach i w obrazie (`ops/app/compose.yaml`
   z usługą PostgreSQL). Bez H2, HSQLDB i profilu desktop.
 - Testy integracyjne korzystają z jednego wspólnego kontenera PostgreSQL na przebieg
   (`dev.velma.testsupport`, [0006](0006-static-checks.md)).
@@ -25,7 +25,7 @@ bez zmian (D3, D20).
 - Nowe miejsce `postgres-only` wymaga nowego wiersza w tabeli „Funkcje tylko PostgreSQL”
   w tym samym pull requeście. `PostgresOnlyRegistryTest` szuka znaczników w `server/src/main/`
   i dla wierszy z tego katalogu sprawdza, że każdy plik ze znacznikiem ma wiersz w tabeli, a każdy
-  plik z tabeli istnieje i ma znacznik. Wiersz `deploy/postgres/init-app-role.sh` jest
+  plik z tabeli istnieje i ma znacznik. Wiersz `ops/app/postgres/init-app-role.sh` jest
   dokumentacyjny: test go nie sprawdza, bo skrypt działa poza modułem serwera.
 - **Wyszukiwanie (D20):** szukanie tekstu to `lower(pole) LIKE lower(:wzorzec)` z klauzulą `ESCAPE` (znak ucieczki: ukośnik
   wsteczny) w JPQL
@@ -109,11 +109,11 @@ bez zmian (D3, D20).
 | Natywny `UUID` w tabeli żądań dopisania | `server/src/main/resources/db/changelog/changes/0022-note.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
 | Natywny `TIMESTAMPTZ` kolumn audytu w tabeli żądań dopisania | `server/src/main/resources/db/changelog/changes/0022-note.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
 | Typ `TEXT` na snapshot odpowiedzi dopisania | `server/src/main/resources/db/changelog/changes/0023-note-append-snapshot.xml` | Zastąp typem tekstowym obsługiwanym przez docelową bazę i zmień mapowanie Hibernate. |
-| Rola aplikacji z minimalnymi uprawnieniami (`CREATE ROLE`, `GRANT` na schemacie `public`) | `deploy/postgres/init-app-role.sh` | Odtwórz role i granty mechanizmem docelowej bazy; konto administracyjne, role i hasło administracyjne są pojęciami PostgreSQL. |
+| Rola aplikacji z minimalnymi uprawnieniami (`CREATE ROLE`, `GRANT` na schemacie `public`) | `ops/app/postgres/init-app-role.sh` | Odtwórz role i granty mechanizmem docelowej bazy; konto administracyjne, role i hasło administracyjne są pojęciami PostgreSQL. |
 
 ## Migracja na inną bazę
 
-1. Znajdź wszystkie miejsca ze znacznikiem: `grep -rn "postgres-only" server docs deploy`.
+1. Znajdź wszystkie miejsca ze znacznikiem: `grep -rn "postgres-only" server docs ops`.
 2. Przejdź tabelę „Funkcje tylko PostgreSQL” i dla każdego wiersza przygotuj odpowiednik w nowej
    bazie. Znacznik usuwaj dopiero razem z wierszem tabeli.
 3. Sprawdź changesety Liquibase pod kątem typów i funkcji, których nowa baza nie ma. Każde takie

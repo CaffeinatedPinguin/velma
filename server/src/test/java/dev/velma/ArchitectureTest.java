@@ -24,7 +24,9 @@ import com.tngtech.archunit.library.modules.syntax.AllowedModuleDependencies;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 
+@Tag("guard")
 @AnalyzeClasses(packages = "dev.velma", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
 

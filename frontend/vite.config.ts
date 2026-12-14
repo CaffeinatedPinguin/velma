@@ -4,7 +4,6 @@ import { defineConfig } from 'vitest/config'
 
 declare const process: { cwd(): string }
 
-const backend = 'http://localhost:8080'
 const defaultApiBasePath = '/api'
 
 function apiProxyPrefix(url: string): string {
@@ -14,6 +13,7 @@ function apiProxyPrefix(url: string): string {
 
 export default defineConfig(({ mode }) => {
   const env: Record<string, string | undefined> = loadEnv(mode, process.cwd(), '')
+  const backend = env.DEV_BACKEND_URL ?? 'http://localhost:8080'
   const apiBasePath = env.VITE_API_BASE_PATH ?? defaultApiBasePath
 
   return {

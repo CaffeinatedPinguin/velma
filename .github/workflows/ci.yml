@@ -30,8 +30,9 @@ jobs:
     uses: CaffeinatedPinguin/templates/.github/workflows/changes.yml@a69893e7e66de1704d65312252ae3ed77d1b066c
     with:
       groups: |
-        server: server/* pom.xml mvnw mvnw.cmd .mvn/* config/* Dockerfile .dockerignore compose.yaml deploy/*
+        server: server/* pom.xml mvnw mvnw.cmd .mvn/* config/* ops/app/*
         frontend: frontend/*
+        tooling: justfile ops/* .github/workflows/ci.yml
 
   server:
     needs: changes
@@ -57,6 +58,22 @@ jobs:
       artifact-name: ""
       check-release-tag: false
 
+  tooling:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.groups), 'tooling')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.inputs.pr && format('refs/pull/{0}/head', github.event.inputs.pr) || '' }}
+      - name: Tooling tests
+        run: bash ops/dev/test.sh
+
   # Builds the real image and exercises the whole stack from the host. The shared docker.yml
   # assumes a shell and an HTTP client inside the image, which a distroless image does not have.
   smoke:
@@ -81,8 +98,8 @@ jobs:
       - name: Check the trusted proxy matches the nginx address
         run: |
           set -euo pipefail
-          nginx_address=$(sed -n 's/^ *ipv4_address: *\([0-9][0-9.]*\) *$/\1/p' compose.yaml)
-          trusted_proxies=$(sed -n "s/^ *SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES: *'\(.*\)' *$/\1/p" compose.yaml)
+          nginx_address=$(sed -n 's/^ *ipv4_address: *\([0-9][0-9.]*\) *$/\1/p' ops/app/compose.yaml)
+          trusted_proxies=$(sed -n "s/^ *SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES: *'\(.*\)' *$/\1/p" ops/app/compose.yaml)
           escaped_address=$(printf '%s' "$nginx_address" | sed 's/\./\\./g')
           [[ -n "$nginx_address" && -n "$trusted_proxies" ]]
           [[ "$trusted_proxies" == *"|$escaped_address" ]]
@@ -127,13 +144,13 @@ jobs:
           set -euo pipefail
           # --no-deps skips the velma service from depends_on: the edge must start even when its
           # upstream name does not resolve yet (dynamic upstream with the Docker resolver).
-          docker compose up -d --build --no-deps postgres nginx
-          container=$(docker compose ps -q nginx)
+          docker compose -f ops/app/compose.yaml up -d --build --no-deps postgres nginx
+          container=$(docker compose -f ops/app/compose.yaml ps -q nginx)
           [[ -n "$container" ]]
           [[ "$(docker inspect -f '{{.State.Running}}' "$container")" == "true" ]]
 
       - name: Build and start the stack
-        run: docker compose up -d --build
+        run: docker compose -f ops/app/compose.yaml up -d --build
 
       - name: Wait for the health endpoint
         run: |
@@ -209,7 +226,7 @@ jobs:
 
           # A stopped server answers through the edge with the same headers and error shape: 502 when
           # its old address refuses the connection, 504 when nothing answers there at all.
-          docker compose stop velma
+          docker compose -f ops/app/compose.yaml stop velma
           status=$(curl -s -D /tmp/edge-502.headers -o /tmp/edge-502.json -w '%{http_code}' http://localhost:8080/healthz)
           [[ "$status" == "502" || "$status" == "504" ]]
           grep -qi '^content-type: application/problem+json' /tmp/edge-502.headers
@@ -217,7 +234,7 @@ jobs:
           grep -q '"code":"internal_error"' /tmp/edge-502.json
 
           # A recreated container may get a new address; the edge must re-resolve it.
-          docker compose up -d --force-recreate --no-deps velma
+          docker compose -f ops/app/compose.yaml up -d --force-recreate --no-deps velma
           for _ in $(seq 1 90); do
             if curl -fsS http://localhost:8080/healthz >/dev/null; then
               echo "velma is healthy after recreate"
@@ -232,7 +249,7 @@ jobs:
         run: |
           set -euo pipefail
           for service in velma nginx; do
-            container=$(docker compose ps -q "$service")
+            container=$(docker compose -f ops/app/compose.yaml ps -q "$service")
             user=$(docker inspect -f '{{.Config.User}}' "$container")
             echo "$service container user: '${user}'"
             [[ -n "$user" && "$user" != "root" && "$user" != "0" ]]
@@ -240,11 +257,11 @@ jobs:
 
       - name: Show logs on failure
         if: failure()
-        run: docker compose logs
+        run: docker compose -f ops/app/compose.yaml logs
 
       - name: Stop the stack
         if: always()
-        run: docker compose down -v
+        run: docker compose -f ops/app/compose.yaml down -v
 
   docs:
     runs-on: ubuntu-latest
@@ -276,7 +293,7 @@ jobs:
   # The baseline required check: passes when every needed job is green or skipped.
   ci-required:
     if: always()
-    needs: [changes, server, frontend, smoke, docs, conventions, dependency-review]
+    needs: [changes, server, frontend, tooling, smoke, docs, conventions, dependency-review]
     runs-on: ubuntu-latest
     timeout-minutes: 1
     permissions: {}

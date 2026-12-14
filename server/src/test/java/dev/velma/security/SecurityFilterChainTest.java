@@ -10,6 +10,7 @@ import dev.velma.identity.Person;
 import dev.velma.testsupport.SecurityIntegrationTest;
 import jakarta.servlet.http.HttpSession;
 import java.util.UUID;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -17,6 +18,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultMatcher;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+@Tag("guard")
 class SecurityFilterChainTest extends SecurityIntegrationTest {
 
     private static final ResultMatcher OK = status().isOk();

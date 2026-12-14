@@ -66,6 +66,7 @@ import tools.jackson.databind.json.JsonMapper;
  * operations have no path variable: they always act on the authenticated person, so the first rule
  * covers them without a fixture (ADR 0013).
  */
+@org.junit.jupiter.api.Tag("guard")
 class OwnerIsolationContractTest extends SecurityIntegrationTest {
 
     private static final ObjectMapper MAPPER = JsonMapper.builder().build();

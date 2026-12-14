@@ -56,7 +56,7 @@ z długim wsparciem; rzeczy trywialne piszemy sami. Każda nowa zależność wym
 - **Dwa obrazy Dockera**: obraz serwera (distroless/nonroot) oraz obraz nginx
   (`nginxinc/nginx-unprivileged`, nonroot), który serwuje zbudowany frontend i proxuje API. Jeden
   origin nadal obowiązuje ([0012](0012-nginx-edge.md)).
-- `compose.yaml`: usługa velma + usługa nginx + usługa PostgreSQL. Publiczny jest tylko port nginx;
+- `ops/app/compose.yaml`: usługa velma + usługa nginx + usługa PostgreSQL. Publiczny jest tylko port nginx;
   serwer ufa wyłącznie loopbackowi i stałemu adresowi nginx ([0012](0012-nginx-edge.md)). Bez
   Kubernetesa i Helma.
 - Jedna instancja. Zadania w tle są mimo to bezpieczne dla wielu instancji dzięki roszczeniom

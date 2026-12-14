@@ -11,12 +11,14 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * Server rule: nobody uses the RFC 9457 wire word "problem" as an identifier; we say
  * {@code ApiException} and {@code ErrorCode} (ADR 0006).
  */
+@Tag("guard")
 class ExceptionNamingTest {
 
     private static final String ROOT_PACKAGE = "dev.velma";

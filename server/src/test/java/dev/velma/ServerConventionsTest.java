@@ -24,12 +24,14 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import java.util.Optional;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 
 /**
  * Server rules (ADR 0002, ADR 0003, ADR 0006): placement of controllers, operations without
  * headers, errors as codes, ports, data access, Spring beans, configuration properties, API DTOs
  * and the JPA entity boundary.
  */
+@Tag("guard")
 @AnalyzeClasses(packages = "dev.velma", importOptions = ImportOption.DoNotIncludeTests.class)
 class ServerConventionsTest {
 

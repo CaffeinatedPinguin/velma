@@ -7,11 +7,13 @@ import fixtures.errors.TestError;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
+@Tag("guard")
 class ErrorCodeContractTest {
 
     private static final ObjectMapper MAPPER = JsonMapper.builder().build();

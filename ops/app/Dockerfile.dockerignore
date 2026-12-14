@@ -4,5 +4,6 @@
 !server/target/velma-server.jar
 !frontend/dist
 !frontend/dist/**
-!deploy/nginx
-!deploy/nginx/**
+!ops/app/nginx
+!ops/app/nginx/**
+.pnpm-store

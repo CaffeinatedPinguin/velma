@@ -56,7 +56,7 @@ updates:
     open-pull-requests-limit: 3
 
   - package-ecosystem: docker
-    directory: /
+    directory: /ops/app
     schedule:
       interval: monthly
     cooldown:
@@ -76,7 +76,7 @@ updates:
     open-pull-requests-limit: 3
 
   - package-ecosystem: docker
-    directory: /deploy/nginx
+    directory: /ops/app/nginx
     schedule:
       interval: monthly
     cooldown:
