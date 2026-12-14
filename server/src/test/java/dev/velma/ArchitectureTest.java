@@ -57,6 +57,35 @@ class ArchitectureTest {
     private static final DescribedPredicate<JavaClass> PUBLIC_MODULE_CLASSES =
             resideInAnyPackage("dev.velma.*", "dev.velma.identity.profile");
 
+    /** The Spring stereotypes that mark a class as an adapter instead of a part of the module model. */
+    private static final String SPRING_COMPONENT = "org.springframework.stereotype.Component";
+
+    private static final String CONFIGURATION_PROPERTIES =
+            "org.springframework.boot.context.properties.ConfigurationProperties";
+
+    /** The wire error codes; their HTTP status is part of the API contract, not of the model. */
+    private static final String ERROR_CODE = "dev.velma.web.ErrorCode";
+
+    /** The feature modules whose model lives in the main package next to the public services (ADR 0002). */
+    private static final Set<String> MODULE_MAIN_PACKAGES = Set.of(
+            ROOT_PACKAGE + ".identity", ROOT_PACKAGE + ".tags", ROOT_PACKAGE + ".notes", ROOT_PACKAGE + ".tasks");
+
+    /**
+     * The model of a module: a class of a feature module's main package (nested types included) or
+     * of a {@code domain} package, without the Spring adapters and the wire error codes. The module
+     * pattern keeps the model in the main package, so a rule that looked only at {@code ..domain..}
+     * would check nothing for the tasks module.
+     */
+    static final DescribedPredicate<JavaClass> DOMAIN_CLASSES =
+            new DescribedPredicate<>("a domain type of a module main package or a domain package") {
+                @Override
+                public boolean test(JavaClass type) {
+                    String packageName = type.getPackageName();
+                    boolean domainPackage = packageName.contains(".domain.") || packageName.endsWith(".domain");
+                    return domainPackage || isModuleModel(type);
+                }
+            };
+
     private static final String[] DECLARED_MODULE_PACKAGES = MODULE_DEPENDENCIES.keySet().stream()
             .map(module -> ROOT_PACKAGE + "." + module + "..")
             .toArray(String[]::new);
@@ -286,21 +315,19 @@ class ArchitectureTest {
 
     @ArchTest
     static final ArchRule domainDoesNotDependOnSpring = noClasses()
-            .that()
-            .resideInAPackage("..domain..")
+            .that(DOMAIN_CLASSES)
             .should()
             .dependOnClassesThat()
             .resideInAPackage("org.springframework..")
-            .allowEmptyShould(true);
+            .because("the module model stays free of Spring; adapters are separate classes (ADR 0002, ADR 0006)");
 
     @ArchTest
     static final ArchRule domainDoesNotDependOnJpa = noClasses()
-            .that()
-            .resideInAPackage("..domain..")
+            .that(DOMAIN_CLASSES)
             .should()
             .dependOnClassesThat()
             .resideInAPackage("jakarta.persistence..")
-            .allowEmptyShould(true);
+            .because("the module model stays free of JPA; entities live in internal (ADR 0002, ADR 0006)");
 
     @ArchTest
     static final ArchRule entitiesInheritTheSharedBaseEntity = classes()
@@ -332,6 +359,31 @@ class ArchitectureTest {
             .should()
             .resideInAnyPackage(DECLARED_MODULE_PACKAGES)
             .because("a new module is a deliberate change to MODULE_DEPENDENCIES (ADR 0002)");
+
+    private static boolean isModuleModel(JavaClass type) {
+        JavaClass moduleClass = outermostClass(type);
+        return MODULE_MAIN_PACKAGES.contains(moduleClass.getPackageName())
+                && !isSpringAdapter(moduleClass)
+                && !isSpringAdapter(type)
+                && !isErrorCode(moduleClass)
+                && !isErrorCode(type);
+    }
+
+    private static JavaClass outermostClass(JavaClass type) {
+        JavaClass current = type;
+        while (current.getEnclosingClass().isPresent()) {
+            current = current.getEnclosingClass().get();
+        }
+        return current;
+    }
+
+    private static boolean isSpringAdapter(JavaClass type) {
+        return type.isMetaAnnotatedWith(SPRING_COMPONENT) || type.isAnnotatedWith(CONFIGURATION_PROPERTIES);
+    }
+
+    private static boolean isErrorCode(JavaClass type) {
+        return type.isEnum() && type.isAssignableTo(ERROR_CODE);
+    }
 
     private static Map.Entry<String, Set<String>> dependencyEntry(String module, String... dependencies) {
         return Map.entry(module, Set.of(dependencies));
