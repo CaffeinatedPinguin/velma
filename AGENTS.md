@@ -46,12 +46,12 @@ Domain: backend and frontend (the maintainer's generic rules live outside this r
 
 ## Development environment
 
-- Run project runtimes in Docker through the root `justfile`; see `ops/README.md` for commands.
+- Run project runtimes in Docker through the root `Makefile`; see `ops/README.md` for commands.
 
 ## Verify
 
-- `just docs` — checks the documentation links.
-- `just run java verify` (compiler, format, Checkstyle and ArchUnit rules plus all tests) and the frontend checks in `ops/README.md`. The rules they enforce are listed in `docs/decisions/0006-static-checks.md`.
+- `make docs` — checks the documentation links.
+- `make run S=java A="verify"` (compiler, format, Checkstyle and ArchUnit rules plus all tests) and the frontend checks in `ops/README.md`. The rules they enforce are listed in `docs/decisions/0006-static-checks.md`.
 
 ## Never
 

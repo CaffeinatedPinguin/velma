@@ -40,12 +40,6 @@ else
   skipped "docker compose config"
 fi
 
-if command -v just >/dev/null 2>&1; then
-  just --list >/dev/null || fail "just --list"
-else
-  skipped "just --list"
-fi
-
 # --- a throwaway repository ---------------------------------------------------------------------
 
 tmp=$(mktemp -d) || exit 1
@@ -55,7 +49,7 @@ mkdir -p "$repo/ops/dev" "$repo/ops/app" "$repo/scripts" \
   "$repo/server/src/test/java/demo/testsupport" "$repo/frontend/src/test"
 cp ops/dev/*.sh "$repo/ops/dev/"
 printf 'name: test\n' >"$repo/ops/app/compose.yaml"
-printf 'default:\n    @true\ndocs:\n    @true\n' >"$repo/justfile"
+printf 'docs:\n\t@true\n' >"$repo/Makefile"
 printf 'exit 0\n' >"$repo/scripts/ci.sh"
 printf 'class GuardTest {\n    @Tag("guard")\n}\n' >"$repo/server/src/test/java/demo/GuardTest.java"
 printf 'class PlainTest {\n}\n' >"$repo/server/src/test/java/demo/PlainTest.java"
@@ -66,6 +60,124 @@ git -C "$repo" config user.email test@example.invalid
 git -C "$repo" config user.name test
 git -C "$repo" add -A || fail "git add"
 git -C "$repo" -c commit.gpgsign=false -c core.hooksPath=/dev/null commit -qm init || fail "git commit"
+
+# --- Makefile -----------------------------------------------------------------------------------
+
+if command -v make >/dev/null 2>&1; then
+  make help >/dev/null || fail "make help"
+
+  out=$(make) || fail "make (default target)"
+  grep -Eq '^[[:space:]]+help([[:space:]]|$)' <<<"$out" ||
+    fail "make default target does not print help: $out"
+
+  for target in default help run install docs check fast format tooling dev app-up app-down; do
+    make help 2>/dev/null | grep -Eq "^[[:space:]]+$target([[:space:]]|$)" ||
+      fail "make help misses target $target"
+  done
+
+  rc=0
+  (cd "$root" && unset S && make run) >"$tmp/make.out" 2>"$tmp/make.err" || rc=$?
+  [ "$rc" -ne 0 ] || fail "make run accepted a missing S"
+  grep -q 'S is required' "$tmp/make.err" || fail "make run error does not name the missing S"
+
+  rc=0
+  (cd "$root" && S= make run) >"$tmp/make.out" 2>"$tmp/make.err" || rc=$?
+  [ "$rc" -ne 0 ] || fail "make run accepted an empty S from the environment"
+  grep -q 'S is required' "$tmp/make.err" || fail "make run error does not name the empty S"
+
+  for target in fast format; do
+    rc=0
+    (cd "$root" && unset BASE && make "$target") >"$tmp/make.out" 2>"$tmp/make.err" || rc=$?
+    [ "$rc" -ne 0 ] || fail "make $target accepted a missing BASE"
+    grep -q 'BASE is required' "$tmp/make.err" ||
+      fail "make $target error does not name the missing BASE"
+
+    rc=0
+    (cd "$root" && BASE= make "$target") >"$tmp/make.out" 2>"$tmp/make.err" || rc=$?
+    [ "$rc" -ne 0 ] || fail "make $target accepted an empty BASE from the environment"
+    grep -q 'BASE is required' "$tmp/make.err" ||
+      fail "make $target error does not name the empty BASE"
+  done
+
+  out=$(cd "$root" && make -n run S=java A='verify; echo X') ||
+    fail "make -n run with metacharacters"
+  if grep -qF 'verify; echo X' <<<"$out"; then
+    fail "make -n run expands A into the shell command: $out"
+  fi
+
+  out=$(cd "$root" && make -n dev) || fail "make -n dev"
+  grep -qF -- '--host 0.0.0.0' <<<"$out" ||
+    fail "make -n dev does not bind the development server to 0.0.0.0: $out"
+
+  out=$(cd "$root" && make -n app-up) || fail "make -n app-up"
+  grep -qF 'cd ops/app && docker compose up -d --build' <<<"$out" ||
+    fail "make -n app-up does not run docker compose in ops/app: $out"
+
+  out=$(cd "$root" && make -n app-down) || fail "make -n app-down"
+  grep -qF 'cd ops/app && docker compose down' <<<"$out" ||
+    fail "make -n app-down does not run docker compose in ops/app: $out"
+
+  # Behaviour with fake host scripts: arguments arrive literally, split only on whitespace.
+  mkdir -p "$tmp/make-repo/ops/dev"
+  cp "$root/Makefile" "$tmp/make-repo/Makefile"
+  for script in run fast format; do
+    cat >"$tmp/make-repo/ops/dev/$script.sh" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$@" >"$MAKE_ARGS_LOG"
+EOF
+  done
+  printf 'glob-a\n' >"$tmp/make-repo/glob-a"
+  printf 'glob-b\n' >"$tmp/make-repo/glob-b"
+
+  run_make() { # run_make <target> [assignment...]
+    : >"$tmp/make.args"
+    (cd "$tmp/make-repo" && env -u S -u A -u T -u BASE MAKE_ARGS_LOG="$tmp/make.args" \
+      make "$@") >"$tmp/make.out" 2>"$tmp/make.err" || fail "make $* failed"
+  }
+
+  run_make run S=java A='verify; echo X'
+  [ ! -s "$tmp/make.out" ] ||
+    fail "make run with metacharacters executed part of A: $(cat "$tmp/make.out")"
+  [ "$(cat "$tmp/make.args")" = "$(printf '%s\n' java 'verify;' echo X)" ] ||
+    fail "make run did not pass A as literal arguments: $(cat "$tmp/make.args")"
+
+  run_make run S=java A='*'
+  [ "$(cat "$tmp/make.args")" = "$(printf '%s\n' java '*')" ] ||
+    fail "make run did not pass A='*' literally: $(cat "$tmp/make.args")"
+
+  run_make run S=java A='$HOME'
+  [ "$(cat "$tmp/make.args")" = "$(printf '%s\n' java '$HOME')" ] ||
+    fail "make run expanded a dollar in A: $(cat "$tmp/make.args")"
+
+  : >"$tmp/make.args"
+  (cd "$tmp/make-repo" && env -u S -u A -u T -u BASE A='$HOME' MAKE_ARGS_LOG="$tmp/make.args" \
+    make run S=java) >"$tmp/make.out" 2>"$tmp/make.err" ||
+    fail "make run with A from the environment failed"
+  [ "$(cat "$tmp/make.args")" = "$(printf '%s\n' java '$HOME')" ] ||
+    fail "make run expanded a dollar in A from the environment: $(cat "$tmp/make.args")"
+
+  run_make fast BASE=main T='a b'
+  [ "$(cat "$tmp/make.args")" = "$(printf '%s\n' main a b)" ] ||
+    fail "make fast did not split T='a b' into two arguments: $(cat "$tmp/make.args")"
+
+  run_make fast BASE=main T='a$b'
+  [ "$(cat "$tmp/make.args")" = "$(printf '%s\n' main 'a$b')" ] ||
+    fail "make fast expanded a dollar in T: $(cat "$tmp/make.args")"
+
+  run_make fast BASE='m$x'
+  [ "$(cat "$tmp/make.args")" = 'm$x' ] ||
+    fail "make fast expanded a dollar in BASE: $(cat "$tmp/make.args")"
+
+  run_make fast BASE=main T='a; echo X *'
+  [ "$(cat "$tmp/make.args")" = "$(printf '%s\n' main 'a;' echo 'X' '*')" ] ||
+    fail "make fast interpreted metacharacters in T: $(cat "$tmp/make.args")"
+
+  run_make format BASE=main
+  [ "$(cat "$tmp/make.args")" = main ] ||
+    fail "make format did not pass BASE literally: $(cat "$tmp/make.args")"
+else
+  skipped "Makefile tests"
+fi
 
 # plan <BASE> [selector...]: the DRY_RUN plan of fast.sh, one line per entry.
 plan() {
