@@ -11,6 +11,7 @@ export interface TaskListSortableRow {
   readonly activatorListeners: SortableRow['listeners']
   readonly style: CSSProperties
   readonly dragging: boolean
+  readonly over: boolean
 }
 
 /** The one item shape the shared row drag needs: an id and an accessible name. */
@@ -31,6 +32,7 @@ export function useSortableRow(row: SortableItem, disabled: boolean): TaskListSo
     transform,
     transition,
     isDragging,
+    isOver,
   } = useSortable({ id: row.id, disabled })
   const style: CSSProperties = {
     transform: CSS.Transform.toString(transform),
@@ -44,5 +46,6 @@ export function useSortableRow(row: SortableItem, disabled: boolean): TaskListSo
     activatorListeners: listeners,
     style,
     dragging: isDragging,
+    over: isOver && !isDragging,
   }
 }

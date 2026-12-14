@@ -245,6 +245,7 @@ export function TaskRow({
       data-completed={state === TaskRowState.COMPLETED}
       data-skipped={state === TaskRowState.SKIPPED}
       data-dragging={drag?.dragging === true ? true : undefined}
+      data-over={drag?.over === true ? true : undefined}
       style={drag?.style}
     >
       <TaskRowHandle drag={drag} />
