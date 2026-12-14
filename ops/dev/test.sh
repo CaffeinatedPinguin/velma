@@ -81,7 +81,7 @@ if command -v make >/dev/null 2>&1; then
   grep -q 'S is required' "$tmp/make.err" || fail "make run error does not name the missing S"
 
   rc=0
-  (cd "$root" && S= make run) >"$tmp/make.out" 2>"$tmp/make.err" || rc=$?
+  (cd "$root" && S='' make run) >"$tmp/make.out" 2>"$tmp/make.err" || rc=$?
   [ "$rc" -ne 0 ] || fail "make run accepted an empty S from the environment"
   grep -q 'S is required' "$tmp/make.err" || fail "make run error does not name the empty S"
 
@@ -93,7 +93,7 @@ if command -v make >/dev/null 2>&1; then
       fail "make $target error does not name the missing BASE"
 
     rc=0
-    (cd "$root" && BASE= make "$target") >"$tmp/make.out" 2>"$tmp/make.err" || rc=$?
+    (cd "$root" && BASE='' make "$target") >"$tmp/make.out" 2>"$tmp/make.err" || rc=$?
     [ "$rc" -ne 0 ] || fail "make $target accepted an empty BASE from the environment"
     grep -q 'BASE is required' "$tmp/make.err" ||
       fail "make $target error does not name the empty BASE"
