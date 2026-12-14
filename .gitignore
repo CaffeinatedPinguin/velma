@@ -1,6 +1,10 @@
 # Build output
 target/
 
+# Local compose overrides and secrets
+ops/app/compose.override.yaml
+ops/app/.env
+
 # IDE files
 .idea/
 *.iml

@@ -15,6 +15,7 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
@@ -30,6 +31,7 @@ import org.springframework.test.context.TestPropertySource;
  * <p>This guard deliberately imports the test classes (no {@code DoNotIncludeTests}), because it
  * inspects the integration tests themselves.
  */
+@Tag("guard")
 @AnalyzeClasses(packages = "dev.velma")
 class IntegrationContextGuardTest {
 

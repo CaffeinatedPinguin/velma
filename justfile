@@ -30,13 +30,17 @@ fast base *tests:
 format base:
     @bash ops/dev/format.sh "$@"
 
+# Test the development tooling without Docker.
+tooling:
+    @bash ops/dev/test.sh
+
 # Start the frontend development server.
 dev:
     @just run node dev --host 0.0.0.0
 
-# Start or stop the application stack.
+# Start or stop the application stack, including the local compose.override.yaml when present.
 app-up:
-    docker compose -f ops/app/compose.yaml up -d --build
+    cd ops/app && docker compose up -d --build
 
 app-down:
-    docker compose -f ops/app/compose.yaml down
+    cd ops/app && docker compose down

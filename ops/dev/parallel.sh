@@ -21,7 +21,7 @@ parallel_start() {
   name="velma-$label-$$-$RANDOM"
   parallel_labels+=("$label")
   parallel_names+=("$name")
-  VELMA_CONTAINER_NAME="$name" "$@" >"$parallel_logs/$label.log" 2>&1 </dev/null &
+  DEV_CONTAINER_NAME="$name" "$@" >"$parallel_logs/$label.log" 2>&1 </dev/null &
   parallel_pids+=("$!")
 }
 
@@ -39,11 +39,12 @@ parallel_wait() {
   return "$status"
 }
 
+# Remove the named containers of every started stack, including a single one.
 parallel_cleanup() {
   local i
   trap - INT TERM HUP
   for i in "${!parallel_names[@]}"; do
-    docker rm -f "${parallel_names[$i]}" "${parallel_names[$i]}-chown" >/dev/null 2>&1 || true
+    docker rm -f "${parallel_names[$i]}" >/dev/null 2>&1 || true
   done
   [ -n "$parallel_logs" ] && rm -rf "$parallel_logs"
 }
@@ -59,7 +60,7 @@ parallel_abort() {
     wait "${parallel_pids[$i]}" 2>/dev/null || true
   done
   for i in "${!parallel_names[@]}"; do
-    docker rm -f "${parallel_names[$i]}" "${parallel_names[$i]}-chown" >/dev/null 2>&1 || true
+    docker rm -f "${parallel_names[$i]}" >/dev/null 2>&1 || true
   done
   [ -n "$parallel_logs" ] && rm -rf "$parallel_logs"
   exit 130

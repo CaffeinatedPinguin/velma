@@ -1,5 +1,5 @@
 #!/bin/sh
-# Frontend checks in one container, always through the pinned pnpm.
+# Frontend checks in one container, through the pnpm shim the entrypoint provides.
 # Usage: frontend-check.sh full
 #        frontend-check.sh changed <files relative to frontend/>...
 set -eu
@@ -15,33 +15,12 @@ esac
 shift
 
 if [ ! -f package.json ] && [ -f ../frontend/package.json ]; then
-  cd ../frontend
+  cd ../frontend || exit 1
 fi
-
-version=$(sed -n 's/.*"packageManager"[[:space:]]*:[[:space:]]*"pnpm@\([^"]*\)".*/\1/p' package.json | sed -n '1p')
-if [ -z "$version" ] && [ -f ../ops/dev/compose.yaml ]; then
-  version=$(sed -n 's/.*pnpm@\([0-9][^",]*\).*/\1/p' ../ops/dev/compose.yaml | sed -n '1p')
-fi
-if [ -z "$version" ]; then
-  echo "frontend-check.sh: cannot read the pnpm version" >&2
-  exit 1
-fi
-
-pnpm() {
-  npx --yes "pnpm@$version" --store-dir /pnpm-store "$@"
-}
 
 is_code() {
   case "$1" in
     *.ts | *.tsx | *.js | *.jsx | *.mjs | *.cjs) return 0 ;;
-  esac
-  return 1
-}
-
-is_formattable() {
-  is_code "$1" && return 0
-  case "$1" in
-    *.json | *.jsonc | *.css | *.scss | *.md | *.yaml | *.yml | *.html) return 0 ;;
   esac
   return 1
 }
@@ -68,7 +47,7 @@ run_prettier() {
 }
 
 run_eslint() {
-  pnpm exec eslint --max-warnings 0 "$@"
+  pnpm exec eslint --max-warnings 0 --no-warn-ignored "$@"
 }
 
 run_test_files() {
@@ -125,7 +104,11 @@ if [ "$mode" = full ]; then
   exit 0
 fi
 
-select_files is_formattable run_prettier "$@"
+# Prettier ignores the files it has no parser for and follows .prettierignore, so every changed
+# frontend file goes through it. eslint and vitest keep their own selections.
+if [ "$#" -gt 0 ]; then
+  run_prettier "$@"
+fi
 select_files is_code run_eslint "$@"
 if has_script check:api; then
   pnpm run check:api

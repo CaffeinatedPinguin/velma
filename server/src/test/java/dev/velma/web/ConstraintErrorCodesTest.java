@@ -15,9 +15,11 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Keeps every Bean Validation constraint mapped to one wire code of the ErrorCode catalog. */
+@Tag("guard")
 class ConstraintErrorCodesTest {
 
     private static final JavaClasses PRODUCTION = new ClassFileImporter()

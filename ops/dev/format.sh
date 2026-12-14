@@ -16,51 +16,32 @@ root=$(git rev-parse --show-toplevel 2>/dev/null) || {
   exit 2
 }
 cd "$root" || exit 2
-git rev-parse --verify -q "$base^{commit}" >/dev/null 2>&1 || {
-  echo "format.sh: unknown base $base" >&2
-  exit 2
-}
 
-is_code() {
-  case "$1" in
-    *.ts | *.tsx | *.js | *.jsx | *.mjs | *.cjs) return 0 ;;
-  esac
-  return 1
-}
+# shellcheck source=ops/dev/lib.sh
+. ops/dev/lib.sh
+lib_require_base "$base"
 
-is_formattable() {
-  is_code "$1" && return 0
-  case "$1" in
-    *.json | *.jsonc | *.css | *.scss | *.md | *.yaml | *.yml | *.html) return 0 ;;
-  esac
-  return 1
+changed_file=$(mktemp) || exit 1
+cleanup() {
+  rm -f "$changed_file"
 }
-
-changed=()
-while IFS= read -r -d '' path; do
-  changed+=("$path")
-done < <(git diff --no-renames --name-only -z "$base" --)
-while IFS= read -r -d '' path; do
-  changed+=("$path")
-done < <(git ls-files --others --exclude-standard -z)
+trap cleanup EXIT
+lib_changed_to "$base" "$changed_file"
 
 frontend=()
 java=()
-for path in "${changed[@]}"; do
+while IFS= read -r -d '' path; do
   [ -f "$path" ] || continue
   case "$path" in
-    frontend/*)
-      file=${path#frontend/}
-      is_formattable "$file" && frontend+=("$file")
-      ;;
-    server/*.java)
-      java+=("$path")
-      ;;
+    frontend/*) frontend+=("${path#frontend/}") ;;
+    server/*.java) java+=("$path") ;;
   esac
-done
+done <"$changed_file"
 
 if [ "${#frontend[@]}" -gt 0 ]; then
-  bash ops/dev/run.sh node exec prettier --write "${frontend[@]}" || exit $?
+  # Formatting writes the sources, so it runs in the mounted checkout; prettier skips the files it
+  # has no parser for and .prettierignore stays in charge.
+  bash ops/dev/run.sh node exec prettier --write --ignore-unknown "${frontend[@]}" || exit $?
 fi
 
 if [ "${#java[@]}" -gt 0 ]; then
