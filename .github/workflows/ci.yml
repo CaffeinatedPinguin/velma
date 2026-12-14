@@ -32,7 +32,7 @@ jobs:
       groups: |
         server: server/* pom.xml mvnw mvnw.cmd .mvn/* config/* ops/app/*
         frontend: frontend/*
-        tooling: justfile ops/* .github/workflows/ci.yml
+        tooling: Makefile ops/* .github/workflows/ci.yml
 
   server:
     needs: changes

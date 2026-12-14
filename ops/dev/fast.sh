@@ -166,7 +166,7 @@ if [ "$base_known" = 0 ]; then
 fi
 for path in "${changed[@]}"; do
   case "$path" in
-    justfile | ops/dev/*)
+    Makefile | ops/dev/*)
       frontend_full=1
       server_full=1
       ;;
@@ -329,8 +329,8 @@ if [ "${DRY_RUN:-}" = 1 ]; then
   exit 0
 fi
 
-if command -v just >/dev/null 2>&1; then
-  just docs || exit $?
+if command -v make >/dev/null 2>&1; then
+  make docs || exit $?
 else
   bash scripts/ci.sh || exit $?
 fi

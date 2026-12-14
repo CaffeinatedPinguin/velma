@@ -19,7 +19,7 @@ Szczegóły i uzasadnienia: [docs/index.md](docs/index.md).
 
 ## Uruchomienie
 
-`just app-up` (i `just app-down`) uruchamia compose w katalogu `ops/app`, więc obok `compose.yaml`
+`make app-up` (i `make app-down`) uruchamia compose w katalogu `ops/app`, więc obok `compose.yaml`
 wczytuje też `compose.override.yaml`, jeśli istnieje. Start wymaga trzech zmiennych:
 `VELMA_DB_ADMIN_PASSWORD` (konto administracyjne `postgres`), `VELMA_DB_USER` i `VELMA_DB_PASSWORD`
 (konto aplikacji). Skrypt `ops/app/postgres/init-app-role.sh` zakłada rolę aplikacji tylko przy
