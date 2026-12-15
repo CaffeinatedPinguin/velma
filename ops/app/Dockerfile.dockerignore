@@ -1,9 +1,9 @@
-# The build context is the repository root; it contains only what the two images copy:
-# the prepared server jar, the prepared frontend build and the nginx configuration.
+# Only Maven inputs and production sources reach the builder.
 **
-!server/target/velma-server.jar
-!frontend/dist
-!frontend/dist/**
-!ops/app/nginx
-!ops/app/nginx/**
-.pnpm-store
+!mvnw
+!.mvn/jvm.config
+!.mvn/wrapper/maven-wrapper.properties
+!pom.xml
+!lombok.config
+!server/pom.xml
+!server/src/main/**

@@ -19,6 +19,7 @@ parallel_start() {
   local label=$1 name
   shift
   name="velma-$label-$$-$RANDOM"
+  echo "Starting $label checks..."
   parallel_labels+=("$label")
   parallel_names+=("$name")
   DEV_CONTAINER_NAME="$name" "$@" >"$parallel_logs/$label.log" 2>&1 </dev/null &
@@ -31,10 +32,9 @@ parallel_wait() {
   for i in "${!parallel_pids[@]}"; do
     rc=0
     wait "${parallel_pids[$i]}" || rc=$?
-    [ "$rc" -eq 0 ] || status=1
-  done
-  for i in "${!parallel_labels[@]}"; do
+    echo "${parallel_labels[$i]} finished (exit $rc)"
     cat "$parallel_logs/${parallel_labels[$i]}.log"
+    [ "$rc" -eq 0 ] || status=1
   done
   return "$status"
 }

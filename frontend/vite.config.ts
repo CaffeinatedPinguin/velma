@@ -31,6 +31,8 @@ export default defineConfig(({ mode }) => {
       },
     },
     test: {
+      // Leave CPU time for the concurrent Maven build and browser-like DOM timers.
+      maxWorkers: 4,
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
       env: {

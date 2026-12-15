@@ -34,8 +34,17 @@ fi
 
 if docker compose version >/dev/null 2>&1; then
   docker compose -f ops/dev/compose.yaml config -q || fail "docker compose config for the dev stack"
-  VELMA_DB_ADMIN_PASSWORD=test VELMA_DB_USER=test VELMA_DB_PASSWORD=test \
-    docker compose -f ops/app/compose.yaml config -q || fail "docker compose config for the app stack"
+  # Render the actual model, including interpolation, without printing local configuration.
+  for id in '' 83; do
+    config=$(VELMA_DB_ADMIN_PASSWORD=test VELMA_DB_USER=test VELMA_DB_PASSWORD=test \
+      VELMA_NETWORK_ID="$id" docker compose -f ops/app/compose.yaml config) ||
+      fail "docker compose config for the app stack"
+    octet=${id:-67}
+    grep -Fq "ipv4_address: 10.213.$octet.10" <<<"$config" || fail "unexpected nginx address"
+    grep -Fq "subnet: 10.213.$octet.0/24" <<<"$config" || fail "unexpected subnet"
+    grep -Fq "SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES: 127\.0\.0\.1|0:0:0:0:0:0:0:1|::1|10\.213\.$octet\.10" <<<"$config" ||
+      fail "trusted proxy does not match nginx"
+  done
 else
   skipped "docker compose config"
 fi
@@ -70,8 +79,8 @@ if command -v make >/dev/null 2>&1; then
   grep -Eq '^[[:space:]]+help([[:space:]]|$)' <<<"$out" ||
     fail "make default target does not print help: $out"
 
-  for target in default help run install docs check fast format tooling dev app-up app-down; do
-    make help 2>/dev/null | grep -Eq "^[[:space:]]+$target([[:space:]]|$)" ||
+  for target in default help run install docs check fast format tooling dev doctor build backend frontend up down logs status app-up app-down; do
+    grep -Eq "^[[:space:]]+$target([[:space:]]|$)" <<<"$out" ||
       fail "make help misses target $target"
   done
 
@@ -85,19 +94,17 @@ if command -v make >/dev/null 2>&1; then
   [ "$rc" -ne 0 ] || fail "make run accepted an empty S from the environment"
   grep -q 'S is required' "$tmp/make.err" || fail "make run error does not name the empty S"
 
-  for target in fast format; do
-    rc=0
-    (cd "$root" && unset BASE && make "$target") >"$tmp/make.out" 2>"$tmp/make.err" || rc=$?
-    [ "$rc" -ne 0 ] || fail "make $target accepted a missing BASE"
-    grep -q 'BASE is required' "$tmp/make.err" ||
-      fail "make $target error does not name the missing BASE"
+  rc=0
+  (cd "$root" && unset BASE && make format) >"$tmp/make.out" 2>"$tmp/make.err" || rc=$?
+  [ "$rc" -ne 0 ] || fail "make format accepted a missing BASE"
+  grep -q 'BASE is required' "$tmp/make.err" ||
+    fail "make format error does not name the missing BASE"
 
-    rc=0
-    (cd "$root" && BASE='' make "$target") >"$tmp/make.out" 2>"$tmp/make.err" || rc=$?
-    [ "$rc" -ne 0 ] || fail "make $target accepted an empty BASE from the environment"
-    grep -q 'BASE is required' "$tmp/make.err" ||
-      fail "make $target error does not name the empty BASE"
-  done
+  rc=0
+  (cd "$root" && BASE='' make format) >"$tmp/make.out" 2>"$tmp/make.err" || rc=$?
+  [ "$rc" -ne 0 ] || fail "make format accepted an empty BASE from the environment"
+  grep -q 'BASE is required' "$tmp/make.err" ||
+    fail "make format error does not name the empty BASE"
 
   out=$(cd "$root" && make -n run S=java A='verify; echo X') ||
     fail "make -n run with metacharacters"
@@ -110,12 +117,25 @@ if command -v make >/dev/null 2>&1; then
     fail "make -n dev does not bind the development server to 0.0.0.0: $out"
 
   out=$(cd "$root" && make -n app-up) || fail "make -n app-up"
-  grep -qF 'cd ops/app && docker compose up -d --build' <<<"$out" ||
+  if grep -qF 'ops/dev/run.sh' <<<"$out"; then
+    fail "up must not build artifacts on the host"
+  fi
+  grep -qF 'cd ops/app && docker compose up -d --build --wait' <<<"$out" ||
     fail "make -n app-up does not run docker compose in ops/app: $out"
 
   out=$(cd "$root" && make -n app-down) || fail "make -n app-down"
   grep -qF 'cd ops/app && docker compose down' <<<"$out" ||
     fail "make -n app-down does not run docker compose in ops/app: $out"
+
+  for target in build backend frontend; do
+    out=$(make -n "$target") || fail "make -n $target"
+    case "$target" in
+      build) service='' ;;
+      backend) service=' velma' ;;
+      frontend) service=' nginx' ;;
+    esac
+    grep -Fxq "cd ops/app && docker compose build$service" <<<"$out" || fail "wrong image for $target"
+  done
 
   # Behaviour with fake host scripts: arguments arrive literally, split only on whitespace.
   mkdir -p "$tmp/make-repo/ops/dev"
@@ -132,7 +152,7 @@ EOF
   run_make() { # run_make <target> [assignment...]
     : >"$tmp/make.args"
     (cd "$tmp/make-repo" && env -u S -u A -u T -u BASE MAKE_ARGS_LOG="$tmp/make.args" \
-      make "$@") >"$tmp/make.out" 2>"$tmp/make.err" || fail "make $* failed"
+      make --no-print-directory "$@") >"$tmp/make.out" 2>"$tmp/make.err" || fail "make $* failed"
   }
 
   run_make run S=java A='verify; echo X'
@@ -155,6 +175,9 @@ EOF
     fail "make run with A from the environment failed"
   [ "$(cat "$tmp/make.args")" = "$(printf '%s\n' java '$HOME')" ] ||
     fail "make run expanded a dollar in A from the environment: $(cat "$tmp/make.args")"
+
+  run_make fast
+  [ "$(cat "$tmp/make.args")" = origin/main ] || fail "make fast default base"
 
   run_make fast BASE=main T='a b'
   [ "$(cat "$tmp/make.args")" = "$(printf '%s\n' main a b)" ] ||
@@ -384,7 +407,7 @@ rc=0
 (cd "$repo" && bash ops/dev/run.sh nope verify) >"$tmp/out" 2>"$tmp/err" || rc=$?
 [ "$rc" -ne 0 ] || fail "an unknown service was accepted"
 
-# check.sh and fast.sh are the only callers that ask for the copy.
+# Checks must work in the isolated copy.
 : >"$tmp/docker.log"
 (cd "$repo" && unset CI && DOCKER_LOG="$tmp/docker.log" PATH="$tmp/bin:$PATH" \
   bash ops/dev/check.sh </dev/null) >"$tmp/out" 2>"$tmp/err" || fail "check.sh run"
@@ -444,7 +467,7 @@ entry "$case_ws" "$case_bd" java "$tmp/list-ok" sh -c '
   printf "new\n" > server/target/demo.jar
   printf "new\n" > server/target/surefire-reports/TEST-Demo.xml
 ' || fail "entry.sh failed a successful command"
-[ "$(cat "$case_ws/server/target/demo.jar")" = new ] || fail "the jar did not come back"
+[ "$(cat "$case_ws/server/target/demo.jar")" = old ] || fail "a check replaced the host jar"
 [ -f "$case_ws/server/target/surefire-reports/TEST-Demo.xml" ] || fail "the reports did not come back"
 if [ -e "$case_ws/server/target/surefire-reports/TEST-Old.xml" ]; then
   fail "the reports of the previous run survived"
@@ -483,22 +506,20 @@ unset DEV_REPORT_CLASSES
 
 # A signal between the two renames must not take the previous result with it.
 new_case interrupted
-printf '%s\0' 'frontend/src/app.ts' >"$tmp/list-interrupted"
-printf 'source\n' >"$case_ws/frontend/src/app.ts"
 mkdir -p "$tmp/sigbin"
 cat >"$tmp/sigbin/mv" <<'EOF2'
 #!/bin/sh
 case "$1" in
-  */dist.new.*) kill -TERM "$PPID"; exit 0 ;;
+  */surefire-reports.new.*) kill -TERM "$PPID"; exit 0 ;;
 esac
 exec "$REAL_MV" "$@"
 EOF2
 chmod +x "$tmp/sigbin/mv"
 rc=0
-REAL_MV=$(command -v mv) PATH="$tmp/sigbin:$PATH" entry "$case_ws" "$case_bd" node "$tmp/list-interrupted" \
-  sh -c 'mkdir -p dist && printf "new\n" > dist/index.html' >/dev/null 2>&1 || rc=$?
+REAL_MV=$(command -v mv) PATH="$tmp/sigbin:$PATH" entry "$case_ws" "$case_bd" java "$tmp/list-interrupted" \
+  sh -c 'mkdir -p server/target/surefire-reports' >/dev/null 2>&1 || rc=$?
 [ "$rc" -ne 0 ] || fail "an interrupted copy reported success"
-[ "$(cat "$case_ws/frontend/dist/index.html" 2>/dev/null)" = old ] || fail "an interrupted copy lost dist"
+[ -f "$case_ws/server/target/surefire-reports/TEST-Old.xml" ] || fail "an interrupted copy lost reports"
 
 new_case node
 printf '%s\0' 'frontend/src/app.ts' >"$tmp/list-node"
@@ -509,7 +530,7 @@ entry "$case_ws" "$case_bd" node "$tmp/list-node" sh -c '
   printf "new\n" > dist/index.html
 ' || fail "entry.sh failed a successful node command"
 [ -f "$case_bd/frontend/marker.txt" ] || fail "the node command did not run in the frontend copy"
-[ "$(cat "$case_ws/frontend/dist/index.html")" = new ] || fail "the node dist did not come back"
+[ "$(cat "$case_ws/frontend/dist/index.html")" = old ] || fail "a check replaced the host dist"
 
 new_case nodefailed
 : >"$tmp/list-nodefailed"

@@ -1,9 +1,13 @@
-# The build context is the repository root; it contains only what the two images copy:
-# the prepared server jar, the prepared frontend build and the nginx configuration.
+# Exclude local env files, node_modules and previous builds.
 **
-!server/target/velma-server.jar
-!frontend/dist
-!frontend/dist/**
-!ops/app/nginx
-!ops/app/nginx/**
-.pnpm-store
+!api/openapi/public.json
+!frontend/package.json
+!frontend/pnpm-lock.yaml
+!frontend/pnpm-workspace.yaml
+!frontend/.env.production
+!frontend/index.html
+!frontend/tsconfig*.json
+!frontend/vite.config.ts
+!frontend/scripts/**
+!frontend/src/**
+!ops/app/nginx/*.conf

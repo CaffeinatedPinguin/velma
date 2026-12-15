@@ -1,14 +1,21 @@
 #!/usr/bin/env bash
-# Manual regression test for the deployment contract. It is not part of the gate (which does not need
-# Docker); run it with: bash ops/app/verify-deploy.sh. It fails before the fix because the server used
-# POSTGRES_USER (a superuser), the admin password was the application password, the attachment volume
-# was not the configured files root, and no application role existed.
+# Manual deployment regression test: bash ops/app/verify-deploy.sh.
 #
 # It renders the real compose model, builds the real server image, starts the real PostgreSQL image
 # with the init script, and checks the roles, the two passwords, the grants and the nonroot write to
 # the attachment volume.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+
+# Git Bash should translate only the host bind mount, never container paths.
+export MSYS_NO_PATHCONV=1
+host_path() {
+    if command -v cygpath >/dev/null 2>&1; then
+        cygpath -m "$1"
+    else
+        printf '%s\n' "$1"
+    fi
+}
 
 fail() {
     printf 'FAIL: %s\n' "$*" >&2
@@ -69,8 +76,6 @@ image="velma-deploy-image-$$"
 volume="velma-deploy-files-$$"
 uid_container="velma-deploy-uid-$$"
 passwd_file=""
-jar="server/target/velma-server.jar"
-created_jar=0
 cleanup() {
     docker rm -f "$client" "$name" "$uid_container" >/dev/null 2>&1 || true
     docker network rm "$network" >/dev/null 2>&1 || true
@@ -79,23 +84,14 @@ cleanup() {
     if [ -n "$passwd_file" ]; then
         rm -f "$passwd_file"
     fi
-    if [ "$created_jar" = 1 ]; then
-        rm -f "$jar"
-    fi
 }
 trap cleanup EXIT
 
-# A fresh volume must inherit the image directory's nonroot ownership, so build the real server image
-# (a placeholder jar is enough here) and write into the volume with the server's UID.
-if [ ! -f "$jar" ]; then
-    mkdir -p "$(dirname "$jar")"
-    : > "$jar"
-    created_jar=1
-fi
+# Test attachment writes with the actual application image and its runtime UID.
 docker build -f ops/app/Dockerfile -t "$image" . >/dev/null
 docker create --name "$uid_container" "$image" >/dev/null
 passwd_file=$(mktemp)
-docker cp "$uid_container:/etc/passwd" "$passwd_file" >/dev/null \
+docker cp "$uid_container:/etc/passwd" "$(host_path "$passwd_file")" >/dev/null \
     || fail "cannot read /etc/passwd from the server image"
 image_user=$(docker image inspect -f '{{.Config.User}}' "$image")
 image_user=${image_user%%:*}
@@ -122,7 +118,7 @@ docker run -d --name "$name" --network "$network" \
     -e POSTGRES_PASSWORD="$admin_password" \
     -e VELMA_DB_USER="$app_user" \
     -e VELMA_DB_PASSWORD="$app_password" \
-    -v "$PWD/ops/app/postgres/init-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro" \
+    -v "$(host_path "$PWD")/ops/app/postgres/init-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro" \
     postgres:17-alpine >/dev/null
 
 for _ in $(seq 1 90); do

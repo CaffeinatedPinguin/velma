@@ -15,7 +15,7 @@ override BASE := $(value BASE)
 export S A T BASE
 
 .DEFAULT_GOAL := default
-.PHONY: default help run install docs check fast format tooling dev app-up app-down
+.PHONY: default help run install docs check fast format tooling dev doctor build backend frontend up down logs status app-up app-down
 
 default: help ## List available targets (default).
 
@@ -35,9 +35,8 @@ docs: ## Check documentation links.
 check: docs ## Run documentation, frontend and backend checks in two containers.
 	@bash ops/dev/check.sh
 
-fast: ## Run only the checks a change needs (BASE=<rev> T="selector...").
-	@test -n "$$BASE" || { echo 'make: BASE is required; usage: make fast BASE=main T="selector..."' >&2; exit 2; }
-	@set -f; IFS=$$' \t\n'; bash ops/dev/fast.sh "$$BASE" $$T
+fast: ## Check changes against BASE (default origin/main), with optional T selectors.
+	@set -f; IFS=$$' \t\n'; bash ops/dev/fast.sh "$${BASE:-origin/main}" $$T
 
 format: ## Format only the frontend and Java files changed since BASE.
 	@test -n "$$BASE" || { echo 'make: BASE is required; usage: make format BASE=main' >&2; exit 2; }
@@ -49,8 +48,38 @@ tooling: ## Test the development tooling without Docker.
 dev: ## Start the frontend development server.
 	@bash ops/dev/run.sh node dev --host 0.0.0.0
 
-app-up: ## Start the application stack, including compose.override.yaml when present.
-	cd ops/app && docker compose up -d --build
+doctor: ## Check Docker and validate both Compose configurations without printing secrets.
+	@docker version --format '{{.Server.Version}}'
+	@docker compose version
+	@docker compose -f ops/dev/compose.yaml config -q
+	@cd ops/app && docker compose config -q
 
-app-down: ## Stop the application stack.
+# Compose validates runtime variables even for build. Scope placeholders to build only.
+build backend frontend: export VELMA_DB_USER := unused
+build backend frontend: export VELMA_DB_PASSWORD := unused
+build backend frontend: export VELMA_DB_ADMIN_PASSWORD := unused
+
+backend: ## Build the API image.
+	cd ops/app && docker compose build velma
+
+frontend: ## Build the nginx image with the frontend.
+	cd ops/app && docker compose build nginx
+
+build: ## Build both images without starting services.
+	cd ops/app && docker compose build
+
+up: ## Build both images and wait for nginx to reach the API.
+	cd ops/app && docker compose up -d --build --wait --wait-timeout 120
+
+down: ## Stop the stack and keep the data volumes.
 	cd ops/app && docker compose down
+
+status: ## Show containers, published ports and health.
+	@cd ops/app && docker compose ps -a
+
+logs: ## Follow recent application logs.
+	@cd ops/app && docker compose logs --tail 100 -f
+
+app-up: up ## Alias for up.
+
+app-down: down ## Alias for down.
