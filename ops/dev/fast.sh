@@ -166,7 +166,7 @@ if [ "$base_known" = 0 ]; then
 fi
 for path in "${changed[@]}"; do
   case "$path" in
-    Makefile | ops/dev/*)
+    Makefile | ops/make/* | ops/dev/*)
       frontend_full=1
       server_full=1
       ;;
@@ -329,11 +329,7 @@ if [ "${DRY_RUN:-}" = 1 ]; then
   exit 0
 fi
 
-if command -v make >/dev/null 2>&1; then
-  make docs || exit $?
-else
-  bash scripts/ci.sh || exit $?
-fi
+bash scripts/ci.sh || exit $?
 
 # Both stacks work on a copy: a check never writes the checkout.
 export DEV_COPY=1

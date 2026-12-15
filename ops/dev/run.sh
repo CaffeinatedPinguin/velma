@@ -40,20 +40,14 @@ if [ "$service" = node ] && [ "$command_mode" = 0 ] && [ "${1:-}" = dev ]; then
   ports=1
 fi
 
-export MSYS_NO_PATHCONV=1
 project="velma-$(printf %s "$root" | cksum | cut -d' ' -f1)"
 
-DEV_UID=0
-DEV_GID=0
-DEV_DOCKER_GID=0
-if [ "$(uname -s)" = Linux ]; then
-  DEV_UID=$(id -u)
-  DEV_GID=$(id -g)
-  if [ -S /var/run/docker.sock ]; then
-    DEV_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock)
-  fi
+# Direct calls from Bash have no Make environment.
+if [ -z "${DEV_UID:-}" ] && [ "$(uname -s)" = Linux ]; then
+  export DEV_UID=$UID DEV_GID="${GROUPS[0]}"
+  DEV_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock 2>/dev/null || echo 0)
+  export DEV_DOCKER_GID
 fi
-export DEV_UID DEV_GID DEV_DOCKER_GID
 export DEV_COPY=$copy
 if [ "$copy" = 1 ] && [ "$service" = java ] && [ -z "${CI:-}" ]; then
   # A check compares the formatting instead of rewriting the copy; it never touches the host.
@@ -102,7 +96,7 @@ if [ "$copy" = 1 ]; then
     [ -f "$path" ] || continue
     printf '%s\0' "$path" >>"$files"
   done <"$raw"
-  "${compose[@]}" <"$files"
+  MSYS_NO_PATHCONV=1 "${compose[@]}" <"$files"
 else
-  "${compose[@]}"
+  MSYS_NO_PATHCONV=1 "${compose[@]}"
 fi

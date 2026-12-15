@@ -58,7 +58,6 @@ mkdir -p "$repo/ops/dev" "$repo/ops/app" "$repo/scripts" \
   "$repo/server/src/test/java/demo/testsupport" "$repo/frontend/src/test"
 cp ops/dev/*.sh "$repo/ops/dev/"
 printf 'name: test\n' >"$repo/ops/app/compose.yaml"
-printf 'docs:\n\t@true\n' >"$repo/Makefile"
 printf 'exit 0\n' >"$repo/scripts/ci.sh"
 printf 'class GuardTest {\n    @Tag("guard")\n}\n' >"$repo/server/src/test/java/demo/GuardTest.java"
 printf 'class PlainTest {\n}\n' >"$repo/server/src/test/java/demo/PlainTest.java"
@@ -79,7 +78,7 @@ if command -v make >/dev/null 2>&1; then
   grep -Eq '^[[:space:]]+help([[:space:]]|$)' <<<"$out" ||
     fail "make default target does not print help: $out"
 
-  for target in default help run install docs check fast format tooling dev doctor build backend frontend up down logs status app-up app-down; do
+  for target in help up down logs build dev check fast format run; do
     grep -Eq "^[[:space:]]+$target([[:space:]]|$)" <<<"$out" ||
       fail "make help misses target $target"
   done
@@ -113,37 +112,35 @@ if command -v make >/dev/null 2>&1; then
   fi
 
   out=$(cd "$root" && make -n dev) || fail "make -n dev"
+  grep -qF 'node install --frozen-lockfile' <<<"$out" || fail "dev skips dependencies"
   grep -qF -- '--host 0.0.0.0' <<<"$out" ||
     fail "make -n dev does not bind the development server to 0.0.0.0: $out"
 
-  out=$(cd "$root" && make -n app-up) || fail "make -n app-up"
+  out=$(cd "$root" && make -n up) || fail "make -n up"
   if grep -qF 'ops/dev/run.sh' <<<"$out"; then
     fail "up must not build artifacts on the host"
   fi
   grep -qF 'cd ops/app && docker compose up -d --build --wait' <<<"$out" ||
-    fail "make -n app-up does not run docker compose in ops/app: $out"
+    fail "make -n up does not run docker compose in ops/app: $out"
 
-  out=$(cd "$root" && make -n app-down) || fail "make -n app-down"
+  out=$(cd "$root" && make -n down) || fail "make -n down"
   grep -qF 'cd ops/app && docker compose down' <<<"$out" ||
-    fail "make -n app-down does not run docker compose in ops/app: $out"
+    fail "make -n down does not run docker compose in ops/app: $out"
 
-  for target in build backend frontend; do
-    out=$(make -n "$target") || fail "make -n $target"
-    case "$target" in
-      build) service='' ;;
-      backend) service=' velma' ;;
-      frontend) service=' nginx' ;;
-    esac
-    grep -Fxq "cd ops/app && docker compose build$service" <<<"$out" || fail "wrong image for $target"
+  out=$(make -n check) || fail "make -n check"
+  for script in scripts/ci.sh ops/dev/test.sh ops/dev/check.sh; do
+    grep -qF "bash $script" <<<"$out" || fail "check skips $script"
   done
 
   # Behaviour with fake host scripts: arguments arrive literally, split only on whitespace.
   mkdir -p "$tmp/make-repo/ops/dev"
   cp "$root/Makefile" "$tmp/make-repo/Makefile"
+  cp -R "$root/ops/make" "$tmp/make-repo/ops/"
   for script in run fast format; do
     cat >"$tmp/make-repo/ops/dev/$script.sh" <<'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$@" >"$MAKE_ARGS_LOG"
+printf '%s\n' "$DEV_UID:$DEV_GID:$DEV_DOCKER_GID" >"$MAKE_ARGS_LOG.ids"
 EOF
   done
   printf 'glob-a\n' >"$tmp/make-repo/glob-a"
@@ -156,6 +153,12 @@ EOF
   }
 
   run_make run S=java A='verify; echo X'
+  if [ "${OS:-}" = Windows_NT ]; then
+    expected_ids=0:0:0
+  else
+    expected_ids="$(id -u):$(id -g):$(stat -c '%g' /var/run/docker.sock 2>/dev/null || echo 0)"
+  fi
+  [ "$(cat "$tmp/make.args.ids")" = "$expected_ids" ] || fail "wrong development container identity"
   [ ! -s "$tmp/make.out" ] ||
     fail "make run with metacharacters executed part of A: $(cat "$tmp/make.out")"
   [ "$(cat "$tmp/make.args")" = "$(printf '%s\n' java 'verify;' echo X)" ] ||
@@ -211,6 +214,15 @@ expect_line() {
   local plan=$1 line=$2
   grep -qxF "$line" <<<"$plan" || fail "missing plan line '$line' in: $plan"
 }
+
+mkdir -p "$repo/ops/make"
+for platform in windows debian; do
+  touch "$repo/ops/make/$platform.mk"
+  out=$(plan HEAD) || fail "plan for $platform.mk"
+  expect_line "$out" "server: full"
+  expect_line "$out" "frontend: full"
+  rm "$repo/ops/make/$platform.mk"
+done
 
 # A selector adds its own class; every guard class always travels with a targeted run.
 out=$(plan HEAD GuardTest) || fail "plan with a selector"
@@ -309,6 +321,19 @@ fi
 exit 0
 EOF
 chmod +x "$tmp/bin/docker"
+
+if command -v make >/dev/null 2>&1; then
+  mkdir -p "$tmp/make-repo/ops/app"
+  for selector in '' backend frontend; do
+    DOCKER_LOG="$tmp/build.log" PATH="$tmp/bin:$PATH" run_make build "S=$selector"
+  done
+  sed 's/ DEV_COPY=.*//' "$tmp/build.log" >"$tmp/services"
+  [ "$(cat "$tmp/services")" = "$(printf 'compose build\ncompose build velma\ncompose build nginx')" ] ||
+    fail "wrong image selection"
+  if (cd "$tmp/make-repo" && PATH="$tmp/bin:$PATH" make build S=invalid) >"$tmp/out" 2>&1; then
+    fail "build accepted an invalid image"
+  fi
+fi
 
 printf 'gone\n' >"$repo/stale.txt"
 git -C "$repo" add stale.txt || fail "git add stale.txt"
