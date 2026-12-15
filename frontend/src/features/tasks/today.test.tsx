@@ -29,6 +29,7 @@ const SAME_DAY_OVERDUE = {
   title: 'Zadanie po godzinie',
   startAt: `${TODAY}T09:00`,
   dueDay: TODAY,
+  createdAt: '2026-12-01T08:00:00Z',
 }
 
 const SECOND_OVERDUE_ID = '88888888-8888-4888-8888-888888888888'
@@ -38,6 +39,7 @@ const SECOND_OVERDUE = {
   title: 'Zaległe sprawozdanie',
   startAt: '2026-12-04T10:00',
   dueDay: '2026-12-04',
+  createdAt: '2026-12-01T08:00:00Z',
 }
 
 const REMINDER_TASK_ID = '77777777-7777-4777-8777-777777777777'

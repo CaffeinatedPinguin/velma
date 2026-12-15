@@ -24,12 +24,6 @@
   font-size: 0.8125rem;
 }
 
-.screenHeaderHint {
-  grid-column: 1 / -1;
-  color: var(--app-color-text-muted);
-  font-size: 0.8125rem;
-}
-
 .screenHeaderAction {
   justify-self: end;
 }
@@ -171,7 +165,6 @@
   color: var(--app-color-text-muted);
   font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: -0.0625em;
   line-height: 1;
 }
 
@@ -221,7 +214,6 @@
   text-align: start;
   text-overflow: ellipsis;
   white-space: nowrap;
-  cursor: pointer;
 }
 
 .taskTitle:hover {
@@ -269,6 +261,12 @@
   gap: 0.125rem;
 }
 
+.taskNoDate {
+  display: inline-flex;
+  flex: none;
+  color: var(--app-color-warning-text);
+}
+
 /* The deadline never breaks or shrinks, even when the phone metadata line is
    allowed to wrap: a long tag gives up its width first. */
 .taskDue {
@@ -294,7 +292,7 @@
   white-space: nowrap;
 }
 
-/* Every row reserves the menu column, so the metadata lines up. */
+/* The row menu column; a row without a menu gives the space to its metadata. */
 .taskAction {
   display: inline-flex;
   flex: none;
@@ -328,13 +326,19 @@
 }
 
 /* Collapsed "Completed" section: one header row with the show/hide control. */
+.collapsibleHeading {
+  margin: 0;
+}
+
 .completedHeader {
   display: flex;
   align-items: center;
   gap: var(--mantine-spacing-xs);
-  min-height: 2.125rem;
+  width: 100%;
+  min-height: max(2.125rem, var(--app-size-hit-min));
   padding-inline: var(--mantine-spacing-sm);
   background: var(--app-color-subtle);
+  color: var(--app-color-text-muted);
   font-size: 0.75rem;
   font-weight: 600;
 }
@@ -347,11 +351,6 @@
   white-space: nowrap;
 }
 
-.completedAction {
-  flex: none;
-  margin-left: auto;
-}
-
 .skeletonRow {
   display: flex;
   align-items: center;
@@ -360,7 +359,7 @@
   border-bottom: 1px solid var(--app-color-border-soft);
 }
 
-.completedHeader:not(:only-child) {
+.collapsibleHeading:not(:only-child) {
   border-bottom: 1px solid var(--app-color-border-soft);
 }
 
@@ -391,7 +390,6 @@
     justify-self: stretch;
   }
 
-  .screenHeaderHint,
   .quickSubmit {
     display: none;
   }

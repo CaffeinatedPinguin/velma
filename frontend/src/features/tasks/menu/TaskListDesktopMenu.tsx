@@ -14,7 +14,7 @@ export function TaskListDesktopMenu({ label, items }: TaskListDesktopMenuProps):
     <Menu position="bottom-end" withinPortal>
       <Menu.Target>
         <TooltipActionIcon variant="subtle" color="gray" label={label}>
-          <IconDots aria-hidden />
+          <IconDots size="1rem" aria-hidden />
         </TooltipActionIcon>
       </Menu.Target>
       <Menu.Dropdown>

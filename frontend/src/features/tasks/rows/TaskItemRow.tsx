@@ -10,6 +10,8 @@ import { TaskRowState } from './taskRowState'
 interface TaskItemRowProps {
   readonly task: TaskResponse
   readonly today: string
+  /** Marks a task that has no date, shown on Today. */
+  readonly noDateMark?: boolean
   readonly pending: boolean
   readonly onToggle: (task: TaskResponse, completed: boolean) => void
   readonly onOpen: (task: TaskResponse) => void
@@ -19,6 +21,7 @@ interface TaskItemRowProps {
 export function TaskItemRow({
   task,
   today,
+  noDateMark = false,
   pending,
   onToggle,
   onOpen,
@@ -30,7 +33,11 @@ export function TaskItemRow({
   return (
     <TaskRow
       task={task}
-      meta={due === null && tag === null ? null : <TaskRowMetaLine due={due} tag={tag} />}
+      meta={
+        due === null && tag === null && !noDateMark ? null : (
+          <TaskRowMetaLine due={due} tag={tag} noDate={noDateMark} />
+        )
+      }
       overdue={task.overdue}
       state={completed ? TaskRowState.COMPLETED : TaskRowState.OPEN}
       toggle={{

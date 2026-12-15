@@ -34,6 +34,7 @@ export function task(
     startAt: null,
     endAt: null,
     dueDay: null,
+    createdAt: '2026-12-01T08:00:00Z',
     completedAt: null,
     archivedAt: null,
     overdue: false,
@@ -48,6 +49,7 @@ export const TASK_OVERDUE = task({
   priority: 'HIGH',
   startAt: '2026-12-05T17:00',
   dueDay: '2026-12-05',
+  createdAt: '2026-12-01T08:00:00Z',
   overdue: true,
 })
 
@@ -57,6 +59,7 @@ export const TASK_TODAY = task({
   priority: 'LOW',
   startAt: '2026-12-07T18:00',
   dueDay: TODAY,
+  createdAt: '2026-12-01T08:00:00Z',
 })
 
 export const TASK_TOMORROW = task({
@@ -64,6 +67,7 @@ export const TASK_TOMORROW = task({
   title: 'Przegląd kopii',
   startAt: '2026-12-08T09:00',
   dueDay: TOMORROW,
+  createdAt: '2026-12-01T08:00:00Z',
 })
 
 export const TASK_RECURRING = task({
@@ -80,6 +84,7 @@ export const TASK_NEXT_WEEK = task({
   title: 'Zadanie w przyszłym tygodniu',
   startAt: '2026-12-10T09:00',
   dueDay: '2026-12-10',
+  createdAt: '2026-12-01T08:00:00Z',
 })
 
 export const OCCURRENCE_TODAY: TaskOccurrenceResponse = {

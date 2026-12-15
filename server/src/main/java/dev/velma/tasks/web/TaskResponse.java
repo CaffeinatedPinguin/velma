@@ -77,7 +77,10 @@ record TaskResponse(
         boolean overdue,
 
         @Schema(description = "The day the deadline falls on; null when the task has no deadline") @Nullable
-        LocalDate dueDay) {
+        LocalDate dueDay,
+
+        @Schema(description = "The moment the task was created", requiredMode = Schema.RequiredMode.REQUIRED)
+        Instant createdAt) {
 
     static TaskResponse from(Task task, ZoneId effectiveZone) {
         ScheduleFields schedule = ScheduleFields.of(task.schedule());
@@ -102,7 +105,8 @@ record TaskResponse(
                 task.completedAt(),
                 task.archivedAt(),
                 task.overdue(),
-                task.dueDay(effectiveZone));
+                task.dueDay(effectiveZone),
+                task.createdAt());
     }
 
     /** The flattened schedule fields of one task; a task without a schedule keeps them all null. */

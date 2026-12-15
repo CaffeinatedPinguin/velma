@@ -1,9 +1,10 @@
-import { Text, UnstyledButton } from '@mantine/core'
+import { Text } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TaskResponse } from '../../../shared/api/generated/types'
 import { TaskListsStatus } from '../model'
+import { CollapsibleHeader } from '../rows/CollapsibleHeader'
 import { TaskLoadError, TaskLoadingRows } from '../rows/TaskScreenStates'
 import styles from './kanban.module.css'
 
@@ -16,20 +17,17 @@ interface KanbanCompletedProps {
 function CompletedBody({ tasks }: Pick<KanbanCompletedProps, 'tasks'>): ReactElement {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
-  const toggle = open ? t('tasks.kanban.completedHide') : t('tasks.kanban.completedShow')
 
   return (
     <>
-      <UnstyledButton
-        className={styles.completedToggle}
-        aria-expanded={open}
-        onClick={() => {
+      <CollapsibleHeader
+        title={t('tasks.kanban.completed')}
+        count={tasks.length}
+        expanded={open}
+        onToggle={() => {
           setOpen((current) => !current)
         }}
-      >
-        <span>{t('tasks.kanban.completed')}</span>
-        <span className={styles.completedState}>{`${String(tasks.length)} · ${toggle}`}</span>
-      </UnstyledButton>
+      />
       {open ? (
         <ul className={styles.completedList}>
           {tasks.map((task) => (

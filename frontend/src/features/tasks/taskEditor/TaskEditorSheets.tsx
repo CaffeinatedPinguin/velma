@@ -10,6 +10,7 @@ import { useTaskTagOptions } from '../api/tasks.queries'
 import { dueScheduleFields } from '../due/dueSchedule'
 import { TaskDueSheet } from '../due/TaskDueSheet'
 import { ColumnSheet } from './TaskEditorColumnSheet'
+import { PriorityIcon, PriorityLabel } from './PriorityLabel'
 import { RadioRows, SheetError } from './TaskEditorSheetParts'
 import { ROW_CLASS_NAMES } from './sheetRowClassNames'
 import type { FormSheetProps, SheetOption } from './TaskEditorSheetParts'
@@ -103,11 +104,40 @@ function ListSheet({ form, onClose, isPhone }: FormSheetProps): ReactElement {
   )
 }
 
+function PrioritySelect({
+  form,
+  error,
+}: {
+  readonly form: UseFormReturnType<TaskEditorValues>
+  readonly error: string | undefined
+}): ReactElement {
+  const { t } = useTranslation()
+  const nameOf = (priority: TaskPriority): string => t(`tasks.priority.${priority.toLowerCase()}`)
+  return (
+    <Select
+      label={t('tasks.editor.priority')}
+      data={PRIORITY_OPTIONS.map((priority) => ({ value: priority, label: nameOf(priority) }))}
+      leftSection={<PriorityIcon priority={form.values.priority} />}
+      renderOption={({ option }) => <PriorityLabel priority={option.value} name={option.label} />}
+      value={form.values.priority}
+      allowDeselect={false}
+      error={error}
+      onChange={(chosen) => {
+        if (chosen !== null) {
+          applyPriority(form, chosen)
+        }
+      }}
+    />
+  )
+}
+
 function PrioritySheet({ form, onClose, isPhone }: FormSheetProps): ReactElement {
   const { t } = useTranslation()
   const options = PRIORITY_OPTIONS.map((priority) => ({
     value: priority,
-    label: t(`tasks.priority.${priority.toLowerCase()}`),
+    label: (
+      <PriorityLabel priority={priority} name={t(`tasks.priority.${priority.toLowerCase()}`)} />
+    ),
   }))
   const error = fieldErrorText(t, form.errors.priority)
   const choose = (chosen: string): void => {
@@ -124,18 +154,7 @@ function PrioritySheet({ form, onClose, isPhone }: FormSheetProps): ReactElement
   }
   return (
     <AppDialog title={t('tasks.editor.priority')} onClose={onClose}>
-      <Select
-        label={t('tasks.editor.priority')}
-        data={options}
-        value={form.values.priority}
-        allowDeselect={false}
-        error={error}
-        onChange={(chosen) => {
-          if (chosen !== null) {
-            applyPriority(form, chosen)
-          }
-        }}
-      />
+      <PrioritySelect form={form} error={error} />
     </AppDialog>
   )
 }

@@ -1022,6 +1022,11 @@ export interface components {
              * @description The moment the task was completed; null means still open
              */
             completedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description The moment the task was created
+             */
+            createdAt: string;
             /** @description The stored plain-text description */
             description?: string | null;
             /**

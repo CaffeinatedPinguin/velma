@@ -10,7 +10,6 @@ interface TaskListActiveRowsProps {
   readonly precisePointer: boolean
   readonly movePending: boolean
   readonly archivePending: boolean
-  readonly onCreate: () => void
   readonly actions: TaskListRowActions
 }
 
@@ -21,13 +20,12 @@ export function TaskListActiveRows({
   precisePointer,
   movePending,
   archivePending,
-  onCreate,
   actions,
 }: TaskListActiveRowsProps): ReactElement {
   if (lists.length === 0) {
     return (
       <li>
-        <TaskListEmptyState onCreate={onCreate} />
+        <TaskListEmptyState />
       </li>
     )
   }

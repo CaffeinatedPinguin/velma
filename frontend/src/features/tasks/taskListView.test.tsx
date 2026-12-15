@@ -254,7 +254,7 @@ describe('a completion on the list', () => {
     expect(await screen.findByText('Brak otwartych zadań')).toBeTruthy()
     expect(screen.queryByText('Ta lista jest pusta')).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pokaż' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Ukończone/ }))
     const completed = await screen.findByRole('region', { name: 'Ukończone' })
     expect(await within(completed).findByText('Wysłać fakturę')).toBeTruthy()
     expect(within(completed).getByRole('checkbox', { name: 'Wznów: Wysłać fakturę' })).toBeTruthy()

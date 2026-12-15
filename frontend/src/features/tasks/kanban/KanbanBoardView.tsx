@@ -3,7 +3,7 @@ import {
   DragOverlay,
   KeyboardSensor,
   PointerSensor,
-  closestCenter,
+  closestCorners,
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
@@ -24,6 +24,8 @@ import { useActiveCard } from './useActiveCard'
 import type { KanbanBoardData } from './useKanbanBoard'
 import type { KanbanCardActions } from './KanbanCard'
 import type { KanbanColumnActions } from './KanbanColumnMenu'
+import { useBoardNoColumn } from './useNoColumnVisibility'
+import type { NoColumnVisibility } from './useNoColumnVisibility'
 import styles from './kanban.module.css'
 
 export interface KanbanBoardHandlers {
@@ -51,6 +53,7 @@ interface DesktopBoardProps {
 interface BoardGridProps {
   readonly view: KanbanColumnView
   readonly handlers: KanbanColumnHandlers
+  readonly noColumn: NoColumnVisibility
 }
 
 interface BoardOverlayProps {
@@ -76,11 +79,15 @@ function dropCard(event: DragEndEvent, onDrop: KanbanBoardHandlers['onDrop']): v
   }
 }
 
-/** The width-matched card that follows the pointer while it is over the board. */
+/**
+ * The width-matched card that follows the pointer while it is over the board.
+ * No drop animation: it would fly back to the place the card just left, because
+ * the board moves the card only after the drop.
+ */
 function BoardOverlay({ active, tagNames, today }: BoardOverlayProps): ReactElement {
   const style: CSSProperties = active?.width === undefined ? {} : { width: active.width }
   return (
-    <DragOverlay style={style}>
+    <DragOverlay style={style} dropAnimation={null}>
       {active === null ? null : (
         <KanbanCardPreview task={active.task} tagNames={tagNames} today={today} />
       )}
@@ -89,19 +96,22 @@ function BoardOverlay({ active, tagNames, today }: BoardOverlayProps): ReactElem
 }
 
 /** One row of droppable columns; the card list of every column is sortable. */
-function BoardGrid({ view, handlers }: BoardGridProps): ReactElement {
+function BoardGrid({ view, handlers, noColumn }: BoardGridProps): ReactElement {
   return (
     <div className={styles.board}>
-      {view.columns.map((column, index) => (
-        <KanbanColumn
-          key={column.id}
-          column={column}
-          isFirst={index === 0}
-          isLast={index === view.columns.length - LAST_REAL_COLUMN_OFFSET}
-          view={view}
-          handlers={handlers}
-        />
-      ))}
+      {view.columns.map((column, index) =>
+        column.system && !noColumn.shown ? null : (
+          <KanbanColumn
+            key={column.id}
+            column={column}
+            isFirst={index === 0}
+            isLast={index === view.columns.length - LAST_REAL_COLUMN_OFFSET}
+            view={view}
+            handlers={handlers}
+            onHide={column.system && view.columns.length > 1 ? noColumn.hide : undefined}
+          />
+        ),
+      )}
     </div>
   )
 }
@@ -113,6 +123,7 @@ function DesktopBoard({ view, handlers }: DesktopBoardProps): ReactElement {
   const drag = useActiveCard(view.columns)
   const columnHandlers: KanbanColumnHandlers = { column: handlers.column, card: handlers.card }
   const hasColumns = view.columns.some((column) => !column.system)
+  const noColumn = useBoardNoColumn(view)
   const onDragEnd = (event: DragEndEvent): void => {
     drag.clear()
     dropCard(event, handlers.onDrop)
@@ -126,14 +137,20 @@ function DesktopBoard({ view, handlers }: DesktopBoardProps): ReactElement {
       )}
       <DndContext
         sensors={sensors}
-        collisionDetection={closestCenter}
+        collisionDetection={closestCorners}
         onDragStart={drag.start}
         onDragCancel={drag.clear}
         onDragEnd={onDragEnd}
       >
         <div className={styles.boardRow}>
-          <BoardGrid view={view} handlers={columnHandlers} />
-          <KanbanToolbar onAddColumn={handlers.onAddColumn} hasColumns={hasColumns} />
+          <BoardGrid view={view} handlers={columnHandlers} noColumn={noColumn} />
+          <KanbanToolbar
+            onAddColumn={handlers.onAddColumn}
+            hasColumns={hasColumns}
+            hiddenNoColumn={
+              noColumn.shown ? null : { count: noColumn.count, onShow: noColumn.show }
+            }
+          />
         </div>
         <BoardOverlay active={drag.active} tagNames={view.tagNames} today={view.today} />
       </DndContext>

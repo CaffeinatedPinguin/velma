@@ -1,6 +1,6 @@
 import { Alert, Button, Group, Text, Textarea, TextInput } from '@mantine/core'
 import type { UseFormReturnType } from '@mantine/form'
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AllProperties } from './AllPropertiesSheet'
@@ -240,6 +240,8 @@ export interface TaskEditorSurfaceProps {
   readonly isPhone: boolean
   readonly today: string
   readonly columnVisible: boolean
+  /** The id and age of an edited task; a new task has none. */
+  readonly meta?: ReactNode
   readonly onOpen: (property: TaskEditorProperty) => void
 }
 
@@ -250,6 +252,7 @@ export function TaskEditorSurface({
   isPhone,
   today,
   columnVisible,
+  meta,
   onOpen,
 }: TaskEditorSurfaceProps): ReactElement {
   const { t } = useTranslation()
@@ -265,6 +268,7 @@ export function TaskEditorSurface({
         onClose={model.requestClose}
         onDelete={model.requestDelete}
       />
+      {meta}
       <EditorForm
         model={model}
         today={today}

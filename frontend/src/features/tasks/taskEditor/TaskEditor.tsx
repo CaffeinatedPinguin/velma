@@ -6,6 +6,7 @@ import type { TaskResponse } from '../../../shared/api/generated/types'
 import { DiscardChangesDialog, MOBILE_QUERY } from '../../../shared/ui'
 import { TaskEditorProperty } from './taskEditorModel'
 import { TaskEditorDeleteDialog } from './TaskEditorDeleteDialog'
+import { TaskEditorMeta } from './TaskEditorMeta'
 import { TaskEditorSheets } from './TaskEditorSheets'
 import { TaskEditorSurface } from './TaskEditorSurface'
 import { useTaskEditorModel } from './useTaskEditor'
@@ -91,6 +92,7 @@ export function TaskEditor({
         isPhone={isPhone}
         today={today}
         columnVisible={columnVisible}
+        meta={create ? null : <TaskEditorMeta task={task} timeZone={timeZone} />}
         onOpen={property.onOpen}
       />
       <TaskEditorSheets

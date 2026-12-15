@@ -171,7 +171,7 @@ describe('the collapsed completed section', () => {
       ),
     ).toBeTruthy()
 
-    fireEvent.click(within(completed).getByRole('button', { name: 'Pokaż' }))
+    fireEvent.click(within(completed).getByRole('button', { name: /Ukończone/ }))
     expect(await within(completed).findByText('Wysłana faktura')).toBeTruthy()
   })
 })

@@ -1,11 +1,15 @@
-import { Button, Group, Text, useMantineColorScheme } from '@mantine/core'
-import { IconMoon, IconSun } from '@tabler/icons-react'
+import { Group, Text, useMantineColorScheme } from '@mantine/core'
+import { IconDeviceDesktop, IconMoon, IconSun } from '@tabler/icons-react'
 import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChoiceSegmentedControl, SettingRow, TOUCH_TARGET_REM } from '../../../shared/ui'
+import { ChoiceSegmentedControl, ResetButton, SettingRow } from '../../../shared/ui'
 
 const THEME_OPTIONS = [
-  { value: 'auto', label: 'profile.theme.auto', icon: null },
+  {
+    value: 'auto',
+    label: 'profile.theme.auto',
+    icon: <IconDeviceDesktop size="0.875rem" aria-hidden />,
+  },
   { value: 'dark', label: 'profile.theme.dark', icon: <IconMoon size="0.875rem" aria-hidden /> },
   { value: 'light', label: 'profile.theme.light', icon: <IconSun size="0.875rem" aria-hidden /> },
 ] as const
@@ -18,10 +22,10 @@ function ThemeLabel({
   readonly icon: ReactNode
 }): ReactElement {
   return (
-    <>
-      {icon === null ? null : <span title={text}>{icon}</span>}
+    <Group component="span" gap="0.375rem" wrap="nowrap" title={text}>
+      {icon}
       {text}
-    </>
+    </Group>
   )
 }
 
@@ -47,14 +51,9 @@ export function ThemeSection(): ReactElement {
         <Text size="xs" c="dimmed">
           {t('profile.theme.default')}
         </Text>
-        <Button
-          variant="subtle"
-          aria-label={t('profile.theme.resetLabel')}
-          onClick={clearColorScheme}
-          style={{ minHeight: TOUCH_TARGET_REM }}
-        >
+        <ResetButton label={t('profile.theme.resetLabel')} onClick={clearColorScheme}>
           {t('profile.theme.reset')}
-        </Button>
+        </ResetButton>
       </Group>
     </SettingRow>
   )

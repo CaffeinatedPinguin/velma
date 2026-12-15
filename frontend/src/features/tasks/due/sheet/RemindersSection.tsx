@@ -2,7 +2,7 @@ import { Button, Group, NumberInput, Pill, UnstyledButton } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FieldError } from '../../../../shared/ui'
+import { FieldError, FieldWarning } from '../../../../shared/ui'
 import {
   REMINDER_MAX_COUNT,
   REMINDER_MINUTES_MAX,
@@ -42,11 +42,7 @@ function ReminderChips({ model }: { readonly model: DueDraftModel }): ReactEleme
 }
 
 function reminderDisabled(model: DueDraftModel, minutes: number): boolean {
-  return (
-    model.reminderRule !== null ||
-    model.reminders.includes(minutes) ||
-    model.reminders.length >= REMINDER_MAX_COUNT
-  )
+  return model.reminders.includes(minutes) || model.reminders.length >= REMINDER_MAX_COUNT
 }
 
 function ReminderPresets({ model }: { readonly model: DueDraftModel }): ReactElement {
@@ -86,7 +82,7 @@ function CustomReminder({ model }: { readonly model: DueDraftModel }): ReactElem
         style={{ flex: 1 }}
       />
       <Button
-        disabled={model.reminderRule !== null || model.reminders.length >= REMINDER_MAX_COUNT}
+        disabled={model.reminders.length >= REMINDER_MAX_COUNT}
         onClick={() => {
           const value = typeof minutes === 'number' ? minutes : Number(minutes)
           if (model.addReminder(value)) {
@@ -101,21 +97,12 @@ function CustomReminder({ model }: { readonly model: DueDraftModel }): ReactElem
 }
 
 function countTextOf(model: DueDraftModel, t: (key: string) => string): string | number {
-  if (model.reminderRule !== null) {
-    return t('tasks.due.remindersUnavailable')
-  }
   return model.reminders.length === 0 ? t('tasks.due.remindersNone') : model.reminders.length
 }
 
 function ReminderErrors({ model }: { readonly model: DueDraftModel }): ReactElement {
-  const { t } = useTranslation()
   return (
     <>
-      {model.reminderRule === null ? null : (
-        <div className={styles.sectionError}>
-          <FieldError message={t('tasks.due.rule.reminders')} />
-        </div>
-      )}
       {model.reminderInputError === null ? null : (
         <div className={styles.sectionError}>
           <FieldError message={model.reminderInputError} />
@@ -130,18 +117,12 @@ function ReminderErrors({ model }: { readonly model: DueDraftModel }): ReactElem
   )
 }
 
-/** The reminders row, the chosen values and the ready ones; one place for the API rules. */
-export function RemindersSection({ model }: { readonly model: DueDraftModel }): ReactElement {
+/** The ready values and the own-value field; only for a due value that allows reminders. */
+function ReminderControls({ model }: { readonly model: DueDraftModel }): ReactElement {
   const { t } = useTranslation()
   const [adding, setAdding] = useState(false)
-  const count = model.reminders.length
   return (
-    <div className={styles.section}>
-      <div className={styles.row}>
-        <span className={styles.rowLabel}>{t('tasks.editor.reminders')}</span>
-        <span className={styles.rowValue}>{countTextOf(model, t)}</span>
-      </div>
-      {count === 0 ? null : <ReminderChips model={model} />}
+    <>
       <ReminderPresets model={model} />
       {adding ? (
         <CustomReminder model={model} />
@@ -154,6 +135,32 @@ export function RemindersSection({ model }: { readonly model: DueDraftModel }): 
         >
           + {t('tasks.due.addReminder')}
         </UnstyledButton>
+      )}
+    </>
+  )
+}
+
+/**
+ * The reminders row, the chosen values and the ready ones; one place for the API
+ * rules. A due value without reminders shows only the reason; chosen values stay
+ * removable.
+ */
+export function RemindersSection({ model }: { readonly model: DueDraftModel }): ReactElement {
+  const { t } = useTranslation()
+  const unavailable = model.reminderRule !== null
+  return (
+    <div className={styles.section}>
+      <div className={styles.row}>
+        <span className={styles.rowLabel}>{t('tasks.editor.reminders')}</span>
+        {unavailable ? null : <span className={styles.rowValue}>{countTextOf(model, t)}</span>}
+      </div>
+      {model.reminders.length === 0 ? null : <ReminderChips model={model} />}
+      {unavailable ? (
+        <div className={styles.sectionError}>
+          <FieldWarning message={t('tasks.due.rule.reminders')} />
+        </div>
+      ) : (
+        <ReminderControls model={model} />
       )}
       <ReminderErrors model={model} />
     </div>

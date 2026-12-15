@@ -839,6 +839,11 @@
             "format" : "date-time",
             "type" : [ "string", "null" ]
           },
+          "createdAt" : {
+            "description" : "The moment the task was created",
+            "format" : "date-time",
+            "type" : "string"
+          },
           "description" : {
             "description" : "The stored plain-text description",
             "type" : [ "string", "null" ]
@@ -931,7 +936,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "id", "overdue", "priority", "reminders", "tagIds", "title" ],
+        "required" : [ "createdAt", "id", "overdue", "priority", "reminders", "tagIds", "title" ],
         "type" : "object"
       },
       "TaskUpdateRequest" : {

@@ -7,15 +7,14 @@ interface TaskPageHeaderProps {
   /** The date or count next to the title; null while it is not known yet. */
   readonly meta: ReactNode
   readonly action?: ReactNode
-  readonly hint?: string | undefined
 }
 
 /**
- * The title with its date or count on one line, an optional control on the right
- * and an optional hint below. On the phone the title line is the top bar and the
- * control gets its own row under it (task mockups).
+ * The title with its date or count on one line and an optional control on the right.
+ * On the phone the title line is the top bar and the control gets its own row under
+ * it (task mockups).
  */
-export function TaskPageHeader({ title, meta, action, hint }: TaskPageHeaderProps): ReactElement {
+export function TaskPageHeader({ title, meta, action }: TaskPageHeaderProps): ReactElement {
   return (
     <div className={styles.screenHeader}>
       <div className={`app-page-header ${styles.screenHeaderTitle ?? ''}`}>
@@ -29,7 +28,6 @@ export function TaskPageHeader({ title, meta, action, hint }: TaskPageHeaderProp
         )}
       </div>
       {action === undefined ? null : <div className={styles.screenHeaderAction}>{action}</div>}
-      {hint === undefined ? null : <Text className={styles.screenHeaderHint}>{hint}</Text>}
     </div>
   )
 }

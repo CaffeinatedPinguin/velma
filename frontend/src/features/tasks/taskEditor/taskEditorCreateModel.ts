@@ -21,6 +21,7 @@ export function newTaskDraft(listId: string | null): TaskResponse {
     startAt: null,
     endAt: null,
     overdue: false,
+    createdAt: '',
   }
 }
 

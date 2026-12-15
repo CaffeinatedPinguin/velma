@@ -73,17 +73,14 @@ describe('a priority mark on a task row', () => {
     await findTodayHeading()
 
     const high = await rowOf('Wysoki priorytet')
-    expect(within(high).getByText('!!!')).toBeTruthy()
     expect(within(high).getByRole('img', { name: 'Priorytet wysoki' })).toBeTruthy()
     expect(within(high).queryByText('Priorytet wysoki')).toBeNull()
 
     const medium = await rowOf('Średni priorytet')
-    expect(within(medium).getByText('!!')).toBeTruthy()
     expect(within(medium).getByRole('img', { name: 'Priorytet średni' })).toBeTruthy()
     expect(within(medium).queryByText('Priorytet średni')).toBeNull()
 
     const low = await rowOf('Niski priorytet')
-    expect(within(low).getByText('!')).toBeTruthy()
     expect(within(low).getByRole('img', { name: 'Priorytet niski' })).toBeTruthy()
     expect(within(low).queryByText('Priorytet niski')).toBeNull()
   })

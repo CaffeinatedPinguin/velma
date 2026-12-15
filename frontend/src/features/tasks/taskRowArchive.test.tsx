@@ -92,7 +92,7 @@ describe('restoring a task', () => {
     mockApi(listResponder([{ ...ARCHIVED_TASK, recurrence: null }, series]))
     renderApp(`/lists/${LIST_WORK.id}`)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Pokaż zarchiwizowane' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Zarchiwizowane/ }))
     await within(archivedCard()).findAllByText('Do archiwum')
     expect(within(archivedCard()).getAllByTitle('Zadanie cykliczne')).toHaveLength(1)
   })
@@ -100,7 +100,7 @@ describe('restoring a task', () => {
   it('restores an archived task from its own section', async () => {
     const requests = mockApi(listResponder([ARCHIVED_TASK]))
     renderApp(`/lists/${LIST_WORK.id}`)
-    fireEvent.click(await screen.findByRole('button', { name: 'Pokaż zarchiwizowane' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Zarchiwizowane/ }))
     const archived = archivedCard()
     expect(await within(archived).findByText('Do archiwum')).toBeTruthy()
 

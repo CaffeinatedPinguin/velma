@@ -1,9 +1,7 @@
 /* The screens take the full main area; a future edit panel narrows it, so the
    layout stays flexible instead of a fixed card width. */
-/* The mockup's lists card is 720 px, like the tag catalog. */
 .page {
   width: 100%;
-  max-width: 45rem;
 }
 
 .header {
@@ -86,8 +84,8 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--app-color-border-default);
-  font-size: 0.8125rem;
+  color: var(--app-color-text-muted);
+  font-size: 1rem;
   line-height: 1;
   cursor: grab;
   touch-action: none;

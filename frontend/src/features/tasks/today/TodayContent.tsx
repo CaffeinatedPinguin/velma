@@ -8,6 +8,8 @@ import { TaskOccurrenceItemRow } from '../rows/TaskOccurrenceItemRow'
 import { occurrenceKey } from '../rows/useTaskRowToggles'
 import { TaskEmptyState, TaskLoadingRows, TaskLoadError } from '../rows/TaskScreenStates'
 import { TaskListsStatus } from '../model'
+import { CollapsibleHeader } from '../rows/CollapsibleHeader'
+import styles from '../screens.module.css'
 import type { TodayScreenModel } from './useTodayScreen'
 
 interface TodayGroupProps {
@@ -57,13 +59,14 @@ function CurrentDayGroup({ model, today, onOpen }: TodayGroupProps): ReactElemen
   return (
     <TaskGroupCard
       title={t('tasks.today.dueToday')}
-      count={model.dueToday.length + model.occurrenceCount}
+      count={model.dueToday.length + model.undated.length + model.occurrenceCount}
     >
-      {model.dueToday.map((task) => (
+      {[...model.dueToday, ...model.undated].map((task) => (
         <TaskItemRow
           key={task.id}
           task={task}
           today={today}
+          noDateMark={model.undated.includes(task)}
           pending={model.toggles.pending}
           onToggle={model.toggles.toggleTask}
           onOpen={onOpen}
@@ -116,24 +119,21 @@ function CompletedTodayBody({ model, today, onOpen }: TodayGroupProps): ReactEle
 
 function CompletedTodayGroup({ model, today, onOpen }: TodayGroupProps): ReactElement {
   const { t } = useTranslation()
+  const title = t('tasks.today.completedToday')
   return (
-    <TaskGroupCard
-      title={t('tasks.today.completedToday')}
-      count={model.completed.total ?? 0}
-      action={
-        <Button
-          variant="subtle"
-          size="compact-sm"
-          onClick={model.completed.shown ? model.completed.hide : model.completed.show}
-        >
-          {model.completed.shown ? t('tasks.list.hideCompleted') : t('tasks.list.showCompleted')}
-        </Button>
-      }
-    >
+    <section className={styles.group} aria-label={title}>
+      <CollapsibleHeader
+        title={title}
+        count={model.completed.total ?? 0}
+        expanded={model.completed.shown}
+        onToggle={model.completed.shown ? model.completed.hide : model.completed.show}
+      />
       {model.completed.shown ? (
-        <CompletedTodayBody model={model} today={today} onOpen={onOpen} />
+        <ul className={styles.groupRows}>
+          <CompletedTodayBody model={model} today={today} onOpen={onOpen} />
+        </ul>
       ) : null}
-    </TaskGroupCard>
+    </section>
   )
 }
 
@@ -151,7 +151,8 @@ export function TodayContent({ model, today, onOpen }: TodayContentProps): React
   if (model.status === TaskListsStatus.LOADING) {
     return <TaskLoadingRows />
   }
-  const dayCount = model.overdue.length + model.dueToday.length + model.occurrences.length
+  const todayCount = model.dueToday.length + model.undated.length + model.occurrences.length
+  const dayCount = model.overdue.length + todayCount
   const completedCount = model.completed.total ?? 0
   if (dayCount + completedCount === 0) {
     return (
@@ -163,9 +164,7 @@ export function TodayContent({ model, today, onOpen }: TodayContentProps): React
       {model.overdue.length === 0 ? null : (
         <OverdueGroup model={model} today={today} onOpen={onOpen} />
       )}
-      {model.dueToday.length + model.occurrences.length === 0 ? null : (
-        <CurrentDayGroup model={model} today={today} onOpen={onOpen} />
-      )}
+      {todayCount === 0 ? null : <CurrentDayGroup model={model} today={today} onOpen={onOpen} />}
       {completedCount === 0 ? null : (
         <CompletedTodayGroup model={model} today={today} onOpen={onOpen} />
       )}

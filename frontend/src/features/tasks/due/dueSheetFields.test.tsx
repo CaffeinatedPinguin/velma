@@ -11,10 +11,8 @@ const DAY_RANGE = {
   startDate: '2026-12-08',
   endDateExclusive: '2026-12-12',
 } as const
-const REMINDER_SCHEDULE_RULE =
-  'Przypomnienia wymagają pojedynczego dnia lub godziny. Zmień termin albo usuń przypomnienia.'
-const RECURRENCE_RULE =
-  'Powtarzanie wymaga pojedynczego dnia lub zakresu godzin w tym samym dniu. Ustaw „Nigdy”.'
+const REMINDER_SCHEDULE_RULE = 'Przypomnienia wymagają pojedynczego dnia lub godziny.'
+const RECURRENCE_RULE = 'Powtarzanie wymaga pojedynczego dnia lub zakresu godzin w tym samym dniu.'
 
 beforeEach(async () => {
   viewport(DESKTOP_WIDTH)
@@ -94,7 +92,7 @@ describe('the reminder rules in the due sheet', () => {
 
     expect(screen.getByText(REMINDER_SCHEDULE_RULE)).toBeDefined()
     expect(isDisabled('Gotowe')).toBe(true)
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: '5 min' }).disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: '5 min' })).toBeNull()
   })
 
   it('rejects a custom value that is already on the list', () => {
@@ -137,17 +135,21 @@ describe('the recurrence in the due sheet', () => {
 })
 
 describe('the recurrence rules in the due sheet', () => {
-  it('blocks a rule for a range until it is set back to Never', () => {
-    const handle = renderDueSheet({ value: DAY_RANGE, recurrence: null })
+  it('shows only the reason for a range without a rule', () => {
+    renderDueSheet({ value: DAY_RANGE, recurrence: null })
 
-    fireEvent.change(screen.getByLabelText('Powtarzanie'), {
-      target: { value: Recurrence.WEEKLY },
-    })
+    expect(screen.getByText(RECURRENCE_RULE)).toBeDefined()
+    expect(screen.queryByLabelText('Powtarzanie')).toBeNull()
+  })
+
+  it('blocks a kept rule for a range until it is set back to Never', () => {
+    const handle = renderDueSheet({ value: DAY_RANGE, recurrence: Recurrence.WEEKLY })
+
     expect(screen.getByText(RECURRENCE_RULE)).toBeDefined()
     expect(isDisabled('Gotowe')).toBe(true)
 
     fireEvent.change(screen.getByLabelText('Powtarzanie'), { target: { value: '' } })
-    expect(screen.queryByText(RECURRENCE_RULE)).toBeNull()
+    expect(screen.queryByLabelText('Powtarzanie')).toBeNull()
     press('Gotowe')
 
     expect(handle.onResult).toHaveBeenCalledWith({

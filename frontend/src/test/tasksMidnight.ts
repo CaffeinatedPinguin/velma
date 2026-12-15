@@ -12,6 +12,7 @@ export const AFTER_MIDNIGHT = {
   zone: 'Pacific/Kiritimati',
   startAt: '2026-12-08T01:00',
   dueDay: TODAY,
+  createdAt: '2026-12-01T08:00:00Z',
 }
 
 export const BEFORE_MIDNIGHT = {
@@ -21,4 +22,5 @@ export const BEFORE_MIDNIGHT = {
   zone: 'Pacific/Pago_Pago',
   startAt: '2026-12-07T23:30',
   dueDay: '2026-12-08',
+  createdAt: '2026-12-01T08:00:00Z',
 }
