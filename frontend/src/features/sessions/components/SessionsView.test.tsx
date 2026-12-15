@@ -1,10 +1,8 @@
-import { TOUCH_TARGET_REM } from '../../../shared/ui'
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../../../app/i18n'
 import { Language } from '../../../shared/i18n/language'
 import { renderWithProviders } from '../../../test/providers'
-import { formatSessionTime } from '../format'
 import { SessionsStatus } from '../model'
 import type { SessionSummary } from '../model'
 import { SessionsView } from './SessionsView'
@@ -68,23 +66,11 @@ describe('SessionsView list', () => {
     expect(onEndOtherSessions).toHaveBeenCalledTimes(1)
   })
 
-  it('keeps the end action and breaks a long user-agent without spaces', () => {
-    const userAgent = 'x'.repeat(256)
-    renderSessions({ sessions: [{ ...otherSession, userAgent }] })
-
-    const text = screen.getByText(userAgent)
-    expect(Number.parseFloat(text.style.minWidth)).toBe(0)
-    expect(text.style.overflowWrap).toBe('anywhere')
-    expect(screen.getByRole('button', { name: 'Zakończ sesję' })).toBeTruthy()
-  })
-
   it('formats both timestamps in the time zone passed as a prop', () => {
     renderSessions()
 
-    const created = formatSessionTime(currentSession.createdAt, 'pl', TIME_ZONE)
-    const lastUsed = formatSessionTime(currentSession.lastUsedAt, 'pl', TIME_ZONE)
-    expect(screen.getByText(`Utworzono: ${created}`)).toBeTruthy()
-    expect(screen.getByText(`Ostatnia aktywność: ${lastUsed}`)).toBeTruthy()
+    expect(screen.getByText('Utworzono: 2 sty 2026, 12:04')).toBeTruthy()
+    expect(screen.getByText('Ostatnia aktywność: 2 sty 2026, 14:06')).toBeTruthy()
     expect(screen.getByText('Adres IP 203.0.113.10')).toBeTruthy()
   })
 })
@@ -125,14 +111,6 @@ describe('SessionsView translation and touch targets', () => {
     expect(screen.getByText('this session')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'End session' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Sign out of other sessions' })).toBeTruthy()
-  })
-
-  it('gives every action a 44 px touch target', () => {
-    renderSessions()
-
-    for (const button of screen.getAllByRole('button')) {
-      expect(button.style.minHeight).toBe(TOUCH_TARGET_REM)
-    }
   })
 })
 

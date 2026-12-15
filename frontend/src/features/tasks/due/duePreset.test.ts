@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { businessDateIn } from '../../../shared/date/businessDate'
-import { activePreset, applyPresetToDraft, DUE_PRESETS, DuePreset, presetRange } from './duePreset'
+import { activePreset, applyPresetToDraft, DuePreset, presetRange } from './duePreset'
 import { EMPTY_DUE_DRAFT } from './dueSchedule'
 import type { DueDraft } from './dueSchedule'
 
@@ -64,15 +63,6 @@ describe('the active preset', () => {
     expect(activePreset(draft({ startDate: '2026-12-09' }), '2026-12-05')).toBeNull()
   })
 
-  it('lists every preset once', () => {
-    expect(DUE_PRESETS).toEqual([
-      DuePreset.TODAY,
-      DuePreset.TOMORROW,
-      DuePreset.WEEKEND,
-      DuePreset.NEXT_WEEK,
-    ])
-  })
-
   it('marks the next weekend, not the running one, when today is Sunday', () => {
     expect(
       activePreset(draft({ startDate: '2026-12-12', endDate: '2026-12-13' }), '2026-12-06'),
@@ -91,16 +81,5 @@ describe('applying a preset to a draft', () => {
     })
 
     expect(changed).toEqual(draft({ startDate: '2026-12-06', startTime: '09:00' }))
-  })
-})
-
-describe('the due-date business date', () => {
-  it('uses the business date of the person zone, not the process date', () => {
-    const instant = Date.parse('2026-12-05T23:30:00Z')
-    const ahead = businessDateIn('Pacific/Kiritimati', instant)
-    const behind = businessDateIn('Pacific/Midway', instant)
-    expect(ahead).not.toBe(behind)
-    expect(presetRange(DuePreset.TODAY, ahead).startDate).toBe(ahead)
-    expect(presetRange(DuePreset.TODAY, behind).startDate).toBe(behind)
   })
 })

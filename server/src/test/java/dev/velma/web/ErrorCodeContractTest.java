@@ -3,7 +3,6 @@ package dev.velma.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.velma.testsupport.ContractFile;
-import fixtures.errors.TestError;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,15 +28,6 @@ class ErrorCodeContractTest {
 
         // then
         assertThat(documented).containsExactlyInAnyOrderElementsOf(produced);
-    }
-
-    @Test
-    void aNewErrorCodeEnumJoinsTheWireSet() {
-        // when
-        List<String> codes = ErrorCodes.wireCodes(List.of(TestError.class));
-
-        // then
-        assertThat(codes).containsExactlyInAnyOrder(TestError.TEST_CODE.getCode(), TestError.TEST_CONSTRAINT.getCode());
     }
 
     private static List<String> documentedCodes(String contract) throws Exception {

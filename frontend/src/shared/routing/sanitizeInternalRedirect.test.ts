@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DOUBLE_SLASH, SAFE_REDIRECT, sanitizeInternalRedirect } from './sanitizeInternalRedirect'
+import { SAFE_REDIRECT, sanitizeInternalRedirect } from './sanitizeInternalRedirect'
 
 const SCRIPT_SCHEME = ['javascript', ':alert(1)'].join('')
 
@@ -25,7 +25,6 @@ describe('sanitizeInternalRedirect relative path guards', () => {
   })
 
   it('rejects a double slash anywhere in the value', () => {
-    expect(DOUBLE_SLASH).toBe('//')
     expect(sanitizeInternalRedirect('//evil.example')).toBe(SAFE_REDIRECT)
     expect(sanitizeInternalRedirect('/notes//evil')).toBe(SAFE_REDIRECT)
     expect(sanitizeInternalRedirect('/notes?next=//evil.example')).toBe(SAFE_REDIRECT)

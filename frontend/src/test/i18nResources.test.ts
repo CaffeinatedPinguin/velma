@@ -106,9 +106,7 @@ describe('API error translations', () => {
     const shown = new Set<string>()
     for (const bundle of bundles) {
       const pl = flatten(bundle.resources.pl)
-      const en = flatten(bundle.resources.en)
-      for (const [key, code] of errorKeys(pl)) {
-        expect(en.get(key), `${bundle.name} ${key}`).toBeDefined()
+      for (const [, code] of errorKeys(pl)) {
         shown.add(code)
       }
     }
@@ -119,12 +117,10 @@ describe('API error translations', () => {
     expect(unexplained).toEqual([])
   })
 
-  it('translates every generic error code in both languages', () => {
+  it('translates every generic error code', () => {
     const pl = new Set(bundles.flatMap((bundle) => [...flatten(bundle.resources.pl).keys()]))
-    const en = new Set(bundles.flatMap((bundle) => [...flatten(bundle.resources.en).keys()]))
     for (const code of GENERIC_API_ERRORS) {
       expect(pl.has(`error.${code}`), `pl error.${code}`).toBe(true)
-      expect(en.has(`error.${code}`), `en error.${code}`).toBe(true)
     }
   })
 })

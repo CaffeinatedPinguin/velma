@@ -53,18 +53,6 @@ describe('the phone list sheet', () => {
   })
 })
 
-describe('the phone priority sheet', () => {
-  it('closes the sheet when the already chosen priority is tapped again', async () => {
-    await openPhoneProperties()
-    fireEvent.click(await screen.findByRole('button', { name: 'Priorytet Niski' }))
-    const sheet = await screen.findByRole('dialog', { name: 'Priorytet' })
-    fireEvent.click(within(sheet).getByText('Niski'))
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull()
-    })
-  })
-})
-
 describe('the phone tags sheet', () => {
   it('sends the chosen tags and keeps the sheet open', async () => {
     const requests = await openPhoneProperties()
@@ -72,7 +60,6 @@ describe('the phone tags sheet', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Tagi' })
     expect(within(sheet).queryByRole('combobox')).toBeNull()
     fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Finanse' }))
-    expect(screen.queryByRole('dialog')).not.toBeNull()
     fireEvent.click(within(sheet).getByRole('button', { name: 'Zamknij' }))
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull()

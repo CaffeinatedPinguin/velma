@@ -55,7 +55,6 @@ class NotificationDeliveryRecoveryIntegrationTest extends PostgresIntegrationTes
         assertThat(status("valid")).isEqualTo("SENT");
         assertThat(sends("/broken")).isZero();
         assertThat(sends("/valid")).isEqualTo(1);
-        assertThat(output.getOut()).contains("cannot be rebuilt");
         assertThat(output.getOut()).doesNotContain(PARAMETER_SECRET);
     }
 

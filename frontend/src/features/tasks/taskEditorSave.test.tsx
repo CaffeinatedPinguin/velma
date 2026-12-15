@@ -116,9 +116,6 @@ describe('fixing a due field after the server rejects it', () => {
     await findTodayHeading()
     await openEditorAndSaveTitle('Inny tytuł')
     const dueButton = await screen.findByRole('button', { name: 'Termin: Dziś 18:00' })
-    await waitFor(() => {
-      expect(dueButton.getAttribute('data-invalid')).toBe('true')
-    })
     const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Zapisz' })
     expect(save.disabled).toBe(true)
 

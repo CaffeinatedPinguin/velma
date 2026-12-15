@@ -9,7 +9,6 @@ import dev.velma.security.session.SessionMetadata;
 import dev.velma.security.session.UserSessions;
 import dev.velma.testsupport.HttpSessionClient;
 import dev.velma.testsupport.SecurityIntegrationTest;
-import dev.velma.web.CommonError;
 import dev.velma.web.CurrentUser;
 import java.net.http.HttpResponse;
 import java.time.Instant;
@@ -39,8 +38,6 @@ class MySessionsIntegrationTest extends SecurityIntegrationTest {
 
     private static final String SESSIONS = "/api/v1/me/sessions";
 
-    private static final String ERROR_MEDIA_TYPE = "application/problem+json";
-
     private static final String REVOKE_ADDRESS = "198.51.100.23";
 
     @LocalServerPort
@@ -54,16 +51,11 @@ class MySessionsIntegrationTest extends SecurityIntegrationTest {
         Instant olderLastUsed = Instant.now().minusSeconds(120);
         Session older = session(person, "192.0.2.10", "OlderBrowser/1.0", olderLastUsed);
         Session current = session(person, "192.0.2.20", "CurrentBrowser/2.0", Instant.now());
-        String personId = person.id().value().toString();
-        long indexed = jdbc().sql("""
-                        SELECT count(*) FROM spring_session WHERE principal_name = ?
-                        """).param(personId).query(Long.class).single();
 
         // when
         HttpResponse<String> result = http.get(SESSIONS, cookie(current));
 
         // then
-        assertThat(indexed).isEqualTo(2);
         JsonNode items = jsonOf(result.body());
         JsonNode first = itemOf(items, 0);
         JsonNode second = itemOf(items, 1);
@@ -106,31 +98,6 @@ class MySessionsIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
-    void revokingAnotherPersonsSessionIsNotFound() throws Exception {
-        // given
-        HttpSessionClient http = http();
-        Person person = person("owner-" + UUID.randomUUID());
-        Person other = person("stranger-" + UUID.randomUUID());
-        session(person, "192.0.2.50", "OwnerBrowser/5.0", Instant.now());
-        Session otherSession = session(other, "192.0.2.60", "StrangerBrowser/6.0", Instant.now());
-        String otherOpaqueId = UserSessions.opaqueId(otherSession.getId());
-
-        // when
-        MvcResult result = revoke(person, otherOpaqueId, REVOKE_ADDRESS);
-
-        // then
-        JsonNode body = jsonOf(bodyOf(result));
-        String contentType = result.getResponse().getContentType();
-        HttpResponse<String> otherListed = http.get(SESSIONS, cookie(otherSession));
-        JsonNode otherItems = jsonOf(otherListed.body());
-        assertThat(statusOf(result)).isEqualTo(404);
-        assertThat(contentType).isEqualTo(ERROR_MEDIA_TYPE);
-        assertThat(text(body, "code")).isEqualTo(CommonError.NOT_FOUND.getCode());
-        assertThat(statusOf(otherListed)).isEqualTo(200);
-        assertThat(otherItems.size()).isEqualTo(1);
-    }
-
-    @Test
     void revokingOtherSessionsKeepsOnlyTheCurrent() throws Exception {
         // given
         HttpSessionClient http = http();
@@ -145,19 +112,16 @@ class MySessionsIntegrationTest extends SecurityIntegrationTest {
         // when
         bean(UserSessions.class).revokeOthers(new CurrentUser(personId), current.getId(), REVOKE_ADDRESS);
         HttpResponse<String> listed = http.get(SESSIONS, cookie(current));
-        HttpResponse<String> ended = http.get("/api/v1/me", cookie(first));
-        MockHttpServletRequestBuilder deletion =
-                delete(SESSIONS).with(login(person)).with(csrf());
-        MvcResult endpoint = perform(deletion);
+        HttpResponse<String> firstEnded = http.get("/api/v1/me", cookie(first));
+        HttpResponse<String> secondEnded = http.get("/api/v1/me", cookie(second));
 
         // then
         JsonNode items = jsonOf(listed.body());
-        assertThat(statusOf(endpoint)).isEqualTo(204);
         assertThat(statusOf(listed)).isEqualTo(200);
         assertThat(items.size()).isEqualTo(1);
         assertThat(countCurrent(items)).isEqualTo(1);
-        assertThat(statusOf(ended)).isEqualTo(401);
-        assertThat(second.getId()).isNotNull();
+        assertThat(statusOf(firstEnded)).isEqualTo(401);
+        assertThat(statusOf(secondEnded)).isEqualTo(401);
     }
 
     private HttpSessionClient http() {

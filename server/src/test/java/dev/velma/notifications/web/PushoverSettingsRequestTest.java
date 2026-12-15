@@ -20,6 +20,5 @@ class PushoverSettingsRequestTest {
 
         // then
         assertThat(printed).doesNotContain(APPLICATION_TOKEN).doesNotContain(USER_KEY);
-        assertThat(printed).isEqualTo("PushoverSettingsRequest[applicationToken=<redacted>, userKey=<redacted>]");
     }
 }

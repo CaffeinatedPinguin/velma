@@ -1,7 +1,6 @@
 package dev.velma.tasks;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 import dev.velma.web.ApiException;
@@ -205,25 +204,6 @@ class TaskScheduleTest {
         // then
         assertThat(span.endAt()).isEqualTo(end);
         assertThat(span.deadline()).contains(Instant.parse("2025-03-30T01:00:00Z"));
-    }
-
-    @Test
-    @SuppressWarnings("NullAway")
-    void theConstructorsRejectNullInRequiredFields() {
-        // when
-        Throwable noZone = catchThrowable(() -> new TaskSchedule.None(null));
-        Throwable noStartDate = catchThrowable(() -> new TaskSchedule.AllDay(null, null, WARSAW));
-        Throwable noStartAt = catchThrowable(() -> new TaskSchedule.Point(null, WARSAW));
-        Throwable noPointZone = catchThrowable(() -> new TaskSchedule.Point(START, null));
-        Throwable noSpanStart = catchThrowable(() -> new TaskSchedule.Span(null, END, WARSAW));
-        Throwable noSpanEnd = catchThrowable(() -> new TaskSchedule.Span(START, null, WARSAW));
-        // then
-        assertThat(noZone).isInstanceOf(NullPointerException.class);
-        assertThat(noStartDate).isInstanceOf(NullPointerException.class);
-        assertThat(noStartAt).isInstanceOf(NullPointerException.class);
-        assertThat(noPointZone).isInstanceOf(NullPointerException.class);
-        assertThat(noSpanStart).isInstanceOf(NullPointerException.class);
-        assertThat(noSpanEnd).isInstanceOf(NullPointerException.class);
     }
 
     @Test

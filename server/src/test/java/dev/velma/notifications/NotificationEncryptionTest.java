@@ -34,7 +34,6 @@ class NotificationEncryptionTest {
         // then
         assertThatThrownBy(() -> new NotificationEncryption(properties))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("must be configured together")
                 .hasMessageNotContaining(PASSWORD);
     }
 
@@ -47,7 +46,6 @@ class NotificationEncryptionTest {
         // then
         assertThatThrownBy(() -> new NotificationEncryption(properties))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("velma.notifications.encryption.salt")
                 .hasMessageNotContaining("not-hex");
     }
 

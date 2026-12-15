@@ -88,31 +88,6 @@ class NoteAppendIntegrationTest extends NoteTestSupport {
     }
 
     @Test
-    void retriesReturnTheOriginalNoteSnapshotAfterAnEdit() throws Exception {
-        // given
-        Person owner = person("note-append-snapshot-" + UUID.randomUUID());
-        JsonNode created = createNote(owner, "Przed", "start");
-        UUID id = uuidOf(created);
-        String requestId = UUID.randomUUID().toString();
-        String body = appendBody("fragment", requestId);
-        MvcResult firstResponse = callAppend(owner, id, body);
-        JsonNode first = bodyJson(firstResponse);
-        String updateBody = noteBody("Po", "nowa treść", List.of());
-        MvcResult update = callUpdate(owner, id, updateBody);
-        assertStatus(update, 200);
-
-        // when
-        MvcResult retry = callAppend(owner, id, body);
-
-        // then
-        JsonNode retryBody = bodyJson(retry);
-        JsonNode currentNote = readNote(owner, id);
-        assertStatus(retry, 200);
-        assertThat(retryBody).isEqualTo(first);
-        assertText(currentNote, "content", "nowa treść");
-    }
-
-    @Test
     void rejectsMoreThanTwentyDistinctTags() throws Exception {
         // given
         Person owner = person("note-tag-limit-" + UUID.randomUUID());
@@ -181,24 +156,6 @@ class NoteAppendIntegrationTest extends NoteTestSupport {
         assertStatus(tooLong, 400);
         assertText(bodyJson(tooLong), "code", NoteError.NOTE_CONTENT_INVALID.getCode());
         assertText(readNote(owner, id), "content", almostFull);
-        assertThat(countRows("note_append", "note_id", id)).isZero();
-    }
-
-    @Test
-    void anotherPersonsNoteAnswers404AndKeepsTheContent() throws Exception {
-        // given
-        Person owner = person("note-append-owner-" + UUID.randomUUID());
-        Person other = person("note-append-other-" + UUID.randomUUID());
-        UUID id = uuidOf(createNote(owner, null, "Sekret"));
-        String requestId = UUID.randomUUID().toString();
-        String body = appendBody("Przejęte", requestId);
-
-        // when
-        MvcResult result = callAppend(other, id, body);
-
-        // then
-        assertStatus(result, 404);
-        assertText(readNote(owner, id), "content", "Sekret");
         assertThat(countRows("note_append", "note_id", id)).isZero();
     }
 

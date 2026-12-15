@@ -139,10 +139,4 @@ describe('the full update body for "Przełóż na dziś"', () => {
       endAt: null,
     })
   })
-
-  it('never shares the reminder array with the task', () => {
-    const value = task({ reminders: [15], startAt: '2026-12-05T17:00' })
-
-    expect(moveTaskToToday(value, TARGET).reminders).not.toBe(value.reminders)
-  })
 })

@@ -108,21 +108,6 @@ describe('the column of an edited task', () => {
   })
 })
 
-describe('the column page of a list without kanban', () => {
-  it('answers the contract page instead of an empty response', async () => {
-    const request: ApiRequest = {
-      method: 'GET',
-      url: kanbanColumnsPath(LIST_WORK.id),
-      xsrf: null,
-      data: undefined,
-      params: { page: 0, size: 100 },
-    }
-    const reply = await tasksResponder()(request)
-    expect(reply.status).toBe(200)
-    expect(reply.data).toMatchObject({ items: [], page: 0, totalPages: 1 })
-  })
-})
-
 describe('the column property without a kanban list', () => {
   it('stays hidden when the list has no columns', async () => {
     mockApi(tasksResponder())

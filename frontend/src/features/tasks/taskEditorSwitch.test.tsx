@@ -72,11 +72,8 @@ async function expectStoredDueForm(name: string, endDateExclusive: string | null
 }
 
 describe('the stored form of a one-day due date', () => {
-  it('keeps a stored single day through a title change and an untouched sheet', async () => {
+  it('keeps a stored single day or one-day range through a title change and an untouched sheet', async () => {
     await expectStoredDueForm('single day', null)
-  })
-
-  it('keeps a stored one-day range through a title change and an untouched sheet', async () => {
     await expectStoredDueForm('one-day range', TOMORROW)
   })
 })

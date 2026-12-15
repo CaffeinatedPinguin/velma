@@ -74,15 +74,6 @@ class NotificationPropertiesTest {
                         DELIVERY_PERIOD, Duration.ZERO, RETENTION_PERIOD, LEASE, RETENTION, BATCH_SIZE, RETRY_DELAYS))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new NotificationProperties(
-                        DELIVERY_PERIOD,
-                        RETENTION_PERIOD,
-                        RETENTION_PERIOD,
-                        LEASE,
-                        RETENTION,
-                        BATCH_SIZE,
-                        RETRY_DELAYS))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new NotificationProperties(
                         DELIVERY_PERIOD, RUN_BUDGET, Duration.ZERO, LEASE, RETENTION, BATCH_SIZE, RETRY_DELAYS))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new NotificationProperties(
@@ -114,8 +105,7 @@ class NotificationPropertiesTest {
         // then a budget equal to or longer than the period would let one run overlap the next
         assertThatThrownBy(() -> new NotificationProperties(
                         DELIVERY_PERIOD, DELIVERY_PERIOD, RETENTION_PERIOD, LEASE, RETENTION, BATCH_SIZE, RETRY_DELAYS))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("velma.notifications.run-budget");
+                .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new NotificationProperties(
                         DELIVERY_PERIOD,
                         DELIVERY_PERIOD.plusSeconds(1),

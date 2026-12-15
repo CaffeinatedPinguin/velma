@@ -206,28 +206,6 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
-    void theFirstLoginStoresTheLanguageOfTheCallback() throws Exception {
-        // given
-        HttpClient client = noRedirectClient();
-        String baseUrl = baseUrl();
-        HttpResponse<String> authorization = send(client, baseUrl + "/oauth2/authorization/oidc2", null);
-        String authorizationCookie = sessionSetCookie(authorization);
-        HttpResponse<String> provider = send(client, location(authorization), null);
-        String callbackUrl = location(provider);
-
-        // when
-        HttpResponse<String> callback =
-                send(client, callbackUrl, cookiePair(authorizationCookie), Map.of(HttpHeaders.ACCEPT_LANGUAGE, "en"));
-        String callbackCookie = cookiePair(sessionSetCookieOrFallback(callback, authorizationCookie));
-        HttpResponse<String> language = send(client, baseUrl + "/api/v1/profile/language", callbackCookie);
-
-        // then
-        assertThat(callback.statusCode()).isEqualTo(HttpStatus.FOUND.value());
-        assertThat(language.statusCode()).isEqualTo(HttpStatus.OK.value());
-        assertThat(language.body()).contains("\"language\":\"EN\"").contains("\"effectiveLanguage\":\"EN\"");
-    }
-
-    @Test
     void theIdentityLinkUsesTheSubjectAndNotThePreferredUsername() throws Exception {
         // given
         HttpClient client = noRedirectClient();

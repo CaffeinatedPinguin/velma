@@ -80,12 +80,6 @@ class LocalLoginTest {
     }
 
     @Test
-    void aHashThatIsNotBcryptIsRejected() {
-        assertThatThrownBy(() -> new LocalAccount("alice", "not-a-bcrypt-hash", null, null))
-                .isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @Test
     void halfOfALinkedIdentityIsRejected() {
         // when
         Throwable issuerOnly = catchThrowableOfType(

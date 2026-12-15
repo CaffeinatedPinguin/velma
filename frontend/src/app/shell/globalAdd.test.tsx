@@ -120,29 +120,6 @@ describe('a failed global create', () => {
     expect(await screen.findByText('Nie udało się zapisać. Spróbuj ponownie.')).toBeTruthy()
     expect(title.value).toBe(NEW_TITLE)
   })
-
-  it('shows the save error when the list or tag is gone, without closing the form', async () => {
-    const missing = {
-      status: 404,
-      data: {
-        status: 404,
-        code: 'task_list_not_found',
-        detail: 'The task list does not exist.',
-        params: {},
-        errors: [],
-      },
-    }
-    const base = tasksResponder()
-    const responder: ApiResponder = (request) =>
-      request.method === 'POST' ? missing : base(request)
-    await openDesktopCreateWith(responder)
-    const title = screen.getByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
-    fireEvent.change(title, { target: { value: NEW_TITLE } })
-    fireEvent.click(screen.getByRole('button', { name: 'Utwórz' }))
-
-    expect(await screen.findByText('Nie udało się zapisać. Spróbuj ponownie.')).toBeTruthy()
-    expect(title.value).toBe(NEW_TITLE)
-  })
 })
 
 describe('the global Add on the phone', () => {

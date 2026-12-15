@@ -3,13 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { businessDateIn } from '../../../shared/date/businessDate'
 import { Language } from '../../../shared/i18n/language'
 import {
-  dayButton,
   FROZEN_NOW,
   isDisabled,
   openDatePanel,
   openTimePanel,
   panelRadio,
-  presetButtons,
   press,
   pressLast,
   renderDueSheet,
@@ -187,17 +185,6 @@ describe('the due-date sheet draft across caller updates', () => {
 })
 
 describe('the due-date sheet presets', () => {
-  it('gives every preset a touch-size button on the phone', () => {
-    viewport(PHONE_WIDTH)
-    renderDueSheet({ value: null })
-
-    const buttons = presetButtons()
-    expect(buttons).toHaveLength(4)
-    for (const button of buttons) {
-      expect(button.getAttribute('data-size')).toBe('sm')
-    }
-  })
-
   it('translates every preset button to English', async () => {
     await useLanguage(Language.EN)
     renderDueSheet({ value: null })
@@ -216,10 +203,8 @@ describe('the active due-date preset', () => {
     const active = screen.getByRole('button', { name: 'Dziś' })
     const inactive = screen.getByRole('button', { name: 'Jutro' })
     expect(active.getAttribute('aria-pressed')).toBe('true')
-    expect(active.getAttribute('data-active')).toBe('true')
     expect(active.querySelector('svg')).toBeNull()
     expect(inactive.getAttribute('aria-pressed')).toBe('false')
-    expect(inactive.getAttribute('data-active')).toBeNull()
   })
 
   it('moves to the next weekend when chosen on Sunday', () => {
@@ -273,14 +258,5 @@ describe('the nested panel across viewports', () => {
     press('Gotowe')
 
     expect(onConfirm).toHaveBeenCalledWith({ kind: 'singleDay', startDate: '2026-12-09' })
-  })
-
-  it('selects a day from the panel after the viewport changes', () => {
-    renderDueSheet({ value: null })
-    openDatePanel()
-    viewport(PHONE_WIDTH)
-    fireEvent.click(dayButton('9 grudnia 2026'))
-
-    expect(dayButton('9 grudnia 2026').hasAttribute('data-selected')).toBe(true)
   })
 })

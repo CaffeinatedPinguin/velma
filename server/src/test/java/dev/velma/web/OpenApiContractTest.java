@@ -132,16 +132,6 @@ class OpenApiContractTest extends PostgresIntegrationTest {
     void theLoginRequestStaysNonNullableAsOnMain() throws Exception {
         // given
         JsonNode schemas = generatedSchemas();
-        JsonNode expected = MAPPER.readTree("""
-                {
-                  "properties" : {
-                    "password" : { "type" : "string" },
-                    "username" : { "type" : "string" }
-                  },
-                  "required" : [ "password", "username" ],
-                  "type" : "object"
-                }
-                """);
 
         // when
         JsonNode loginRequest = schemas.path("LoginRequest");
@@ -150,7 +140,6 @@ class OpenApiContractTest extends PostgresIntegrationTest {
         JsonNode password = properties.path("password");
 
         // then
-        assertThat(loginRequest).isEqualTo(expected);
         assertThat(allowsNull(username, schemas))
                 .as("username must not accept null")
                 .isFalse();

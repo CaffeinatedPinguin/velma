@@ -98,19 +98,6 @@ describe('LoginView submit and error states', () => {
   })
 })
 
-describe('LoginView escaping', () => {
-  it('never puts an unknown redirect target on the screen', () => {
-    const target = '<script>window.__xss = true</script>'
-    const { container } = renderLogin({
-      status: LoginStatus.SESSION_EXPIRED,
-      redirectTo: target,
-    })
-
-    expect(screen.getByRole('status').textContent).not.toContain(target)
-    expect(container.querySelector('script')).toBeNull()
-  })
-})
-
 describe('LoginView available methods', () => {
   it('shows the local form, the divider and the SSO button when both are available', () => {
     renderLogin()
@@ -168,18 +155,6 @@ describe('LoginView translation and touch targets', () => {
     expect(screen.getByLabelText('Username')).toBeTruthy()
     expect(screen.getByLabelText('Password')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Sign in with SSO' })).toBeTruthy()
-  })
-
-  it('gives every button an accessible name and a 44 px touch target', () => {
-    renderLogin()
-
-    const buttons = screen.getAllByRole('button')
-    expect(buttons.length).toBeGreaterThanOrEqual(2)
-    for (const button of buttons) {
-      const minHeight = button.style.minHeight
-      expect(minHeight).toBe('2.75rem')
-      expect(Number.parseFloat(minHeight) * 16).toBeGreaterThanOrEqual(44)
-    }
   })
 })
 

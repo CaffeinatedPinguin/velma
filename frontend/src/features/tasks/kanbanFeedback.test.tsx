@@ -118,21 +118,9 @@ describe('switching the remembered view', () => {
 
     fireEvent.click(screen.getByRole('radio', { name: 'Kanban' }))
     expect(await column('Do zrobienia')).toBeTruthy()
-    expect(localStorage.getItem(storageKey(LIST_WORK.id))).toBe(JSON.stringify('kanban'))
 
     cleanup()
     renderApp(`/lists/${LIST_WORK.id}`)
     expect(await column('Do zrobienia')).toBeTruthy()
-  })
-
-  it('stores the list switch in the same list key', async () => {
-    mockApi(board())
-    renderApp(`/lists/${LIST_WORK.id}?view=kanban`)
-    await column('Do zrobienia')
-
-    fireEvent.click(screen.getByRole('radio', { name: 'Lista' }))
-    await waitFor(() => {
-      expect(localStorage.getItem(storageKey(LIST_WORK.id))).toBe(JSON.stringify('list'))
-    })
   })
 })

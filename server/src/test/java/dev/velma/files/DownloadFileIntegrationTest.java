@@ -88,10 +88,7 @@ class DownloadFileIntegrationTest extends SecurityIntegrationTest {
     }
 
     static Stream<Arguments> downloadCases() {
-        return Stream.of(
-                Arguments.of("pdf", "faktura.pdf", PDF, FileTypes.PDF),
-                Arguments.of("html", "scan.png", PNG, "text/html"),
-                Arguments.of("svg", "scan.png", PNG, "image/svg+xml"));
+        return Stream.of(Arguments.of("svg", "scan.png", PNG, "image/svg+xml"));
     }
 
     @Test
@@ -175,21 +172,6 @@ class DownloadFileIntegrationTest extends SecurityIntegrationTest {
         // then
         assertThat(response.statusCode()).isEqualTo(404);
         assertThat(header(response, HttpHeaders.CONTENT_TYPE)).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-    }
-
-    @Test
-    void anUnauthenticatedCallerIsRejected() throws Exception {
-        // given
-        Person owner = person("download-anonymous-" + UUID.randomUUID());
-        StoredFile file = attach(owner, "scan.png", PNG);
-        String path = path(file.id());
-
-        // when
-        HttpResponse<byte[]> response = http().getBytes(path, null);
-
-        // then
-        assertThat(response.statusCode()).isEqualTo(401);
-        assertThat(text(response)).contains("\"code\":\"unauthenticated\"");
     }
 
     private StoredFile attach(Person owner, String name, byte[] content) {

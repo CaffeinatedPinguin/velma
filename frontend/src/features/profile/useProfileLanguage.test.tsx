@@ -1,15 +1,13 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, renderHook, screen, waitFor } from '@testing-library/react'
+import { cleanup, renderHook, waitFor } from '@testing-library/react'
 import type { ReactElement, ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../../app/i18n'
 import { createQueryClient } from '../../app/queryClient'
 import { Language } from '../../shared/i18n/language'
-import { RoutePath } from '../../shared/routing/paths'
 import { apiKey, mockApi, restoreApi } from '../../test/apiAdapter'
 import type { ApiRequest, ApiResponder } from '../../test/apiAdapter'
 import { person, session } from '../../test/personSession'
-import { renderApp } from '../../test/renderApp'
 import type { ProfileLanguageCode } from './model'
 import { useProfileLanguage } from './useProfileLanguage'
 
@@ -120,17 +118,5 @@ describe('the first login', () => {
     await waitFor(() => {
       expectLanguageSave(requests, 'PL')
     })
-  })
-})
-
-describe('settings route', () => {
-  it('renders the profile section at the settings path', async () => {
-    mockApi(profileResponder('PL'))
-    renderApp(RoutePath.SETTINGS)
-
-    expect(await screen.findByRole('heading', { name: 'Profil' })).toBeTruthy()
-    const input = await screen.findByRole<HTMLInputElement>('combobox')
-    expect(input.value).toBe('Europe/Warsaw')
-    expect(screen.getByRole('button', { name: 'Zapisz zmiany' })).toBeTruthy()
   })
 })

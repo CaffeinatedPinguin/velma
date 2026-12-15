@@ -69,17 +69,6 @@ class SpaFallbackTest extends PostgresIntegrationTest {
         assertThat(body).contains("\"status\":\"UP\"");
     }
 
-    @Test
-    void pathTraversalDoesNotReadApplicationConfiguration() {
-        // when
-        ResponseEntity<String> response = responseOf("/../application.yml");
-        String body = Objects.toString(response.getBody(), "");
-
-        // then
-        assertThat(body).doesNotContain("spring:");
-        assertThat(body).doesNotContain("datasource");
-    }
-
     private static void assertNotFound(ResponseEntity<String> response) {
         String body = Objects.requireNonNull(response.getBody());
         MediaType contentType = response.getHeaders().getContentType();

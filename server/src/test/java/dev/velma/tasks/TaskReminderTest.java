@@ -154,51 +154,22 @@ class TaskReminderTest {
     }
 
     @Test
-    void aScheduleWithoutAMomentCannotCarryAReminder() {
+    void schedulesWithoutAMomentCannotCarryAReminder() {
         // given
-        TaskSchedule none = new TaskSchedule.None(WARSAW);
         TaskReminder reminder = new TaskReminder(10);
-        // when
-        Throwable thrown = catchThrowable(() -> reminder.fireAt(none));
-        // then
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @Test
-    void aWholeDayRangeCannotCarryAReminder() {
-        // given
-        LocalDate lastDay = DAY.plusDays(2);
-        TaskSchedule range = new TaskSchedule.AllDay(DAY, lastDay, WARSAW);
-        TaskReminder reminder = new TaskReminder(10);
-        // when
-        Throwable thrown = catchThrowable(() -> reminder.fireAt(range));
-        // then
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @Test
-    void aTimeRangeWithinOneDayCannotCarryAReminder() {
-        // given
-        LocalDateTime end = MORNING.plusHours(1);
-        TaskSchedule span = new TaskSchedule.Span(MORNING, end, WARSAW);
-        TaskReminder reminder = new TaskReminder(10);
-        // when
-        Throwable thrown = catchThrowable(() -> reminder.fireAt(span));
-        // then
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @Test
-    void aTimeRangeAcrossDaysCannotCarryAReminder() {
-        // given
         LocalDateTime late = LocalDateTime.of(2025, 7, 1, 23, 0);
         LocalDateTime early = LocalDateTime.of(2025, 7, 2, 1, 0);
-        TaskSchedule span = new TaskSchedule.Span(late, early, WARSAW);
-        TaskReminder reminder = new TaskReminder(10);
+        List<TaskSchedule> schedules = List.of(
+                new TaskSchedule.None(WARSAW),
+                new TaskSchedule.AllDay(DAY, DAY.plusDays(2), WARSAW),
+                new TaskSchedule.Span(MORNING, MORNING.plusHours(1), WARSAW),
+                new TaskSchedule.Span(late, early, WARSAW));
+
         // when
-        Throwable thrown = catchThrowable(() -> reminder.fireAt(span));
         // then
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+        assertThat(schedules)
+                .allSatisfy(schedule -> assertThat(catchThrowable(() -> reminder.fireAt(schedule)))
+                        .isInstanceOf(IllegalArgumentException.class));
     }
 
     @Test
