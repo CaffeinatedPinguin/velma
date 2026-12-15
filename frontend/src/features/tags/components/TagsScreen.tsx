@@ -130,7 +130,7 @@ function TagsDialogs({ model }: { readonly model: TagsScreenModel }): ReactEleme
 export function TagsScreen(): ReactElement {
   const model = useTagsScreen()
   return (
-    <Stack gap="md" className={styles.page}>
+    <Stack gap="md">
       <TagsPageHeader notice={model.notice} onCreate={model.openNew} />
       <TagCatalog
         status={model.status}
@@ -139,7 +139,6 @@ export function TagsScreen(): ReactElement {
         onRetry={() => {
           void model.tags.refetch()
         }}
-        onCreate={model.openNew}
         actions={{ onRename: model.openRename, onDelete: model.setDeleting }}
       />
       <TagsDialogs model={model} />

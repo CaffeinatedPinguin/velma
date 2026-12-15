@@ -1,4 +1,4 @@
-import { Button, Group, Text } from '@mantine/core'
+import { Button, Group, Stack, Text } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppDialog } from './AppDialog'
@@ -16,9 +16,9 @@ export function DiscardChangesDialog({
   const { t } = useTranslation()
   return (
     <AppDialog title={t('common.discardTitle')} onClose={onCancel}>
-      <Group justify="space-between" gap="sm">
+      <Stack gap="md">
         <Text size="sm">{t('common.discardText')}</Text>
-        <Group gap="sm">
+        <Group justify="flex-end" gap="sm">
           <Button variant="default" onClick={onCancel}>
             {t('common.cancel')}
           </Button>
@@ -26,7 +26,7 @@ export function DiscardChangesDialog({
             {t('common.discard')}
           </Button>
         </Group>
-      </Group>
+      </Stack>
     </AppDialog>
   )
 }

@@ -1,11 +1,9 @@
-import { Button, Text } from '@mantine/core'
-import { useMediaQuery } from '@mantine/hooks'
+import { Text } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import { MOBILE_QUERY, TOUCH_TARGET_REM } from '../../../shared/ui'
 import { TaskListsStatus } from '../model'
+import { CollapsibleHeader } from '../rows/CollapsibleHeader'
 import { TaskLoadingRows, TaskLoadError } from '../rows/TaskScreenStates'
-import { TaskShortCount } from '../rows/TaskShortCount'
 import styles from '../screens.module.css'
 import { TaskListItemRow } from './TaskListItemRow'
 import type { TaskScreenModel } from './taskScreenModel'
@@ -54,25 +52,14 @@ function ArchivedBody({ model, screen }: TaskArchivedCardProps): ReactElement {
  */
 export function TaskArchivedCard({ model, screen }: TaskArchivedCardProps): ReactElement {
   const { t } = useTranslation()
-  const isPhone = useMediaQuery(MOBILE_QUERY)
   return (
     <section className={styles.group} aria-label={t('tasks.list.archived')}>
-      <header className={styles.completedHeader}>
-        <h2 className={styles.groupTitle}>{t('tasks.list.archived')}</h2>
-        {model.archived.total === null ? null : (
-          <TaskShortCount count={model.archived.total} className={styles.completedCount} />
-        )}
-        <span className={styles.completedAction}>
-          <Button
-            variant="subtle"
-            size="compact-sm"
-            style={isPhone ? { minHeight: TOUCH_TARGET_REM } : undefined}
-            onClick={model.archived.shown ? model.archived.hide : model.archived.show}
-          >
-            {model.archived.shown ? t('tasks.list.hideArchived') : t('tasks.list.showArchived')}
-          </Button>
-        </span>
-      </header>
+      <CollapsibleHeader
+        title={t('tasks.list.archived')}
+        count={model.archived.total}
+        expanded={model.archived.shown}
+        onToggle={model.archived.shown ? model.archived.hide : model.archived.show}
+      />
       {model.archived.shown ? <ArchivedBody model={model} screen={screen} /> : null}
     </section>
   )

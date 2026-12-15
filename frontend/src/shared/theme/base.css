@@ -53,6 +53,32 @@ a {
   outline-offset: 2px;
 }
 
+/* Interactive controls show the pointer cursor; disabled ones say they cannot be used. */
+:is(
+  button,
+  [role='button'],
+  a[href],
+  summary,
+  select,
+  label[for],
+  input[type='checkbox'],
+  input[type='radio'],
+  .mantine-Switch-root,
+  .mantine-SegmentedControl-label,
+  .mantine-Menu-item,
+  .mantine-NavLink-root,
+  .mantine-Pill-remove
+) {
+  cursor: pointer;
+}
+
+:is(button, [role='button'], select, .mantine-Menu-item, .mantine-NavLink-root):is(
+  :disabled,
+  [data-disabled]
+) {
+  cursor: not-allowed;
+}
+
 /* Disabled buttons keep their variant colours and fade out (docs/specs/screens: opacity .5),
    instead of Mantine's grey disabled fill. */
 .mantine-Button-root:is(:disabled, [data-disabled]):not([data-loading]) {

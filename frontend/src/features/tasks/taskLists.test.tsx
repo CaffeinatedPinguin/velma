@@ -93,13 +93,14 @@ describe('the lists page rows', () => {
     expect(screen.getByRole('button', { name: 'Akcje listy „Dom”' })).toBeTruthy()
   })
 
-  it('keeps the inbox and offers a create action when there are no lists', async () => {
+  it('keeps the inbox and leaves the create action to the header when there are no lists', async () => {
     mockApi(taskListsResponder({ active: [], archived: [] }))
     renderApp('/lists')
 
     expect(await screen.findByText('Nie masz jeszcze list.')).toBeTruthy()
     expect(within(card()).getByText('Skrzynka')).toBeTruthy()
-    expect(within(card()).getByRole('button', { name: 'Nowa lista' })).toBeTruthy()
+    expect(within(card()).queryByRole('button', { name: 'Nowa lista' })).toBeNull()
+    expect(screen.getAllByRole('button', { name: 'Nowa lista' }).length).toBeGreaterThan(0)
   })
 })
 

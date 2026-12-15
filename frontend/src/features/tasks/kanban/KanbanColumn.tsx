@@ -1,9 +1,11 @@
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { Group, Text, Title } from '@mantine/core'
+import { IconEyeOff } from '@tabler/icons-react'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { KanbanColumnResponse } from '../../../shared/api/generated/types'
+import { TooltipActionIcon } from '../../../shared/ui'
 import { KanbanAddTask } from './KanbanAddTask'
 import { KanbanCard } from './KanbanCard'
 import type { KanbanCardActions } from './KanbanCard'
@@ -33,6 +35,8 @@ interface KanbanColumnProps {
   readonly isLast: boolean
   readonly view: KanbanColumnView
   readonly handlers: KanbanColumnHandlers
+  /** Set on "Bez kolumny", the only column that can be hidden. */
+  readonly onHide?: (() => void) | undefined
 }
 
 interface ColumnCardsProps {
@@ -47,13 +51,22 @@ interface ColumnHeaderProps {
   readonly isFirst: boolean
   readonly isLast: boolean
   readonly actions: KanbanColumnActions
+  readonly onHide: (() => void) | undefined
 }
 
 function rawColumn(column: BoardColumn): KanbanColumnResponse {
   return { id: column.id, name: column.name, position: column.position }
 }
 
-function ColumnHeader({ column, name, isFirst, isLast, actions }: ColumnHeaderProps): ReactElement {
+function ColumnHeader({
+  column,
+  name,
+  isFirst,
+  isLast,
+  actions,
+  onHide,
+}: ColumnHeaderProps): ReactElement {
+  const { t } = useTranslation()
   return (
     <Group gap="xs" wrap="nowrap" className={styles.columnHeader}>
       <Title order={3} size="h5">
@@ -69,6 +82,17 @@ function ColumnHeader({ column, name, isFirst, isLast, actions }: ColumnHeaderPr
           isLast={isLast}
           actions={actions}
         />
+      )}
+      {onHide === undefined ? null : (
+        <TooltipActionIcon
+          variant="subtle"
+          color="gray"
+          className={styles.columnHide}
+          label={t('tasks.kanban.hideNoColumn')}
+          onClick={onHide}
+        >
+          <IconEyeOff size="1rem" aria-hidden />
+        </TooltipActionIcon>
       )}
     </Group>
   )
@@ -110,6 +134,7 @@ export function KanbanColumn({
   isLast,
   view,
   handlers,
+  onHide,
 }: KanbanColumnProps): ReactElement {
   const { t } = useTranslation()
   const name = column.system ? t('tasks.kanban.noColumn') : column.name
@@ -129,6 +154,7 @@ export function KanbanColumn({
         isFirst={isFirst}
         isLast={isLast}
         actions={handlers.column}
+        onHide={onHide}
       />
       <ColumnCards column={column} view={view} actions={handlers.card} />
       {column.system ? null : <KanbanAddTask listId={view.listId} column={rawColumn(column)} />}

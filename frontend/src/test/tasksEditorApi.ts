@@ -25,6 +25,7 @@ export const ZONE_TASK: TaskResponse = {
   startAt: null,
   startDate: TODAY,
   dueDay: TODAY,
+  createdAt: '2026-12-01T08:00:00Z',
 }
 
 export const ZONE_DATASET = { tasks: [ZONE_TASK], occurrences: [] }

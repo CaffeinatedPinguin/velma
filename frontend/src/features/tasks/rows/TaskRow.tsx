@@ -261,7 +261,7 @@ export function TaskRow({
         drag={drag}
         onOpen={onOpen}
       />
-      <span className={styles.taskAction}>{action}</span>
+      {action === undefined ? null : <span className={styles.taskAction}>{action}</span>}
     </li>
   )
 }

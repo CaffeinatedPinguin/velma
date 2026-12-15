@@ -69,6 +69,7 @@ export const plTasks = {
     reopenSkipped: 'Oznacz jako otwarte: {{title}}',
     skipped: 'Pominięte',
     repeating: 'Powtarza się: {{rule}}',
+    noDate: 'Brak terminu, więc zadanie jest na liście Dziś',
     series: 'Zadanie cykliczne',
     priority: 'Priorytet: {{priority}}',
     toggleError: 'Nie udało się zmienić zadania.',
@@ -115,6 +116,10 @@ export const plTasks = {
     title: 'Zadanie',
     createTitle: 'Nowe zadanie',
     phoneTitle: 'Edytuj zadanie',
+    id: 'ID {{id}}',
+    copyId: 'Kopiuj ID zadania',
+    idCopied: 'Skopiowano',
+    created: 'Utworzono {{date}}',
     titleLabel: 'Tytuł',
     descriptionLabel: 'Opis',
     descriptionPlaceholder: 'Dodaj opis…',
@@ -185,14 +190,11 @@ export const plTasks = {
     otherTime: 'Inna godzina',
     recurrenceNever: 'Nigdy',
     remindersNone: 'Brak',
-    remindersUnavailable: 'Niedostępne',
     reminderBefore: '{{value}} przed',
     addReminder: 'Dodaj własne przypomnienie',
     rule: {
-      reminders:
-        'Przypomnienia wymagają pojedynczego dnia lub godziny. Zmień termin albo usuń przypomnienia.',
-      recurrence:
-        'Powtarzanie wymaga pojedynczego dnia lub zakresu godzin w tym samym dniu. Ustaw „Nigdy”.',
+      reminders: 'Przypomnienia wymagają pojedynczego dnia lub godziny.',
+      recurrence: 'Powtarzanie wymaga pojedynczego dnia lub zakresu godzin w tym samym dniu.',
     },
     preset: {
       today: 'Dziś',

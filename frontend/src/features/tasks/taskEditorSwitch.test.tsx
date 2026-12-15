@@ -56,6 +56,7 @@ async function expectStoredDueForm(name: string, endDateExclusive: string | null
     startDate: TODAY,
     endDateExclusive,
     dueDay: TODAY,
+    createdAt: '2026-12-01T08:00:00Z',
   }
   const responder = tasksResponder({ tasks: [stored], occurrences: [] })
   const requests = renderTaskScreen('/today', responder)

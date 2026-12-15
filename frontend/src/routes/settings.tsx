@@ -16,7 +16,7 @@ function SettingsPage(): ReactElement {
   const me = useMe()
 
   return (
-    <Stack gap="lg" className={styles.page}>
+    <Stack gap="lg">
       <div className={`app-page-header ${styles.header ?? ''}`}>
         <Title order={1} size="h2">
           {t('shell.settingsHeading')}

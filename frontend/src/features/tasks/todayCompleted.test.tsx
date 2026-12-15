@@ -20,6 +20,7 @@ const COMPLETED_TODAY = {
   title: 'Oddać raport',
   startAt: null,
   dueDay: null,
+  createdAt: '2026-12-01T08:00:00Z',
   completedAt: FROZEN_NOW,
   overdue: false,
 }
@@ -81,7 +82,7 @@ describe('the completed today section of Today', () => {
     expect(within(section).getByText(/1 zadanie/)).toBeTruthy()
     expect(within(section).queryByText('Oddać raport')).toBeNull()
 
-    fireEvent.click(within(section).getByRole('button', { name: 'Pokaż' }))
+    fireEvent.click(within(section).getByRole('button', { name: /Ukończone dziś/ }))
     expect(await within(section).findByText('Oddać raport')).toBeTruthy()
 
     fireEvent.click(within(section).getByRole('checkbox', { name: /Oddać raport/ }))
@@ -109,7 +110,7 @@ describe('the completed today rows query error', () => {
   it('shows an error and retries the rows query', async () => {
     const requests = renderWithCompletedQueryFailure(100)
     const section = await screen.findByRole('region', { name: 'Ukończone dziś' })
-    fireEvent.click(within(section).getByRole('button', { name: 'Pokaż' }))
+    fireEvent.click(within(section).getByRole('button', { name: /Ukończone dziś/ }))
     expect(await within(section).findByText('Nie udało się wczytać zadań.')).toBeTruthy()
     fireEvent.click(within(section).getByRole('button', { name: 'Spróbuj ponownie' }))
     expect(await within(section).findByText('Oddać raport')).toBeTruthy()

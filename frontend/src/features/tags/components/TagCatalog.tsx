@@ -1,4 +1,4 @@
-import { Alert, Button, Skeleton, Stack, Text } from '@mantine/core'
+import { Alert, Button, Skeleton, Text } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TagResponse } from '../../../shared/api/generated/types'
@@ -34,15 +34,12 @@ function ErrorState({ onRetry }: { readonly onRetry: () => void }): ReactElement
   )
 }
 
-function EmptyState({ onCreate }: { readonly onCreate: () => void }): ReactElement {
+function EmptyState(): ReactElement {
   const { t } = useTranslation()
   return (
-    <Stack gap="sm" align="flex-start" p="md">
-      <Text c="dimmed">{t('tags.empty')}</Text>
-      <Button variant="default" onClick={onCreate} style={{ minHeight: TOUCH_TARGET_REM }}>
-        {t('tags.newTag')}
-      </Button>
-    </Stack>
+    <Text c="dimmed" p="md">
+      {t('tags.empty')}
+    </Text>
   )
 }
 
@@ -51,7 +48,6 @@ interface TagCatalogProps {
   readonly tags: readonly TagResponse[]
   readonly isPhone: boolean
   readonly onRetry: () => void
-  readonly onCreate: () => void
   readonly actions: TagRowActions
 }
 
@@ -60,7 +56,6 @@ export function TagCatalog({
   tags,
   isPhone,
   onRetry,
-  onCreate,
   actions,
 }: TagCatalogProps): ReactElement {
   if (status === TagsStatus.LOADING) {
@@ -76,7 +71,7 @@ export function TagCatalog({
   return (
     <div className={styles.catalog}>
       {tags.length === 0 ? (
-        <EmptyState onCreate={onCreate} />
+        <EmptyState />
       ) : (
         <ul className={styles.list}>
           {tags.map((tag) => (

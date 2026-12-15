@@ -17,6 +17,8 @@ export interface TodayScreenModel {
   readonly overdue: readonly TaskResponse[]
   readonly movableOverdue: readonly TaskResponse[]
   readonly dueToday: readonly TaskResponse[]
+  /** Open tasks without any date; they wait on Today until they get one. */
+  readonly undated: readonly TaskResponse[]
   readonly occurrences: readonly OccurrenceItem[]
   readonly occurrenceCount: number
   readonly completed: TaskSection
@@ -26,12 +28,15 @@ export interface TodayScreenModel {
   readonly retry: () => void
 }
 
-/**
- * The Today screen reads the overdue group, the current day's group and the
- * occurrences in the business day; the whole open catalog supplies the titles
- * of repeating tasks, which have no deadline and never enter the day queries.
- * The collapsed "completed today" section reads the completion day on the server.
- */
+function excluding(tasks: readonly TaskResponse[], other: readonly TaskResponse[]): TaskResponse[] {
+  const ids = new Set(other.map((task) => task.id))
+  return tasks.filter((task) => !ids.has(task.id))
+}
+
+function isUndated(task: TaskResponse): boolean {
+  return (task.startDate ?? task.startAt ?? task.dueDay ?? task.recurrence ?? null) === null
+}
+
 function statusWithCompletedCount(
   status: TaskListsStatus,
   countStatus: TaskListsStatus,
@@ -44,6 +49,13 @@ function statusWithCompletedCount(
   }
   return status
 }
+
+/**
+ * The Today screen reads the overdue group, the current day's group and the
+ * occurrences in the business day; the whole open catalog supplies the titles
+ * of repeating tasks, which have no deadline and never enter the day queries.
+ * The collapsed "completed today" section reads the completion day on the server.
+ */
 export function useTodayScreen(today: string): TodayScreenModel {
   const overdue = useTasks({ state: 'OPEN', overdue: true })
   const dueToday = useTasks({ state: 'OPEN', dueFrom: today, dueTo: today })
@@ -53,11 +65,11 @@ export function useTodayScreen(today: string): TodayScreenModel {
   const toggles = useTaskRowToggles()
   const move = useMoveOverdue(today)
   const overdueTasks = overdue.data ?? []
-  const overdueIds = new Set(overdueTasks.map((task) => task.id))
-  const todayTasks = (dueToday.data ?? []).filter((task) => !overdueIds.has(task.id))
+  const todayTasks = excluding(dueToday.data ?? [], overdueTasks)
   const movableOverdue = overdueTasks.filter((task) => dueDateWillChange(task, today))
   const occurrenceItems = pairOccurrences(occurrences.data ?? [], open.data ?? [])
   const occurrenceCount = countedOccurrences(occurrenceItems).length
+  const undated = (open.data ?? []).filter(isUndated)
   const status = screenStatus([overdue, dueToday, occurrences, open])
 
   return {
@@ -65,10 +77,11 @@ export function useTodayScreen(today: string): TodayScreenModel {
     overdue: overdueTasks,
     movableOverdue,
     dueToday: todayTasks,
+    undated,
     occurrences: occurrenceItems,
     occurrenceCount,
     completed,
-    count: overdueTasks.length + todayTasks.length + occurrenceCount,
+    count: overdueTasks.length + todayTasks.length + undated.length + occurrenceCount,
     toggles,
     move,
     retry: () => {

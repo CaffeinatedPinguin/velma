@@ -2,6 +2,7 @@ import { DndContext, closestCenter } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
+import { DragHint } from '../rows/DragHint'
 import { TaskGroupCard } from '../rows/TaskGroupCard'
 import { DragKind } from '../rows/useDragAnnouncements'
 import { useRowsDrag } from '../rows/useRowsDrag'
@@ -18,7 +19,11 @@ interface TaskOpenCardProps {
 function OpenRows({ model, screen }: TaskOpenCardProps): ReactElement {
   const { t } = useTranslation()
   return (
-    <TaskGroupCard title={t('tasks.list.open')} count={model.open.length}>
+    <TaskGroupCard
+      title={t('tasks.list.open')}
+      count={model.open.length}
+      action={screen.precisePointer && model.open.length > 1 ? <DragHint /> : undefined}
+    >
       {model.open.map((task, index) => (
         <TaskListItemRow
           key={task.id}

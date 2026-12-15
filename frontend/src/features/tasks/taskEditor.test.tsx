@@ -62,7 +62,6 @@ describe('the merged task row', () => {
       throw new Error('The task title is outside a row')
     }
     const mark = within(row).getByRole('img', { name: 'Priorytet wysoki' })
-    expect(within(row).getByText('!!!')).toBeTruthy()
     fireEvent.focusIn(mark)
     expect((await screen.findByRole('tooltip')).textContent).toBe('Priorytet wysoki')
 

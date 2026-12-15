@@ -27,6 +27,17 @@ interface KanbanCardProps {
 
 type SortableCard = ReturnType<typeof useSortable>
 
+const DropSide = { BEFORE: 'before', AFTER: 'after' } as const
+type DropSide = (typeof DropSide)[keyof typeof DropSide]
+
+/** A card from above lands after the hovered one, any other card before it. */
+function dropSide({ isOver, isDragging, index, activeIndex }: SortableCard): DropSide | undefined {
+  if (!isOver || isDragging) {
+    return undefined
+  }
+  return activeIndex !== -1 && activeIndex < index ? DropSide.AFTER : DropSide.BEFORE
+}
+
 interface CardTopProps {
   readonly task: TaskResponse
   readonly columns: readonly BoardColumn[]
@@ -103,22 +114,16 @@ export function KanbanCard({
   pending,
   actions,
 }: KanbanCardProps): ReactElement {
-  const {
-    setNodeRef,
-    setActivatorNodeRef,
-    attributes,
-    listeners,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: task.id, disabled: !precisePointer || pending })
+  const sortable = useSortable({ id: task.id, disabled: !precisePointer || pending })
+  const { setNodeRef, setActivatorNodeRef, attributes, listeners, ...move } = sortable
 
   return (
     <li
       ref={setNodeRef}
       className={styles.card}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
-      data-dragging={isDragging || undefined}
+      style={{ transform: CSS.Transform.toString(move.transform), transition: move.transition }}
+      data-dragging={move.isDragging || undefined}
+      data-drop={dropSide(sortable)}
       {...listeners}
     >
       <CardTop

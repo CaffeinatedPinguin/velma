@@ -1,8 +1,8 @@
-import { Button, Group, Text } from '@mantine/core'
+import { Group, Text } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Language } from '../../../shared/i18n/language'
-import { ChoiceSegmentedControl, SettingRow, TOUCH_TARGET_REM } from '../../../shared/ui'
+import { ChoiceSegmentedControl, ResetButton, SettingRow } from '../../../shared/ui'
 import type { LanguageSectionProps } from '../model'
 
 const LANGUAGE_OPTIONS: readonly Language[] = [Language.PL, Language.EN]
@@ -20,14 +20,9 @@ interface ResetLanguageButtonProps {
 function ResetLanguageButton({ disabled, onReset }: ResetLanguageButtonProps): ReactElement {
   const { t } = useTranslation()
   return (
-    <Button
-      variant="subtle"
-      disabled={disabled === true}
-      onClick={onReset}
-      style={{ minHeight: TOUCH_TARGET_REM }}
-    >
+    <ResetButton disabled={disabled} onClick={onReset}>
       {t('profile.language.reset')}
-    </Button>
+    </ResetButton>
   )
 }
 

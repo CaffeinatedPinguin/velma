@@ -29,7 +29,8 @@ public record Task(
         @Nullable Instant completedAt,
         @Nullable Instant archivedAt,
         boolean overdue,
-        List<TaskReminder> reminders) {
+        List<TaskReminder> reminders,
+        Instant createdAt) {
 
     public Task {
         tagIds = List.copyOf(tagIds);

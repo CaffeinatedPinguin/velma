@@ -20,8 +20,8 @@ export function DueSheetFooter(props: DueSheetFooterProps): ReactElement {
   const { t } = useTranslation()
   return (
     <div className={styles.footer}>
-      <div className={styles.footerStart}>
-        {props.isPhone ? (
+      {props.isPhone ? (
+        <div className={styles.footerStart}>
           <Button
             variant="subtle"
             onClick={props.onClear}
@@ -30,11 +30,11 @@ export function DueSheetFooter(props: DueSheetFooterProps): ReactElement {
           >
             {t('tasks.due.clear')}
           </Button>
-        ) : null}
-        <Button variant="default" onClick={props.onCancel} style={{ minHeight: TOUCH_TARGET_REM }}>
-          {t('common.cancel')}
-        </Button>
-      </div>
+        </div>
+      ) : null}
+      <Button variant="default" onClick={props.onCancel} style={{ minHeight: TOUCH_TARGET_REM }}>
+        {t('common.cancel')}
+      </Button>
       <Button
         onClick={props.onConfirm}
         disabled={!props.canConfirm || props.panelOpen}

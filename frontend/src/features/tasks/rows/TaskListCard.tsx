@@ -15,7 +15,6 @@ interface TaskListCardProps {
   readonly lists: readonly TaskListResponse[]
   readonly view: TaskListCardView
   readonly onRetry: () => void
-  readonly onCreate: () => void
   readonly actions: TaskListRowActions
   readonly onDrop: (activeId: string, overId: string) => void
 }
@@ -25,7 +24,6 @@ export function TaskListCard({
   lists,
   view,
   onRetry,
-  onCreate,
   actions,
   onDrop,
 }: TaskListCardProps): ReactElement {
@@ -51,7 +49,6 @@ export function TaskListCard({
           precisePointer={view.precisePointer}
           movePending={view.movePending}
           archivePending={view.archivePending}
-          onCreate={onCreate}
           actions={actions}
           onDrop={onDrop}
         />

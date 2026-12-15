@@ -24,6 +24,7 @@ function task(overrides: Partial<TaskResponse>): TaskResponse {
     completedAt: null,
     archivedAt: null,
     overdue: true,
+    createdAt: '2026-12-01T08:00:00Z',
     reminders: [],
     ...overrides,
   }

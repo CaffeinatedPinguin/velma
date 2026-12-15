@@ -44,6 +44,7 @@ const BARE_TASK: TaskResponse = {
   startDate: null,
   endDateExclusive: null,
   dueDay: null,
+  createdAt: '2026-12-01T08:00:00Z',
   recurrence: null,
   tagIds: [],
 }

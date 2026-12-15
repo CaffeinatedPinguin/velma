@@ -93,8 +93,10 @@ const theme: MantineThemeOverride = createTheme({
       styles: {
         root: {
           '--button-height-xs': 'var(--app-size-control-compact)',
-          '--button-height-sm': 'var(--app-size-control-desktop)',
-          '--button-height-md': 'var(--app-size-control-desktop)',
+          // Buttons are compact on a desktop (32 px); the touch media query in
+          // base.css raises --app-size-control-compact to 44 px.
+          '--button-height-sm': 'var(--app-size-control-compact)',
+          '--button-height-md': 'var(--app-size-control-compact)',
           '--button-height-lg': 'var(--app-size-control-touch)',
           '--button-height-xl': 'var(--app-size-control-touch)',
           fontWeight: 'var(--app-type-button-weight)',

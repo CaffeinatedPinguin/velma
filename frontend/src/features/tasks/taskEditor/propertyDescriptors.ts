@@ -17,6 +17,7 @@ import type {
   TagResponse,
   TaskListResponse,
 } from '../../../shared/api/generated/types'
+import { PRIORITY_ICON } from '../rows/priorityIcons'
 import { dueSummaryOf, TaskEditorProperty } from './taskEditorModel'
 import type { TaskEditorValues } from './taskEditorModel'
 import { reminderText } from './taskEditorReminders'
@@ -169,7 +170,7 @@ function priorityProperty(input: PropertyInput): PropertyDescriptor {
     property: TaskEditorProperty.PRIORITY,
     label: t('tasks.editor.priority'),
     value: priorityValue(values, t),
-    icon: iconOf(IconFlag),
+    icon: iconOf(values.priority === TaskPriority.NONE ? IconFlag : PRIORITY_ICON[values.priority]),
     set: values.priority !== TaskPriority.NONE,
     invalid: hasError(errors, 'priority'),
     priority: values.priority,

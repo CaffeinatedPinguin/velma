@@ -14,7 +14,6 @@ interface TaskListRowsProps {
   readonly precisePointer: boolean
   readonly movePending: boolean
   readonly archivePending: boolean
-  readonly onCreate: () => void
   readonly actions: TaskListRowActions
   readonly onDrop: (activeId: string, overId: string) => void
 }
@@ -25,7 +24,6 @@ export function TaskListRows({
   precisePointer,
   movePending,
   archivePending,
-  onCreate,
   actions,
   onDrop,
 }: TaskListRowsProps): ReactElement {
@@ -50,7 +48,6 @@ export function TaskListRows({
             precisePointer={precisePointer}
             movePending={movePending}
             archivePending={archivePending}
-            onCreate={onCreate}
             actions={actions}
           />
         </ul>

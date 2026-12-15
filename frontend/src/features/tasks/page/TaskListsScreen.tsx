@@ -28,7 +28,6 @@ export function TaskListsScreen({
           archivePending: model.archivePending,
         }}
         onRetry={model.retryPage}
-        onCreate={model.openNew}
         actions={model.actions}
         onDrop={model.dropList}
       />

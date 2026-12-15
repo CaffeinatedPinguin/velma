@@ -1,13 +1,13 @@
 import { Radio, Text } from '@mantine/core'
 import type { UseFormReturnType } from '@mantine/form'
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { ROW_CLASS_NAMES } from './sheetRowClassNames'
 import type { TaskEditorValues } from './taskEditorModel'
 import styles from './taskEditor.module.css'
 
 export interface SheetOption {
   readonly value: string
-  readonly label: string
+  readonly label: ReactNode
 }
 
 export interface FormSheetProps {

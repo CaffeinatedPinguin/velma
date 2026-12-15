@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import styles from '../tasks.module.css'
+import { DragHint } from './DragHint'
 
 interface TaskListCardHeaderProps {
   readonly precisePointer: boolean
@@ -12,7 +13,7 @@ export function TaskListCardHeader({ precisePointer }: TaskListCardHeaderProps):
   return (
     <div className={styles.cardHeader}>
       <span>{t('tasks.cardTitle')}</span>
-      {precisePointer ? <span className={styles.cardHint}>{t('tasks.dragHint')}</span> : null}
+      {precisePointer ? <DragHint /> : null}
     </div>
   )
 }

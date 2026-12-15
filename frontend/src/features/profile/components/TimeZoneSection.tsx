@@ -2,7 +2,7 @@ import { Autocomplete, Button, Group, Text } from '@mantine/core'
 import type { ReactElement, ReactNode } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { SectionFooter, SettingRow, TOUCH_TARGET_REM } from '../../../shared/ui'
+import { ResetButton, SectionFooter, SettingRow, TOUCH_TARGET_REM } from '../../../shared/ui'
 import type { TimeZoneSectionProps } from '../model'
 
 const SUPPORTED_TIME_ZONES = Intl.supportedValuesOf('timeZone')
@@ -22,9 +22,7 @@ function DefaultRow({ effectiveZone, hasOwnZone, onReset }: DefaultRowProps): Re
         {t('profile.timeZone.default', { zone: effectiveZone })}
       </Text>
       {hasOwnZone ? (
-        <Button variant="subtle" onClick={onReset} style={{ minHeight: TOUCH_TARGET_REM }}>
-          {t('profile.timeZone.reset')}
-        </Button>
+        <ResetButton onClick={onReset}>{t('profile.timeZone.reset')}</ResetButton>
       ) : null}
     </Group>
   )

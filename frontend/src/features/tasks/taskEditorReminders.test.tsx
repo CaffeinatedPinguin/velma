@@ -12,6 +12,7 @@ const NO_DUE_TASK: TaskResponse = {
   title: 'Zadanie bez terminu',
   startAt: null,
   dueDay: TODAY,
+  createdAt: '2026-12-01T08:00:00Z',
   reminders: [],
 }
 
@@ -23,6 +24,7 @@ const RANGE_TASK: TaskResponse = {
   startDate: TODAY,
   endDateExclusive: '2026-12-10',
   dueDay: TODAY,
+  createdAt: '2026-12-01T08:00:00Z',
   reminders: [],
 }
 
@@ -31,12 +33,17 @@ const POINT_TASK: TaskResponse = {
   reminders: [],
 }
 
-async function openReminders(task: TaskResponse): Promise<HTMLElement> {
+async function openReminderDialog(task: TaskResponse): Promise<HTMLElement> {
   renderTaskScreen('/today', tasksResponder({ tasks: [task], occurrences: [] }))
   await findTodayHeading()
   fireEvent.click(await screen.findByRole('button', { name: task.title }))
   fireEvent.click(await screen.findByRole('button', { name: 'Przypomnienia: brak' }))
   const dialog = await screen.findByRole('dialog')
+  return dialog
+}
+
+async function openReminders(task: TaskResponse): Promise<HTMLElement> {
+  const dialog = await openReminderDialog(task)
   fireEvent.click(within(dialog).getByRole('button', { name: '+ Dodaj własne przypomnienie' }))
   return dialog
 }
@@ -58,20 +65,19 @@ function addReminder(input: HTMLElement, add: HTMLElement, minutes: number): voi
   fireEvent.click(add)
 }
 
-const REMINDER_SCHEDULE_RULE =
-  'Przypomnienia wymagają pojedynczego dnia lub godziny. Zmień termin albo usuń przypomnienia.'
+const REMINDER_SCHEDULE_RULE = 'Przypomnienia wymagają pojedynczego dnia lub godziny.'
 
 describe('the reminder schedule rules', () => {
   it('blocks reminders when the task has no schedule', async () => {
-    const dialog = await openReminders(NO_DUE_TASK)
+    const dialog = await openReminderDialog(NO_DUE_TASK)
     expect(within(dialog).getByText(REMINDER_SCHEDULE_RULE)).toBeTruthy()
-    expect(reminderControls(dialog).add.disabled).toBe(true)
+    expect(within(dialog).queryByLabelText('Minuty przed terminem')).toBeNull()
   })
 
   it('blocks reminders for a range', async () => {
-    const dialog = await openReminders(RANGE_TASK)
+    const dialog = await openReminderDialog(RANGE_TASK)
     expect(within(dialog).getByText(REMINDER_SCHEDULE_RULE)).toBeTruthy()
-    expect(reminderControls(dialog).add.disabled).toBe(true)
+    expect(within(dialog).queryByLabelText('Minuty przed terminem')).toBeNull()
   })
 })
 
