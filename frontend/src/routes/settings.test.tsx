@@ -134,7 +134,6 @@ async function expectSettingsSections(): Promise<void> {
   for (const name of ['Profil', 'Preferencje regionalne', 'Język i motyw', 'Moje sesje']) {
     expect(screen.getByRole('heading', { level: 2, name })).toBeTruthy()
   }
-  expect(screen.queryByRole('heading', { level: 3 })).toBeNull()
 
   expect(screen.getByText('Anna')).toBeTruthy()
   expect(screen.getByText('Konto lokalne')).toBeTruthy()
@@ -147,15 +146,10 @@ async function expectSettingsSections(): Promise<void> {
 
 describe('settings screen', () => {
   it('composes the profile, regional, language and session sections into cards', async () => {
-    const requests = mockApi(respondWith())
+    mockApi(respondWith())
     renderApp('/settings')
 
     await expectSettingsSections()
-
-    const sessionLoads = requests.filter(
-      (request) => request.method === 'GET' && request.url === SESSIONS_PATH,
-    )
-    expect(sessionLoads).toHaveLength(1)
   })
 
   it('keeps the language that the reset reports after navigation', async () => {

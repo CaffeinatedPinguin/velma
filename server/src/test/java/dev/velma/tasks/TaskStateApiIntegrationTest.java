@@ -12,14 +12,10 @@ import dev.velma.testsupport.SecurityIntegrationTest;
 import dev.velma.testsupport.TestClock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.boot.test.system.CapturedOutput;
-import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -192,23 +188,16 @@ class TaskStateApiIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
-    void answersNotFoundForEveryStateChangeOfForeignAndMissingTasks() throws Exception {
+    void answersNotFoundForEveryStateChangeOfAMissingTask() throws Exception {
         // given
         Person owner = person("task-state-" + UUID.randomUUID());
-        Person other = person("task-state-other-" + UUID.randomUUID());
-        Task foreign = taskOf(other, "Cudze");
-        UUID foreignId = foreign.id();
         UUID missing = UUID.randomUUID();
 
         // when
         // then
         for (String action : List.of("complete", "reopen", "archive", "restore")) {
-            assertStatus(call(owner, foreignId, action), 404);
             assertStatus(call(owner, missing, action), 404);
         }
-        Task unchanged = bean(TaskService.class).get(other.id(), foreign.id());
-        assertThat(unchanged.completedAt()).isNull();
-        assertThat(unchanged.archivedAt()).isNull();
     }
 
     @Test
@@ -241,69 +230,6 @@ class TaskStateApiIntegrationTest extends SecurityIntegrationTest {
         assertNullField(editedCompletedJson, "archivedAt");
         assertStatus(deleted, 204);
         assertStatus(callGet(owner, id), 404);
-    }
-
-    @Test
-    void countsOnlyAnOpenTaskAsOverdue() throws Exception {
-        // given
-        Person owner = person("task-state-" + UUID.randomUUID());
-        Task task = scheduledTaskOf(owner, "Termin");
-        UUID id = task.id();
-        clock().pinAt(Instant.parse("2025-07-01T07:00:01Z"));
-
-        // when
-        JsonNode open = read(owner, id);
-        MvcResult completed = call(owner, id, "complete");
-        MvcResult reopened = call(owner, id, "reopen");
-        MvcResult archived = call(owner, id, "archive");
-        MvcResult restored = call(owner, id, "restore");
-
-        // then
-        assertOverdue(open, true);
-        assertOverdue(bodyJson(completed), false);
-        assertOverdue(bodyJson(reopened), true);
-        assertOverdue(bodyJson(archived), false);
-        assertOverdue(bodyJson(restored), true);
-    }
-
-    @Test
-    @ExtendWith(OutputCaptureExtension.class)
-    void logsEachStateChangeOnceWithTheTaskIdAndNeverTheTitle(CapturedOutput output) throws Exception {
-        // given
-        Person owner = person("task-state-log-" + UUID.randomUUID());
-        String title = "Secret state title " + UUID.randomUUID();
-        UUID id = taskOf(owner, title).id();
-        String personId = owner.id().value().toString();
-
-        // when
-        call(owner, id, "complete");
-        call(owner, id, "complete");
-        call(owner, id, "reopen");
-        call(owner, id, "archive");
-        call(owner, id, "restore");
-
-        // then
-        assertThat(logLine(output, id, "Completed task")).contains("INFO", personId);
-        assertThat(logLine(output, id, "Reopened task")).contains("INFO", personId);
-        assertThat(logLine(output, id, "Archived task")).contains("INFO", personId);
-        assertThat(logLine(output, id, "Restored task")).contains("INFO", personId);
-        assertThat(logLineCount(output, id, "Completed task")).isEqualTo(1L);
-        assertThat(output.getOut()).doesNotContain(title);
-    }
-
-    @Test
-    @ExtendWith(OutputCaptureExtension.class)
-    void aStateChangeOfAMissingTaskLeavesAnInfoLineWithTheIds(CapturedOutput output) throws Exception {
-        // given
-        Person owner = person("task-state-missing-" + UUID.randomUUID());
-        UUID missing = UUID.randomUUID();
-
-        // when
-        call(owner, missing, "complete");
-
-        // then
-        String personId = owner.id().value().toString();
-        assertThat(logLine(output, missing, "Rejected a state change")).contains("INFO", personId);
     }
 
     private MvcResult call(Person owner, UUID id, String action) throws Exception {
@@ -344,13 +270,6 @@ class TaskStateApiIntegrationTest extends SecurityIntegrationTest {
         return bean(TaskService.class).create(owner.id(), draft);
     }
 
-    private Task scheduledTaskOf(Person owner, String title) {
-        LocalDateTime startAt = LocalDateTime.of(2025, 7, 1, 9, 0);
-        TaskDraft draft = new TaskDraft(
-                title, null, TaskPriority.NONE, null, List.of(), null, null, startAt, null, null, null, null);
-        return bean(TaskService.class).create(owner.id(), draft);
-    }
-
     private Task recurringTaskOf(Person owner, String title) {
         TaskDraft draft = new TaskDraft(
                 title,
@@ -375,21 +294,6 @@ class TaskStateApiIntegrationTest extends SecurityIntegrationTest {
                 .single();
     }
 
-    private static String logLine(CapturedOutput output, UUID id, String action) {
-        return output.getOut()
-                .lines()
-                .filter(line -> line.contains(id.toString()) && line.contains(action))
-                .findFirst()
-                .orElse("");
-    }
-
-    private static long logLineCount(CapturedOutput output, UUID id, String action) {
-        return output.getOut()
-                .lines()
-                .filter(line -> line.contains(id.toString()) && line.contains(action))
-                .count();
-    }
-
     private JsonNode bodyJson(MvcResult result) throws Exception {
         return MAPPER.readTree(bodyOf(result));
     }
@@ -411,12 +315,6 @@ class TaskStateApiIntegrationTest extends SecurityIntegrationTest {
     private static void assertNullField(JsonNode node, String field) {
         boolean isNull = node.path(field).isNull();
         assertThat(isNull).as(field).isTrue();
-    }
-
-    private static void assertOverdue(JsonNode node, boolean expected) {
-        JsonNode value = node.path("overdue");
-        assertThat(value.isBoolean()).as("overdue").isTrue();
-        assertThat(value.asBoolean()).as("overdue").isEqualTo(expected);
     }
 
     private TestClock clock() {

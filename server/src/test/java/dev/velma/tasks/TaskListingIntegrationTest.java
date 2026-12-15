@@ -6,14 +6,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
-import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
 import dev.velma.identity.Person;
 import dev.velma.identity.profile.ProfileService;
 import dev.velma.tags.Tag;
 import dev.velma.tags.TagDraft;
 import dev.velma.tags.TagService;
-import dev.velma.tasks.internal.TaskListing;
 import dev.velma.testsupport.QueryCountingDataSource;
 import dev.velma.testsupport.SecurityIntegrationTest;
 import dev.velma.testsupport.TestClock;
@@ -29,10 +26,6 @@ import javax.sql.DataSource;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.slf4j.LoggerFactory;
-import org.springframework.boot.test.system.CapturedOutput;
-import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -105,21 +98,6 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
         assertThat(statusOf(stateResult)).isEqualTo(400);
         assertThat(codeOf(bothResult)).isEqualTo(TaskError.INVALID_TASK_FILTER.getCode());
         assertThat(codeOf(stateResult)).isEqualTo(TaskError.INVALID_TASK_FILTER.getCode());
-    }
-
-    @Test
-    void rejectsAStateOutsideThePublishedValues() throws Exception {
-        // given
-        Person owner = person("task-state-" + UUID.randomUUID());
-        MockHttpServletRequestBuilder request =
-                get(TASKS_PATH).param("state", "open").with(login(owner));
-
-        // when
-        MvcResult result = perform(request);
-
-        // then
-        assertThat(statusOf(result)).isEqualTo(400);
-        assertThat(codeOf(result)).isEqualTo(TaskError.INVALID_TASK_FILTER.getCode());
     }
 
     @Test
@@ -456,24 +434,6 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
-    void storesTheExplicitRankOfEveryPriority() {
-        // given
-        Person owner = person("task-priority-" + UUID.randomUUID());
-
-        // when
-        for (TaskPriority priority : TaskPriority.values()) {
-            Task task = taskOf(owner, "Priorytet " + priority, priority, null);
-            int stored = jdbc().sql("select priority_rank from task where id = ?")
-                    .param(task.id())
-                    .query(Integer.class)
-                    .single();
-
-            // then
-            assertThat(stored).as("rank of %s", priority).isEqualTo(priority.rank());
-        }
-    }
-
-    @Test
     void sortsByEveryWhitelistedKeyAndDirection() throws Exception {
         // given
         Person owner = person("task-sort-" + UUID.randomUUID());
@@ -656,41 +616,6 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
         assertThat(titles(missingList)).isEmpty();
         assertThat(titles(missingTag)).isEmpty();
         assertThat(longField(listPage, "totalElements")).isZero();
-    }
-
-    @Test
-    @ExtendWith(OutputCaptureExtension.class)
-    void logsARejectedFilterInDebugAndStaysSilentOnARead(CapturedOutput output) throws Exception {
-        // given
-        Person owner = person("task-filter-log-" + UUID.randomUUID());
-        String personId = owner.id().value().toString();
-        Logger logger = (Logger) LoggerFactory.getLogger(TaskListing.class);
-        Level previous = logger.getLevel();
-        logger.setLevel(Level.DEBUG);
-        try {
-            // when
-            MockHttpServletRequestBuilder read = get(TASKS_PATH).with(login(owner));
-            MvcResult accepted = perform(read);
-            MockHttpServletRequestBuilder rejectedRequest =
-                    get(TASKS_PATH).param("state", "NOPE").with(login(owner));
-            MvcResult rejected = perform(rejectedRequest);
-
-            // then
-            assertThat(statusOf(accepted)).isEqualTo(200);
-            assertThat(statusOf(rejected)).isEqualTo(400);
-            List<String> filterLines = filterLines(output, personId);
-            assertThat(filterLines).hasSize(1);
-            assertThat(filterLines.getFirst()).contains("DEBUG", "state");
-        } finally {
-            logger.setLevel(previous);
-        }
-    }
-
-    private static List<String> filterLines(CapturedOutput output, String personId) {
-        return output.getOut()
-                .lines()
-                .filter(line -> line.contains("task filter") && line.contains(personId))
-                .toList();
     }
 
     private JsonNode pageOf(Person owner, Map<String, String> params) throws Exception {

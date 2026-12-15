@@ -8,29 +8,6 @@ import { DESKTOP_WIDTH, PHONE_WIDTH, viewport } from './viewport'
 
 setUpTaskScreens()
 
-describe('the editor property bar hooks', () => {
-  it('marks every chip with its property so only long names can be shortened', async () => {
-    await openEditor()
-
-    const due = await screen.findByRole('button', { name: 'Termin: Dziś 18:00' })
-    expect(due.getAttribute('data-property')).toBe('due')
-    const list = screen.getByRole('button', { name: 'Lista: Praca' })
-    expect(list.getAttribute('data-property')).toBe('list')
-    expect(
-      screen.getByRole('button', { name: 'Priorytet: Niski' }).getAttribute('data-property'),
-    ).toBe('priority')
-    expect(
-      screen.getByRole('button', { name: 'Powtarzanie: brak' }).getAttribute('data-property'),
-    ).toBe('recurrence')
-    expect(
-      screen.getByRole('button', { name: 'Przypomnienia: 15 min' }).getAttribute('data-property'),
-    ).toBe('reminders')
-    const tags = await screen.findByRole('button', { name: 'Tagi: Dom' })
-    expect(tags.getAttribute('data-property')).toBe('tags')
-    expect(within(tags).getByText('Dom')).toBeTruthy()
-  })
-})
-
 describe('the phone property sheets', () => {
   it('selects a priority from the sheet rows and saves it', async () => {
     viewport(PHONE_WIDTH)

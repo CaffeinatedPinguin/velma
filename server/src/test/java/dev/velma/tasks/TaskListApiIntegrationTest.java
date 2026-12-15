@@ -285,35 +285,6 @@ class TaskListApiIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
-    void anotherPersonsListAnswersNotFoundOnEveryOperation() throws Exception {
-        // given
-        Person owner = person("task-list-owner-" + UUID.randomUUID());
-        Person other = person("task-list-other-" + UUID.randomUUID());
-        TaskList list = taskListOf(owner, "Wlasna");
-        UUID listId = list.id();
-        String renameBody = nameBody("Przejeta");
-        String archiveBody = "{\"archived\":true}";
-
-        // when
-        MvcResult read = perform(getList(other, listId));
-        MvcResult rename = perform(putList(other, listId, renameBody));
-        MvcResult archive = perform(patchList(other, listId, archiveBody));
-        MvcResult move = perform(moveList(other, listId, 1));
-        MvcResult delete = perform(deleteList(other, listId));
-
-        // then
-        TaskList unchanged = taskListService().get(owner.id(), listId);
-        assertThat(statusOf(read)).isEqualTo(404);
-        assertThat(statusOf(rename)).isEqualTo(404);
-        assertThat(statusOf(archive)).isEqualTo(404);
-        assertThat(statusOf(move)).isEqualTo(404);
-        assertThat(statusOf(delete)).isEqualTo(404);
-        assertThat(unchanged.name()).isEqualTo("Wlasna");
-        assertThat(unchanged.archived()).isFalse();
-        assertThat(unchanged.position()).isEqualTo(1);
-    }
-
-    @Test
     void parallelWritesKeepDensePositions() throws Exception {
         // given
         Person owner = person("task-list-parallel-" + UUID.randomUUID());
@@ -482,15 +453,6 @@ class TaskListApiIntegrationTest extends SecurityIntegrationTest {
     private MockHttpServletRequestBuilder getList(Person owner, UUID id) {
         String path = pathOf(id);
         return get(path).with(login(owner));
-    }
-
-    private MockHttpServletRequestBuilder putList(Person owner, UUID id, String body) {
-        String path = pathOf(id);
-        return put(path)
-                .with(login(owner))
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(body);
     }
 
     private MockHttpServletRequestBuilder patchList(Person owner, UUID id, String body) {

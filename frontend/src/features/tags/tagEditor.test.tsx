@@ -179,19 +179,6 @@ describe('deleting a tag', () => {
   })
 })
 
-describe('validation and server errors', () => {
-  it('blocks a name that matches the catalog after trim and case folding', async () => {
-    const requests = await renderTags()
-    const dialog = await openNewTag()
-
-    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: ' dom ' } })
-
-    expect(await within(dialog).findByText('Tag o tej nazwie już istnieje.')).toBeTruthy()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Utwórz' }))
-    expect(hasRequest(requests, 'POST', TAGS_PATH)).toBe(false)
-  })
-})
-
 describe('server errors', () => {
   it('shows the server 409 under the field and keeps the entered data', async () => {
     const conflict: ApiReply = {

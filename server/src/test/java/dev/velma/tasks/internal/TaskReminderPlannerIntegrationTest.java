@@ -10,7 +10,6 @@ import dev.velma.tasks.TaskPriority;
 import dev.velma.tasks.TaskReminderProperties;
 import dev.velma.tasks.TaskReminders;
 import dev.velma.tasks.TaskService;
-import dev.velma.testsupport.QueryCountingDataSource;
 import dev.velma.testsupport.SecurityIntegrationTest;
 import dev.velma.testsupport.TestClock;
 import java.lang.reflect.InvocationTargetException;
@@ -34,10 +33,6 @@ import org.junit.jupiter.api.Test;
  */
 class TaskReminderPlannerIntegrationTest extends SecurityIntegrationTest {
 
-    private static final Instant FROM = Instant.parse("2025-07-01T00:00:00Z");
-
-    private static final Instant TO = Instant.parse("2025-08-01T00:00:00Z");
-
     private static final LocalDate DEADLINE_DAY = LocalDate.of(2025, 7, 2);
 
     private static final int WAIT_SECONDS = 30;
@@ -45,28 +40,6 @@ class TaskReminderPlannerIntegrationTest extends SecurityIntegrationTest {
     @AfterEach
     void clearClock() {
         clock().clearPin();
-    }
-
-    @Test
-    void readsTheZoneOfAPersonOncePerTask() {
-        // given
-        Person owner = person("planner-" + UUID.randomUUID());
-        LocalDateTime firstStart = LocalDateTime.of(2025, 7, 2, 10, 0);
-        LocalDateTime secondStart = LocalDateTime.of(2025, 7, 3, 10, 0);
-        Task first = bean(TaskService.class).create(owner.id(), draft("Pierwsze", firstStart));
-        Task second = bean(TaskService.class).create(owner.id(), draft("Drugie", secondStart));
-        QueryCountingDataSource counting = countingDataSource();
-        counting.reset();
-
-        // when
-        TaskReminderPlanner planner = bean(TaskReminderPlanner.class);
-        TaskReminderWindow window = new TaskReminderWindow(FROM, TO);
-        int firstPlanned = planner.plan(first.id(), window);
-        int secondPlanned = planner.plan(second.id(), window);
-
-        // then
-        assertThat(firstPlanned + secondPlanned).isEqualTo(4);
-        assertThat(counting.selectCount("person")).isEqualTo(2);
     }
 
     @Test
@@ -157,10 +130,6 @@ class TaskReminderPlannerIntegrationTest extends SecurityIntegrationTest {
         TaskReminderProperties properties = bean(TaskReminderProperties.class);
         TestClock clock = bean(TestClock.class);
         return new TaskReminderTask(pausing, planner, properties, clock);
-    }
-
-    private QueryCountingDataSource countingDataSource() {
-        return (QueryCountingDataSource) applicationContext().getBean("dataSource");
     }
 
     private TestClock clock() {

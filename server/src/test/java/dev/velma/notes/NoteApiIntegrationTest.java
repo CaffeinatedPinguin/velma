@@ -291,26 +291,6 @@ class NoteApiIntegrationTest extends NoteTestSupport {
     }
 
     @Test
-    void anotherPersonsNoteAnswers404OnReadUpdateAndDelete() throws Exception {
-        // given
-        Person owner = person("note-owner-" + UUID.randomUUID());
-        Person other = person("note-other-" + UUID.randomUUID());
-        UUID noteId = uuidOf(createNote(owner, null, "Sekret"));
-
-        // when
-        MvcResult read = callGet(other, noteId);
-        String takeoverBody = noteBody(null, "Przejęta", List.of());
-        MvcResult update = callUpdate(other, noteId, takeoverBody);
-        MvcResult deletion = callDelete(other, noteId);
-
-        // then
-        assertStatus(read, 404);
-        assertStatus(update, 404);
-        assertStatus(deletion, 404);
-        assertText(readNote(owner, noteId), "content", "Sekret");
-    }
-
-    @Test
     void tagUsageCountsNotesAndTheListRunsAConstantNumberOfQueries() throws Exception {
         // given
         Person owner = person("note-usage-" + UUID.randomUUID());

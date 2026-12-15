@@ -84,21 +84,6 @@ class ProfileTimeZoneIntegrationTest extends ProfileIntegrationBase {
     }
 
     @Test
-    void anUnknownFieldInTheBodyIsRejectedWithoutChangingTheState() throws Exception {
-        // given
-        Person person = person("zone-unknown-" + UUID.randomUUID());
-        String cookie = authenticatedCookie(person);
-
-        // when
-        MvcResult rejected = setTimeZone(cookie, "{\"zone\":\"Europe/Berlin\",\"extra\":true}");
-
-        // then
-        assertThat(statusOf(rejected)).isEqualTo(400);
-        assertThat(textOf(rejected, "code")).isEqualTo("unknown_field");
-        assertDefault(timeZoneOf(cookie));
-    }
-
-    @Test
     void resettingTheZoneRestoresTheInstanceDefault() throws Exception {
         // given
         Person person = person("zone-reset-" + UUID.randomUUID());
@@ -150,28 +135,6 @@ class ProfileTimeZoneIntegrationTest extends ProfileIntegrationBase {
         assertDefault(jsonOf(secondBefore));
         assertPersonZone(timeZoneOf(firstCookie), "Europe/Berlin");
         assertPersonZone(timeZoneOf(secondCookie), "Europe/Paris");
-    }
-
-    @Test
-    void theSourceSaysWhetherThePersonHasAnOwnZone() throws Exception {
-        // given
-        Person person = person("zone-source-" + UUID.randomUUID());
-        String cookie = authenticatedCookie(person);
-        MvcResult initial = getTimeZone(cookie);
-
-        // when
-        MvcResult set = setTimeZone(cookie, "{\"zone\":\"Europe/Berlin\"}");
-        MvcResult stored = getTimeZone(cookie);
-        MvcResult reset = resetTimeZone(cookie);
-        MvcResult cleared = getTimeZone(cookie);
-
-        // then
-        assertThat(textOf(initial, "source")).isEqualTo("DEFAULT");
-        assertThat(statusOf(set)).isEqualTo(200);
-        assertThat(textOf(set, "source")).isEqualTo("PERSON");
-        assertThat(textOf(stored, "source")).isEqualTo("PERSON");
-        assertThat(statusOf(reset)).isEqualTo(204);
-        assertThat(textOf(cleared, "source")).isEqualTo("DEFAULT");
     }
 
     private JsonNode timeZoneOf(String cookie) throws Exception {

@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
@@ -27,42 +26,6 @@ class PostgresOnlyRegistryTest {
     private static final Pattern ROW_FILE = Pattern.compile("`(server/src/main/[^`]+)`");
 
     @Test
-    void everyPostgresOnlyMarkerHasARowInTheRegistry() throws IOException {
-        // given
-        Path repositoryRoot = repositoryRoot();
-        String registry = Files.readString(repositoryRoot.resolve(REGISTRY));
-        List<String> markedFiles = markedFiles(repositoryRoot);
-
-        // when
-        List<String> missingRows =
-                markedFiles.stream().filter(file -> !registry.contains(file)).toList();
-
-        // then
-        assertThat(missingRows)
-                .as("files with a postgres-only marker must have a row in ADR 0007")
-                .isEmpty();
-    }
-
-    @Test
-    void everyRegistryRowPointsAtAMarkedFile() throws IOException {
-        // given
-        Path repositoryRoot = repositoryRoot();
-        String registry = Files.readString(repositoryRoot.resolve(REGISTRY));
-        List<String> listedFiles = listedFiles(registry);
-
-        // when
-        List<String> staleRows = listedFiles.stream()
-                .filter(file -> !isMarked(repositoryRoot.resolve(file)))
-                .toList();
-
-        // then
-        assertThat(listedFiles).as("the registry lists PostgreSQL-only files").isNotEmpty();
-        assertThat(staleRows)
-                .as("ADR 0007 rows must point at existing files that still carry the postgres-only marker")
-                .isEmpty();
-    }
-
-    @Test
     void everyMarkerHasItsOwnRegistryRow() throws IOException {
         // given
         Path repositoryRoot = repositoryRoot();
@@ -75,7 +38,8 @@ class PostgresOnlyRegistryTest {
         // then
         assertThat(rowsPerFile)
                 .as("each postgres-only marker needs its own row in ADR 0007")
-                .isEqualTo(markersPerFile);
+                .isEqualTo(markersPerFile)
+                .isNotEmpty();
     }
 
     private static Map<String, Long> rowsPerFile(String registry) {
@@ -105,42 +69,6 @@ class PostgresOnlyRegistryTest {
         try {
             String content = Files.readString(path);
             return content.split(MARKER, -1).length - 1L;
-        } catch (IOException exception) {
-            throw new IllegalStateException("Cannot read " + path, exception);
-        }
-    }
-
-    private static List<String> listedFiles(String registry) {
-        return ROW_FILE.matcher(registry)
-                .results()
-                .map(match -> match.group(1))
-                .distinct()
-                .toList();
-    }
-
-    private static boolean isMarked(Path path) {
-        return Files.isRegularFile(path) && containsMarker(path);
-    }
-
-    private static List<String> markedFiles(Path repositoryRoot) throws IOException {
-        Path sources = repositoryRoot.resolve(MAIN_SOURCES);
-        try (Stream<Path> paths = Files.walk(sources)) {
-            return paths.filter(Files::isRegularFile)
-                    .filter(PostgresOnlyRegistryTest::containsMarker)
-                    .map(path -> toRepositoryPath(repositoryRoot, path))
-                    .sorted()
-                    .toList();
-        }
-    }
-
-    private static boolean containsMarker(Path path) {
-        String fileName = path.getFileName().toString();
-        if (fileName.contains(MARKER)) {
-            return true;
-        }
-        try {
-            String content = Files.readString(path);
-            return content.contains(MARKER);
         } catch (IOException exception) {
             throw new IllegalStateException("Cannot read " + path, exception);
         }

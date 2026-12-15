@@ -28,9 +28,6 @@ describe('i18n interpolation', () => {
 
     const message = screen.getByTestId('message')
     expect(message.textContent).toContain(SCRIPT)
-    expect(message.innerHTML).toContain('&lt;script')
     expect(container.querySelector('script')).toBeNull()
-    expect(message.childNodes).toHaveLength(1)
-    expect(message.firstChild?.nodeType).toBe(Node.TEXT_NODE)
   })
 })

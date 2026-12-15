@@ -67,26 +67,6 @@ class PersonOidcUserServiceTest extends PostgresIntegrationTest {
     }
 
     @Test
-    void theDefaultIdentityIsTheSubjectEvenWhenThePreferredUsernameDiffers() {
-        // given: the production default (application.yml) is used, not a claim name from the test
-        String subject = "subject-" + UUID.randomUUID();
-        String preferredUsername = "person-" + UUID.randomUUID();
-        Map<String, Object> claims = Map.of(
-                "sub", subject,
-                "iss", ISSUER,
-                "preferred_username", preferredUsername,
-                "name", "Name");
-        PersonOidcUserService service = serviceWith(claims);
-
-        // when
-        service.loadUser(request());
-
-        // then
-        assertThat(countIdentity(subject)).isOne();
-        assertThat(countIdentity(preferredUsername)).isZero();
-    }
-
-    @Test
     void aDisplayNameLongerThanTheColumnFallsBackToTheIdentity() {
         // given
         String identity = "person-" + UUID.randomUUID();

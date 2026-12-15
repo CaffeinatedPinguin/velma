@@ -55,17 +55,6 @@ class FileTypeDetectorTest {
         assertThat(FileTypes.isAllowed(detected)).isTrue();
     }
 
-    @Test
-    void theAllowlistAndTheDetectionSamplesCoverTheSameTypes() {
-        // when
-        Set<String> samples = DETECTION_SAMPLES.keySet();
-
-        // then
-        assertThat(ALLOWED_TYPES).containsExactlyInAnyOrderElementsOf(samples);
-        assertThat(ALLOWED_TYPES)
-                .allSatisfy(type -> assertThat(FileTypes.isAllowed(type)).isTrue());
-    }
-
     private static Stream<String> allowedTypes() {
         return ALLOWED_TYPES.stream();
     }

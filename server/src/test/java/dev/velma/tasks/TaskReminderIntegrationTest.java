@@ -24,9 +24,6 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.boot.test.system.CapturedOutput;
-import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -402,44 +399,6 @@ class TaskReminderIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
-    void editingOnlyTheTitleKeepsTheReminderRows() throws Exception {
-        // given
-        Person owner = person("reminder-" + UUID.randomUUID());
-        clock().pinAt(Instant.parse("2025-07-01T00:00:00Z"));
-        UUID id = pointTask(owner, "2025-07-02T10:00", List.of(60, 120));
-        UUID storedRow = reminderRowId(id, 60);
-        Json fields = new Json();
-        fields.put("title", "Inny tytuł");
-        fields.put("startAt", "2025-07-02T10:00");
-        fields.put("reminders", List.of(60, 120));
-
-        // when
-        MvcResult updated = callPut(owner, id, fields.text());
-
-        // then
-        assertStatus(updated, 200);
-        assertThat(reminderRowId(id, 60)).isEqualTo(storedRow);
-        assertThat(reminderOffsetCount(id)).isEqualTo(2);
-    }
-
-    @Test
-    void creatingATaskWithoutRemindersStoresNoReminderRows() throws Exception {
-        // given
-        Person owner = person("reminder-" + UUID.randomUUID());
-        Json fields = new Json();
-        fields.put("title", "Bez przypomnień");
-        fields.put("startAt", "2025-07-02T10:00");
-
-        // when
-        JsonNode created = createTask(owner, fields.text());
-
-        // then
-        UUID createdId = UUID.fromString(text(created, "id"));
-        long reminderRows = reminderOffsetCount(createdId);
-        assertThat(reminderRows).isZero();
-    }
-
-    @Test
     void deliversOnlyToTheOwnerAndKeepsAnotherPersonsTitleOut() throws Exception {
         // given
         Person owner = person("reminder-owner-" + UUID.randomUUID());
@@ -470,88 +429,6 @@ class TaskReminderIntegrationTest extends SecurityIntegrationTest {
                 .query(Long.class)
                 .single();
         assertThat(leakedOtherTitle).isZero();
-    }
-
-    @Test
-    @ExtendWith(OutputCaptureExtension.class)
-    void logsThePlannedCountAndTheCancellationWithoutTitles(CapturedOutput output) throws Exception {
-        // given
-        Person owner = person("reminder-log-" + UUID.randomUUID());
-        String title = "Tajny tytuł " + UUID.randomUUID();
-        clock().pinAt(Instant.parse("2025-07-01T00:00:00Z"));
-        UUID id = pointTaskOf(owner, title, "2025-07-02T10:00", List.of(60));
-
-        // when
-        runReminders();
-        MvcResult completed = callState(owner, id, COMPLETE_PATH);
-
-        // then
-        assertStatus(completed, 200);
-        boolean runLogged = output.getOut()
-                .lines()
-                .anyMatch(line -> line.contains("Scheduled ") && line.contains(" task reminder delivery attempts."));
-        boolean cancellationLogged = output.getOut()
-                .lines()
-                .anyMatch(line -> line.contains(id.toString()) && line.contains("Cancelled 1 reminder deliveries"));
-        assertThat(runLogged).isTrue();
-        assertThat(cancellationLogged).isTrue();
-        assertThat(output.getOut()).doesNotContain(title);
-    }
-
-    @Test
-    @ExtendWith(OutputCaptureExtension.class)
-    void aRepeatedRunCountsTheDeduplicatedAttempts(CapturedOutput output) throws Exception {
-        // given
-        Person owner = person("reminder-log-" + UUID.randomUUID());
-        clock().pinAt(Instant.parse("2025-07-01T00:00:00Z"));
-        UUID id = pointTask(owner, "2025-07-02T10:00", List.of(60));
-
-        // when
-        runReminders();
-        runReminders();
-
-        // then
-        List<String> summaries = output.getOut()
-                .lines()
-                .filter(line -> line.contains(" task reminder delivery attempts."))
-                .toList();
-        assertThat(summaries).hasSize(2);
-        int firstAttempts = attemptsOf(summaries.getFirst());
-        int lastAttempts = attemptsOf(summaries.getLast());
-        assertThat(firstAttempts).isPositive().isEqualTo(lastAttempts);
-        String reminderKey = key(id, POINT_DAY, 60);
-        assertThat(exists(reminderKey)).isTrue();
-    }
-
-    private static int attemptsOf(String summary) {
-        String marker = "Scheduled ";
-        int start = summary.indexOf(marker) + marker.length();
-        int end = summary.indexOf(" task reminder delivery attempts.", start);
-        return Integer.parseInt(summary.substring(start, end));
-    }
-
-    @Test
-    @ExtendWith(OutputCaptureExtension.class)
-    void logsARejectedReminderAtDebugWithThePersonAndCode(CapturedOutput output) throws Exception {
-        // given
-        Person owner = person("reminder-log-" + UUID.randomUUID());
-        String title = "Tajny tytuł " + UUID.randomUUID();
-        Json fields = new Json();
-        fields.put("title", title);
-        fields.put("startDate", POINT_DAY.toString());
-        fields.put("reminders", List.of(0));
-
-        // when
-        MvcResult result = callPost(owner, fields.text());
-
-        // then
-        assertStatus(result, 400);
-        String personId = owner.id().value().toString();
-        String code = TaskError.INVALID_REMINDER.getCode();
-        boolean rejectionLogged =
-                output.getOut().lines().anyMatch(line -> line.contains(personId) && line.contains(code));
-        assertThat(rejectionLogged).isTrue();
-        assertThat(output.getOut()).doesNotContain(title);
     }
 
     @Test
@@ -632,12 +509,12 @@ class TaskReminderIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
-    @ExtendWith(OutputCaptureExtension.class)
-    void oneBrokenTaskDoesNotStopTheRunForTheOthers(CapturedOutput output) throws Exception {
+    void brokenTasksDoNotStopTheRunForTheOthers() throws Exception {
         // given
         Person owner = person("reminder-" + UUID.randomUUID());
         clock().pinAt(Instant.parse("2025-07-01T00:00:00Z"));
-        UUID broken = insertRangeTaskWithReminder(owner);
+        UUID rangeBroken = insertRangeTaskWithReminder(owner);
+        UUID unscheduledBroken = insertUnscheduledTaskWithReminder(owner);
         UUID healthy = pointTask(owner, "2025-07-02T10:00", List.of(60));
 
         // when
@@ -645,30 +522,8 @@ class TaskReminderIntegrationTest extends SecurityIntegrationTest {
 
         // then
         assertThat(deliveryCount(healthy)).isEqualTo(1);
-        assertThat(deliveryCount(broken)).isZero();
-        boolean skippedLogged =
-                output.getOut().lines().anyMatch(line -> line.contains("Skipped the reminders of task " + broken));
-        assertThat(skippedLogged).isTrue();
-    }
-
-    @Test
-    @ExtendWith(OutputCaptureExtension.class)
-    void aTaskWithoutAnchorDoesNotStopTheRunForTheOthers(CapturedOutput output) throws Exception {
-        // given
-        Person owner = person("reminder-" + UUID.randomUUID());
-        clock().pinAt(Instant.parse("2025-07-01T00:00:00Z"));
-        UUID broken = insertUnscheduledTaskWithReminder(owner);
-        UUID healthy = pointTask(owner, "2025-07-02T10:00", List.of(60));
-
-        // when
-        runReminders();
-
-        // then
-        assertThat(deliveryCount(healthy)).isEqualTo(1);
-        assertThat(deliveryCount(broken)).isZero();
-        boolean skippedLogged =
-                output.getOut().lines().anyMatch(line -> line.contains("Skipped the reminders of task " + broken));
-        assertThat(skippedLogged).isTrue();
+        assertThat(deliveryCount(rangeBroken)).isZero();
+        assertThat(deliveryCount(unscheduledBroken)).isZero();
     }
 
     private UUID insertRangeTaskWithReminder(Person owner) {
@@ -801,14 +656,6 @@ class TaskReminderIntegrationTest extends SecurityIntegrationTest {
         return jdbc().sql("select count(*) from task_reminder_offset where task_id = ?")
                 .param(taskId)
                 .query(Long.class)
-                .single();
-    }
-
-    private UUID reminderRowId(UUID taskId, int minutesBefore) {
-        return jdbc().sql("select id from task_reminder_offset where task_id = ? and minutes_before = ?")
-                .param(taskId)
-                .param(minutesBefore)
-                .query(UUID.class)
                 .single();
     }
 

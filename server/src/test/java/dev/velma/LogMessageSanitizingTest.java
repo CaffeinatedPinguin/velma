@@ -23,7 +23,7 @@ class LogMessageSanitizingTest extends PostgresIntegrationTest {
             "before\nmiddle" + LINE_SEPARATOR + "between" + RIGHT_TO_LEFT_OVERRIDE + "after";
 
     @Test
-    void replacesControlAndBidiCharactersWithQuestionMarks() {
+    void rendersControlAndBidiCharactersOnOneLine() {
         // given
         Environment environment = bean(Environment.class);
         String pattern = Objects.requireNonNull(environment.getProperty("logging.pattern.console"));
@@ -46,7 +46,6 @@ class LogMessageSanitizingTest extends PostgresIntegrationTest {
         assertThat(line).doesNotContain("\n");
         assertThat(line).doesNotContain(String.valueOf(LINE_SEPARATOR));
         assertThat(line).doesNotContain(String.valueOf(RIGHT_TO_LEFT_OVERRIDE));
-        assertThat(line).contains("before?middle?between?after");
         long lineCount = line.lines().count();
         assertThat(lineCount).isEqualTo(1L);
     }

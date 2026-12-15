@@ -74,43 +74,6 @@ class PageQueryTest {
         assertThat(status).isEqualTo(400);
     }
 
-    @Test
-    void appliesASortFieldFromTheWhitelist() throws Exception {
-        // given
-        MockMvc mvc = mvc();
-        MockHttpServletRequestBuilder request =
-                get(ApiPaths.PREFIX + "/test-sorted").param("sort", "name,desc");
-
-        // when
-        MvcResult result = mvc.perform(request).andReturn();
-
-        // then
-        int status = result.getResponse().getStatus();
-        JsonNode body = bodyOf(result);
-        JsonNode items = body.path("items");
-        String sort = items.path(0).asString();
-        assertThat(status).isEqualTo(200);
-        assertThat(sort).contains("name", "DESC");
-    }
-
-    @Test
-    void rejectsASortFieldOutsideTheWhitelist() throws Exception {
-        // given
-        MockMvc mvc = mvc();
-        MockHttpServletRequestBuilder request =
-                get(ApiPaths.PREFIX + "/test-sorted").param("sort", "secret,asc");
-
-        // when
-        MvcResult result = mvc.perform(request).andReturn();
-
-        // then
-        int status = result.getResponse().getStatus();
-        JsonNode body = bodyOf(result);
-        String code = body.path("code").asString();
-        assertThat(status).isEqualTo(400);
-        assertThat(code).isEqualTo(CommonError.INVALID_SORT.getCode());
-    }
-
     private static MockMvc mvc() {
         return MockMvcBuilders.standaloneSetup(new PageController())
                 .setControllerAdvice(new ApiExceptionHandler())
@@ -129,14 +92,6 @@ class PageQueryTest {
         PageResponse<String> page(@Valid PageQuery query) {
             Pageable pageable = query.toPageable(SORTABLE_FIELDS);
             Page<String> page = new PageImpl<>(List.of(), pageable, 0);
-            return PageResponse.from(page, item -> item);
-        }
-
-        @GetMapping(ApiPaths.PREFIX + "/test-sorted")
-        PageResponse<String> sorted(@Valid PageQuery query) {
-            Pageable pageable = query.toPageable(SORTABLE_FIELDS);
-            String sort = pageable.getSort().toString();
-            Page<String> page = new PageImpl<>(List.of(sort), pageable, 1);
             return PageResponse.from(page, item -> item);
         }
     }

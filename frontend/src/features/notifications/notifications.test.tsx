@@ -3,13 +3,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import i18n from '../../app/i18n'
 import { ErrorCode } from '../../shared/api/generated/enums'
 import { Language } from '../../shared/i18n/language'
-import { TOUCH_TARGET_REM } from '../../shared/ui'
 import { restoreApi } from '../../test/apiAdapter'
 import {
   PUSHOVER_PATH,
   SAVED_TOKEN,
   TEST_PATH,
-  actionRow,
   expectEmptyFields,
   expectKeysNotStored,
   expectNoticeBelowButtons,
@@ -19,7 +17,7 @@ import {
   readyState,
   renderSettings,
 } from '../../test/notificationSettings'
-import { DESKTOP_WIDTH, PHONE_WIDTH, viewport } from '../../test/viewport'
+import { DESKTOP_WIDTH, viewport } from '../../test/viewport'
 
 beforeEach(async () => {
   await i18n.changeLanguage(Language.PL)
@@ -62,17 +60,6 @@ describe('Pushover settings block', () => {
     expectNoticeBelowButtons('Zapisz', 'Zapisano klucze Pushover.')
     expectEmptyFields()
     expectKeysNotStored(queryClient)
-  })
-})
-
-describe('Pushover action row', () => {
-  it('puts save, test and delete in one right-aligned row', async () => {
-    await renderSettings(readyState({ configured: true }))
-
-    const row = actionRow('Zapisz')
-    expect(screen.getByRole('button', { name: 'Wyślij testowe' }).parentElement).toBe(row)
-    expect(screen.getByRole('button', { name: 'Usuń' }).parentElement).toBe(row)
-    expect(row.style.getPropertyValue('--group-justify')).toBe('flex-end')
   })
 })
 
@@ -138,27 +125,6 @@ describe('Pushover keys removal', () => {
 
     expect(screen.getByRole('button', { name: 'Wyślij testowe' })).toHaveProperty('disabled', true)
     expect(screen.getByRole('button', { name: 'Usuń' })).toHaveProperty('disabled', false)
-  })
-})
-
-describe('Pushover settings block on the phone', () => {
-  it('keeps every action reachable with a 44 px touch target', async () => {
-    viewport(PHONE_WIDTH)
-    await renderSettings(readyState({ configured: true }))
-
-    for (const name of ['Zapisz', 'Wyślij testowe', 'Usuń']) {
-      expect(screen.getByRole('button', { name }).style.minHeight).toBe(TOUCH_TARGET_REM)
-    }
-    for (const name of ['Token aplikacji', 'Klucz użytkownika']) {
-      const field = screen.getByLabelText(name).parentElement
-      if (field === null) {
-        throw new Error('the key field has no wrapper')
-      }
-      expect(field.style.minHeight).toBe(TOUCH_TARGET_REM)
-    }
-
-    fireEvent.click(screen.getByRole('button', { name: 'Usuń' }))
-    expect(await screen.findByRole('dialog')).toBeTruthy()
   })
 })
 

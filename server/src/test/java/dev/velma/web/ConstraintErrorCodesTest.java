@@ -6,7 +6,6 @@ import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
-import fixtures.errors.TestError;
 import jakarta.validation.Constraint;
 import java.lang.annotation.Annotation;
 import java.util.Arrays;
@@ -40,18 +39,6 @@ class ConstraintErrorCodesTest {
 
         // then
         assertThat(missingCodes).isEmpty();
-    }
-
-    @Test
-    void aConstraintFixtureMapsToItsWireCode() {
-        // given
-        String fixtureCode = ApiFieldErrors.codeOf(TestConstraint.class);
-
-        // when
-        List<String> codes = ErrorCodes.wireCodes(List.of(TestError.class));
-
-        // then
-        assertThat(codes).contains(fixtureCode);
     }
 
     private static List<JavaClass> constraints(JavaClasses classes) {

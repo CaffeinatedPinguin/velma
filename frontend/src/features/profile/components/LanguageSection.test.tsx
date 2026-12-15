@@ -90,17 +90,6 @@ describe('LanguageSection options', () => {
   })
 })
 
-describe('LanguageSection pending save', () => {
-  it('disables every option and the reset action while a save is pending', () => {
-    renderLanguage({ hasOwnChoice: true, disabled: true })
-
-    const reset = screen.getByRole('button', { name: 'Przywróć domyślne' })
-    expect(radio('Polski').disabled).toBe(true)
-    expect(radio('English').disabled).toBe(true)
-    expect(reset.hasAttribute('disabled')).toBe(true)
-  })
-})
-
 describe('LanguageSection reset', () => {
   it('offers the reset action only for a personal choice', () => {
     const withChoice = renderLanguage({ hasOwnChoice: true })

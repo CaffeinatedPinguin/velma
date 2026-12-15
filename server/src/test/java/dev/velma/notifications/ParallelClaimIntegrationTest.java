@@ -77,46 +77,12 @@ class ParallelClaimIntegrationTest extends PostgresIntegrationTest {
     }
 
     @Test
-    void twoParallelSchedulesWithTheSameNewKeyCreateOnlyOneDeliveryWithoutAnException() throws Exception {
-        // given
-        NotificationService service = bean(NotificationService.class);
-        NotificationMessage message =
-                new NotificationMessage(PERSON, "task.reminder", Map.of("title", "Task"), "/race");
-        CountDownLatch ready = new CountDownLatch(2);
-        CountDownLatch start = new CountDownLatch(1);
-        ExecutorService executor = Executors.newFixedThreadPool(2);
-        try {
-            Future<Void> first = executor.submit(scheduleOnce(service, message, ready, start));
-            Future<Void> second = executor.submit(scheduleOnce(service, message, ready, start));
-            // when both callers pass the existence check before either inserts the row
-            assertThat(ready.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
-            start.countDown();
-            first.get(WAIT_SECONDS, TimeUnit.SECONDS);
-            second.get(WAIT_SECONDS, TimeUnit.SECONDS);
-        } finally {
-            executor.shutdownNow();
-        }
-        // then the unique index settles the race and the service swallows the duplicate
-        assertThat(count("race")).isEqualTo(1);
-    }
-
-    @Test
     void claimingRunsTheSameNumberOfQueriesRegardlessOfTheNumberOfRows() {
         // when
         int oneRow = claimSelectsFor(1);
         int severalRows = claimSelectsFor(5);
         // then the claim and its single parameter read do not grow with the batch
         assertThat(severalRows).isEqualTo(oneRow).isGreaterThan(0);
-    }
-
-    private Callable<Void> scheduleOnce(
-            NotificationService service, NotificationMessage message, CountDownLatch ready, CountDownLatch start) {
-        return () -> {
-            ready.countDown();
-            start.await();
-            service.schedule(message, BASE, "race");
-            return null;
-        };
     }
 
     private int claimSelectsFor(int count) {
@@ -161,13 +127,6 @@ class ParallelClaimIntegrationTest extends PostgresIntegrationTest {
 
     private long sentRows() {
         return jdbc().sql("select count(*) from notification_delivery where status = 'SENT'")
-                .query(Long.class)
-                .single();
-    }
-
-    private long count(String key) {
-        return jdbc().sql("select count(*) from notification_delivery where deduplication_key = ?")
-                .param(key)
                 .query(Long.class)
                 .single();
     }

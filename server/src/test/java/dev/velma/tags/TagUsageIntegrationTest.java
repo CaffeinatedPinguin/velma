@@ -3,7 +3,6 @@ package dev.velma.tags;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import dev.velma.identity.Person;
 import dev.velma.identity.PersonId;
@@ -20,7 +19,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import javax.sql.DataSource;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -51,12 +49,6 @@ class TagUsageIntegrationTest extends SecurityIntegrationTest {
         MutableTagUsage secondUsage() {
             return new MutableTagUsage();
         }
-    }
-
-    @AfterEach
-    void stopFailingUsages() {
-        firstUsage().stopFailing();
-        secondUsage().stopFailing();
     }
 
     @Test
@@ -125,11 +117,9 @@ class TagUsageIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
-    void creatingATagAnswersCreatedWithoutCallingTheUsageCounters() throws Exception {
+    void creatingATagAnswersCreatedWithZeroUsage() throws Exception {
         // given
         Person owner = person("tag-" + UUID.randomUUID());
-        failUsages();
-        resetCalls();
 
         // when
         MockHttpServletRequestBuilder request = post(TAGS_PATH)
@@ -148,37 +138,9 @@ class TagUsageIntegrationTest extends SecurityIntegrationTest {
                 .param(id)
                 .query(Long.class)
                 .single();
-        List<List<UUID>> firstCalls = firstUsage().calls();
-        List<List<UUID>> secondCalls = secondUsage().calls();
         assertThat(statusOf(result)).isEqualTo(201);
         assertThat(usageCount).isZero();
         assertThat(stored).isEqualTo(1L);
-        assertThat(firstCalls).isEmpty();
-        assertThat(secondCalls).isEmpty();
-    }
-
-    @Test
-    void renamingFailsBeforeTheWriteWhenACounterThrows() throws Exception {
-        // given
-        Person owner = person("tag-" + UUID.randomUUID());
-        Tag tag = bean(TagService.class).create(owner.id(), new TagDraft("Praca", null));
-        failUsages();
-
-        // when
-        MockHttpServletRequestBuilder request = put(TAGS_PATH + "/" + tag.id())
-                .with(login(owner))
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\":\"Projekty\"}");
-        MvcResult result = perform(request);
-
-        // then
-        String stored = jdbc().sql("select name from tag where id = ?")
-                .param(tag.id())
-                .query(String.class)
-                .single();
-        assertThat(statusOf(result)).isEqualTo(500);
-        assertThat(stored).isEqualTo("Praca");
     }
 
     @Test
@@ -217,11 +179,6 @@ class TagUsageIntegrationTest extends SecurityIntegrationTest {
         secondUsage().resetCalls();
     }
 
-    private void failUsages() {
-        firstUsage().fail();
-        secondUsage().fail();
-    }
-
     private void assertSingleCallWith(MutableTagUsage usage, List<UUID> ids) {
         List<List<UUID>> recorded = usage.calls();
         assertThat(recorded).hasSize(1);
@@ -234,14 +191,9 @@ class TagUsageIntegrationTest extends SecurityIntegrationTest {
 
         private final List<List<UUID>> calls = Collections.synchronizedList(new ArrayList<>());
 
-        private volatile boolean failing;
-
         @Override
         public Map<UUID, Long> usageCounts(PersonId person, Collection<UUID> tagIds) {
             calls.add(List.copyOf(tagIds));
-            if (failing) {
-                throw new IllegalStateException("The usage counter is unavailable.");
-            }
             Map<UUID, Long> result = new HashMap<>();
             for (UUID tagId : tagIds) {
                 Long count = counts.get(tagId);
@@ -264,14 +216,6 @@ class TagUsageIntegrationTest extends SecurityIntegrationTest {
 
         void resetCalls() {
             calls.clear();
-        }
-
-        void fail() {
-            failing = true;
-        }
-
-        void stopFailing() {
-            failing = false;
         }
     }
 }

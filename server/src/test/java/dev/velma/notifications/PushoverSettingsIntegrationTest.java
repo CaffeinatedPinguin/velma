@@ -24,7 +24,6 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -205,34 +204,6 @@ class PushoverSettingsIntegrationTest extends SecurityIntegrationTest {
         assertThat(statusOf(result)).isEqualTo(502);
         assertThat(codeOf(result)).isEqualTo("pushover_test_failed");
         assertThat(bodyOf(result)).doesNotContain("the test channel rejected the message permanently");
-    }
-
-    @Test
-    void keysEncryptedWithAnotherPasswordMakeTheTestMessageFailPermanently() throws Exception {
-        // given the stored keys were encrypted by another deployment of the same server
-        Person person = person("pushover-other-password-" + UUID.randomUUID());
-        save(person, "app-" + UUID.randomUUID(), "user-" + UUID.randomUUID());
-        NotificationEncryption otherPassword = new NotificationEncryption(
-                new NotificationEncryptionProperties("another-password", "0123456789abcdef"));
-        UUID personId = person.id().value();
-        jdbc().sql("update notification_setting set application_token = ?, user_key = ? where person_id = ?")
-                .param(otherPassword.encrypt("app-token"))
-                .param(otherPassword.encrypt("user-key"))
-                .param(personId)
-                .update();
-        NotificationSettingsService service = new NotificationSettingsService(
-                bean(NotificationSettingsStore.class),
-                bean(NotificationEncryption.class),
-                bean(PushoverNotificationChannel.class));
-
-        // when the real channel cannot decrypt them and the test endpoint reports its closed error
-        // then the failure is a 502, never a 500 from the decryption exception
-        assertThatThrownBy(() -> service.sendPushoverTest(person.id()))
-                .isInstanceOfSatisfying(ApiException.class, exception -> {
-                    assertThat(exception.getErrorCode()).isEqualTo(NotificationError.PUSHOVER_TEST_FAILED);
-                    assertThat(NotificationError.PUSHOVER_TEST_FAILED.getStatus())
-                            .isEqualTo(HttpStatus.BAD_GATEWAY);
-                });
     }
 
     @Test

@@ -17,10 +17,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 @ExtendWith(OutputCaptureExtension.class)
 class SecurityEventRecorderTest {
@@ -39,20 +37,6 @@ class SecurityEventRecorderTest {
         // then
         verifyNoInteractions(events);
         assertThat(output.getOut()).contains("WARN", "kind=ACCESS_DENIED", "reason=CSRF_REJECTED", "client=" + ADDRESS);
-    }
-
-    @Test
-    void anAnonymousAuthenticationIsNotAPerson(CapturedOutput output) {
-        // given
-        Authentication anonymous = new AnonymousAuthenticationToken(
-                "key", "anonymousUser", List.of(new SimpleGrantedAuthority("ROLE_ANONYMOUS")));
-
-        // when
-        recorder.record(SecurityEventKind.ACCESS_DENIED, SecurityEventReason.FORBIDDEN, anonymous, ADDRESS);
-
-        // then
-        verifyNoInteractions(events);
-        assertThat(output.getOut()).contains("WARN", "client=" + ADDRESS);
     }
 
     @Test

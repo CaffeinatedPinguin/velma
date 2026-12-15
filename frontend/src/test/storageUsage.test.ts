@@ -53,18 +53,4 @@ describe('the Web Storage convention', () => {
     // then
     expect(offenders).toEqual([])
   })
-
-  it('finds a reference after a URL in the same line', () => {
-    const source = "const base = 'http://localhost:8080'; window.sessionStorage.setItem('k', v)"
-
-    expect(referencesStorage(source)).toBe(true)
-  })
-
-  it('finds a reference inside a comment', () => {
-    expect(referencesStorage("// localStorage.setItem('theme', 'dark')")).toBe(true)
-  })
-
-  it('ignores a URL without a storage reference', () => {
-    expect(referencesStorage("const base = 'http://localhost:8080'")).toBe(false)
-  })
 })

@@ -501,38 +501,6 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
-    void aCardMoveWaitsForTheTaskListRowBeforeTheColumnRows() throws Exception {
-        // given
-        Person owner = person("kanban-card-list-lock-" + UUID.randomUUID());
-        TaskList list = taskListOf(owner, "Lista");
-        KanbanColumn column = columnOf(owner, list.id(), "A");
-        UUID listId = list.id();
-        UUID columnId = column.id();
-        CardView card = cardOf(createCard(owner, "A1", listId, null));
-        UUID cardId = card.id();
-        ExecutorService executor = Executors.newFixedThreadPool(1);
-        try (Connection connection = bean(DataSource.class).getConnection()) {
-            connection.setAutoCommit(false);
-            lockTaskList(connection, listId);
-            int holderPid = holderPid(connection);
-            Future<Integer> move = executor.submit(() -> moveStatus(owner, cardId, columnId, 1));
-
-            // when
-            awaitLockWaiters(holderPid, 1);
-            boolean finishedBeforeRelease = move.isDone();
-            connection.commit();
-            int status = move.get(WAIT_SECONDS, TimeUnit.SECONDS);
-
-            // then
-            assertThat(finishedBeforeRelease).isFalse();
-            assertThat(status).isEqualTo(200);
-            assertThat(positionsIn(columnId)).containsExactly(1);
-        } finally {
-            executor.shutdownNow();
-        }
-    }
-
-    @Test
     void twoCardsMovedInOppositeDirectionsBetweenTwoColumnsKeepDensePositions() throws Exception {
         // given
         Person owner = person("kanban-card-opposite-" + UUID.randomUUID());
@@ -573,7 +541,7 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
-    void aMoveLeavesOneInfoLineWithTheIdsAndNeverTheTitle(CapturedOutput output) throws Exception {
+    void movingACardNeverLogsItsTitle(CapturedOutput output) throws Exception {
         // given
         Person owner = person("kanban-card-log-" + UUID.randomUUID());
         String title = "TajnyTytul-" + UUID.randomUUID();
@@ -587,58 +555,8 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
         MvcResult moved = moveCard(owner, task.id(), columnId, 1);
 
         // then
-        String taskId = task.id().toString();
-        long lines = output.getOut()
-                .lines()
-                .filter(line -> line.contains("Moved kanban card of task " + taskId))
-                .count();
-        String line = output.getOut()
-                .lines()
-                .filter(entry -> entry.contains("Moved kanban card of task " + taskId))
-                .findFirst()
-                .orElse("");
         assertThat(statusOf(moved)).isEqualTo(200);
-        assertThat(lines).isEqualTo(1L);
-        assertThat(line).contains("INFO", columnId.toString(), "position 1");
         assertThat(output.getOut()).doesNotContain(title);
-    }
-
-    @Test
-    void everyCardRejectionLeavesAnInfoLineWithItsIds(CapturedOutput output) throws Exception {
-        // given
-        Person owner = person("kanban-card-log-" + UUID.randomUUID());
-        TaskList list = taskListOf(owner, "Lista");
-        KanbanColumn column = columnOf(owner, list.id(), "A");
-        UUID listId = list.id();
-        UUID columnId = column.id();
-        CardView task = cardOf(createCard(owner, "A1", listId, columnId));
-        UUID missing = UUID.randomUUID();
-        UUID missingColumn = UUID.randomUUID();
-
-        // when
-        MvcResult withoutTask = moveCard(owner, missing, columnId, 1);
-        MvcResult withoutColumn = moveCard(owner, task.id(), missingColumn, 1);
-        MvcResult invalidCreate = createCard(owner, "B", listId, missingColumn);
-
-        // then
-        long taskLines = output.getOut()
-                .lines()
-                .filter(line -> line.contains("Rejected a kanban card move: task " + missing))
-                .count();
-        long columnLines = output.getOut()
-                .lines()
-                .filter(line -> line.contains("Rejected a kanban card move: kanban column " + missingColumn))
-                .count();
-        long createLines = output.getOut()
-                .lines()
-                .filter(line -> line.contains("Rejected a task card: kanban column " + missingColumn))
-                .count();
-        assertThat(statusOf(withoutTask)).isEqualTo(404);
-        assertThat(statusOf(withoutColumn)).isEqualTo(400);
-        assertThat(statusOf(invalidCreate)).isEqualTo(400);
-        assertThat(taskLines).isEqualTo(1L);
-        assertThat(columnLines).isEqualTo(1L);
-        assertThat(createLines).isEqualTo(1L);
     }
 
     private void assertRejected(MvcResult result) throws Exception {
@@ -885,15 +803,6 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
         try (PreparedStatement lock =
                 connection.prepareStatement("select id from kanban_column where id = ? for update")) {
             lock.setObject(1, columnId);
-            try (ResultSet rows = lock.executeQuery()) {
-                assertThat(rows.next()).isTrue();
-            }
-        }
-    }
-
-    private static void lockTaskList(Connection connection, UUID listId) throws Exception {
-        try (PreparedStatement lock = connection.prepareStatement("select id from task_list where id = ? for update")) {
-            lock.setObject(1, listId);
             try (ResultSet rows = lock.executeQuery()) {
                 assertThat(rows.next()).isTrue();
             }

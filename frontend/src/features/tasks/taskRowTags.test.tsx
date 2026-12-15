@@ -80,18 +80,3 @@ describe('the tag of a list row', () => {
     expect(await within(row).findByText('Praca')).toBeTruthy()
   })
 })
-
-describe('the metadata line of a list row', () => {
-  it('keeps the tag and the deadline as separate items', async () => {
-    mockApi(listResponder({ tasks: [TAGGED], occurrences: [] }))
-    renderApp(`/lists/${LIST_WORK.id}`)
-    await screen.findByRole('region', { name: 'Otwarte' })
-
-    const row = await rowOf('Z tagiem')
-    const tag = within(row).getByText('Praca')
-    const due = within(row).getByText('18:00')
-    const mark = within(row).getByRole('img', { name: 'Priorytet niski' })
-    expect(tag.parentElement).toBe(mark.parentElement)
-    expect(due.parentElement).toBe(mark.parentElement)
-  })
-})

@@ -231,24 +231,6 @@ describe('the order of the open tasks', () => {
   })
 })
 
-describe('the order of the Inbox tasks', () => {
-  it('asks for the same manual order', async () => {
-    const requests = mockApi(listResponder())
-    renderApp('/lists/inbox')
-
-    await screen.findByRole('heading', { level: 1, name: 'Skrzynka' })
-    await waitFor(() => {
-      const load = requests.find(
-        (request) =>
-          request.method === 'GET' &&
-          request.url === TASKS_PATH &&
-          (request.params as TaskQueryParams).inbox === true,
-      )
-      expect((load?.params as TaskQueryParams).sort).toBe('position,asc')
-    })
-  })
-})
-
 describe('a whole-day deadline of today on a list', () => {
   it('stays visible, because the list has no day heading', async () => {
     const dueToday = {

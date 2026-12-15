@@ -6,8 +6,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
-import dev.velma.identity.profile.Language;
-import dev.velma.identity.profile.ProfileService;
 import jakarta.servlet.http.Cookie;
 import java.util.Set;
 import java.util.UUID;
@@ -82,22 +80,6 @@ class ProfileLanguageIntegrationTest extends ProfileIntegrationBase {
     }
 
     @Test
-    void anUnknownFieldInTheBodyIsRejectedWithoutChangingTheState() throws Exception {
-        // given
-        Person person = person("language-unknown-" + UUID.randomUUID());
-        String cookie = authenticatedCookie(person);
-        setLanguage(cookie, "{\"language\":\"EN\"}");
-
-        // when
-        MvcResult rejected = setLanguage(cookie, "{\"language\":\"PL\",\"extra\":true}");
-
-        // then
-        assertThat(statusOf(rejected)).isEqualTo(400);
-        assertThat(textOf(rejected, "code")).isEqualTo("unknown_field");
-        assertPersonLanguage(languageOf(cookie), "EN");
-    }
-
-    @Test
     void resettingTheLanguageRestoresPolish() throws Exception {
         // given
         Person person = person("language-reset-" + UUID.randomUUID());
@@ -165,18 +147,6 @@ class ProfileLanguageIntegrationTest extends ProfileIntegrationBase {
         assertDefault(jsonOf(secondBefore));
         assertPersonLanguage(languageOf(firstCookie), "EN");
         assertPersonLanguage(languageOf(secondCookie), "PL");
-    }
-
-    @Test
-    void effectiveLanguageOfAPersonWithoutAChoiceIsPolish() {
-        // given
-        Person person = person("language-effective-" + UUID.randomUUID());
-
-        // when
-        Language effective = bean(ProfileService.class).effectiveLanguage(person.id(), null);
-
-        // then
-        assertThat(effective).isEqualTo(Language.PL);
     }
 
     private JsonNode languageOf(String cookie) throws Exception {

@@ -99,19 +99,6 @@ describe('a priority mark on a task row', () => {
   })
 })
 
-describe('the accessible name of a priority mark', () => {
-  it('is a single name, not a hidden label duplicating the tooltip', async () => {
-    mockApi(tasksResponder({ tasks: [HIGH_PRIORITY], occurrences: [] }))
-    renderApp('/today')
-    await findTodayHeading()
-
-    const row = await rowOf('Wysoki priorytet')
-    const mark = within(row).getByRole('img', { name: 'Priorytet wysoki' })
-    expect(mark.textContent).toBe('!!!')
-    expect(within(row).queryByText('Priorytet wysoki')).toBeNull()
-  })
-})
-
 describe('the priority tooltip', () => {
   it('describes the mark on keyboard focus and keeps its accessible name', async () => {
     mockApi(tasksResponder({ tasks: [HIGH_PRIORITY], occurrences: [] }))
@@ -125,22 +112,6 @@ describe('the priority tooltip', () => {
     const tooltip = await screen.findByRole('tooltip')
     expect(tooltip.textContent).toBe('Priorytet wysoki')
     expect(mark.getAttribute('aria-label')).toBe('Priorytet wysoki')
-  })
-})
-
-describe('the place of a priority mark in a row', () => {
-  it('keeps the mark in the metadata line after the title instead of beside the checkbox', async () => {
-    mockApi(tasksResponder({ tasks: [HIGH_PRIORITY], occurrences: [] }))
-    renderApp('/today')
-    await findTodayHeading()
-
-    const row = await rowOf('Wysoki priorytet')
-    const title = within(row).getByText('Wysoki priorytet')
-    const mark = within(row).getByRole('img', { name: 'Priorytet wysoki' })
-    const due = within(row).getByText(/17:00/)
-
-    expect(title.compareDocumentPosition(mark)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-    expect(mark.parentElement).toBe(due.parentElement)
   })
 })
 

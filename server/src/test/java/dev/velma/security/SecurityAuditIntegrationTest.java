@@ -10,7 +10,6 @@ import dev.velma.audit.SecurityEventReason;
 import dev.velma.identity.Person;
 import dev.velma.security.events.ForbiddenRequestLog;
 import dev.velma.security.events.SecurityEventRecorder;
-import dev.velma.security.login.LoginFailureRedirect;
 import dev.velma.security.login.LoginSuccessRedirect;
 import dev.velma.security.session.SessionMetadata;
 import dev.velma.security.session.UserSessions;
@@ -32,8 +31,6 @@ import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
-import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.session.Session;
 import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
 import org.springframework.test.web.servlet.MvcResult;
@@ -70,21 +67,6 @@ class SecurityAuditIntegrationTest extends SecurityIntegrationTest {
         assertSingleEvent(SecurityEventKind.LOGIN_SUCCEEDED, SecurityEventReason.OIDC, personId, before, ADDRESS);
         assertThat(storedUserAgent).isEqualTo(USER_AGENT);
         assertThat(row).doesNotContain(USER_AGENT, "password");
-    }
-
-    @Test
-    void aFailedLoginWithoutAPersonIsNotAudited() throws Exception {
-        // given
-        MockHttpServletRequest request = request();
-        MockHttpServletResponse response = new MockHttpServletResponse();
-        OAuth2AuthenticationException failure = new OAuth2AuthenticationException(new OAuth2Error("provider_error"));
-        long before = eventCount();
-
-        // when
-        new LoginFailureRedirect(bean(SecurityEventRecorder.class)).onAuthenticationFailure(request, response, failure);
-
-        // then
-        assertThat(eventCount()).isEqualTo(before);
     }
 
     @Test

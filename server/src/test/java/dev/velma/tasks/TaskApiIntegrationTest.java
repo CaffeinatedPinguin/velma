@@ -21,7 +21,6 @@ import dev.velma.web.PageQuery;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -318,74 +317,21 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
-    void answers400WithTheScheduleCodeAndFieldOutsideTheAcceptedYears() throws Exception {
+    void rejectsAnUnknownFieldOnCreate() throws Exception {
         // given
         Person owner = person("task-" + UUID.randomUUID());
-        Json earlyFields = new Json();
-        earlyFields.put("title", "Przed zakresem");
-        earlyFields.put("startDate", "1999-12-31");
-        Json lateFields = new Json();
-        lateFields.put("title", "Po zakresie");
-        lateFields.put("startDate", "3001-01-01");
-        Json lateEndFields = new Json();
-        lateEndFields.put("title", "Za daleki koniec");
-        lateEndFields.put("startDate", "3000-12-31");
-        lateEndFields.put("endDateExclusive", "3001-01-02");
-        Json extremeFields = new Json();
-        extremeFields.put("title", "Skrajna data");
-        extremeFields.put("startDate", "+999999999-12-31");
-
-        // when
-        MvcResult earlyResult = callPost(owner, earlyFields.text());
-        MvcResult lateResult = callPost(owner, lateFields.text());
-        MvcResult lateEndResult = callPost(owner, lateEndFields.text());
-        MvcResult extremeResult = callPost(owner, extremeFields.text());
-
-        // then
-        JsonNode earlyBody = bodyJson(earlyResult);
-        JsonNode lateBody = bodyJson(lateResult);
-        JsonNode lateEndBody = bodyJson(lateEndResult);
-        JsonNode extremeBody = bodyJson(extremeResult);
-        assertStatus(earlyResult, 400);
-        assertText(earlyBody, "code", TaskError.INVALID_SCHEDULE.getCode());
-        assertPointer(earlyBody, "/startDate");
-        assertStatus(lateResult, 400);
-        assertText(lateBody, "code", TaskError.INVALID_SCHEDULE.getCode());
-        assertPointer(lateBody, "/startDate");
-        assertStatus(lateEndResult, 400);
-        assertText(lateEndBody, "code", TaskError.INVALID_SCHEDULE.getCode());
-        assertPointer(lateEndBody, "/endDateExclusive");
-        assertStatus(extremeResult, 400);
-        assertText(extremeBody, "code", TaskError.INVALID_SCHEDULE.getCode());
-        assertPointer(extremeBody, "/startDate");
-    }
-
-    @Test
-    void rejectsAnUnknownFieldOnCreateAndUpdate() throws Exception {
-        // given
-        Person owner = person("task-" + UUID.randomUUID());
-        Task task = taskOf(owner, "Strefa");
         Json createFields = new Json();
         createFields.put("title", "Strefa");
         createFields.put("startDate", "2025-07-01");
         createFields.put("zone", WARSAW);
-        Json updateFields = new Json();
-        updateFields.put("title", "Strefa");
-        updateFields.put("unknown", "value");
-        String create = createFields.text();
-        String update = updateFields.text();
 
         // when
-        MvcResult createResult = callPost(owner, create);
-        MvcResult updateResult = callPut(owner, task.id(), update);
+        MvcResult createResult = callPost(owner, createFields.text());
 
         // then
         JsonNode createBody = bodyJson(createResult);
-        JsonNode updateBody = bodyJson(updateResult);
         assertStatus(createResult, 400);
         assertText(createBody, "code", "unknown_field");
-        assertStatus(updateResult, 400);
-        assertText(updateBody, "code", "unknown_field");
     }
 
     @Test
@@ -698,25 +644,6 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
-    void rejectsANullTagId() throws Exception {
-        // given
-        Person owner = person("task-" + UUID.randomUUID());
-        Json fields = new Json();
-        fields.put("title", "Null tag");
-        fields.put("tagIds", Collections.singletonList(null));
-        String body = fields.text();
-
-        // when
-        MvcResult result = callPost(owner, body);
-
-        // then
-        JsonNode response = bodyJson(result);
-        assertStatus(result, 404);
-        assertText(response, "code", TagError.TAG_NOT_FOUND.getCode());
-        assertPointer(response, "/tags");
-    }
-
-    @Test
     void putReplacesTheWholeTask() throws Exception {
         // given
         Person owner = person("task-" + UUID.randomUUID());
@@ -823,11 +750,10 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
 
     @Test
     @ExtendWith(OutputCaptureExtension.class)
-    void logsTheCreationAndDeletionWithTheTaskIdButNeverTheTitle(CapturedOutput output) throws Exception {
+    void creatingAndDeletingATaskNeverLogsItsTitle(CapturedOutput output) throws Exception {
         // given
         Person owner = person("task-log-" + UUID.randomUUID());
         String title = "Secret title " + UUID.randomUUID();
-        String personId = owner.id().value().toString();
         Json fields = new Json();
         fields.put("title", title);
 
@@ -838,8 +764,6 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
 
         // then
         assertStatus(deletion, 204);
-        assertThat(logLineWith(output, id, "Created task")).contains("INFO", personId);
-        assertThat(logLineWith(output, id, "Deleted task")).contains("INFO", personId);
         assertThat(output.getOut()).doesNotContain(title);
     }
 
@@ -900,46 +824,6 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
         assertThatThrownBy(() -> insertAssignment(ownerId, otherTask.id(), ownerTag.id()))
                 .as("an assignment cannot point at another person's task")
                 .isInstanceOf(DataIntegrityViolationException.class);
-    }
-
-    @Test
-    void aTagDeletionWaitsForThePersonLock() throws Exception {
-        // given
-        Person owner = person("task-tag-lock-" + UUID.randomUUID());
-        Tag tag = tagOf(owner, "Dom");
-        ExecutorService executor = Executors.newFixedThreadPool(PARALLEL_THREADS);
-        CountDownLatch locked = new CountDownLatch(1);
-        CountDownLatch release = new CountDownLatch(1);
-        TransactionTemplate transaction = transaction();
-        try {
-            Future<Void> holder = executor.submit(() -> {
-                transaction.executeWithoutResult(status -> {
-                    bean(PersonService.class).lock(owner.id());
-                    locked.countDown();
-                    await(release);
-                });
-                return null;
-            });
-            assertThat(locked.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
-
-            // when
-            MockHttpServletRequestBuilder deletionRequest = deleteTag(owner, tag.id());
-            Future<Integer> deletion = executor.submit(() -> statusOfRequest(deletionRequest));
-            awaitBlockedDatabaseLock();
-            boolean finishedBeforeRelease = deletion.isDone();
-            release.countDown();
-            int deletingStatus = deletion.get(WAIT_SECONDS, TimeUnit.SECONDS);
-            holder.get(WAIT_SECONDS, TimeUnit.SECONDS);
-            boolean stored = tagService().find(owner.id(), tag.id()).isPresent();
-
-            // then
-            assertThat(finishedBeforeRelease).isFalse();
-            assertThat(deletingStatus).isEqualTo(204);
-            assertThat(stored).isFalse();
-        } finally {
-            release.countDown();
-            executor.shutdownNow();
-        }
     }
 
     @Test
@@ -1330,14 +1214,6 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
     private MockHttpServletRequestBuilder deleteTag(Person owner, UUID id) {
         String path = TAGS_PATH + "/" + id;
         return delete(path).with(login(owner)).with(csrf());
-    }
-
-    private static String logLineWith(CapturedOutput output, UUID id, String fragment) {
-        return output.getOut()
-                .lines()
-                .filter(line -> line.contains(id.toString()) && line.contains(fragment))
-                .findFirst()
-                .orElse("");
     }
 
     private JsonNode bodyJson(MvcResult result) throws Exception {

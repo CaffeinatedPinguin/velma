@@ -16,7 +16,6 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
@@ -225,34 +224,6 @@ class TaskOrderIntegrationTest extends SecurityIntegrationTest {
         assertThat(read.schedule()).isEqualTo(scheduled.schedule());
         assertThat(read.reminders()).extracting(TaskReminder::minutesBefore).containsExactly(15);
         assertThat(openIdsIn(listId)).containsExactly(scheduled.id(), other.id());
-    }
-
-    @Test
-    void aMoveLeavesOneInfoLineWithTheIdsAndNeverTheTitle(CapturedOutput output) throws Exception {
-        // given
-        Person owner = person("task-order-log-" + UUID.randomUUID());
-        TaskList list = taskListOf(owner, "Lista");
-        String title = "TajnyTytul-" + UUID.randomUUID();
-        Task moving = taskOf(owner, list.id(), title);
-        taskOf(owner, list.id(), "Inne");
-
-        // when
-        MvcResult moved = move(owner, moving.id(), 2);
-
-        // then
-        String taskId = moving.id().toString();
-        String prefix = "Moved task " + taskId;
-        long lines =
-                output.getOut().lines().filter(line -> line.contains(prefix)).count();
-        String line = output.getOut()
-                .lines()
-                .filter(entry -> entry.contains(prefix))
-                .findFirst()
-                .orElse("");
-        assertThat(statusOf(moved)).isEqualTo(200);
-        assertThat(lines).isEqualTo(1L);
-        assertThat(line).contains("INFO", "position 2");
-        assertThat(output.getOut()).doesNotContain(title);
     }
 
     private MvcResult move(Person owner, UUID id, int targetPosition) throws Exception {

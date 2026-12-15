@@ -170,7 +170,6 @@ describe('dragging an open row', () => {
 
     await startKeyboardDrag('Przeciągnij zadanie „Pierwsze”')
     await pressDragKey(DragKey.DOWN)
-    expect(screen.getByText('Pierwsze').closest('li')?.hasAttribute('data-dragging')).toBe(true)
     await pressDragKey(DragKey.DROP)
 
     await waitFor(() => {

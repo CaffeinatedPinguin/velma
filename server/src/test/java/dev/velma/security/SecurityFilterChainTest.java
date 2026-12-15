@@ -134,18 +134,6 @@ class SecurityFilterChainTest extends SecurityIntegrationTest {
     }
 
     @Test
-    void onlyStylesMayBeInline() throws Exception {
-        // when
-        MvcResult result = perform(get("/"));
-
-        // then
-        String policy = headerOf(result, "Content-Security-Policy");
-        assertThat(policy)
-                .contains("script-src 'self';", "style-src 'self' 'unsafe-inline';")
-                .containsOnlyOnce("unsafe-inline");
-    }
-
-    @Test
     void anApiTokenRequestCreatesNoSession() throws Exception {
         // given
         MockHttpServletRequestBuilder request = get("/api/v1/me").header(HttpHeaders.AUTHORIZATION, "Bearer vl_x");

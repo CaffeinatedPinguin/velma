@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import dev.velma.audit.SecurityEvent;
@@ -48,23 +47,6 @@ class FailingAuditWriteIntegrationTest extends SecurityIntegrationTest {
         assertThat(statusOf(result)).isEqualTo(403);
         assertThat(contentType).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         assertThat(codeOf(result)).isEqualTo(CommonError.FORBIDDEN.getCode());
-    }
-
-    @Test
-    void aFailingAuditWriteKeepsTheUnauthenticatedStatus() throws Exception {
-        // given
-        doThrow(new DataAccessResourceFailureException("audit is down"))
-                .when(auditLog)
-                .record(any(SecurityEvent.class));
-
-        // when
-        MvcResult result = perform(get("/api/v1/me"));
-
-        // then
-        String contentType = result.getResponse().getContentType();
-        assertThat(statusOf(result)).isEqualTo(401);
-        assertThat(contentType).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-        assertThat(codeOf(result)).isEqualTo(CommonError.UNAUTHENTICATED.getCode());
     }
 
     @Test

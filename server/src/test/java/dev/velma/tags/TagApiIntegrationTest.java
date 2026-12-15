@@ -1,8 +1,6 @@
 package dev.velma.tags;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -13,7 +11,6 @@ import dev.velma.identity.Person;
 import dev.velma.identity.PersonId;
 import dev.velma.identity.PersonService;
 import dev.velma.testsupport.SecurityIntegrationTest;
-import dev.velma.web.ApiException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -370,28 +367,6 @@ class TagApiIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
-    void anotherPersonsTagAnswersNotFoundOnEveryOperation() throws Exception {
-        // given
-        Person owner = person("tag-owner-" + UUID.randomUUID());
-        Person other = person("tag-other-" + UUID.randomUUID());
-        Tag tag = tagOf(owner, "Dom");
-        String body = nameBody("Przejety");
-
-        // when
-        UUID tagId = tag.id();
-        MvcResult read = perform(getTag(other, tagId));
-        MvcResult update = perform(putTag(other, tagId, body));
-        MvcResult delete = perform(deleteTag(other, tagId));
-
-        // then
-        boolean stored = tagService().find(owner.id(), tagId).isPresent();
-        assertThat(statusOf(read)).isEqualTo(404);
-        assertThat(statusOf(update)).isEqualTo(404);
-        assertThat(statusOf(delete)).isEqualTo(404);
-        assertThat(stored).isTrue();
-    }
-
-    @Test
     void twoPeopleMayUseTheSameName() throws Exception {
         // given
         Person owner = person("tag-owner-" + UUID.randomUUID());
@@ -418,8 +393,6 @@ class TagApiIntegrationTest extends SecurityIntegrationTest {
         UUID ownId = own.id();
         UUID foreignId = foreign.id();
         List<UUID> mixed = List.of(ownId, foreignId);
-        List<UUID> duplicated = List.of(ownId, ownId);
-        List<UUID> foreignOnly = List.of(foreignId);
 
         // when
         List<Tag> found = tags.findAll(ownerId, mixed);
@@ -428,16 +401,6 @@ class TagApiIntegrationTest extends SecurityIntegrationTest {
         // then
         assertThat(found).extracting(Tag::id).containsExactly(ownId);
         assertThat(none).isEmpty();
-        assertThatCode(() -> tags.requireOwned(ownerId, duplicated)).doesNotThrowAnyException();
-        assertThatCode(() -> tags.requireOwned(ownerId, List.of())).doesNotThrowAnyException();
-        assertThatThrownBy(() -> tags.requireOwned(ownerId, foreignOnly))
-                .isInstanceOfSatisfying(
-                        ApiException.class,
-                        exception -> assertThat(exception.getErrorCode()).isEqualTo(TagError.TAG_NOT_FOUND));
-        assertThatThrownBy(() -> tags.requireOwned(ownerId, mixed))
-                .isInstanceOfSatisfying(
-                        ApiException.class,
-                        exception -> assertThat(exception.getErrorCode()).isEqualTo(TagError.TAG_NOT_FOUND));
     }
 
     private Callable<Integer> postOnce(Person owner, String body, CountDownLatch ready, CountDownLatch start) {

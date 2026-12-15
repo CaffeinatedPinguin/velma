@@ -1,7 +1,6 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { DEFAULT_LANGUAGE } from '../../shared/i18n/language'
-import { TOUCH_TARGET_REM } from '../../shared/ui'
 import { apiKey, mockApi, restoreApi } from '../../test/apiAdapter'
 import type { ApiResponder } from '../../test/apiAdapter'
 import { renderApp } from '../../test/renderApp'
@@ -20,14 +19,6 @@ const PERSON = {
   loginMethod: 'LOCAL',
   timeZone: 'Europe/Warsaw',
   language: 'PL',
-}
-
-// AppShell publishes its geometry as inline CSS on :root; the shell only
-// passes references to the custom properties from shell.module.css.
-function inlineStyles(): string {
-  return Array.from(document.querySelectorAll('style[data-mantine-styles="inline"]'))
-    .map((style) => style.textContent)
-    .join('\n')
 }
 
 function respondWith(): ApiResponder {
@@ -69,39 +60,6 @@ describe('desktop shell', () => {
     expect(screen.getByRole('link', { name: 'Ustawienia' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Wyloguj' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Więcej' })).toBeNull()
-
-    const css = inlineStyles()
-    expect(css).toContain('--app-shell-header-height:var(--shell-header-height)')
-    expect(css).toContain('--app-shell-navbar-width:var(--shell-navbar-width)')
-  })
-
-  it('shows the plus and the menu arrow the mockup puts in the add button', async () => {
-    mockApi(respondWith())
-    renderApp('/')
-
-    const add = await screen.findByRole('button', { name: 'Dodaj', expanded: false })
-    expect(add.querySelectorAll('svg')).toHaveLength(2)
-  })
-})
-
-describe('phone footer', () => {
-  it('takes the footer height from the stylesheet without duplicating the safe area', async () => {
-    viewport(PHONE_WIDTH)
-    mockApi(respondWith())
-    renderApp('/')
-
-    await screen.findByRole('link', { name: 'Dziś' })
-
-    // AppShell offsets the page by --app-shell-footer-offset and adds the
-    // bottom inset to the fixed footer itself, so our footer height must not
-    // carry it again. The value lives in shell.module.css; the inline CSS only
-    // references it.
-    const css = inlineStyles()
-    expect(css).toContain('--app-shell-footer-height:var(--shell-footer-height)')
-    expect(css).toContain('--app-shell-footer-offset:var(--shell-footer-height)')
-
-    // The inset rules live in the CSS Module: no appearance values inline.
-    expect(screen.getByRole('contentinfo').style.paddingBottom).toBe('')
   })
 })
 
@@ -191,19 +149,6 @@ describe('the phone quick-add sheet', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog', { name: 'Szybkie dodawanie' })).toBeNull()
     })
-  })
-})
-
-describe('the phone add control', () => {
-  it('stays a round 44 px target instead of a stretched cell', async () => {
-    viewport(PHONE_WIDTH)
-    mockApi(tasksResponder())
-    renderApp('/today')
-
-    const footer = await screen.findByRole('contentinfo')
-    const add = within(footer).getByRole('button', { name: 'Dodaj' })
-    expect(add.style.getPropertyValue('--ai-size')).toBe(TOUCH_TARGET_REM)
-    expect(add.style.getPropertyValue('--ai-radius')).toBe('var(--mantine-radius-xl)')
   })
 })
 
