@@ -2,6 +2,7 @@ name: velma
 services:
   postgres:
     image: postgres:17-alpine
+    container_name: postgres
     environment:
       POSTGRES_DB: velma
       # The official image makes POSTGRES_USER a superuser. It keeps its own password, used only by
@@ -29,6 +30,7 @@ services:
     build:
       context: ../..
       dockerfile: ops/app/Dockerfile
+    container_name: velma
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/velma
       # The application role, never the administrative POSTGRES_USER of the database container.
@@ -56,6 +58,7 @@ services:
     build:
       context: ../..
       dockerfile: ops/app/nginx/Dockerfile
+    container_name: nginx
     ports:
       - "${VELMA_BIND:-0.0.0.0}:${VELMA_PORT:-8080}:8080"
     healthcheck:
