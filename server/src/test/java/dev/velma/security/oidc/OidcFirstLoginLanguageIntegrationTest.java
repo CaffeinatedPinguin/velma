@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
@@ -48,6 +49,22 @@ class OidcFirstLoginLanguageIntegrationTest extends SecurityIntegrationTest {
     private static final String DEFAULT_LANGUAGE = "PL";
 
     private static final String STORED_LANGUAGE = "EN";
+
+    @Test
+    void externalAdminAuthorityDoesNotGrantInstanceAdministration() {
+        // given
+        String identity = "external-role-" + UUID.randomUUID();
+        PersonOidcUserService service = serviceWith(claims(identity, "Name"));
+
+        // when
+        PersonOidcUser principal = oidcLogin(service, null);
+
+        // then
+        assertThat(principal.getAuthorities())
+                .extracting("authority")
+                .contains("ROLE_USER")
+                .doesNotContain("ROLE_ADMIN");
+    }
 
     @Test
     void theFirstOidcLoginWithoutHeaderLeavesTheLanguageUnsetAndUsesPolish() throws Exception {
@@ -138,7 +155,7 @@ class OidcFirstLoginLanguageIntegrationTest extends SecurityIntegrationTest {
         OidcIdToken idToken =
                 new OidcIdToken(TOKEN_VALUE, issuedAt, issuedAt.plusSeconds(TOKEN_LIFETIME_SECONDS), claims);
         OidcUserAuthority authority = new OidcUserAuthority(idToken);
-        return new DefaultOidcUser(List.of(authority), idToken);
+        return new DefaultOidcUser(List.of(authority, new SimpleGrantedAuthority("ROLE_ADMIN")), idToken);
     }
 
     private static OidcUserRequest oidcRequest() {

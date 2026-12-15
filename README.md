@@ -76,8 +76,6 @@ services:
   velma:
     environment:
       - VELMA_PUBLIC_URL
-      - VELMA_SECURITY_LOCALACCOUNTS_0_USERNAME
-      - VELMA_SECURITY_LOCALACCOUNTS_0_PASSWORDHASH
       - SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_OIDC_CLIENTID
       - SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_OIDC_CLIENTSECRET
       - SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_OIDC_SCOPE
@@ -102,11 +100,13 @@ przed startem; nowy wolumen dostaje go z obrazu.
 Bez skonfigurowanej metody logowania nikt nie wejdzie do aplikacji. Wybierz konta lokalne, OIDC
 albo oba; wartości są sekretami operatora i nie trafiają do repozytorium.
 
-- Konta lokalne: `VELMA_SECURITY_LOCALACCOUNTS_<n>_USERNAME` i
-  `VELMA_SECURITY_LOCALACCOUNTS_<n>_PASSWORDHASH` (bcrypt, koszt ≥ 10), opcjonalnie
-  `VELMA_SECURITY_LOCALACCOUNTS_<n>_LINKEDISSUER` i
-  `VELMA_SECURITY_LOCALACCOUNTS_<n>_LINKEDSUBJECT` (obie albo żadna). Indeks `n` zaczyna się od 0;
-  nazwy wynikają z relaxed binding Spring Boota (kropki → `_`, myślniki usunięte).
+- Konta lokalne są w PostgreSQL. [Pierwsze konto, import i nadanie roli ADMIN](docs/operations/local-accounts.md).
+  Po zalogowaniu administrator zarządza kontami przez API sesyjne. Żądania POST wymagają
+  ciasteczka sesji i nagłówka `X-XSRF-TOKEN` z aktualnego ciasteczka `XSRF-TOKEN`.
+  Lista kont jest dostępna pod `GET /api/v1/admin/users`. Aby dodać konto, wyślij
+  `POST /api/v1/admin/users` z polami `username` i `temporaryPassword`. Aby zresetować hasło,
+  wyślij `POST /api/v1/admin/users/{id}/reset-password` z polem `temporaryPassword`.
+  Przekaż hasło osobnym bezpiecznym kanałem. Użytkownik zmieni je przy logowaniu.
 - OIDC: `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_OIDC_CLIENTID`,
   `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_OIDC_CLIENTSECRET`,
   `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_OIDC_SCOPE`,

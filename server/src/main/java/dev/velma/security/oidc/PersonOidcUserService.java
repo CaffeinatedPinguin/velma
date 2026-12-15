@@ -3,14 +3,18 @@ package dev.velma.security.oidc;
 import dev.velma.identity.IdentityLimits;
 import dev.velma.identity.IdentityLink;
 import dev.velma.identity.Person;
+import dev.velma.identity.PersonRole;
 import dev.velma.identity.PersonService;
 import dev.velma.identity.profile.Language;
 import dev.velma.security.SecurityProperties;
 import dev.velma.web.RequestLanguage;
 import dev.velma.web.RequestLanguageResolver;
 import java.net.URL;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserService;
@@ -53,7 +57,11 @@ final class PersonOidcUserService implements OAuth2UserService<OidcUserRequest, 
         Person person =
                 persons.signIn(new IdentityLink(issuer.toString(), identity), displayNameOf(user, identity), requested);
         UUID personId = person.id().value();
-        return new PersonOidcUser(user.getAuthorities(), user.getIdToken(), personId);
+        Set<SimpleGrantedAuthority> authorities = persons.roles(person.id()).stream()
+                .map(PersonRole::name)
+                .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
+                .collect(Collectors.toSet());
+        return new PersonOidcUser(authorities, user.getIdToken(), personId);
     }
 
     private String identityOf(OidcUser user) {

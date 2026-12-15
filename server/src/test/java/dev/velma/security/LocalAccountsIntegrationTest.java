@@ -1,12 +1,15 @@
 package dev.velma.security;
 
-import dev.velma.testsupport.SecurityIntegrationTest;
+import dev.velma.identity.IdentityLink;
+import dev.velma.identity.PersonService;
+import dev.velma.testsupport.PostgresIntegrationTest;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 
-/** Integration tests that need configured local accounts; the shared test context has none. */
-abstract class LocalAccountsIntegrationTest extends SecurityIntegrationTest {
+/** Seed existing credentials without forcing a password change in login-only tests. */
+abstract class LocalAccountsIntegrationTest extends PostgresIntegrationTest {
 
     static final String LOCAL_USERNAME = "local-account";
 
@@ -26,19 +29,40 @@ abstract class LocalAccountsIntegrationTest extends SecurityIntegrationTest {
 
     private static final String PASSWORD_HASH = new BCryptPasswordEncoder().encode(LOCAL_PASSWORD);
 
-    @DynamicPropertySource
-    static void localAccounts(DynamicPropertyRegistry registry) {
-        registry.add("velma.security.local-accounts[0].username", () -> LOCAL_USERNAME);
-        registry.add("velma.security.local-accounts[0].password-hash", () -> PASSWORD_HASH);
-        registry.add("velma.security.local-accounts[1].username", () -> LINKED_USERNAME);
-        registry.add("velma.security.local-accounts[1].password-hash", () -> PASSWORD_HASH);
-        registry.add("velma.security.local-accounts[1].linked-issuer", () -> LINKED_ISSUER);
-        registry.add("velma.security.local-accounts[1].linked-subject", () -> LINKED_SUBJECT);
-        registry.add("velma.security.local-accounts[2].username", () -> LANGUAGE_EN_USERNAME);
-        registry.add("velma.security.local-accounts[2].password-hash", () -> PASSWORD_HASH);
-        registry.add("velma.security.local-accounts[3].username", () -> LANGUAGE_DE_USERNAME);
-        registry.add("velma.security.local-accounts[3].password-hash", () -> PASSWORD_HASH);
-        registry.add("velma.security.local-accounts[4].username", () -> LANGUAGE_NONE_USERNAME);
-        registry.add("velma.security.local-accounts[4].password-hash", () -> PASSWORD_HASH);
+    @BeforeEach
+    void seedLocalAccounts() {
+        PersonService persons = bean(PersonService.class);
+        var linked = persons.signIn(new IdentityLink(LINKED_ISSUER, LINKED_SUBJECT), "OIDC Person", null);
+        for (String username : usernames()) {
+            jdbc().sql("""
+                            INSERT INTO local_account
+                              (id, username, password_hash, must_change_password, credential_version, created_at, updated_at)
+                            VALUES (?, ?, ?, false, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                            """)
+                    .param(UUID.randomUUID())
+                    .param(username)
+                    .param(PASSWORD_HASH)
+                    .update();
+        }
+        UUID linkedPerson = linked.id().value();
+        jdbc().sql("UPDATE local_account SET person_id = ? WHERE username = ?")
+                .param(linkedPerson)
+                .param(LINKED_USERNAME)
+                .update();
+    }
+
+    @AfterEach
+    void removeLocalAccounts() {
+        for (String username : usernames()) {
+            jdbc().sql("DELETE FROM local_account WHERE username = ?")
+                    .param(username)
+                    .update();
+        }
+    }
+
+    private static String[] usernames() {
+        return new String[] {
+            LOCAL_USERNAME, LINKED_USERNAME, LANGUAGE_EN_USERNAME, LANGUAGE_DE_USERNAME, LANGUAGE_NONE_USERNAME
+        };
     }
 }

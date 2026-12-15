@@ -1,8 +1,10 @@
 package dev.velma.security;
 
+import dev.velma.identity.PersonService;
 import dev.velma.security.events.ForbiddenRequestLog;
 import dev.velma.security.events.LogoutAudit;
 import dev.velma.security.events.UnauthorizedRequestLog;
+import dev.velma.security.local.LocalCredentialGuardFilter;
 import dev.velma.security.oidc.OidcLogin;
 import dev.velma.security.session.SessionMaxAgeFilter;
 import dev.velma.web.ApiPaths;
@@ -53,6 +55,8 @@ class SecurityConfiguration {
 
     private final SecurityProperties properties;
 
+    private final PersonService persons;
+
     private final Clock clock;
 
     @Bean
@@ -84,6 +88,8 @@ class SecurityConfiguration {
                         .permitAll()
                         .requestMatchers(ApiPaths.OAUTH2_ALL, ApiPaths.LOGIN_ALL)
                         .permitAll()
+                        .requestMatchers(ApiPaths.ADMIN_ALL)
+                        .hasRole("ADMIN")
                         .anyRequest()
                         .authenticated())
                 .csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokenRepository))
@@ -94,6 +100,8 @@ class SecurityConfiguration {
                 .headers(CspHeaderWriter::apply);
         SessionMaxAgeFilter maxAgeFilter = new SessionMaxAgeFilter(clock, properties.sessionMaxAge());
         http.addFilterBefore(maxAgeFilter, SecurityContextHolderFilter.class);
+        http.addFilterAfter(
+                new LocalCredentialGuardFilter(persons, unauthorized, forbidden), SecurityContextHolderFilter.class);
         oidcLogin.configure(http, registrations);
         return http.build();
     }

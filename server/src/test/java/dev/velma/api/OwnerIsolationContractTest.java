@@ -8,7 +8,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import dev.velma.files.FileService;
 import dev.velma.files.FileUpload;
 import dev.velma.files.StoredFile;
+import dev.velma.identity.LocalAccount;
 import dev.velma.identity.Person;
+import dev.velma.identity.PersonService;
 import dev.velma.notes.Note;
 import dev.velma.notes.NoteDraft;
 import dev.velma.notes.NoteService;
@@ -79,6 +81,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
 
     /** One fixture per operation with a path variable; a missing entry fails the test by operationId. */
     private final Map<String, IsolationFixture> fixtures = Map.ofEntries(
+            Map.entry("resetLocalPassword", this::resetLocalPassword),
             Map.entry("revokeMySession", this::revokeMySession),
             Map.entry("downloadFile", this::downloadFile),
             Map.entry("getTag", this::getTag),
@@ -169,6 +172,36 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
             String operationId = operation.operationId();
             IsolationFixture fixture = Objects.requireNonNull(fixtures.get(operationId));
             fixture.verify(operation);
+        }
+    }
+
+    private void resetLocalPassword(ContractOperation operation) throws Exception {
+        // given
+        Person other = person("unprivileged-" + UUID.randomUUID());
+        PersonService persons = bean(PersonService.class);
+        LocalAccount target = persons.createLocalAccount("reset-target-" + UUID.randomUUID(), "test-hash");
+        UUID accountId = target.accountId();
+        String path = operation.path().replace("{id}", accountId.toString());
+        MockHttpServletRequestBuilder reset = request(HttpMethod.POST, path)
+                .with(login(other))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"temporaryPassword":"a temporary password"}
+                        """);
+
+        try {
+            // when
+            MvcResult result = perform(reset);
+            LocalAccount unchanged = persons.findLocalAccount(accountId).orElseThrow();
+
+            // then
+            assertThat(statusOf(result)).isEqualTo(403);
+            assertThat(unchanged).isEqualTo(target);
+        } finally {
+            jdbc().sql("DELETE FROM local_account WHERE id = ?")
+                    .param(accountId)
+                    .update();
         }
     }
 

@@ -40,8 +40,13 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - **Moje sesje:** lista własnych sesji (utworzenie, ostatnia aktywność, przeglądarka, oznaczenie
   bieżącej); unieważnienie jednej albo wszystkich poza bieżącą. Sesja wygasa po 30 min
   bezczynności i po 12 h od zalogowania.
-- **Logowanie:** przez dostawcę OIDC albo kontem lokalnym z konfiguracji. Bez rejestracji i resetu
-  hasła w UI. Pierwsze logowanie zakłada tylko osobę: Skrzynka jest listą wirtualną, a ustawienia
+- **Logowanie** odbywa się przez OIDC albo konto lokalne w PostgreSQL. Administrator tworzy konta
+  lokalne i resetuje hasła przez API. Obie operacje ustawiają hasło tymczasowe. Po zalogowaniu
+  takim hasłem użytkownik może jedynie ustawić własne hasło albo się wylogować.
+  Użytkownik może też zmienić hasło w ustawieniach po zalogowaniu lokalnym. Podaje obecne
+  hasło i wybiera inne, o długości co najmniej 15 znaków i najwyżej 72 bajtów UTF-8.
+  W aplikacji nie ma publicznej rejestracji ani odzyskiwania hasła przez e-mail.
+  Pierwsze logowanie tworzy osobę z rolą USER. Skrzynka jest listą wirtualną, a ustawienia
   płatności nie powstają (brak ich wiersza oznacza wartości domyślne).
 
 ## 3. Tagi
@@ -110,11 +115,13 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 ## 7. Zadania
 
 ### Pola
+
 - Tytuł przycinany, 1–255 znaków; opis czystym tekstem do 1 000 000 znaków; priorytet `NONE`,
   `LOW`, `MEDIUM`, `HIGH`; lista (puste = Skrzynka); kolumna kanban (opcjonalna, nie w Skrzynce);
   tagi (najwyżej 20 różnych); harmonogram; powtarzanie; przypomnienie.
 
 ### Lista i filtry
+
 - `GET /api/v1/tasks` zwraca stronę zadań osoby. Filtry łączone I: lista albo Skrzynka, stan
   (`OPEN` domyślnie, `COMPLETED`, `ARCHIVED`, `ALL`), okno terminu (`dueFrom` i `dueTo` włącznie,
   według dnia terminu opisanego niżej, okno najwyżej 366 dni), przeterminowanie w chwili odczytu,
@@ -135,14 +142,15 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
   terminu, ma `dueDay = null` i nie trafia do okna terminu.
 
 ### Kształty harmonogramu
-| Kształt | Dane |
-|---|---|
-| brak | bez dat i godzin |
-| cały dzień, jeden dzień | data startu; koniec pusty albo dzień po starcie |
-| cały dzień, zakres | data startu i data końca **wyłącznego** (pierwszy dzień po ostatnim dniu zakresu) |
-| punkt czasowy | lokalna data i godzina startu |
-| zakres w jednym dniu | lokalny start i koniec tego samego dnia |
-| zakres wielodniowy | lokalny start i koniec w różnych dniach |
+
+| Kształt                 | Dane                                                                              |
+| ----------------------- | --------------------------------------------------------------------------------- |
+| brak                    | bez dat i godzin                                                                  |
+| cały dzień, jeden dzień | data startu; koniec pusty albo dzień po starcie                                   |
+| cały dzień, zakres      | data startu i data końca **wyłącznego** (pierwszy dzień po ostatnim dniu zakresu) |
+| punkt czasowy           | lokalna data i godzina startu                                                     |
+| zakres w jednym dniu    | lokalny start i koniec tego samego dnia                                           |
+| zakres wielodniowy      | lokalny start i koniec w różnych dniach                                           |
 
 - Harmonogram całodniowy nie ma godzin; czasowy nie ma samych dat.
 - Dopuszczalne lata każdej daty i daty z godziną to 2000–3000; jedyny wyjątek to
@@ -152,6 +160,7 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - Kształt sprawdza też ograniczenie CHECK w bazie.
 
 ### Strefa czasowa
+
 - Harmonogram zapisuje lokalne wartości i strefę IANA.
 - Nowe zadanie dostaje efektywną strefę osoby. Edycja istniejącego harmonogramu zachowuje jego
   strefę, chyba że żądanie podaje nową.
@@ -159,6 +168,7 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
   dwa razy) oznacza wcześniejszy offset.
 
 ### Przeterminowanie
+
 - Liczone na serwerze w chwili odczytu, nigdy zapisywane.
 - Przeterminowane może być tylko zadanie otwarte, niezarchiwizowane, niepowtarzalne i z terminem.
 - Termin: cały dzień → północ dnia po ostatnim dniu (dla zakresu: koniec wyłączny); punkt → start;
@@ -166,6 +176,7 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - Zadanie powtarzalne nie jest przeterminowane; przeterminowane mogą być jego wystąpienia.
 
 ### Stan
+
 - **Ukończenie i wznowienie:** idempotentne (ponowne ukończenie nic nie zmienia). Zadanie
   powtarzalne nie jest kończone w całości (400) — kończy się jego wystąpienia. Zadanie
   zarchiwizowane = 409.
@@ -177,6 +188,7 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - **Kasowanie:** fizyczne, razem z wystąpieniami, przypomnieniami i plikami.
 
 ### Ekrany
+
 - **Dziś:** zadania z terminem dziś i przeterminowane, z szybkim dodawaniem (tytuł → Enter →
   zadanie utworzone, pole wyczyszczone) i akcją „Przełóż na dziś”.
 - **Nadchodzące:** zadania i wystąpienia z przyszłymi terminami, pogrupowane po dniach.
@@ -243,6 +255,7 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 ## 10. Kanban i kolejność
 
 ### Kolumny
+
 - Kolumny należą do listy, nie do globalnej tablicy. Kolumna to organizacja, nie stan: ukończenie
   zostaje stanem zadania.
 - Akcje: dodaj, zmień nazwę, zmień kolejność, skasuj. Skasowanie kolumny przenosi jej zadania do
@@ -268,6 +281,7 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
   bez przenoszenia kart i bez sekcji ukończonych; kolumnę zmienia się w edytorze zadania.
 
 ### Kolejność zadań na liście
+
 - `PUT /api/v1/tasks/{id}/position {targetPosition}`: pozycje gęste 1..N wśród otwartych,
   niezarchiwizowanych zadań listy albo Skrzynki; cel powyżej zakresu jest przycinany, a cel
   mniejszy od 1 = 400. Odpowiedź to cała lista par `id` + pozycja po zmianie. Zadanie ukończone
@@ -286,12 +300,14 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 ## 11. Płatności
 
 ### Metody płatności
+
 - Rodzaje `CARD`, `BANK_ACCOUNT`, `PAYPAL`, `CASH`, `OTHER`. Nazwa 1–120 znaków; dla karty cztery
   ostatnie cyfry (dokładnie cztery cyfry) i data ważności; dla PayPala e-mail; dla konta nazwa banku.
 - Metoda użyta w historii rozliczeń nie pozwala zmienić czterech cyfr ani daty ważności (409).
 - Skasowanie używanej metody oznacza wycofanie (znika z wyboru, historia zostaje).
 
 ### Ustawienia przypomnień
+
 - Rodzaje: `DUE_SOON` (N dni przed terminem), `MISSING_INVOICE` (N dni od początku okresu bez
   faktury), `SERVICE_END` (N dni przed końcem usługi), `CARD_EXPIRY` (N dni przed końcem ważności
   karty). Każdy domyślnie wyłączony; N w zakresie 0–365.
@@ -300,6 +316,7 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
   wartości domyślne, a wiersz powstaje przy pierwszym zapisie.
 
 ### Usługi
+
 - Typ `SUBSCRIPTION` albo `BILL`; tytuł, opis, tagi, metoda domyślna.
 - Rytm: jednostka `DAYS`, `WEEKS`, `MONTHS`, `YEARS` × interwał, liczony od kotwicy (jak w zadaniach:
   bez dryfu). Usługa bez rytmu jest jednorazowa.
@@ -313,6 +330,7 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - Dane dostawcy i przelewu (adres strony tylko `http`/`https`, numer konta, tytuł przelewu).
 
 ### Materializacja wystąpień
+
 - Wystąpienia powstają **just-in-time**, tylko dla okresów już osiągniętych: dla `DAYS`/`WEEKS`
   data okresu ≤ dziś, dla `MONTHS`/`YEARS` miesiąc okresu ≤ bieżący miesiąc.
 - Zakres od `effectiveFrom` rytmu do daty końca usługi.
@@ -321,23 +339,26 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - Materializacja i auto-rozliczenie działają przed każdym odczytem dashboardu i w zadaniu dziennym.
 
 ### Zmiana rytmu
+
 - Nowy rytm obowiązuje od **pierwszego niewygenerowanego okresu w przyszłości**; inna data, data
   w przeszłości albo usługa jednorazowa = 409.
 - Przed zmianą historia jest dogenerowana według starego rytmu.
 
 ### Koniec i odnowienie
+
 - Data końca ucina generowanie. Anulowanie odnowienia wymaga daty końca dostępu.
 - Odnowienie tworzy nową usługę; stara kończy się w dniu kotwicy nowej. Drugie odnowienie tej
   samej usługi = 409. Usługi, która ma nowsze odnowienie, nie można skasować (409).
 
 ### Wystąpienia
-| Stan | Znaczenie |
-|---|---|
-| `EXPECTED` | czeka na zapłatę, ma termin |
-| `AWAITING_INVOICE` | czeka na fakturę, bez terminu |
-| `PAID_MANUAL` | zapłacone ręcznie, z kwotą (także 0) i walutą |
-| `AUTO_SETTLED` | rozliczone automatycznie przez velmę |
-| `SKIPPED` | pominięte (to nie jest „zapłacone 0”) |
+
+| Stan               | Znaczenie                                     |
+| ------------------ | --------------------------------------------- |
+| `EXPECTED`         | czeka na zapłatę, ma termin                   |
+| `AWAITING_INVOICE` | czeka na fakturę, bez terminu                 |
+| `PAID_MANUAL`      | zapłacone ręcznie, z kwotą (także 0) i walutą |
+| `AUTO_SETTLED`     | rozliczone automatycznie przez velmę          |
+| `SKIPPED`          | pominięte (to nie jest „zapłacone 0”)         |
 
 - **Przeterminowane** to `EXPECTED` z terminem przed dziś; liczone, nie zapisywane.
   `AWAITING_INVOICE` nigdy nie jest przeterminowane.
@@ -354,6 +375,7 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
   rytmem; dziedziczy tagi usługi.
 
 ### Dashboard
+
 - Wybrany miesiąc, filtry tagów, metody i trybu; stan w adresie (odświeżenie i „Wstecz” go
   zachowują).
 - Miesiąc wystąpienia: miesiąc terminu, a bez terminu miesiąc okresu.
@@ -367,17 +389,20 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
   (dni i tygodnie przez średni rok 365,2425 dnia).
 
 ### Prognoza
+
 - Horyzont 1, 3, 6 albo 12 miesięcy od bieżącego miesiąca.
 - Okresy niewygenerowane rzutowane z kwotą domyślną usługi (bez zapisu w bazie); wystąpienia już
   zapisane liczone z ich kwotą; okres zapisany nie jest liczony drugi raz.
 - Usługi zakończone pomijane. Nieznane kwoty jako osobny licznik, nigdy szacowane.
 
 ### Sesja rozliczania
+
 - Kolejka należnych i przeterminowanych wystąpień, przechodzona krok po kroku: „Zapłacone”,
   „Pomiń”, „Odłóż w tej sesji”, „Przypomnij później” (data nie w przeszłości).
 - Krok pokazuje dane przelewu i link do dostawcy.
 
 ### Przypomnienia płatności
+
 - Rodzaje z ustawień oraz „przypomnij później” z sesji rozliczania.
 - Klucz deduplikacji ma postać `RODZAJ:` + obiekt + data (np. usługa i termin), stały niezależnie
   od tego, czy wystąpienie już istnieje.

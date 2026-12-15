@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="person-role" author="velma">
+    <!-- postgres-only: identifiers and audit timestamps use PostgreSQL UUID and TIMESTAMPTZ. -->
+    <createTable tableName="person_role">
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="person_role_pk" nullable="false"/>
+      </column>
+      <column name="person_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="role" type="VARCHAR(16)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="created_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+      <column name="updated_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+    <addForeignKeyConstraint baseTableName="person_role"
+                             baseColumnNames="person_id"
+                             constraintName="person_role_person_fk"
+                             referencedTableName="person"
+                             referencedColumnNames="id"
+                             onDelete="CASCADE"/>
+    <addUniqueConstraint tableName="person_role"
+                         columnNames="person_id, role"
+                         constraintName="person_role_person_role_uk"/>
+    <sql>ALTER TABLE person_role ADD CONSTRAINT person_role_role_ck CHECK (role IN ('USER', 'ADMIN'))</sql>
+    <sql>INSERT INTO person_role (id, person_id, role, created_at, updated_at)
+         SELECT gen_random_uuid(), id, 'USER', created_at, updated_at FROM person</sql>
+  </changeSet>
+</databaseChangeLog>

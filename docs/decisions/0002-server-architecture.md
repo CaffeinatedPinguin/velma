@@ -9,7 +9,8 @@
 Serwer to jedna aplikacja Spring Boot ([0001](0001-stack.md)). Kod w dużej części pisze AI, a AI
 zapomina o zasadach, więc granice i konwencje mają pilnować testy, nie review. Wzorem jest ADR 0005
 wakey: moduły według funkcji, publiczny tylko pakiet główny, porty tylko tam, gdzie się opłacają.
-Velma nie ma ról ani podziału na procesy, więc mapa ról z wakey znika (D19). Decyzje zapadły
+Velma działa w jednym procesie. Role osoby i dostęp do zarządzania kontami określa
+[ADR 0005](0005-auth-and-security.md). Pierwotne decyzje zapadły
 w grill-me 2026-11-30.
 
 ## Decision
@@ -37,7 +38,7 @@ w grill-me 2026-11-30.
 | `web` | błędy RFC 9457, `PageQuery`/`PageResponse`, `CurrentUser`, argument resolvery aktora, konfiguracja OpenAPI | — |
 | `persistence` | `BaseEntity` (wspólne `id`, `created_at`, `updated_at`) i konfiguracja audytu Spring Data z `DateTimeProvider` na `Clock` | — |
 | `audit` | zdarzenia bezpieczeństwa (zapis, odczyt dla „Moje sesje”) | web |
-| `identity` | `Person`, powiązania tożsamości (issuer + wartość claimu), strefa czasowa i język osoby; pierwsze logowanie zakłada tylko osobę | web, persistence |
+| `identity` | konta lokalne i role osoby, `Person`, powiązania tożsamości (issuer + wartość claimu), strefa czasowa i język osoby; pierwsze logowanie tworzy osobę z rolą USER | web, persistence |
 | `security` | łańcuchy filtrów, OIDC, konta lokalne, sesje, CSRF, nagłówki, łańcuch tokenów API (etap 6) | web, identity, audit, tokens |
 | `background` | harmonogram zadań na schedulerze Spring Boota, interfejs `BackgroundTask` | — |
 | `notifications` | port `NotificationChannel`, `LogNotificationChannel`, kanał Pushover z kluczami osoby szyfrowanymi po stronie serwera, tabela dostaw z roszczeniem, zadania dostaw i retencji, anulowanie oczekujących dostaw po prefiksie klucza | web, identity, background, persistence |

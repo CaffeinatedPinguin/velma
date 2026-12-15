@@ -2,6 +2,41 @@
 // Source: api/openapi/public.json
 
 export interface paths {
+    "/api/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List local accounts */
+        get: operations["listLocalUsers"];
+        put?: never;
+        /** Create a local account with a temporary password */
+        post: operations["createLocalUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a new password and end all sessions of the person */
+        post: operations["resetLocalPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -11,7 +46,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sign in with a configured local account */
+        /** Sign in with a local account */
         post: operations["logInLocally"];
         delete?: never;
         options?: never;
@@ -64,6 +99,23 @@ export interface paths {
         get: operations["getMe"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/change-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change the local password of the caller */
+        post: operations["changeMyPassword"];
         delete?: never;
         options?: never;
         head?: never;
@@ -575,7 +627,7 @@ export interface components {
     schemas: {
         ApiException: {
             /** @enum {string} */
-            code: "file_too_large" | "file_type_not_allowed" | "file_name_invalid" | "note_not_found" | "note_archived" | "note_content_invalid" | "note_title_invalid" | "note_tags_invalid" | "note_flags_invalid" | "append_request_conflict" | "notification_encryption_unavailable" | "pushover_not_configured" | "pushover_test_failed" | "invalid_credentials" | "tag_not_found" | "tag_name_taken" | "tag_name_invalid" | "task_list_not_found" | "task_list_name_invalid" | "task_list_position_invalid" | "kanban_column_not_found" | "kanban_column_name_invalid" | "kanban_column_position_invalid" | "kanban_column_not_in_list" | "task_list_not_empty" | "task_not_found" | "task_archived" | "task_not_active" | "task_not_reorderable" | "task_position_invalid" | "task_title_invalid" | "task_description_invalid" | "task_zone_invalid" | "task_tags_too_many" | "invalid_task_filter" | "invalid_schedule" | "invalid_schedule_range" | "recurrence_requires_schedule" | "recurrence_not_allowed_for_multi_day_range" | "recurrence_weekdays_anchor_invalid" | "invalid_occurrence_window" | "occurrence_not_in_series" | "task_not_recurring" | "occurrence_status_invalid" | "invalid_reminder" | "reminder_requires_schedule" | "reminder_not_allowed_for_range" | "bad_request" | "validation_failed" | "invalid_body" | "unknown_field" | "invalid_sort" | "valid_time_zone" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "not_acceptable" | "unsupported_media_type" | "payload_too_large" | "too_many_requests" | "internal_error";
+            code: "file_too_large" | "file_type_not_allowed" | "file_name_invalid" | "note_not_found" | "note_archived" | "note_content_invalid" | "note_title_invalid" | "note_tags_invalid" | "note_flags_invalid" | "append_request_conflict" | "notification_encryption_unavailable" | "pushover_not_configured" | "pushover_test_failed" | "invalid_credentials" | "local_username_taken" | "credential_conflict" | "password_change_required" | "invalid_password" | "password_mismatch" | "tag_not_found" | "tag_name_taken" | "tag_name_invalid" | "task_list_not_found" | "task_list_name_invalid" | "task_list_position_invalid" | "kanban_column_not_found" | "kanban_column_name_invalid" | "kanban_column_position_invalid" | "kanban_column_not_in_list" | "task_list_not_empty" | "task_not_found" | "task_archived" | "task_not_active" | "task_not_reorderable" | "task_position_invalid" | "task_title_invalid" | "task_description_invalid" | "task_zone_invalid" | "task_tags_too_many" | "invalid_task_filter" | "invalid_schedule" | "invalid_schedule_range" | "recurrence_requires_schedule" | "recurrence_not_allowed_for_multi_day_range" | "recurrence_weekdays_anchor_invalid" | "invalid_occurrence_window" | "occurrence_not_in_series" | "task_not_recurring" | "occurrence_status_invalid" | "invalid_reminder" | "reminder_requires_schedule" | "reminder_not_allowed_for_range" | "bad_request" | "validation_failed" | "invalid_body" | "unknown_field" | "invalid_sort" | "valid_time_zone" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "not_acceptable" | "unsupported_media_type" | "payload_too_large" | "too_many_requests" | "internal_error";
             detail: string;
             errors: {
                 code: string;
@@ -601,6 +653,10 @@ export interface components {
                 [key: string]: unknown;
             };
             pointer: string;
+        };
+        ChangePasswordRequest: {
+            currentPassword: string;
+            newPassword: string;
         };
         KanbanCardRequest: {
             /**
@@ -667,8 +723,14 @@ export interface components {
             /** @description The language stored for the person; null means not chosen yet */
             language?: components["schemas"]["Language"] | null;
         };
+        LocalUserResponse: {
+            /** Format: uuid */
+            id: string;
+            mustChangePassword: boolean;
+            username: string;
+        };
         LoginOptionsResponse: {
-            /** @description Whether at least one local account is configured */
+            /** @description Whether at least one local account exists */
             local: boolean;
             /** @description Whether an OIDC provider is configured */
             oidc: boolean;
@@ -695,8 +757,14 @@ export interface components {
              * @enum {string}
              */
             loginMethod: "OIDC" | "LOCAL";
+            /** @description Whether this local session requires a password change */
+            mustChangePassword: boolean;
             /** @description The effective time zone of the person */
             timeZone: string;
+        };
+        NewLocalAccountRequest: {
+            temporaryPassword: string;
+            username: string;
         };
         NoteAppendRequest: {
             /** @description The plain-text fragment to append, stored exactly as sent */
@@ -829,6 +897,9 @@ export interface components {
         };
         /** @enum {string} */
         Recurrence: "DAILY" | "WEEKDAYS" | "WEEKLY" | "MONTHLY" | "YEARLY";
+        ResetPasswordRequest: {
+            temporaryPassword: string;
+        };
         SessionResponse: {
             /** Format: date-time */
             createdAt: string;
@@ -1159,6 +1230,173 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listLocalUsers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The local accounts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalUserResponse"][];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Administrator role required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    createLocalUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewLocalAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalUserResponse"];
+                };
+            };
+            /** @description Invalid username or temporary password. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Username taken. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    resetLocalPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid temporary password. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Unknown local account. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The password changed concurrently. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
     logInLocally: {
         parameters: {
             query?: never;
@@ -1197,7 +1435,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ApiException"];
                 };
             };
-            /** @description Local accounts are not configured. */
+            /** @description There are no local accounts. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1293,6 +1531,55 @@ export interface operations {
             };
             /** @description Authentication is required. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    changeMyPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The current or new password is invalid for this session. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

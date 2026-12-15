@@ -43,8 +43,8 @@ class SecurityEventRecorderTest {
     void anEventWithAPersonIsStoredWithoutAWarning(CapturedOutput output) {
         // given
         UUID personId = UUID.randomUUID();
-        Authentication authentication =
-                UsernamePasswordAuthenticationToken.authenticated(new LocalPersonUser(personId), null, List.of());
+        Authentication authentication = UsernamePasswordAuthenticationToken.authenticated(
+                new LocalPersonUser(personId, UUID.randomUUID(), 0, false), null, List.of());
 
         // when
         recorder.record(SecurityEventKind.LOGIN_SUCCEEDED, SecurityEventReason.LOCAL, authentication, ADDRESS);

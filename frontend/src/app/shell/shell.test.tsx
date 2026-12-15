@@ -17,6 +17,7 @@ const PERSON = {
   id: '3f1d1c4e-0000-4000-8000-000000000001',
   displayName: 'Anna',
   loginMethod: 'LOCAL',
+  mustChangePassword: false,
   timeZone: 'Europe/Warsaw',
   language: 'PL',
 }

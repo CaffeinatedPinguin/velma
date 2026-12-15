@@ -2,6 +2,7 @@ import { operationPath, serverClient } from '../../../shared/api'
 import type {
   GetLoginOptionsResponse,
   GetMeResponse,
+  ChangeMyPasswordRequest,
   LogInLocallyRequest,
 } from '../../../shared/api/generated/types'
 import { LOGOUT_PATH } from '../paths'
@@ -20,6 +21,10 @@ export async function logInLocally(request: LogInLocallyRequest): Promise<void> 
 export async function getMe(): Promise<GetMeResponse> {
   const response = await serverClient.get<GetMeResponse>(operationPath('getMe', {}))
   return response.data
+}
+
+export async function changeMyPassword(request: ChangeMyPasswordRequest): Promise<void> {
+  await serverClient.post<unknown>(operationPath('changeMyPassword', {}), request)
 }
 
 // Sign-out is not part of the OpenAPI contract, so it takes its path from the

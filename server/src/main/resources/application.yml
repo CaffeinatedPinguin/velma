@@ -134,7 +134,6 @@ velma:
     # this property explicitly.
     identity-claim: sub
     session-max-age: 12h
-    local-accounts: []
 
 logging:
   pattern:

@@ -1,0 +1,127 @@
+package dev.velma.security;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.velma.testsupport.TestHttpClient;
+import dev.velma.web.ApiPaths;
+import java.net.http.HttpResponse;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+
+class LocalUserAdminIntegrationTest extends LocalAccountsIntegrationTest {
+
+    private static final ObjectMapper MAPPER = JsonMapper.builder().build();
+    private static final String TEMPORARY = "initial temporary password";
+    private static final String REPLACEMENT = "replacement temporary password";
+
+    private final String username = "created-" + UUID.randomUUID();
+    private final UUID grant = UUID.randomUUID();
+
+    @LocalServerPort
+    private int port;
+
+    @AfterEach
+    void cleanUpGrantAndAccount() {
+        jdbc().sql("DELETE FROM person_role WHERE id = ?").param(grant).update();
+        jdbc().sql("DELETE FROM local_account WHERE username = ?")
+                .param(username)
+                .update();
+    }
+
+    @Test
+    void ordinaryUsersCannotManageLocalAccounts() throws Exception {
+        // given
+        TestHttpClient client = signIn(LOCAL_USERNAME, LOCAL_PASSWORD);
+
+        // when
+        HttpResponse<String> list = client.get(ApiPaths.ADMIN_USERS);
+        HttpResponse<String> create = client.post(ApiPaths.ADMIN_USERS, creationBody());
+        String accountId = UUID.randomUUID().toString();
+        HttpResponse<String> reset = client.post(resetPath(accountId), resetBody());
+
+        // then
+        assertThat(list.statusCode()).isEqualTo(403);
+        assertThat(create.statusCode()).isEqualTo(403);
+        assertThat(reset.statusCode()).isEqualTo(403);
+    }
+
+    @Test
+    void administratorCreatesAndResetsAnAccountWithoutExposingCredentials() throws Exception {
+        // given
+        grantAdmin();
+        TestHttpClient admin = signIn(LINKED_USERNAME, LOCAL_PASSWORD);
+
+        // when
+        HttpResponse<String> created = admin.post(ApiPaths.ADMIN_USERS, creationBody());
+        HttpResponse<String> duplicate = admin.post(ApiPaths.ADMIN_USERS, creationBody());
+        HttpResponse<String> list = admin.get(ApiPaths.ADMIN_USERS);
+
+        // then
+        assertThat(created.statusCode()).isEqualTo(201);
+        assertThat(created.body())
+                .contains(username, "\"mustChangePassword\":true")
+                .doesNotContain(TEMPORARY, "passwordHash");
+        assertThat(duplicate.statusCode()).isEqualTo(409);
+        assertThat(list.statusCode()).isEqualTo(200);
+        assertThat(list.body()).contains(username).doesNotContain(TEMPORARY, "passwordHash");
+
+        // when
+        String id = MAPPER.readTree(created.body()).required("id").asString();
+        TestHttpClient first = signIn(username, TEMPORARY);
+        TestHttpClient second = signIn(username, TEMPORARY);
+        String firstProfile = first.get(ApiPaths.ME).body();
+        String person = MAPPER.readTree(firstProfile).required("id").asString();
+        HttpResponse<String> reset = admin.post(resetPath(id), resetBody());
+
+        // then
+        assertThat(reset.statusCode()).isEqualTo(204);
+        HttpResponse<String> firstSession = first.get(ApiPaths.ME);
+        assertThat(firstSession.statusCode()).isEqualTo(401);
+        HttpResponse<String> secondSession = second.get(ApiPaths.ME);
+        assertThat(secondSession.statusCode()).isEqualTo(401);
+        TestHttpClient old = new TestHttpClient(port);
+        old.get(ApiPaths.AUTH_OPTIONS);
+        HttpResponse<String> rejected = old.post(ApiPaths.AUTH_LOGIN, loginBody(username, TEMPORARY));
+        assertThat(rejected.statusCode()).isEqualTo(401);
+        TestHttpClient replacement = signIn(username, REPLACEMENT);
+        HttpResponse<String> profile = replacement.get(ApiPaths.ME);
+        assertThat(profile.body()).contains(person, "\"mustChangePassword\":true");
+    }
+
+    private void grantAdmin() {
+        jdbc().sql("""
+                INSERT INTO person_role (id, person_id, role, created_at, updated_at)
+                SELECT ?, person_id, 'ADMIN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+                FROM local_account WHERE username = ?
+                """).param(grant).param(LINKED_USERNAME).update();
+    }
+
+    private TestHttpClient signIn(String login, String password) throws Exception {
+        TestHttpClient client = new TestHttpClient(port);
+        client.get(ApiPaths.AUTH_OPTIONS);
+        HttpResponse<String> result = client.post(ApiPaths.AUTH_LOGIN, loginBody(login, password));
+        assertThat(result.statusCode()).isEqualTo(204);
+        return client;
+    }
+
+    private static String loginBody(String login, String password) {
+        return MAPPER.writeValueAsString(Map.of("username", login, "password", password));
+    }
+
+    private String creationBody() {
+        return MAPPER.writeValueAsString(Map.of("username", username, "temporaryPassword", TEMPORARY));
+    }
+
+    private static String resetPath(String id) {
+        return ApiPaths.ADMIN_USERS + "/" + id + "/reset-password";
+    }
+
+    private static String resetBody() {
+        return MAPPER.writeValueAsString(Map.of("temporaryPassword", REPLACEMENT));
+    }
+}

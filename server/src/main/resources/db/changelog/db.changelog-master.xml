@@ -31,4 +31,6 @@
   <include file="db/changelog/changes/0022-note.xml"/>
   <include file="db/changelog/changes/0023-note-append-snapshot.xml"/>
   <include file="db/changelog/changes/0024-notification-delivery-claim-token.xml"/>
+  <include file="db/changelog/changes/0025-person-role.xml"/>
+  <include file="db/changelog/changes/0026-local-account.xml"/>
 </databaseChangeLog>

@@ -9,8 +9,8 @@
 Velma przechowuje prywatne notatki, zadania i dane płatności, a repozytorium jest publiczne.
 Bezpieczeństwo ma działać od pierwszego żądania i być udowodnione testami, nie konfiguracją.
 Model logowania pochodzi z ADR 0006 wakey (OIDC po stronie serwera, sesja w bazie, żadnych tokenów
-w przeglądarce); velma dokłada konta lokalne z konfiguracji, bo część instalacji nie ma dostawcy
-OIDC. Velma nie ma ról ani współdzielenia: każdy rekord należy do jednej osoby. Decyzje zapadły
+w przeglądarce); velma dokłada konta lokalne w PostgreSQL, bo część instalacji nie ma dostawcy
+OIDC. Rola ADMIN pozwala zarządzać kontami. Dane aplikacji nadal należą do jednej osoby. Decyzje zapadły
 w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
 
 ## Decision
@@ -35,14 +35,20 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
   nie ma wartości dostawcy. Bez dostawcy aplikacja wstaje z samymi kontami lokalnymi. Jak włączyć
   PKCE w zainstalowanej wersji Spring Security, sprawdź w jej dokumentacji (w wakey: customizer
   rejestracji z `requireProofKey(true)`).
-- **Konta lokalne z konfiguracji:** lista `velma.security.local-accounts[*]`; każdy wpis ma
-  `username`, `password-hash` (bcrypt, koszt ≥ 10, podany w zmiennych środowiska) i opcjonalnie
-  parę `linked-issuer` + `linked-subject` (obie albo żadna), która łączy konto lokalne z tożsamością
-  OIDC (ta sama osoba). Bez rejestracji, zmiany i resetu hasła w UI. Konto lokalne ma issuer
-  `local`.
+- **Konta lokalne** są w PostgreSQL. [Instrukcja operatora](../operations/local-accounts.md) opisuje
+  import, pierwsze konto i nadanie ADMIN. Role USER i ADMIN należą do osoby i obowiązują
+  po logowaniu lokalnym oraz OIDC. Velma rozstrzyga o dostępie do `/api/v1/admin/**` przez
+  Spring Security i `hasRole("ADMIN")`. Nie ma publicznej rejestracji ani resetu przez e-mail.
+- **Hasło tymczasowe** administrator nadaje przy utworzeniu konta i resecie. Po lokalnym logowaniu
+  dostępne są wtedy tylko `GET /api/v1/me`, `POST /api/v1/me/change-password` i wylogowanie.
+  Pozostałe operacje zwracają 403 z kodem `password_change_required`. Logowanie przez OIDC
+  pozostaje niezależne. Zmiana własnego hasła wymaga aktualnego hasła i odmiennego nowego.
+  Nowe hasła mają co najmniej 15 znaków. Reset kończy wszystkie sesje osoby, zmiana własnego
+  hasła zachowuje bieżącą sesję po rotacji i kończy pozostałe.
 - Hasła lokalne: hasło dłuższe niż 72 bajty w UTF-8 jest odrzucane; dla nieznanego loginu serwer
-  i tak porównuje hasło z atrapą hasha (stały czas, bez wycieku istnienia loginu).
-- **Tożsamość:** osoba (`Person`) jest powiązana z parą `(issuer, wartość claimu)`. Domyślnie claim
+  porównuje hasło z atrapą bcrypt o koszcie 12. Ten sam koszt stosuje dla nowych haseł.
+  Importowane hashe zachowują swój koszt do czasu zmiany hasła.
+- **Tożsamość OIDC:** osoba (`Person`) jest powiązana z parą `(issuer, wartość claimu)`. Domyślnie claim
   to `sub`, więc kluczem jest para `(iss, sub)`, którą OIDC gwarantuje jako stabilną i unikalną;
   `preferred_username` może się zmienić albo zostać przydzielony innej osobie. Claim jest
   konfigurowalny (`velma.security.identity-claim`); jawne ustawienie `preferred_username` jest
@@ -93,7 +99,7 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
 
 ### Audyt (D16)
 - W bazie zapisujemy **tylko zdarzenia bezpieczeństwa z rozpoznaną osobą**: logowanie udane,
-  wylogowanie, unieważnienie sesji, odmowa dostępu (403, odrzucony CSRF). Wpis ma czas, osobę,
+  utworzenie konta lokalnego, reset i zmiana hasła, wylogowanie, unieważnienie sesji, odmowa dostępu (403, odrzucony CSRF). Wpis ma czas, osobę,
   rodzaj, powód z zamkniętej listy i adres klienta.
 - Zdarzenie bez osoby (anonimowe 403/CSRF, nieudane logowanie lokalne lub OIDC, także
   `AnonymousAuthenticationToken`) **nie trafia do bazy**. Zostaje w logu jako WARN z powodem

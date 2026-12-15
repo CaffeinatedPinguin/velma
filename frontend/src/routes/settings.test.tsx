@@ -2,6 +2,7 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import i18n from '../app/i18n'
 import type { GetLanguageResponse } from '../shared/api/generated/types'
+import { operationPath } from '../shared/api'
 import { Language } from '../shared/i18n/language'
 import { apiKey, mockApi, restoreApi } from '../test/apiAdapter'
 import type { ApiRequest, ApiResponder } from '../test/apiAdapter'
@@ -9,7 +10,7 @@ import { renderApp } from '../test/renderApp'
 import { OCCURRENCES_PATH, TASKS_PATH, taskPage } from '../test/tasksApi'
 import { DESKTOP_WIDTH, PHONE_WIDTH, viewport } from '../test/viewport'
 
-const ME_PATH = ['', 'api', 'v1', 'me'].join('/')
+const ME_PATH = operationPath('getMe', {})
 const LANGUAGE_PATH = ['', 'api', 'v1', 'profile', 'language'].join('/')
 const TIME_ZONE_PATH = ['', 'api', 'v1', 'profile', 'timezone'].join('/')
 const SESSIONS_PATH = ['', 'api', 'v1', 'me', 'sessions'].join('/')
@@ -18,6 +19,7 @@ const PERSON = {
   id: '3f1d1c4e-0000-4000-8000-000000000001',
   displayName: 'Anna',
   loginMethod: 'LOCAL',
+  mustChangePassword: false,
   timeZone: 'Europe/Warsaw',
   language: 'PL',
 }
@@ -31,11 +33,14 @@ const SESSION = {
   current: true,
 }
 
-function respondWith(): ApiResponder {
+const LOGIN_METHOD = { LOCAL: 'LOCAL', OIDC: 'OIDC' } as const
+type LoginMethod = (typeof LOGIN_METHOD)[keyof typeof LOGIN_METHOD]
+
+function respondWith(loginMethod: LoginMethod = LOGIN_METHOD.LOCAL): ApiResponder {
   return (request) => {
     const key = apiKey(request.method, request.url)
     if (key === apiKey('GET', ME_PATH)) {
-      return { status: 200, data: PERSON }
+      return { status: 200, data: { ...PERSON, loginMethod } }
     }
     if (key === apiKey('GET', LANGUAGE_PATH)) {
       return { status: 200, data: { effectiveLanguage: 'PL', language: null } }
@@ -150,6 +155,15 @@ describe('settings screen', () => {
     renderApp('/settings')
 
     await expectSettingsSections()
+    expect(screen.getByRole('heading', { level: 2, name: 'Zmień hasło' })).toBeTruthy()
+  })
+
+  it('does not show local password controls for SSO accounts', async () => {
+    mockApi(respondWith(LOGIN_METHOD.OIDC))
+    renderApp('/settings')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ustawienia' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { level: 2, name: 'Zmień hasło' })).toBeNull()
   })
 
   it('keeps the language that the reset reports after navigation', async () => {

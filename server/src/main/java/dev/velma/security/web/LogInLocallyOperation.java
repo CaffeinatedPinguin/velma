@@ -9,5 +9,5 @@ import java.lang.annotation.Target;
 /** The OpenAPI operation of the local login endpoint (ADR 0004). */
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
-@Operation(operationId = "logInLocally", summary = "Sign in with a configured local account")
+@Operation(operationId = "logInLocally", summary = "Sign in with a local account")
 @interface LogInLocallyOperation {}

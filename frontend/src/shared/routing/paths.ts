@@ -3,6 +3,7 @@
 export const RoutePath = {
   HOME: '/',
   LOGIN: '/login',
+  CHANGE_PASSWORD: '/change-password',
   LOGGED_OUT: '/logged-out',
   TODAY: '/today',
   TASK_DETAIL: '/tasks/$taskId',
