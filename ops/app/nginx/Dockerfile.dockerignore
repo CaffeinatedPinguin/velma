@@ -10,4 +10,8 @@
 !frontend/vite.config.ts
 !frontend/scripts/**
 !frontend/src/**
+# Test-only edits should not invalidate the production build. make check uses the full tree.
+frontend/src/test/**
+frontend/src/**/*.test.*
+frontend/src/**/*.spec.*
 !ops/app/nginx/*.conf

@@ -50,8 +50,7 @@ Domain: backend and frontend (the maintainer's generic rules live outside this r
 
 ## Verify
 
-- `make docs` — checks the documentation links.
-- `make run S=java A="verify"` (compiler, format, Checkstyle and ArchUnit rules plus all tests) and the frontend checks in `ops/README.md`. The rules they enforce are listed in `docs/decisions/0006-static-checks.md`.
+- `make check` checks documentation links, tooling, frontend and backend. For links alone run `bash scripts/ci.sh`. The rules are listed in `docs/decisions/0006-static-checks.md`.
 
 ## Never
 

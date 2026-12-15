@@ -4,22 +4,28 @@ Run from the repository root with Git, Bash, GNU Make and Docker Compose.
 Follow the [first start instructions](../README.md#uruchomienie) to configure the database and login.
 
 Run the same targets on both systems. GNU Make loads `ops/make/windows.mk` on Windows
-(`OS=Windows_NT`) for Git Bash and Docker Desktop. On Debian and other Linux hosts,
+(`OS=Windows_NT`). From PowerShell or Git Bash, Make uses `git var GIT_SHELL_PATH`
+to locate Bash and awk from Git for Windows. This leaves the parent shell's PATH unchanged.
+On Debian and other Linux hosts,
 `ops/make/debian.mk` selects Bash and passes the host UID, GID and Docker socket group
 to development containers. All recipes stay in the root `Makefile`.
 
 | Command | Result |
 |---|---|
-| `make doctor` | Check the Docker daemon and validate both Compose models |
-| `make backend` | Build only the distroless API image |
-| `make frontend` | Build only the nginx image with the static frontend |
-| `make build` | Build both images without starting services or requiring database credentials |
+| `make` | Show help |
 | `make up` | Build from source, start the stack and wait for the nginx probe of the API |
-| `make status`, `make logs` | Inspect the stack or follow its logs |
 | `make down` | Stop the stack and retain the volumes |
+| `make logs` | Follow the last 100 log lines and new entries |
+| `make build` | Build both images without credentials, or select `S=backend` or `S=frontend` |
+| `make dev` | Install dependencies from the lockfile and start Vite |
+| `make check` | Check docs, tooling, frontend and backend |
+| `make fast` | Check changes since `origin/main` or a custom `BASE` |
+| `make format BASE=origin/main` | Format changed files |
+| `make run S=java A="verify"` | Run Maven or use `S=node` for pnpm |
 
-`app-up` and `app-down` remain aliases. If startup times out, inspect `make status` and
-`make logs`. The stack stays available for diagnosis.
+If startup times out, run `docker compose --project-directory ops/app ps -a` and `make logs`.
+Use `docker version` to check the daemon and `docker compose --project-directory ops/app config -q`
+to validate the application configuration without printing secrets.
 
 Both Dockerfiles use the repository root as the build context with separate allowlists.
 Each runtime image copies its own output directly from its build stage. The image builds
@@ -42,7 +48,7 @@ same BuildKit builder across runs. Its cache survives `make down` but can be evi
 With the database configured, `docker compose up -d --build --wait --wait-timeout 120`
 from `ops/app` also works on a clean checkout.
 
-For frontend development run `make install` once, then `make dev` for Vite on port 5173.
+For frontend development run `make up`, then `make dev` for Vite on port 5173.
 Vite proxies to the host's nginx on port 8080. For a different port, export `VELMA_PORT`
 in the shell running both commands, or set `DEV_BACKEND_URL` for Vite explicitly.
 The development stack does not load application secrets from `ops/app/.env`.
@@ -51,7 +57,7 @@ The development stack does not load application secrets from `ops/app/.env`.
 
 ```sh
 make check
-make tooling
+bash scripts/ci.sh
 make run S=node A="format:check"
 make run S=java A="verify"
 ```
@@ -126,7 +132,7 @@ prints `git diff --stat`. It formats the mounted checkout, never the whole repos
 ## Tooling tests
 
 ```sh
-make tooling
+bash ops/dev/test.sh
 ```
 
 `ops/dev/test.sh` needs only bash, git, GNU make and coreutils: syntax checks, shellcheck and
@@ -146,4 +152,4 @@ make run S=node A="generate:api"
 
 The Java service mounts the Docker socket for Testcontainers. This grants access to the Docker daemon. Docker Desktop must be running; on Linux the container must be able to access the daemon socket. Dependencies and node_modules are stored in Docker volumes.
 
-Run `make help` for the available targets. Development containers use the host UID and GID on Linux and isolate volumes per checkout. On Windows, use Git Bash with GNU Make on PATH.
+Run `make help` for the available targets. Development containers use the host UID and GID on Linux and isolate volumes per checkout. On Windows, keep GNU Make and Git for Windows on PATH.

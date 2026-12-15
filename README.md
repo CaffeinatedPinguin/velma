@@ -20,7 +20,8 @@ Szczegóły i uzasadnienia: [docs/index.md](docs/index.md).
 
 Do uruchomienia z pobranych źródeł wystarczy Docker z BuildKit i Compose obsługującym
 `up --wait --wait-timeout`. Skróty `make` i testy developerskie wymagają też GNU Make, Bash i Git.
-Na Windows użyj Git Bash z GNU Make w PATH.
+Na Windows uruchamiaj polecenia w PowerShell lub Git Bash. Wystarczy, że `git` z Git for Windows
+i GNU Make są w `PATH`. Make sam odnajdzie Bash i awk z instalacji Git.
 
 1. W pliku `ops/app/.env` ustaw `VELMA_DB_USER=velma` i dwa różne losowe hasła
    `VELMA_DB_ADMIN_PASSWORD` i `VELMA_DB_PASSWORD`. Zachowaj je przy kolejnych uruchomieniach.
@@ -33,7 +34,11 @@ Każdy Dockerfile buduje aplikację ze źródeł. JAR trafia do obrazu serwera, 
 do nginx. BuildKit przechowuje cache zależności. `make build` buduje oba obrazy bez uruchamiania
 usług i bez konfiguracji bazy. Po zmianie kodu ponów `make up`, które czeka na odpowiedź API
 przez nginx. Testy uruchamia `make check`.
-`make status` pokazuje stan, `make logs` śledzi logi, a `make down` zatrzymuje stos i zachowuje dane.
+`make logs` śledzi logi, a `make down` zatrzymuje stos i zachowuje dane.
+Stan kontenerów sprawdzisz przez `docker compose --project-directory ops/app ps -a`.
+Do pracy nad frontendem uruchom w drugim terminalu `make dev`. Polecenie instaluje zależności
+i uruchamia Vite na [localhost:5173](http://localhost:5173). Jeśli zmienisz port nginx w pliku
+`ops/app/.env`, przekaż ten sam port do Vite, np. `make dev VELMA_PORT=8081`.
 Więcej poleceń opisuje [instrukcja developerska](ops/README.md).
 
 Domyślnie nginx publikuje port 8080 na wszystkich interfejsach IPv4 (`0.0.0.0:8080`).
