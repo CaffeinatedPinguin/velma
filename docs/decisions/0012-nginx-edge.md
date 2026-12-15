@@ -9,8 +9,7 @@
 ADR 0001 zakładał jeden obraz: zbudowany frontend trafiał jako zasoby statyczne do jara, a Spring Boot
 serwował SPA i API z jednego originu. To wiązało cykl wydania frontendu z obrazem serwera, kazało
 serwerowi odpowiadać za cache i nagłówki plików statycznych oraz zostawiało w jarze treści, których
-serwer nie potrzebuje. Etap 1 ma już frontend budowany poza Dockerem, tak jak jar, więc można rozdzielić
-role: serwer odpowiada tylko za API i bezpieczeństwo, a nginx za pliki i ruch zewnętrzny.
+serwer nie potrzebuje. Serwer odpowiada teraz za API i bezpieczeństwo, a nginx za pliki i ruch zewnętrzny.
 
 Repozytorium jest publiczne, więc konfiguracja nie zawiera nazw hostów ani adresów konkretnego
 wdrożenia. Wszystkie dyrektywy nginx są potwierdzone w dokumentacji 1.30, a właściwości Spring Boota
@@ -20,13 +19,12 @@ w dokumentacji wersji z `pom.xml` (linki na końcu).
 
 ### Obrazy i kontekst budowania
 
-- **Dwa obrazy.** Obraz serwera (`ops/app/Dockerfile`, distroless, `nonroot`) pozostaje distroless
-  i nonroot, ale przygotowuje katalog `/data/files` dla wolumenu załączników; jar nie zawiera
-  frontendu. Nowy obraz `ops/app/nginx/Dockerfile` bazuje na
-  `nginxinc/nginx-unprivileged:1.30.6-alpine-slim` przypiętym digestem i kopiuje `frontend/dist` do
-  `/usr/share/nginx/html`. Oba obrazy budują się z katalogu repo;
-  `ops/app/Dockerfile.dockerignore` i `ops/app/nginx/Dockerfile.dockerignore` przepuszczają tylko
-  jar, build frontendu i pliki `ops/app/nginx/`.
+- **Dwa obrazy wieloetapowe.** `ops/app/Dockerfile` buduje JAR przez Maven Wrapper na JDK 25,
+  sprawdza brak zasobów SPA i kopiuje JAR do distroless z katalogiem `/data/files` na załączniki.
+  `ops/app/nginx/Dockerfile` buduje frontend na Node 26 z wersją pnpm z `package.json`, sprawdza
+  klienta OpenAPI i kopiuje wynik do `/usr/share/nginx/html` w obrazie nginx-unprivileged.
+  Oba konteksty zaczynają się w katalogu repozytorium. Osobne pliki `Dockerfile.dockerignore`
+  ograniczają każdy do wymaganych źródeł. Cache Maven i pnpm należy do BuildKit.
 - **Bez roota.** Serwer pozostaje na użytkowniku `nonroot`; obraz nginx-unprivileged domyślnie działa
   jako UID 101 i nasłuchuje na 8080. `USER 101` jest w `ops/app/nginx/Dockerfile` jawne, żeby sprawdzenie
   użytkownika w CI miało co porównać.
@@ -103,13 +101,15 @@ Limit treści żądania w nginx to `21m`, czyli nie mniej niż `velma.files.max-
   `server_name`, odrzuca nieoczekiwany `Host` (np. domyślny `server` z `return 421` albo `444`)
   albo podaje jawny publiczny adres bazowy dla OIDC; bez tego klient może wybrać host użyty
   w `redirect_uri`. Repozytorium świadomie nie zawiera takiej konfiguracji.
-- `ops/app/compose.yaml` stawia oba kontenery w jawnej sieci `backend` (172.28.0.0/24) i daje nginx stały
-  adres 172.28.0.10. Serwer ufa domyślnemu loopbackowi i **dokładnie temu adresowi** przez
+- `ops/app/compose.yaml` tworzy sieć `backend` (10.213.X.0/24) i daje nginx stały
+  adres 10.213.X.10. X to `VELMA_NETWORK_ID` (domyślnie 67).
+  Serwer ufa domyślnemu loopbackowi i **dokładnie temu adresowi** przez
   `SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES`; nie ufa całej podsieci prywatnej. To jedyne miejsce,
   w którym wdrożenie zmienia zaufane proxy — `application.yml` zostaje przy loopbacku. Adres
   występuje w `ops/app/compose.yaml` dwa razy (regex zaufanych proxy i `ipv4_address` nginx); CI sprawdza,
   że ostatnia alternatywa regexu to dokładnie ten adres.
-- Port serwera nie jest publikowany na hoście; `VELMA_PORT` publikuje port nginx.
+- Tylko nginx publikuje port na hoście pod `VELMA_BIND:VELMA_PORT` (domyślnie `0.0.0.0:8080`).
+  Kontrola stanu nginx sprawdza odpowiedź API na `/healthz`.
 
 ### Serwer
 
@@ -127,8 +127,9 @@ Job `smoke` buduje oba obrazy i sprawdza przez nginx stronę, trasę klienta, `/
 `/assets/` i `/api/nothing`, pełne wartości sześciu nagłówków bezpieczeństwa na statykach, 404
 i odpowiedzi serwera, cache `index.html` i `/assets/` (w tym brak `immutable` na 404), format
 i nagłówki własnych błędów nginx (413, 502), odtworzenie kontenera serwera i powrót `/healthz`,
-start nginx przed serwerem oraz zgodność zaufanego adresu proxy w `ops/app/compose.yaml`. Sprawdza też
-użytkownika nie-root obu kontenerów. Grupa zmian `server` obejmuje `ops/*`, a Dependabot śledzi
+start nginx przed serwerem oraz brak frontendu w JAR. Sprawdza też użytkownika nie-root obu kontenerów.
+Job `tooling` sprawdza zgodność zaufanego adresu proxy dla dwóch podsieci.
+Grupa zmian `server` obejmuje `ops/app/*`, a Dependabot śledzi
 również `ops/app/nginx/Dockerfile`.
 
 ### TLS przed nginx

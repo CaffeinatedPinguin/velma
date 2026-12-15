@@ -1,25 +1,50 @@
 # Container development
 
-The `justfile` has been removed (it was replaced by `Makefile`); the table below maps every former `just` recipe to its current `make` target:
+Run from the repository root with Git, Bash, GNU Make and Docker Compose.
+Follow the [first start instructions](../README.md#uruchomienie) to configure the database and login.
 
-| Former `just` command | Current `make` command |
+| Command | Result |
 |---|---|
-| `just` / `just --list` | `make` / `make help` |
-| `just run <java\|node> <args...>` | `make run S=<java\|node> A="<args...>"` |
-| `just install` | `make install` |
-| `just docs` | `make docs` |
-| `just check` | `make check` |
-| `just fast <BASE> [selector...]` | `make fast BASE=<BASE> T="<selector> ..."` |
-| `just format <BASE>` | `make format BASE=<BASE>` |
-| `just tooling` | `make tooling` |
-| `just dev` | `make dev` |
-| `just app-up` | `make app-up` |
-| `just app-down` | `make app-down` |
+| `make doctor` | Check the Docker daemon and validate both Compose models |
+| `make backend` | Build only the distroless API image |
+| `make frontend` | Build only the nginx image with the static frontend |
+| `make build` | Build both images without starting services or requiring database credentials |
+| `make up` | Build from source, start the stack and wait for the nginx probe of the API |
+| `make status`, `make logs` | Inspect the stack or follow its logs |
+| `make down` | Stop the stack and retain the volumes |
 
-Run from the repository root with Docker Compose installed:
+`app-up` and `app-down` remain aliases. If startup times out, inspect `make status` and
+`make logs`. The stack stays available for diagnosis.
+
+Both Dockerfiles use the repository root as the build context with separate allowlists.
+Each runtime image copies its own output directly from its build stage. The image builds
+never mount development volumes.
+
+### Rebuilding after a source change
+
+Run `make up` to rebuild and start the stack, or `make build` for images only. Keep the
+same BuildKit builder across runs. Its cache survives `make down` but can be evicted.
+
+- React edits reuse the installed `node_modules` layer. Keep source files and the OpenAPI
+  contract after the dependency install in the nginx Dockerfile. Changes to `package.json`,
+  `pnpm-lock.yaml` or `pnpm-workspace.yaml` rerun installation using the cached pnpm store.
+- Java edits rerun Maven with the `velma-maven` cache mounted at `/root/.m2`. This preserves
+  the wrapper distribution, plugins and dependencies. Compiled classes stay in the build stage.
+- To inspect reuse, run `BUILDKIT_PROGRESS=plain make build` in Bash. After a React edit,
+  expect `CACHED` on pnpm install and Maven package. After a Java edit, expect `CACHED`
+  on the frontend build. Maven package runs again and uses the existing local repository.
+
+With the database configured, `docker compose up -d --build --wait --wait-timeout 120`
+from `ops/app` also works on a clean checkout.
+
+For frontend development run `make install` once, then `make dev` for Vite on port 5173.
+Vite proxies to the host's nginx on port 8080. For a different port, export `VELMA_PORT`
+in the shell running both commands, or set `DEV_BACKEND_URL` for Vite explicitly.
+The development stack does not load application secrets from `ops/app/.env`.
+
+## Verification
 
 ```sh
-make install
 make check
 make tooling
 make run S=node A="format:check"
@@ -35,12 +60,11 @@ puts a matching `pnpm` shim on `PATH`. `--sh <cmd...>` runs any command instead 
 `--service-ports` is published only for `make dev`.
 
 By default the container works in the mounted checkout, so a command that writes files (a code
-generator, `spotless:apply`, an OpenAPI update, `pnpm add`) changes them on the host. `make check` and
-`make fast` set `DEV_COPY=1` instead: `run.sh` then feeds `git ls-files` (tracked plus untracked,
+generator, `spotless:apply`, an OpenAPI update, `pnpm add`) changes them on the host.
+`make check` and `make fast` set `DEV_COPY=1`. Then `run.sh` feeds `git ls-files` (tracked plus untracked,
 deleted files and submodule entries left out) to the entrypoint, which unpacks exactly those files
-into `/work` and runs there. A check never writes the checkout. Results come back atomically and never
-at the cost of the previous one: `server/target/surefire-reports` after every server run, and
-`server/target/*.jar` or `frontend/dist` only when the command succeeded. The copy has its own
+into `/work` and runs there. Only the test reports in `server/target/surefire-reports`
+are copied back, including on failure. The copy has its own
 `node-modules-check` volume, so checks and a running dev server do not share `node_modules`.
 
 `make check` prints the logs of both stacks and fails when either fails. Ctrl+C removes the named
@@ -52,7 +76,7 @@ containers.
 make fast BASE=<BASE> T="<selector> ..."
 ```
 
-`BASE` is a commit; changes are `git diff` against it plus untracked files. An unknown `BASE` prints a
+`BASE` defaults to `origin/main` for `make fast`. Changes are `git diff` against it plus untracked files. An unknown `BASE` prints a
 warning and plans the full checks (only untracked files are listed); `make format` rejects it. An
 optional `T` holds the selectors separated by spaces; omit it when there are none. A selector is a
 frontend test path (or a directory of tests) relative to the repository root, or a Java test class
@@ -115,8 +139,6 @@ make run S=java A="-pl server test -Dtest=OpenApiContractTest -Dvelma.openapi.up
 make run S=node A="generate:api"
 ```
 
-For Vite use `make dev`. Build the frontend and server first, then set `VELMA_DB_ADMIN_PASSWORD`, `VELMA_DB_USER` and `VELMA_DB_PASSWORD` and run `make app-up`.
-
 The Java service mounts the Docker socket for Testcontainers. This grants access to the Docker daemon. Docker Desktop must be running; on Linux the container must be able to access the daemon socket. Dependencies and node_modules are stored in Docker volumes.
 
-Run `make help` for the available targets. The targets use the host UID and GID on Linux and isolate volumes per checkout. On Windows, Git for Windows or an equivalent set of tools provides `make` and `bash`.
+Run `make help` for the available targets. Development containers use the host UID and GID on Linux and isolate volumes per checkout. On Windows, use Git Bash with GNU Make on PATH.

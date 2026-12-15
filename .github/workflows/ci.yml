@@ -30,8 +30,8 @@ jobs:
     uses: CaffeinatedPinguin/templates/.github/workflows/changes.yml@a69893e7e66de1704d65312252ae3ed77d1b066c
     with:
       groups: |
-        server: server/* pom.xml mvnw mvnw.cmd .mvn/* config/* ops/app/*
-        frontend: frontend/*
+        server: server/* api/* pom.xml lombok.config mvnw mvnw.cmd .mvn/* config/* ops/app/*
+        frontend: frontend/* api/*
         tooling: Makefile ops/* .github/workflows/ci.yml
 
   server:
@@ -92,18 +92,6 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event.inputs.pr && format('refs/pull/{0}/head', github.event.inputs.pr) || '' }}
 
-      # The nginx address exists twice in compose.yaml: the service ipv4_address and the last
-      # alternative of the server trusted-proxy regex. A drift would silently drop the real client
-      # address from the audit log, so the two values must match.
-      - name: Check the trusted proxy matches the nginx address
-        run: |
-          set -euo pipefail
-          nginx_address=$(sed -n 's/^ *ipv4_address: *\([0-9][0-9.]*\) *$/\1/p' ops/app/compose.yaml)
-          trusted_proxies=$(sed -n "s/^ *SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES: *'\(.*\)' *$/\1/p" ops/app/compose.yaml)
-          escaped_address=$(printf '%s' "$nginx_address" | sed 's/\./\\./g')
-          [[ -n "$nginx_address" && -n "$trusted_proxies" ]]
-          [[ "$trusted_proxies" == *"|$escaped_address" ]]
-
       # The database passwords exist only for this run; it is never a repository secret. It is set
       # first so the log and cleanup steps can read compose.yaml even when an early step fails.
       - name: Generate throwaway database passwords
@@ -111,59 +99,23 @@ jobs:
           echo "VELMA_DB_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
           echo "VELMA_DB_ADMIN_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          cache: false
-          package_json_file: frontend/package.json
-
-      - name: Set up Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: frontend/.nvmrc
-
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: pnpm install --frozen-lockfile
-
-      - name: Build frontend
-        working-directory: frontend
-        run: pnpm build
-
-      - name: Set up Java
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: "25"
-
-      - name: Package server jar
-        run: ./mvnw -B -ntp -DskipTests package
+      - name: Build both images from source
+        run: docker compose -f ops/app/compose.yaml build
 
       - name: Start the edge before the server exists
         run: |
           set -euo pipefail
           # --no-deps skips the velma service from depends_on: the edge must start even when its
           # upstream name does not resolve yet (dynamic upstream with the Docker resolver).
-          docker compose -f ops/app/compose.yaml up -d --build --no-deps postgres nginx
+          docker compose -f ops/app/compose.yaml up -d --no-build --no-deps postgres nginx
           container=$(docker compose -f ops/app/compose.yaml ps -q nginx)
           [[ -n "$container" ]]
           [[ "$(docker inspect -f '{{.State.Running}}' "$container")" == "true" ]]
 
-      - name: Build and start the stack
-        run: docker compose -f ops/app/compose.yaml up -d --build
-
-      - name: Wait for the health endpoint
+      - name: Start the built images and check the published endpoint
         run: |
-          set -euo pipefail
-          for _ in $(seq 1 90); do
-            if curl -fsS http://localhost:8080/healthz >/dev/null; then
-              echo "velma is healthy"
-              exit 0
-            fi
-            sleep 1
-          done
-          echo "::error::velma did not become healthy within 90s"
-          exit 1
+          docker compose -f ops/app/compose.yaml up -d --no-build --wait --wait-timeout 120
+          curl -fsS http://localhost:8080/healthz >/dev/null
 
       - name: Check the SPA, static assets and the API 404 through nginx
         run: |

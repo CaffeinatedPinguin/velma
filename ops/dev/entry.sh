@@ -99,9 +99,6 @@ dir_old=""
 dir_dst=""
 cleanup() {
   rm -rf "$staging"
-  # A jar copy lives beside its target so the last step is a rename; drop the leftovers of an
-  # interrupted run.
-  rm -f "$workspace/server/target"/.*.new.$$ 2>/dev/null
   [ -z "$dir_new" ] || rm -rf "$dir_new"
   # The previous result goes away only once the new one is in place; an interrupted swap puts it back.
   if [ -n "$dir_old" ] && [ -e "$dir_old" ]; then
@@ -149,8 +146,7 @@ fi
 rc=0
 "$@" || rc=$?
 
-# Reports are evidence of the run and come back even when it failed; a build result only after a
-# successful command, and never at the cost of the previous one.
+# Only test reports leave the isolated checkout, even on failure.
 replace_dir() { # replace_dir <source> <target>
   src=$1
   dst=$2
@@ -191,27 +187,6 @@ replace_dir() { # replace_dir <source> <target>
   return 0
 }
 
-copy_jars() {
-  src=$build/server/target
-  [ -d "$src" ] || return 0
-  dst=$workspace/server/target
-  mkdir -p "$dst" || return 1
-  for file in "$src"/*.jar; do
-    [ -f "$file" ] || continue
-    name=${file##*/}
-    new=$dst/.$name.new.$$
-    if ! cp "$file" "$new"; then
-      rm -f "$new"
-      return 1
-    fi
-    if ! mv "$new" "$dst/$name"; then
-      rm -f "$new"
-      return 1
-    fi
-  done
-  return 0
-}
-
 if ! replace_dir "$build/server/target/surefire-reports" \
   "$workspace/server/target/surefire-reports"; then
   [ "$rc" -eq 0 ] && rc=1
@@ -221,15 +196,6 @@ fi
 if [ "$rc" -eq 0 ] && [ -n "${DEV_REPORT_CLASSES:-}" ]; then
   if ! bash "$workspace/ops/dev/check-reports.sh" \
     "$build/server/target/surefire-reports" $DEV_REPORT_CLASSES; then
-    rc=1
-  fi
-fi
-
-if [ "$rc" -eq 0 ]; then
-  if ! copy_jars; then
-    rc=1
-  fi
-  if [ "$rc" -eq 0 ] && ! replace_dir "$build/frontend/dist" "$workspace/frontend/dist"; then
     rc=1
   fi
 fi

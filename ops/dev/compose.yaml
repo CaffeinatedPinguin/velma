@@ -27,7 +27,7 @@ services:
     image: node:26
     environment:
       HOME: /npm-cache
-      DEV_BACKEND_URL: http://host.docker.internal:8080
+      DEV_BACKEND_URL: "${DEV_BACKEND_URL:-http://host.docker.internal:${VELMA_PORT:-8080}}"
       DEV_STACK: node
       DEV_COPY: "${DEV_COPY:-0}"
       DEV_UID: "${DEV_UID:-0}"
