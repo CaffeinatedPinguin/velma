@@ -1,4 +1,9 @@
-SHELL := bash
+ifeq ($(OS),Windows_NT)
+include ops/make/windows.mk
+else
+include ops/make/debian.mk
+endif
+
 .SHELLFLAGS := -eu -o pipefail -c
 
 # Values supplied by the caller reach the shell through the environment, never through make

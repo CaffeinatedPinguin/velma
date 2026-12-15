@@ -166,7 +166,7 @@ if [ "$base_known" = 0 ]; then
 fi
 for path in "${changed[@]}"; do
   case "$path" in
-    Makefile | ops/dev/*)
+    Makefile | ops/make/* | ops/dev/*)
       frontend_full=1
       server_full=1
       ;;

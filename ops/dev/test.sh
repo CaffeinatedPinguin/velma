@@ -140,10 +140,12 @@ if command -v make >/dev/null 2>&1; then
   # Behaviour with fake host scripts: arguments arrive literally, split only on whitespace.
   mkdir -p "$tmp/make-repo/ops/dev"
   cp "$root/Makefile" "$tmp/make-repo/Makefile"
+  cp -R "$root/ops/make" "$tmp/make-repo/ops/"
   for script in run fast format; do
     cat >"$tmp/make-repo/ops/dev/$script.sh" <<'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$@" >"$MAKE_ARGS_LOG"
+printf '%s\n' "$DEV_UID:$DEV_GID:$DEV_DOCKER_GID" >"$MAKE_ARGS_LOG.ids"
 EOF
   done
   printf 'glob-a\n' >"$tmp/make-repo/glob-a"
@@ -156,6 +158,12 @@ EOF
   }
 
   run_make run S=java A='verify; echo X'
+  if [ "${OS:-}" = Windows_NT ]; then
+    expected_ids=0:0:0
+  else
+    expected_ids="$(id -u):$(id -g):$(stat -c '%g' /var/run/docker.sock 2>/dev/null || echo 0)"
+  fi
+  [ "$(cat "$tmp/make.args.ids")" = "$expected_ids" ] || fail "wrong development container identity"
   [ ! -s "$tmp/make.out" ] ||
     fail "make run with metacharacters executed part of A: $(cat "$tmp/make.out")"
   [ "$(cat "$tmp/make.args")" = "$(printf '%s\n' java 'verify;' echo X)" ] ||
@@ -211,6 +219,15 @@ expect_line() {
   local plan=$1 line=$2
   grep -qxF "$line" <<<"$plan" || fail "missing plan line '$line' in: $plan"
 }
+
+mkdir -p "$repo/ops/make"
+for platform in windows debian; do
+  touch "$repo/ops/make/$platform.mk"
+  out=$(plan HEAD) || fail "plan for $platform.mk"
+  expect_line "$out" "server: full"
+  expect_line "$out" "frontend: full"
+  rm "$repo/ops/make/$platform.mk"
+done
 
 # A selector adds its own class; every guard class always travels with a targeted run.
 out=$(plan HEAD GuardTest) || fail "plan with a selector"

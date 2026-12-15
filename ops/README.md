@@ -3,6 +3,11 @@
 Run from the repository root with Git, Bash, GNU Make and Docker Compose.
 Follow the [first start instructions](../README.md#uruchomienie) to configure the database and login.
 
+Run the same targets on both systems. GNU Make loads `ops/make/windows.mk` on Windows
+(`OS=Windows_NT`) for Git Bash and Docker Desktop. On Debian and other Linux hosts,
+`ops/make/debian.mk` selects Bash and passes the host UID, GID and Docker socket group
+to development containers. All recipes stay in the root `Makefile`.
+
 | Command | Result |
 |---|---|
 | `make doctor` | Check the Docker daemon and validate both Compose models |
