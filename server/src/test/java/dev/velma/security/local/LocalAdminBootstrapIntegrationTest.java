@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.velma.identity.LocalAccount;
+import dev.velma.identity.PersonId;
 import dev.velma.identity.PersonRole;
 import dev.velma.identity.PersonService;
 import dev.velma.testsupport.PostgresIntegrationTest;
@@ -45,8 +46,8 @@ class LocalAdminBootstrapIntegrationTest extends PostgresIntegrationTest {
             // then
             assertThat(persons.listLocalAccounts()).singleElement().satisfies(account -> {
                 assertThat(account.username()).isIn("replica-one", "replica-two");
-                assertThat(persons.roles(Objects.requireNonNull(account.personId())))
-                        .contains(PersonRole.ADMIN);
+                PersonId personId = Objects.requireNonNull(account.personId());
+                assertThat(persons.roles(personId)).contains(PersonRole.ADMIN);
             });
         } finally {
             jdbc().sql("DELETE FROM local_account WHERE username IN ('replica-one', 'replica-two')")
@@ -70,8 +71,8 @@ class LocalAdminBootstrapIntegrationTest extends PostgresIntegrationTest {
         environment.setProperty("VELMA_BOOTSTRAP_ADMIN_PASSWORD", password);
         bootstrap.run(arguments);
         LocalAccount account = persons.findLocalAccountByUsername("first").orElseThrow();
-        environment.setProperty(
-                "VELMA_BOOTSTRAP_ADMIN_PASSWORD", UUID.randomUUID().toString());
+        String replacementPassword = UUID.randomUUID().toString();
+        environment.setProperty("VELMA_BOOTSTRAP_ADMIN_PASSWORD", replacementPassword);
         bootstrap.run(arguments);
         persons.bootstrapAdmin("second", account.passwordHash());
 
@@ -79,8 +80,9 @@ class LocalAdminBootstrapIntegrationTest extends PostgresIntegrationTest {
         assertThat(persons.findLocalAccountByUsername("first")).contains(account);
         assertThat(persons.findLocalAccountByUsername("second")).isEmpty();
         assertThat(account.mustChangePassword()).isTrue();
-        assertThat(passwords.matches(password, account.passwordHash())).isTrue();
-        assertThat(persons.roles(Objects.requireNonNull(account.personId())))
-                .containsExactlyInAnyOrder(PersonRole.USER, PersonRole.ADMIN);
+        String hash = account.passwordHash();
+        assertThat(passwords.matches(password, hash)).isTrue();
+        PersonId personId = Objects.requireNonNull(account.personId());
+        assertThat(persons.roles(personId)).containsExactlyInAnyOrder(PersonRole.USER, PersonRole.ADMIN);
     }
 }
