@@ -36,4 +36,5 @@
   <include file="db/changelog/changes/0027-local-account-bcrypt-cost.xml"/>
   <include file="db/changelog/changes/0028-reset-sessions.xml"/>
   <include file="db/changelog/changes/0029-task-day-order.xml"/>
+  <include file="db/changelog/changes/0030-note-list.xml"/>
 </databaseChangeLog>

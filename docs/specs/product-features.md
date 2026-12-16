@@ -66,13 +66,22 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - Notatka to ciągły dokument w **czystym tekście**. Treści nie interpretujemy jako Markdown ani
   HTML.
 - **Pola:** tytuł opcjonalny (pusty albo z samych spacji = brak; najwyżej 180 znaków), treść 1-10 000
-  znaków **bez przycinania** (pusta albo z samych białych znaków = 400), najwyżej 20 różnych tagów, flagi `pinned`
-  i `archived`, czasy utworzenia i zmiany.
-- **Akcje:** otwarcie (tylko odczyt), edycja, dopisanie, przypięcie, archiwizacja, skasowanie.
+  znaków **bez przycinania** (pusta albo z samych białych znaków = 400), najwyżej 20 różnych tagów, lista
+  (`listId`; puste = Skrzynka), flagi `pinned` i `archived`, czasy utworzenia i zmiany.
+- **Akcje:** otwarcie (tylko odczyt), edycja, przeniesienie do listy, dopisanie, przypięcie,
+  archiwizacja, skasowanie.
 - **Flagi:** `PATCH` przyjmuje dokładnie jedno z `{pinned}` albo `{archived}`; oba albo żadne = 400.
-- **Archiwum:** archiwalna notatka nie pozwala na edycję, dopisywanie ani dodanie załącznika (409);
-  można ją przywrócić i skasować.
-- **Lista:** filtr aktywne / archiwalne; przypięte zawsze na górze; domyślne sortowanie po czasie
+- **Archiwum:** archiwalna notatka nie pozwala na edycję, przeniesienie, dopisywanie ani dodanie
+  załącznika (409); można ją przywrócić i skasować.
+- **Listy notatek:** każda osoba ma własny katalog list (`/api/v1/note-lists`): odczyt, tworzenie,
+  zmiana nazwy (1–120 znaków po przycięciu), kolejność i usunięcie pustej listy. Skrzynka jest
+  wirtualna, zawsze pierwsza i oznacza `listId = null`; nie ma wiersza w bazie ani akcji zarządzania.
+  Niepusta lista (także z samymi archiwalnymi notatkami) = 409, cudza lub nieistniejąca = 404.
+  `PUT /api/v1/notes/{id}/list` z wymaganym `listId` (UUID albo null) zmienia tylko przypisanie
+  notatki; edycja, dopisanie, przypięcie i archiwizacja zachowują listę, a archiwalna notatka
+  wymaga najpierw przywrócenia.
+- **Lista:** filtr aktywne / archiwalne, opcjonalnie lista albo Skrzynka (`listId` albo `inbox=true`;
+  razem = 400, brak filtra = wszystkie); przypięte zawsze na górze; domyślne sortowanie po czasie
   zmiany malejąco. Filtry w UI: wszystkie, przypięte, zmienione w ostatnich 7 dniach. Sortowania
   w UI: ostatnio zmienione, najstarsze utworzenie, tytuł rosnąco.
 - **Dopisywanie (idempotentne):** `POST /api/v1/notes/{id}/append` z `{content, requestId}`.

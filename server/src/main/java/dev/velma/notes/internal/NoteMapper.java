@@ -21,6 +21,7 @@ final class NoteMapper {
                 entity.getTitle(),
                 entity.getContent(),
                 tagIds,
+                entity.getListId(),
                 entity.isPinned(),
                 entity.isArchived(),
                 entity.getCreatedAt(),

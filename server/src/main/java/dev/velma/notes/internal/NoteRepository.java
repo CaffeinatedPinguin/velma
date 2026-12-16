@@ -13,6 +13,8 @@ interface NoteRepository extends JpaRepository<NoteEntity, UUID>, JpaSpecificati
 
     Optional<NoteEntity> findByIdAndPersonId(UUID id, UUID personId);
 
+    long countByPersonIdAndListId(UUID personId, UUID listId);
+
     /** Locks the note row until the surrounding transaction ends; serialises appends and edits. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select note from NoteEntity note where note.id = :id and note.personId = :personId")

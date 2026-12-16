@@ -16,6 +16,11 @@ public enum NoteError implements ErrorCode {
     NOTE_TITLE_INVALID(HttpStatus.BAD_REQUEST, "The note title is invalid."),
     NOTE_TAGS_INVALID(HttpStatus.BAD_REQUEST, "The note has too many tags."),
     NOTE_FLAGS_INVALID(HttpStatus.BAD_REQUEST, "Exactly one note flag must be set."),
+    NOTE_LIST_NOT_FOUND(HttpStatus.NOT_FOUND, "The note list was not found."),
+    NOTE_LIST_NAME_INVALID(HttpStatus.BAD_REQUEST, "The note list name is invalid."),
+    NOTE_LIST_POSITION_INVALID(HttpStatus.BAD_REQUEST, "The target position is invalid."),
+    NOTE_LIST_NOT_EMPTY(HttpStatus.CONFLICT, "The note list still contains notes."),
+    INVALID_NOTE_FILTER(HttpStatus.BAD_REQUEST, "The note filter is invalid."),
     APPEND_REQUEST_CONFLICT(HttpStatus.CONFLICT, "The append request was already used with different content.");
 
     private final HttpStatus status;

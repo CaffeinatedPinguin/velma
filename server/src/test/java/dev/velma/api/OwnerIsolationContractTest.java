@@ -13,6 +13,9 @@ import dev.velma.identity.Person;
 import dev.velma.identity.PersonService;
 import dev.velma.notes.Note;
 import dev.velma.notes.NoteDraft;
+import dev.velma.notes.NoteList;
+import dev.velma.notes.NoteListDraft;
+import dev.velma.notes.NoteListService;
 import dev.velma.notes.NoteService;
 import dev.velma.security.session.UserSessions;
 import dev.velma.tags.Tag;
@@ -115,7 +118,12 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
             Map.entry("updateNote", this::updateNote),
             Map.entry("patchNoteFlags", this::patchNoteFlags),
             Map.entry("appendNote", this::appendNote),
-            Map.entry("deleteNote", this::deleteNote));
+            Map.entry("deleteNote", this::deleteNote),
+            Map.entry("moveNoteToList", this::moveNoteToList),
+            Map.entry("getNoteList", this::getNoteList),
+            Map.entry("updateNoteList", this::updateNoteList),
+            Map.entry("deleteNoteList", this::deleteNoteList),
+            Map.entry("moveNoteList", this::moveNoteList));
 
     @Test
     void everyOperationRejectsAnUnauthenticatedCaller() throws Exception {
@@ -734,12 +742,128 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         assertThat(stored).isTrue();
     }
 
+    private void moveNoteToList(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("note-owner-" + UUID.randomUUID());
+        Person other = person("note-other-" + UUID.randomUUID());
+        Note note = noteOf(owner);
+        NoteList list = noteListOf(owner, "Lista");
+        String noteId = note.id().toString();
+        String path = operation.path().replace("{id}", noteId);
+        String body = "{\"listId\":\"" + list.id() + "\"}";
+        MockHttpServletRequestBuilder move = request(HttpMethod.PUT, path)
+                .with(login(other))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body);
+
+        // when
+        MvcResult result = perform(move);
+
+        // then
+        Note unchanged = noteService().get(owner.id(), note.id());
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(unchanged.listId()).isNull();
+    }
+
+    private void getNoteList(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("note-list-owner-" + UUID.randomUUID());
+        Person other = person("note-list-other-" + UUID.randomUUID());
+        NoteList list = noteListOf(owner, "Lista");
+        String listId = list.id().toString();
+        String path = operation.path().replace("{id}", listId);
+        MockHttpServletRequestBuilder read = get(path).with(login(other));
+
+        // when
+        MvcResult result = perform(read);
+
+        // then
+        NoteList stillThere = noteListService().get(owner.id(), list.id());
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(stillThere.id()).isEqualTo(list.id());
+    }
+
+    private void updateNoteList(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("note-list-owner-" + UUID.randomUUID());
+        Person other = person("note-list-other-" + UUID.randomUUID());
+        NoteList list = noteListOf(owner, "Lista");
+        String listId = list.id().toString();
+        String path = operation.path().replace("{id}", listId);
+        String body = "{\"name\":\"renamed-" + UUID.randomUUID() + "\"}";
+        MockHttpServletRequestBuilder update = request(HttpMethod.PUT, path)
+                .with(login(other))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body);
+
+        // when
+        MvcResult result = perform(update);
+
+        // then
+        NoteList unchanged = noteListService().get(owner.id(), list.id());
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(unchanged.name()).isEqualTo(list.name());
+    }
+
+    private void deleteNoteList(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("note-list-owner-" + UUID.randomUUID());
+        Person other = person("note-list-other-" + UUID.randomUUID());
+        NoteList list = noteListOf(owner, "Lista");
+        String listId = list.id().toString();
+        String path = operation.path().replace("{id}", listId);
+        MockHttpServletRequestBuilder deletion =
+                request(HttpMethod.DELETE, path).with(login(other)).with(csrf());
+
+        // when
+        MvcResult result = perform(deletion);
+
+        // then
+        boolean stored = noteListService().find(owner.id(), list.id()).isPresent();
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(stored).isTrue();
+    }
+
+    private void moveNoteList(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("note-list-owner-" + UUID.randomUUID());
+        Person other = person("note-list-other-" + UUID.randomUUID());
+        NoteList first = noteListOf(owner, "Pierwsza");
+        noteListOf(owner, "Druga");
+        String firstId = first.id().toString();
+        String path = operation.path().replace("{id}", firstId);
+        String body = "{\"targetPosition\":2}";
+        MockHttpServletRequestBuilder move = request(HttpMethod.PUT, path)
+                .with(login(other))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body);
+
+        // when
+        MvcResult result = perform(move);
+
+        // then
+        NoteList unchanged = noteListService().get(owner.id(), first.id());
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(unchanged.position()).isEqualTo(1);
+    }
+
     private Note noteOf(Person owner) {
         return noteService().create(owner.id(), new NoteDraft("Notatka", "Treść", List.of()));
     }
 
     private NoteService noteService() {
         return bean(NoteService.class);
+    }
+
+    private NoteList noteListOf(Person owner, String name) {
+        return noteListService().create(owner.id(), new NoteListDraft(name));
+    }
+
+    private NoteListService noteListService() {
+        return bean(NoteListService.class);
     }
 
     private Task taskOf(Person owner) {

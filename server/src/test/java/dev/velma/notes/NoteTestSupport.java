@@ -129,7 +129,16 @@ abstract class NoteTestSupport extends SecurityIntegrationTest {
     }
 
     MvcResult callList(Person owner, String... parameters) throws Exception {
-        var request = get(NOTES_PATH).param("size", Integer.toString(PAGE_SIZE)).with(login(owner));
+        boolean hasSize = false;
+        for (int index = 0; index < parameters.length; index += 2) {
+            if ("size".equals(parameters[index])) {
+                hasSize = true;
+            }
+        }
+        var request = get(NOTES_PATH).with(login(owner));
+        if (!hasSize) {
+            request = request.param("size", Integer.toString(PAGE_SIZE));
+        }
         for (int index = 0; index + 1 < parameters.length; index += 2) {
             request = request.param(parameters[index], parameters[index + 1]);
         }

@@ -15,6 +15,7 @@ public record Note(
         @Nullable String title,
         String content,
         List<UUID> tagIds,
+        @Nullable UUID listId,
         boolean pinned,
         boolean archived,
         Instant createdAt,

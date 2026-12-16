@@ -21,6 +21,9 @@ record NoteResponse(
         @Schema(description = "The ids of the attached tags", requiredMode = Schema.RequiredMode.REQUIRED)
         List<UUID> tagIds,
 
+        @Schema(description = "The note list; null means the Inbox") @Nullable
+        UUID listId,
+
         @Schema(description = "Whether the note is pinned", requiredMode = Schema.RequiredMode.REQUIRED)
         boolean pinned,
 
@@ -39,6 +42,7 @@ record NoteResponse(
                 note.title(),
                 note.content(),
                 note.tagIds(),
+                note.listId(),
                 note.pinned(),
                 note.archived(),
                 note.createdAt(),

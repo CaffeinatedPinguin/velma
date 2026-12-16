@@ -12,6 +12,7 @@ import dev.velma.web.ApiException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -26,9 +27,13 @@ public class NoteStore {
 
     private static final String CONTENT_POINTER = "/content";
 
+    private static final String LIST_POINTER = "/listId";
+
     private static final String APPEND_SEPARATOR = "\n\n";
 
     private final NoteRepository notes;
+
+    private final NoteListRepository lists;
 
     private final NoteTagStore noteTags;
 
@@ -43,11 +48,37 @@ public class NoteStore {
     @Transactional
     public Note create(PersonId owner, NoteDraft draft) {
         persons.lock(owner);
+        requireList(owner, draft.listId());
         List<UUID> tagIds = draft.tagIds();
         noteTags.requireOwned(owner, tagIds);
         NoteEntity saved = notes.saveAndFlush(new NoteEntity(owner, draft));
         noteTags.replace(owner, saved.getId(), tagIds);
         return NoteMapper.toNote(saved, tagIds);
+    }
+
+    /**
+     * Changes only the list of the note under the list and note row locks; a repeat with the same
+     * list changes nothing. An archived note refuses the move.
+     */
+    @Transactional
+    public Optional<Note> moveToList(PersonId owner, UUID id, @Nullable UUID listId) {
+        persons.lock(owner);
+        Optional<NoteEntity> found = notes.findByIdAndPersonIdForUpdate(id, owner.value());
+        if (found.isEmpty()) {
+            return Optional.empty();
+        }
+        NoteEntity entity = found.get();
+        requireNotArchived(entity);
+        if (listId != null) {
+            requireList(owner, listId);
+        }
+        if (!Objects.equals(entity.getListId(), listId)) {
+            entity.moveToList(listId);
+            entity.touch(clock.instant());
+            notes.flush();
+        }
+        List<UUID> tagIds = noteTags.tagIdsOf(owner, id);
+        return Optional.of(NoteMapper.toNote(entity, tagIds));
     }
 
     /**
@@ -175,6 +206,15 @@ public class NoteStore {
         UUID id = entity.getId();
         List<UUID> tagIds = noteTags.tagIdsOf(owner, id);
         return NoteMapper.toNote(entity, tagIds);
+    }
+
+    private void requireList(PersonId owner, @Nullable UUID listId) {
+        if (listId == null) {
+            return;
+        }
+        if (lists.findByIdAndPersonIdForUpdate(listId, owner.value()).isEmpty()) {
+            throw ApiException.atField(NoteError.NOTE_LIST_NOT_FOUND, LIST_POINTER);
+        }
     }
 
     private static void requireNotArchived(NoteEntity entity) {

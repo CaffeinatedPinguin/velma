@@ -44,6 +44,7 @@ public class NoteService {
 
     /** One page of the person's notes under the validated filters. */
     public PageResponse<Note> list(PersonId person, NoteFilter filter, PageQuery query) {
+        requireValidFilter(filter);
         Page<Note> page = pages.page(person, filter, query);
         return new PageResponse<>(
                 page.getContent(), page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages());
@@ -72,6 +73,16 @@ public class NoteService {
         int tagCount = updated.tagIds().size();
         log.info("Updated note {} of person {} with {} tags.", updated.id(), person.value(), tagCount);
         return updated;
+    }
+
+    /** Moves the note to a list or the Inbox; an archived note refuses the move. */
+    public Note moveToList(PersonId person, UUID id, @Nullable UUID listId) {
+        Note moved = store.moveToList(person, id, listId).orElseThrow(() -> {
+            log.info("Rejected a note move: note {} of person {} does not exist.", id, person.value());
+            return NoteError.NOTE_NOT_FOUND.exception();
+        });
+        log.info("Moved note {} of person {} to list {}.", id, person.value(), listId);
+        return moved;
     }
 
     /** Changes exactly one flag; an archived note can still be pinned, restored, read or deleted. */
@@ -114,6 +125,12 @@ public class NoteService {
             throw NoteError.NOTE_NOT_FOUND.exception();
         }
         log.info("Deleted note {} of person {}.", id, person.value());
+    }
+
+    private static void requireValidFilter(NoteFilter filter) {
+        if (filter.listId() != null && Boolean.TRUE.equals(filter.inbox())) {
+            throw new ApiException(NoteError.INVALID_NOTE_FILTER);
+        }
     }
 
     private static NoteDraft requireValid(NoteDraft draft) {

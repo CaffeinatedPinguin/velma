@@ -15,7 +15,10 @@ import org.jspecify.annotations.Nullable;
  * checks its length and blankness.
  */
 public record NoteDraft(
-        @Nullable String title, String content, @Nullable List<UUID> tagIds) {
+        @Nullable String title,
+        String content,
+        @Nullable List<UUID> tagIds,
+        @Nullable UUID listId) {
 
     public static final int TITLE_MAX_LENGTH = 180;
 
@@ -29,6 +32,11 @@ public record NoteDraft(
         title = stripToNull(title);
         content = content == null ? "" : content;
         tagIds = distinct(tagIds);
+    }
+
+    /** A draft without a list, so the note belongs to the Inbox. */
+    public NoteDraft(@Nullable String title, String content, @Nullable List<UUID> tagIds) {
+        this(title, content, tagIds, null);
     }
 
     /** The normalized, distinct tag ids, never null even when the request omitted them. */

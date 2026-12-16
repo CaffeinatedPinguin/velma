@@ -21,9 +21,12 @@ record NoteRequest(
 
         @ArraySchema(schema = @Schema(description = "The ids of the person's tags"), maxItems = NoteDraft.TAG_MAX_COUNT)
         @Nullable
-        List<UUID> tagIds) {
+        List<UUID> tagIds,
+
+        @Schema(description = "The note list on creation; a missing value means the Inbox") @Nullable
+        UUID listId) {
 
     NoteDraft toDraft() {
-        return new NoteDraft(title, content == null ? "" : content, tagIds);
+        return new NoteDraft(title, content == null ? "" : content, tagIds, listId);
     }
 }

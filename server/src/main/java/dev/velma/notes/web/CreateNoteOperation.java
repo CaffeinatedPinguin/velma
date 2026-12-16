@@ -15,6 +15,6 @@ import java.lang.annotation.Target;
 @ApiResponses({
     @ApiResponse(responseCode = "201", description = "The created note."),
     @ApiResponse(responseCode = "400", description = "The title, content or tag count is invalid."),
-    @ApiResponse(responseCode = "404", description = "A tag was not found.")
+    @ApiResponse(responseCode = "404", description = "A tag or note list was not found.")
 })
 @interface CreateNoteOperation {}
