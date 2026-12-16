@@ -134,18 +134,16 @@ type PreviousQueries = readonly (readonly [QueryKey, TaskResponse[] | undefined]
 
 interface CardMoveContext {
   readonly previous: PreviousQueries
+  readonly restoreOrder: (() => void) | undefined
 }
 
 /**
  * A card move changes the board before the request settles; a failure puts the
  * previous cache back and the board keeps the intent for "Ponów przeniesienie".
  */
-export function useMoveKanbanCard(): UseMutationResult<
-  MoveKanbanCardResponse,
-  Error,
-  CardMoveIntent,
-  CardMoveContext
-> {
+export function useMoveKanbanCard(
+  updateOrder: (intent: CardMoveIntent) => (() => void) | undefined,
+): UseMutationResult<MoveKanbanCardResponse, Error, CardMoveIntent, CardMoveContext> {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (intent) =>
@@ -161,10 +159,11 @@ export function useMoveKanbanCard(): UseMutationResult<
       queryClient.setQueriesData<TaskResponse[]>({ queryKey: taskListsQueryKey }, (tasks) =>
         tasks === undefined ? tasks : applyCardMove(tasks, intent),
       )
-      return { previous }
+      return { previous, restoreOrder: updateOrder(intent) }
     },
     onError: (_error, _intent, context) => {
       if (context !== undefined) {
+        context.restoreOrder?.()
         for (const [key, data] of context.previous) {
           queryClient.setQueryData(key, data)
         }

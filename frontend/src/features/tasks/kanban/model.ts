@@ -43,6 +43,7 @@ export function columnIdOf(task: TaskResponse): string | null {
 export function groupBoardColumns(
   columns: readonly KanbanColumnResponse[],
   tasks: readonly TaskResponse[],
+  looseOrder: readonly string[],
 ): BoardColumn[] {
   const ordered = [...columns].sort((left, right) => left.position - right.position)
   const known = new Set(ordered.map((column) => column.id))
@@ -53,6 +54,7 @@ export function groupBoardColumns(
     system: false,
     cards: tasks.filter((task) => task.kanbanColumnId === column.id).sort(compareCards),
   }))
+  const rank = new Map(looseOrder.map((id, index) => [id, index]))
   const loose = tasks
     .filter(
       (task) =>
@@ -60,7 +62,10 @@ export function groupBoardColumns(
         task.kanbanColumnId === undefined ||
         !known.has(task.kanbanColumnId),
     )
-    .sort(compareCards)
+    .sort((left, right) => {
+      const byRank = (rank.get(left.id) ?? LAST_POSITION) - (rank.get(right.id) ?? LAST_POSITION)
+      return byRank || left.title.localeCompare(right.title)
+    })
   board.push({
     id: NO_COLUMN_ID,
     name: '',
@@ -69,6 +74,19 @@ export function groupBoardColumns(
     cards: loose,
   })
   return board
+}
+
+/** The API clears the position when a task leaves its real column. */
+export function looseOrderAfterMove(
+  columns: readonly BoardColumn[],
+  move: CardMoveIntent,
+): string[] {
+  const loose = columns.find((column) => column.system)?.cards ?? []
+  const ids = loose.map((card) => card.id).filter((id) => id !== move.taskId)
+  if (move.columnId === null) {
+    ids.splice(Math.max(move.targetPosition - 1, 0), 0, move.taskId)
+  }
+  return ids
 }
 
 export function targetPositionFor(
