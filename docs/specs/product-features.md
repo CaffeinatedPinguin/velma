@@ -440,6 +440,14 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 ## 12. Załączniki
 
 - Notatki, zadania, usługi i wystąpienia płatności mają załączniki: dodaj, pobierz, odłącz.
+- Notatka przyjmuje `POST /api/v1/notes/{id}/attachments` (multipart, 201 + `Location`), listuje
+  metadane przez `GET /api/v1/notes/{id}/attachments` i odłącza plik przez
+  `DELETE /api/v1/notes/{id}/attachments/{fileId}` (204). Plik pobiera się przez
+  `GET /api/v1/files/{fileId}`.
+- Zarchiwizowana notatka odmawia dodania załącznika (409 `NOTE_ARCHIVED`); pobranie, lista
+  i odłączenie działają. Plik niepowiązany z daną notatką albo cudza notatka = 404.
+- Przeniesienie notatki między listami lub do Skrzynki zachowuje załączniki i ich pobieranie.
+  Skasowanie notatki kasuje powiązania i pliki.
 - Pobranie tylko dla właściciela; plik zawsze jako załącznik do pobrania, nigdy renderowany
   w aplikacji. Limit rozmiaru domyślnie 20 MB; płatności przyjmują PDF, JPEG, PNG i WEBP.
 - Jeden wspólny komponent UI. Szczegóły: [0011](../decisions/0011-files.md).

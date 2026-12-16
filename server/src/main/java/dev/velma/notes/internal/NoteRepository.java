@@ -59,4 +59,9 @@ interface NoteRepository extends JpaRepository<NoteEntity, UUID>, JpaSpecificati
             @Param("pattern") String pattern,
             @Param("scope") NoteSearchScope scope,
             Pageable pageable);
+
+    @Query("select link.fileId from NoteAttachmentEntity link"
+            + " where link.noteId = :noteId and link.personId = :personId"
+            + " order by link.createdAt asc, link.id asc")
+    List<UUID> findAttachmentFileIdsByNoteIdAndPersonId(@Param("noteId") UUID noteId, @Param("personId") UUID personId);
 }

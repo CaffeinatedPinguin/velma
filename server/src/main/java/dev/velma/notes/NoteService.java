@@ -36,6 +36,7 @@ public class NoteService {
     private final NotePageStore pages;
 
     private final NoteSearchStore searchStore;
+    private final NoteAttachmentService attachments;
 
     /** Creates a note in the active state with the title, content and tags of the draft. */
     public Note create(PersonId person, NoteDraft draft) {
@@ -148,12 +149,16 @@ public class NoteService {
         return result;
     }
 
-    /** Removes the note physically; its tag assignments go through the database cascade. */
+    /**
+     * Removes the note physically; its tag and attachment links go through the database cascade,
+     * then the files of the note are detached from metadata and storage.
+     */
     public void delete(PersonId person, UUID id) {
-        if (!store.delete(person, id)) {
+        List<UUID> fileIds = store.delete(person, id).orElseThrow(() -> {
             log.info("Rejected a delete: note {} of person {} does not exist.", id, person.value());
-            throw NoteError.NOTE_NOT_FOUND.exception();
-        }
+            return NoteError.NOTE_NOT_FOUND.exception();
+        });
+        attachments.detachAfterNoteDeletion(person, fileIds);
         log.info("Deleted note {} of person {}.", id, person.value());
     }
 

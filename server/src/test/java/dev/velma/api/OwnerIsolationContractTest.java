@@ -3,6 +3,7 @@ package dev.velma.api;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 import dev.velma.files.FileService;
@@ -12,6 +13,8 @@ import dev.velma.identity.LocalAccount;
 import dev.velma.identity.Person;
 import dev.velma.identity.PersonService;
 import dev.velma.notes.Note;
+import dev.velma.notes.NoteAttachment;
+import dev.velma.notes.NoteAttachmentService;
 import dev.velma.notes.NoteDraft;
 import dev.velma.notes.NoteList;
 import dev.velma.notes.NoteListDraft;
@@ -55,6 +58,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.session.Session;
 import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
@@ -120,6 +124,9 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
             Map.entry("appendNote", this::appendNote),
             Map.entry("deleteNote", this::deleteNote),
             Map.entry("moveNoteToList", this::moveNoteToList),
+            Map.entry("uploadNoteAttachment", this::uploadNoteAttachment),
+            Map.entry("listNoteAttachments", this::listNoteAttachments),
+            Map.entry("deleteNoteAttachment", this::deleteNoteAttachment),
             Map.entry("getNoteList", this::getNoteList),
             Map.entry("updateNoteList", this::updateNoteList),
             Map.entry("deleteNoteList", this::deleteNoteList),
@@ -764,6 +771,88 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         Note unchanged = noteService().get(owner.id(), note.id());
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(unchanged.listId()).isNull();
+    }
+
+    private void uploadNoteAttachment(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("note-owner-" + UUID.randomUUID());
+        Person other = person("note-other-" + UUID.randomUUID());
+        Note note = noteOf(owner);
+        String noteId = note.id().toString();
+        String path = operation.path().replace("{id}", noteId);
+        MockMultipartFile file = new MockMultipartFile("file", "scan.png", MediaType.IMAGE_PNG_VALUE, pngContent());
+        var upload =
+                multipart(HttpMethod.POST, path).file(file).with(login(other)).with(csrf());
+
+        // when
+        MvcResult result = mockMvc().perform(upload).andReturn();
+
+        // then
+        Long links = jdbc().sql("select count(*) from note_attachment where note_id = ?")
+                .param(note.id())
+                .query(Long.class)
+                .single();
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(links).isZero();
+    }
+
+    private void listNoteAttachments(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("note-owner-" + UUID.randomUUID());
+        Person other = person("note-other-" + UUID.randomUUID());
+        Note note = noteOf(owner);
+        NoteAttachment attachment = attach(owner, note, "scan.png", pngContent());
+        String noteId = note.id().toString();
+        String path = operation.path().replace("{id}", noteId);
+        MockHttpServletRequestBuilder list = get(path).with(login(other));
+
+        // when
+        MvcResult result = perform(list);
+
+        // then
+        NoteAttachment unchanged = noteAttachmentService().list(owner.id(), note.id()).stream()
+                .filter(item -> item.fileId().equals(attachment.fileId()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(unchanged.fileId()).isEqualTo(attachment.fileId());
+    }
+
+    private void deleteNoteAttachment(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("note-owner-" + UUID.randomUUID());
+        Person other = person("note-other-" + UUID.randomUUID());
+        Note note = noteOf(owner);
+        NoteAttachment attachment = attach(owner, note, "scan.png", pngContent());
+        String noteId = note.id().toString();
+        String fileId = attachment.fileId().toString();
+        String path = operation.path().replace("{id}", noteId).replace("{fileId}", fileId);
+        MockHttpServletRequestBuilder deletion =
+                request(HttpMethod.DELETE, path).with(login(other)).with(csrf());
+
+        // when
+        MvcResult result = perform(deletion);
+
+        // then
+        boolean stored =
+                bean(FileService.class).find(owner.id(), attachment.fileId()).isPresent();
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(stored).isTrue();
+        List<NoteAttachment> remaining = noteAttachmentService().list(owner.id(), note.id());
+        assertThat(remaining).hasSize(1);
+    }
+
+    private NoteAttachment attach(Person owner, Note note, String name, byte[] content) {
+        FileUpload upload = new FileUpload(name, new ByteArrayInputStream(content));
+        return noteAttachmentService().upload(owner.id(), note.id(), upload);
+    }
+
+    private NoteAttachmentService noteAttachmentService() {
+        return bean(NoteAttachmentService.class);
+    }
+
+    private static byte[] pngContent() {
+        return new byte[] {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
     }
 
     private void getNoteList(ContractOperation operation) throws Exception {

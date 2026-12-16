@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="note-attachment" author="velma">
+    <!-- postgres-only: the identifiers, owner reference and audit columns use PostgreSQL UUID and TIMESTAMPTZ. -->
+    <createTable tableName="note_attachment">
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="note_attachment_pk" nullable="false"/>
+      </column>
+      <column name="person_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="note_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="file_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="created_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+      <column name="updated_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+
+    <!-- One file can be attached to a note only once. -->
+    <addUniqueConstraint tableName="note_attachment"
+                         columnNames="note_id, file_id"
+                         constraintName="note_attachment_note_file_uk"/>
+
+    <!-- The composite owner key lets an attachment reference a note and its owner together. -->
+    <addUniqueConstraint tableName="stored_file"
+                         columnNames="person_id, id"
+                         constraintName="stored_file_person_id_id_uk"/>
+
+    <createIndex tableName="note_attachment" indexName="note_attachment_person_note_idx">
+      <column name="person_id"/>
+      <column name="note_id"/>
+    </createIndex>
+
+    <!-- Deleting a note deletes its attachment links; the application removes the files next. -->
+    <addForeignKeyConstraint baseTableName="note_attachment"
+                             baseColumnNames="person_id, note_id"
+                             referencedTableName="note"
+                             referencedColumnNames="person_id, id"
+                             constraintName="note_attachment_note_fk"
+                             onDelete="CASCADE"/>
+
+    <addForeignKeyConstraint baseTableName="note_attachment"
+                             baseColumnNames="person_id, file_id"
+                             referencedTableName="stored_file"
+                             referencedColumnNames="person_id, id"
+                             constraintName="note_attachment_file_fk"
+                             onDelete="CASCADE"/>
+  </changeSet>
+</databaseChangeLog>

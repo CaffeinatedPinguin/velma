@@ -159,16 +159,17 @@ public class NoteStore {
     }
 
     @Transactional
-    public boolean delete(PersonId owner, UUID id) {
+    public Optional<List<UUID>> delete(PersonId owner, UUID id) {
         persons.lock(owner);
         Optional<NoteEntity> found = notes.findByIdAndPersonIdForUpdate(id, owner.value());
         if (found.isEmpty()) {
-            return false;
+            return Optional.empty();
         }
         NoteEntity entity = found.get();
+        List<UUID> fileIds = notes.findAttachmentFileIdsByNoteIdAndPersonId(id, owner.value());
         notes.delete(entity);
         notes.flush();
-        return true;
+        return Optional.of(fileIds);
     }
 
     private AppendResult repeated(NoteAppendEntity accepted, NoteEntity entity, PersonId owner, String hash) {
