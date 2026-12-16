@@ -59,6 +59,10 @@ public class PersonService {
         return localAccounts.hasLocalAccounts();
     }
 
+    public void bootstrapAdmin(String username, String passwordHash) {
+        localAccounts.bootstrapAdmin(username, passwordHash);
+    }
+
     public LocalAccount createLocalAccount(String username, String passwordHash) {
         return localAccounts.createLocalAccount(username, passwordHash);
     }
