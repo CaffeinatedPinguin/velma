@@ -151,7 +151,7 @@
 
 .cardTop .cardCheck {
   right: calc(var(--app-size-control-compact) + 0.625rem);
-  margin-top: calc((var(--app-size-control-compact) - 1.25rem) / 2);
+  margin-top: calc((var(--app-size-control-compact) - 1rem) / 2);
 }
 
 .cardTop .cardMenu {

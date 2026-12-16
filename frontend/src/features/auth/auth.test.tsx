@@ -216,6 +216,20 @@ describe('sign-out', () => {
   })
 })
 
+describe('signing in after a sign-out', () => {
+  it('never returns to the signed-out screen', async () => {
+    mockApi(respondWith())
+    const { router } = renderApp('/login?redirectTo=%2Flogged-out&expired=1')
+
+    expect(await screen.findByRole('heading', { name: 'Sesja wygasła' })).toBeTruthy()
+    await submitLocalLogin()
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/today')
+    })
+  })
+})
+
 describe('sign-in and sign-out on the phone', () => {
   it('signs in into the phone layout', async () => {
     viewport(PHONE_WIDTH)

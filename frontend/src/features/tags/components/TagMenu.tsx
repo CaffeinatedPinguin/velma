@@ -26,7 +26,7 @@ function TagMenuButton({ label, isPhone }: TagMenuButtonProps): ReactElement {
         label={label}
         style={isPhone ? { minWidth: TOUCH_TARGET_REM, minHeight: TOUCH_TARGET_REM } : undefined}
       >
-        <IconDots aria-hidden />
+        <IconDots size="1rem" aria-hidden />
       </TooltipActionIcon>
     </Menu.Target>
   )

@@ -61,6 +61,7 @@ function CardComplete({ task, pending, actions }: CardCompleteProps): ReactEleme
   return (
     <Checkbox
       className={styles.cardCheck}
+      size="1rem"
       checked={task.completedAt !== null && task.completedAt !== undefined}
       disabled={pending}
       aria-label={t('tasks.row.complete', { title: task.title })}

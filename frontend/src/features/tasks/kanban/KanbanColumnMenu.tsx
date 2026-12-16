@@ -83,7 +83,7 @@ export function KanbanColumnMenu({
       <Tooltip label={label} events={{ hover: true, focus: true, touch: false }}>
         <Menu.Target>
           <UnstyledButton className={styles.columnMenuButton} aria-label={label}>
-            <IconDots aria-hidden />
+            <IconDots size="1rem" aria-hidden />
           </UnstyledButton>
         </Menu.Target>
       </Tooltip>

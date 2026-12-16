@@ -135,6 +135,10 @@ export function droppableId(columnId: string | null): string {
   return `${DROPPABLE_PREFIX}${columnId ?? NO_COLUMN_ID}`
 }
 
+export function isColumnDroppable(id: string): boolean {
+  return id.startsWith(DROPPABLE_PREFIX)
+}
+
 function targetColumnId(overId: string): string | null {
   const suffix = overId.slice(DROPPABLE_PREFIX.length)
   return suffix === NO_COLUMN_ID ? null : suffix
@@ -148,7 +152,7 @@ function cardIntent(
   if (activeId === overId) {
     return null
   }
-  if (overId.startsWith(DROPPABLE_PREFIX)) {
+  if (isColumnDroppable(overId)) {
     const columnId = targetColumnId(overId)
     return {
       taskId: activeId,
