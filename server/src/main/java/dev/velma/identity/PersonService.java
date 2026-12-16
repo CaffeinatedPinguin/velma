@@ -9,8 +9,10 @@ import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.TransactionSystemException;
 
 /** Resolves an external identity to a person; the first login creates the person. */
 @Service
@@ -57,6 +59,17 @@ public class PersonService {
 
     public boolean hasLocalAccounts() {
         return localAccounts.hasLocalAccounts();
+    }
+
+    public void bootstrapAdmin(String username, String passwordHash) {
+        try {
+            localAccounts.bootstrapAdmin(username, passwordHash);
+        } catch (DataAccessException | TransactionSystemException exception) {
+            // Check outside the rolled-back transaction whether another replica succeeded.
+            if (!localAccounts.hasLocalAccounts()) {
+                throw exception;
+            }
+        }
     }
 
     public LocalAccount createLocalAccount(String username, String passwordHash) {

@@ -1,5 +1,22 @@
 # Konta lokalne i role
 
+## Pierwszy administrator ze zmiennych środowiskowych
+
+Jeśli przenosisz dotychczasowe konto z YAML i chcesz zachować dostęp do jego danych,
+przejdź do importu poniżej. Automatyczne utworzenie administratora tworzy nową osobę,
+nawet jeśli login jest taki sam jak dawniej.
+
+1. Przekaż serwerowi obie zmienne. W Docker Compose możesz użyć lokalnego pliku
+   `ops/app/.env`. Ustaw `VELMA_BOOTSTRAP_ADMIN_USERNAME` na login bez spacji na końcach
+   (do 200 znaków), a `VELMA_BOOTSTRAP_ADMIN_PASSWORD` na losowe hasło tymczasowe
+   (minimum 15 znaków, maksimum 72 bajty UTF-8).
+2. Uruchom serwer. Jeśli tabela `local_account` jest pusta, Velma utworzy konto z rolami
+   `USER` i `ADMIN`. Istniejące osoby OIDC nie blokują tej operacji. Niepełna lub błędna
+   konfiguracja przy pustej tabeli zatrzyma start. Bez obu zmiennych mechanizm jest wyłączony.
+3. Zaloguj się i ustaw własne hasło. Do tego czasu Velma blokuje operacje administracyjne.
+4. Usuń obie zmienne i odtwórz kontener serwera, żeby usunąć hasło z jego środowiska.
+   Dopóki istnieje choć jedno konto lokalne, kolejne uruchomienia ignorują obie zmienne.
+
 ## Import istniejącego konta
 
 Zrób kopię bazy. Dla zwykłego konta lokalnego użyj `issuer = local` oraz loginu jako `subject`.
@@ -94,7 +111,7 @@ FROM local_account WHERE username = '<username>';
 SELECT role FROM person_role WHERE person_id = '<person-uuid>' ORDER BY role;
 ```
 
-## Pierwszy administrator
+## Ręczne nadanie roli administratora
 
 Przy pustej bazie możesz zacząć od OIDC. Zaloguj się raz, a następnie znajdź osobę po
 zweryfikowanej parze wystawcy i identyfikatora, używając zapytania z początku instrukcji.
