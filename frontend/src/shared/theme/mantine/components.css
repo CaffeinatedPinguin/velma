@@ -220,7 +220,19 @@ html .mantine-Modal-body {
 
 /* At most one action: an accent edge, no bars. */
 html .mantine-Modal-content.app-dialog-compact {
-  border-left: 0.1875rem solid var(--app-color-accent);
+  position: relative;
+}
+
+/* The same short straight bar as the priority of a task row. */
+html .mantine-Modal-content.app-dialog-compact::before {
+  position: absolute;
+  top: 0.75rem;
+  bottom: 0.75rem;
+  left: 0;
+  width: 0.1875rem;
+  border-radius: 0.125rem;
+  background: var(--app-color-accent);
+  content: '';
 }
 
 html .app-dialog-compact .mantine-Modal-header {

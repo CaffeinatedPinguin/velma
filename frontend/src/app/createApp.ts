@@ -12,7 +12,8 @@ export interface App {
 }
 
 function navigateToLogin(router: AppRouter): void {
-  if (router.state.location.pathname === RoutePath.LOGIN) {
+  const { pathname } = router.state.location
+  if (pathname === RoutePath.LOGIN || pathname === RoutePath.LOGGED_OUT) {
     return
   }
   void router.navigate({

@@ -64,7 +64,7 @@ export function KanbanCardMenu({
       <Tooltip label={label} events={{ hover: true, focus: true, touch: false }}>
         <Menu.Target>
           <ActionIcon variant="subtle" color="gray" aria-label={label} className={styles.cardMenu}>
-            <IconDots aria-hidden />
+            <IconDots size="1rem" aria-hidden />
           </ActionIcon>
         </Menu.Target>
       </Tooltip>

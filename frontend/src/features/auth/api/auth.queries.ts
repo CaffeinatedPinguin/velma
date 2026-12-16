@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
+import { RoutePath } from '../../../shared/routing/paths'
 import type {
   ChangeMyPasswordRequest,
   GetLoginOptionsResponse,
@@ -37,10 +38,13 @@ export function useLocalLogin(): UseMutationResult<void, Error, LogInLocallyRequ
   return useMutation({
     mutationFn: logInLocally,
     // A successful sign-in may start a different person's session in the same
-    // tab, so no cached name or session list may survive. This mirrors the
-    // sign-out path and covers both the route guard and the central 401 handler.
+    // tab, so no cached name or session list may survive. The login options stay:
+    // they describe the server, and the form on screen is drawn from them.
     onSuccess: () => {
-      queryClient.clear()
+      queryClient.removeQueries({
+        predicate: (query) => query.queryKey.join() !== loginOptionsQueryKey.join(),
+      })
+      queryClient.getMutationCache().clear()
     },
   })
 }
@@ -50,9 +54,11 @@ export function useLogout(): UseMutationResult<void, Error, void> {
   const router = useRouter()
   return useMutation({
     mutationFn: logout,
-    onSuccess: () => {
+    // The screen is left first: a cache cleared under it would ask for the session
+    // again, and that 401 would send the person to the login screen instead.
+    onSuccess: async () => {
+      await router.navigate({ to: RoutePath.LOGGED_OUT })
       queryClient.clear()
-      router.history.push('/logged-out')
     },
   })
 }

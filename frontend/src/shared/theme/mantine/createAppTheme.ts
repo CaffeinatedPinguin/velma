@@ -144,7 +144,8 @@ const BRIDGE: TokenMap = {
   '--mantine-color-anchor': 'var(--app-color-accent-text)',
   '--mantine-color-default': 'var(--app-color-surface)',
   '--mantine-color-default-color': 'var(--app-color-text-heading)',
-  '--mantine-color-default-border': 'var(--app-color-border-default)',
+  // Secondary buttons and icon buttons keep the same quiet line as the fields.
+  '--mantine-color-default-border': 'var(--app-color-border-soft)',
   '--mantine-color-error': 'var(--app-color-danger)',
   '--mantine-color-placeholder': 'var(--app-color-text-muted)',
   '--mantine-color-disabled': 'var(--app-color-surface)',

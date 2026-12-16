@@ -7,6 +7,7 @@ import {
   SAFE_REDIRECT,
   sanitizeInternalRedirect,
 } from '../../../shared/routing/sanitizeInternalRedirect'
+import { RoutePath } from '../../../shared/routing/paths'
 import { useLocalLogin, useLoginOptions } from '../api/auth.queries'
 import { LoginStatus } from '../model'
 import type { LoginCredentials } from '../model'
@@ -31,7 +32,8 @@ function statusOf(
   providerError?: boolean,
   expired?: boolean,
 ): LoginStatus {
-  if (login.isPending) {
+  // After success the form stays busy until the next screen is ready.
+  if (login.isPending || login.isSuccess) {
     return LoginStatus.SUBMITTING
   }
   // An elapsed countdown returns the screen to the empty form.
@@ -49,8 +51,13 @@ function statusOf(
   return LoginStatus.IDLE
 }
 
+/** Signing in never returns to a screen that exists only for signed-out people. */
+const SIGNED_OUT_PATHS: readonly string[] = [RoutePath.LOGIN, RoutePath.LOGGED_OUT]
+
 function safeTarget(redirectTo?: string): string {
-  return redirectTo === undefined ? SAFE_REDIRECT : sanitizeInternalRedirect(redirectTo)
+  const target = redirectTo === undefined ? SAFE_REDIRECT : sanitizeInternalRedirect(redirectTo)
+  const path = target.split(/[?#]/u)[0] ?? target
+  return SIGNED_OUT_PATHS.includes(path) ? SAFE_REDIRECT : target
 }
 
 // The container turns the presentational LoginView into the route behaviour:
