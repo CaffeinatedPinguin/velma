@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makieta: Lista notatek, wariant A (etap 4a, szkic)</title>
+<style>
+/* Wartości z realnego UI zadań na main: frontend/src/features/tasks (screens.module.css,
+   tasks.module.css, taskEditor.module.css), shared/theme (tokens, components.css).
+   Tokeny kolorów: docs/specs/theme.md. */
+.t-dark{--page:#121316;--surface:#1B1B1F;--subtle:#17171B;--sidebar:#18191D;--heading:#EDEDF1;--body:#C6C6CE;--muted:#93939F;--soft:#2D2D34;--border:#74747F;--accent-text:#8E84F5;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.12);--danger:#FF8586;--tag-blue:#3B82F6;--tag-green:#10B981;--tag-orange:#F59E0B;--tag-violet:#8E4EC6}
+.t-light{--page:#F6F6F8;--surface:#FFFFFF;--subtle:#F1F1F4;--sidebar:#FBFBFC;--heading:#1C1C23;--body:#3D3D48;--muted:#62626F;--soft:#E3E3E9;--border:#8A8A97;--accent-text:#5B4FD3;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.08);--danger:#B22F31;--tag-blue:#2563EB;--tag-green:#059669;--tag-orange:#CC6F05;--tag-violet:#8347B0}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#E9E9EE;font:14px/20px Geist,Inter,"Segoe UI",sans-serif;color:#1C1C23}
+h1{font-size:20px;margin:0 0 4px}
+.note{color:#444;margin:0 0 12px;max-width:1100px}
+.lbl{font-weight:600;margin:16px 0 8px;color:#333}
+.frame{border:1px solid #C9C9D1;border-radius:10px;overflow:hidden;background:var(--page);color:var(--body);margin-bottom:20px}
+.t-dark.frame,.t-dark.phone{border-color:#000}
+.app{height:640px;display:grid;grid-template-columns:240px 1fr}
+/* Sidebar: Mantine NavLink z realnego UI (min. 32 px, aktywna pozycja: tło selected + pasek 3 px) */
+.side{background:var(--sidebar);border-right:1px solid var(--soft);padding:12px 10px;font-size:14px}
+.side .brand{font-weight:600;color:var(--heading);padding:6px 8px 12px}
+.nav{min-height:32px;display:flex;align-items:center;gap:10px;padding:0 8px;border-radius:5px;color:var(--body)}
+.nav.on{background:var(--selected);box-shadow:inset 3px 0 0 var(--accent-text);color:var(--accent-text);font-weight:600}
+.nav .c{margin-left:auto;color:var(--muted);font-size:12px;font-weight:500}
+.sec{min-height:32px;display:flex;align-items:center;padding:0 8px;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-top:6px}
+.col{display:flex;flex-direction:column;min-width:0}
+.top{height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--soft);background:var(--surface)}
+.search{flex:1;max-width:360px;height:36px;border:1px solid var(--border);border-radius:5px;background:var(--surface);padding:0 10px;display:flex;align-items:center;color:var(--muted);font-size:14px}
+.btn{height:36px;padding:0 14px;border-radius:5px;border:0;background:var(--primary);color:var(--on-primary);font:500 14px/1 Geist,Inter,sans-serif;margin-left:auto}
+.content{padding:18px 24px;overflow:hidden}
+/* Nagłówek strony: .app-page-header h1 (24 px, 600) + liczba 13 px muted */
+.ph{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.ph h1{margin:0;font-size:24px;line-height:30px;color:var(--heading);font-weight:600}
+.ph .cnt{color:var(--muted);font-size:13px}
+/* SegmentedControl z realnego UI: radius 6 px, aktywny segment selected */
+.seg{margin-left:auto;display:flex;border:1px solid var(--soft);border-radius:6px;overflow:hidden;background:var(--subtle)}
+.seg div{padding:0 12px;height:32px;line-height:30px;font-size:13px;color:var(--muted)}
+.seg .on{background:var(--selected);color:var(--accent-text);font-weight:600}
+/* Przyciski filtrów i sortowania: jak propertyButton w edytorze (32 px, radius 5, subtle, 12 px) */
+.tools{display:flex;align-items:center;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+.pb{height:32px;display:inline-flex;align-items:center;padding:0 10px;border:1px solid var(--soft);border-radius:5px;background:var(--subtle);color:var(--body);font-size:12px;font-weight:500;white-space:nowrap}
+.pb.on{color:var(--heading);border-color:var(--accent-text)}
+.pb.sort{margin-left:auto}
+/* Grupa: jak .group z realnego UI (radius 10, header 34 px subtle, uppercase 12 px) */
+.group{border:1px solid var(--soft);border-radius:10px;background:var(--surface);overflow:hidden;margin-bottom:12px}
+.ghd{min-height:34px;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--subtle);border-bottom:1px solid var(--soft)}
+.gtitle{color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.gcount{color:var(--muted);font-size:12px;font-weight:500}
+.gaction{margin-left:auto;color:var(--accent-text);font-size:12px;font-weight:500}
+/* Wiersz: taskRow z realnego UI, 40 px na desktopie, bez paska priorytetu (notatki go nie mają) */
+.row{min-height:40px;display:flex;align-items:center;gap:12px;padding:0 12px 0 0;border-bottom:1px solid var(--soft);color:var(--heading);font-size:14px}
+.row:last-child{border-bottom:0}
+.row .name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.row .frag{color:var(--muted);font-weight:400;margin-left:8px}
+.row .auto{font-weight:400}
+.meta{color:var(--muted);font-size:12px;white-space:nowrap;flex:none}
+.tag{font-size:11px;line-height:16px;color:var(--muted);border:1px solid var(--soft);border-radius:5px;padding:0 5px;white-space:nowrap;flex:none}
+.menu{width:32px;height:32px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:16px;flex:none}
+.muted{color:var(--muted)}
+svg{display:block}
+/* Telefon: wiersz min. 56 px, tekst 16 px (ui-ux 2), ikony bez obramowania */
+.phones{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;margin-bottom:8px}
+.phone{width:390px;height:780px;position:relative;overflow:hidden;background:var(--page);color:var(--body);border:1px solid #C9C9D1;border-radius:24px}
+.phone .ptop{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 4px 0 16px;background:var(--surface);color:var(--heading);font-weight:600;font-size:16px;border-bottom:1px solid var(--soft)}
+.phone .ico{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--heading);flex:none}
+.phone .ico.on{color:var(--accent-text)}
+.phone .icos{display:flex}
+.phone .pb2{padding:10px 12px 0}
+.pseg{display:flex;border:1px solid var(--soft);border-radius:6px;overflow:hidden;background:var(--subtle);margin-bottom:8px}
+.pseg div{flex:1;text-align:center;height:36px;line-height:36px;font-size:14px;color:var(--muted)}
+.pseg .on{background:var(--selected);color:var(--accent-text);font-weight:600}
+.pchips{display:flex;gap:8px;overflow:hidden;margin-bottom:6px}
+.pchips .pb{height:36px;font-size:14px;padding:0 12px;flex:none}
+.psort{height:40px;display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:13px;padding:0 4px}
+.psort b{color:var(--heading);font-weight:600}
+.pcard{margin:0 12px 10px;border:1px solid var(--soft);border-radius:10px;background:var(--surface);overflow:hidden}
+.pcard .ghd{min-height:34px}
+.prow{min-height:56px;display:flex;align-items:center;gap:10px;padding:0 4px 0 16px;border-bottom:1px solid var(--soft);color:var(--heading);font-size:16px}
+.prow:last-child{border-bottom:0}
+.prow .tt{flex:1;min-width:0;overflow:hidden}
+.prow .tt b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow .tt small{display:block;font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow .pd{font-size:12px;color:var(--muted);white-space:nowrap;flex:none}
+.prow .pm{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--muted);flex:none}
+.pfoot{position:absolute;left:0;right:0;bottom:0;height:64px;background:var(--surface);border-top:1px solid var(--soft);display:flex;justify-content:space-around;align-items:center}
+.pfoot div{width:96px;height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--muted)}
+.pfoot .on{color:var(--accent-text)}
+.pfoot .addb{width:44px;height:44px;border-radius:22px;background:var(--primary);color:var(--on-primary);font-size:22px;line-height:44px;text-align:center}
+.pt{height:44px;display:flex;align-items:center;gap:6px;padding:0 4px;color:var(--accent-text);font-weight:600;font-size:14px;white-space:nowrap}
+.pt.done{color:var(--heading);font-weight:500}
+.pres{padding:8px 12px 0}
+.pres .sh{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:10px 4px 4px}
+.pres .hit{min-height:56px;display:flex;align-items:center;padding:0 8px;border-bottom:1px solid var(--soft);color:var(--heading)}
+.pres .hit small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.pres .hit b{font-weight:500;font-size:16px}
+.pres .tagsug{height:44px;display:flex;align-items:center;padding:0 8px;color:var(--accent-text);font-weight:600}
+mark{background:var(--selected);color:var(--accent-text);font-weight:600;padding:0 1px;border-radius:2px}
+/* Stany */
+.states{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 20px}
+.statebox{background:#fff;border:1px solid #C9C9D1;border-radius:8px;padding:12px;color:#1C1C23;font-size:13px}
+.statebox b{display:block;margin-bottom:4px}
+</style>
+</head>
+<body>
+<h1>Lista notatek — wariant A, wartości z realnego UI zadań (etap 4a, szkic)</h1>
+<p class="note">Wygląd skopiowany z działającej listy zadań na main: sidebar i aktywna pozycja jak w NavLink, grupa z nagłówkiem 34 px i wierszem 40 px (telefon 56 px), przyciski filtrów 32 px jak w edytorze, tagi jako małe obramowane znaczniki. Notatki nie mają paska ani ikony priorytetu, więc wiersz zaczyna się od tytułu. Sekcje: Przypięte, Pozostałe, potem jedna sekcja na każdą przypiętą listę. Teksty PL.</p>
+
+<!-- ===================================================================== -->
+<div class="lbl">A1. Desktop, ciemny: „Wszystkie notatki”</div>
+<div class="frame t-dark">
+  <div class="app">
+    <aside class="side">
+      <div class="brand">Velma <span style="font-weight:400;color:var(--muted)">▾ Notatki</span></div>
+      <div class="nav on">Wszystkie notatki <span class="c">6</span></div>
+      <div class="sec">Moje listy</div>
+      <div class="nav">Praca <span class="c">3</span></div>
+      <div class="nav">Dom <span class="c">2</span></div>
+      <div class="nav">Prywatne <span class="c">1</span></div>
+      <div class="sec">Ogólne</div><div class="nav">Tagi</div><div class="nav">Ustawienia</div>
+    </aside>
+    <div class="col">
+      <div class="top"><div class="search">Szukaj zadań, notatek, tagów…</div><button class="btn" title="Dodaj zadanie, notatkę lub dopisek do notatki">+ Dodaj</button></div>
+      <div class="content">
+        <div class="ph"><h1>Wszystkie notatki</h1><span class="cnt">(6)</span><span class="seg" title="Aktywne lub zarchiwizowane"><div class="on">Aktywne</div><div>Archiwalne</div></span></div>
+        <div class="tools">
+          <span class="pb on">Wszystkie</span><span class="pb">Przypięte</span><span class="pb">Zmienione w ostatnich 7 dniach</span><span class="pb">Tagi ▾</span>
+          <span class="pb sort" title="Zmień sortowanie listy">Sortuj: Ostatnio zmienione ▾</span>
+        </div>
+        <div class="group">
+          <div class="ghd"><span class="gtitle">Przypięte</span><span class="gcount">2</span></div>
+          <div class="row"><span class="name">Plan na kwartał<span class="frag">Cele: wdrożyć przypomnienia i uporządkować tagi</span></span><span class="tag">praca</span><span class="meta">wczoraj</span><span class="menu" title="Więcej akcji">···</span></div>
+          <div class="row"><span class="name">Lista zakupów na weekend<span class="frag">mleko, chleb, kawa, baterie</span></span><span class="tag">dom</span><span class="meta">dziś, 09:12</span><span class="menu" title="Więcej akcji">···</span></div>
+        </div>
+        <div class="group">
+          <div class="ghd"><span class="gtitle">Pozostałe</span><span class="gcount">1</span></div>
+          <div class="row"><span class="name">Książki do przeczytania<span class="frag">Lem, Chiang, Le Guin — od najkrótszej</span></span><span class="tag">prywatne</span><span class="meta">2 gru</span><span class="menu" title="Więcej akcji">···</span></div>
+        </div>
+        <div class="group">
+          <div class="ghd"><span class="gtitle">Praca</span><span class="gcount">2</span><span class="gaction" title="Otwórz listę Praca">Otwórz listę ›</span></div>
+          <div class="row"><span class="name">Spotkanie z klientem<span class="frag">Ustalenia: oferta do piątku, faktura po podpisie</span></span><span class="tag">praca</span><span class="tag">klient</span><span class="meta">15 gru</span><span class="menu" title="Więcej akcji">···</span></div>
+          <div class="row"><span class="name auto">Wybór palety tagów w ustawieniach<span class="frag">Dodać kolor do pustego tagu i sprawdzić kontrast</span></span><span class="meta">12 gru</span><span class="menu" title="Więcej akcji">···</span></div>
+        </div>
+        <div class="group">
+          <div class="ghd"><span class="gtitle">Dom</span><span class="gcount">1</span><span class="gaction" title="Otwórz listę Dom">Otwórz listę ›</span></div>
+          <div class="row"><span class="name">Notatka z kodem: &lt;script&gt;alert(1)&lt;/script&gt;<span class="frag">Treść to zwykły tekst: nic się nie uruchamia</span></span><span class="meta">1 gru</span><span class="menu" title="Więcej akcji">···</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="lbl">A2. Desktop, ciemny: widok listy „Praca”, przypinanie przyciskiem</div>
+<div class="frame t-dark">
+  <div class="app">
+    <aside class="side">
+      <div class="brand">Velma <span style="font-weight:400;color:var(--muted)">▾ Notatki</span></div>
+      <div class="nav">Wszystkie notatki <span class="c">6</span></div>
+      <div class="sec">Moje listy</div>
+      <div class="nav on">Praca <span class="c">3</span></div>
+      <div class="nav">Dom <span class="c">2</span></div>
+      <div class="nav">Prywatne <span class="c">1</span></div>
+      <div class="sec">Ogólne</div><div class="nav">Tagi</div><div class="nav">Ustawienia</div>
+    </aside>
+    <div class="col">
+      <div class="top"><div class="search">Szukaj zadań, notatek, tagów…</div><button class="btn" title="Dodaj zadanie, notatkę lub dopisek do notatki">+ Dodaj</button></div>
+      <div class="content">
+        <div class="ph"><h1>Praca</h1><span class="cnt">(3)</span><span class="pb on" style="margin-left:4px" title="Kliknij, aby odpiąć listę">Przypięta</span><span class="seg"><div class="on">Aktywne</div><div>Archiwalne</div></span></div>
+        <div class="tools">
+          <span class="pb">Wszystkie</span><span class="pb">Przypięte</span><span class="pb">Zmienione w ostatnich 7 dniach</span>
+          <span class="pb on" title="Usuń filtr tagu">Tag: klient ×</span><span class="pb">Tagi ▾</span>
+          <span class="pb sort">Sortuj: Ostatnio zmienione ▾</span>
+        </div>
+        <div class="group">
+          <div class="ghd"><span class="gtitle">Przypięte</span><span class="gcount">1</span></div>
+          <div class="row"><span class="name">Plan na kwartał<span class="frag">Cele: wdrożyć przypomnienia i uporządkować tagi</span></span><span class="tag">praca</span><span class="meta">wczoraj</span><span class="menu" title="Więcej akcji">···</span></div>
+        </div>
+        <div class="group">
+          <div class="ghd"><span class="gtitle">Pozostałe</span><span class="gcount">1</span></div>
+          <div class="row"><span class="name">Spotkanie z klientem<span class="frag">Ustalenia: oferta do piątku, faktura po podpisie</span></span><span class="tag">praca</span><span class="tag">klient</span><span class="meta">15 gru</span><span class="menu" title="Więcej akcji">···</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="lbl">A3. Desktop, jasny: lista „Dom” nieprzypięta, filtr tagu bez wyników</div>
+<div class="frame t-light">
+  <div class="content" style="height:300px">
+    <div class="ph"><h1>Dom</h1><span class="cnt">(0)</span><span class="pb" style="margin-left:4px" title="Przypnij listę">Przypnij</span><span class="seg"><div class="on">Aktywne</div><div>Archiwalne</div></span></div>
+    <div class="tools"><span class="pb">Wszystkie</span><span class="pb on">Tag: praca ×</span><span class="pb sort">Sortuj: Ostatnio zmienione ▾</span></div>
+    <div class="group"><div class="ghd"><span class="gtitle">Brak dopasowań</span></div>
+      <div style="padding:16px;color:var(--heading)"><b style="font-weight:600">Na liście „Dom” nie ma notatek z tagiem „praca”.</b><div class="muted" style="margin-top:4px">Usuń filtr tagu, aby zobaczyć wszystkie notatki listy.</div><span class="pb" style="display:inline-flex;margin-top:12px">Pokaż wszystkie</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="lbl">A4. Telefon, ciemny: „Wszystkie notatki”, lupa w pasku, filtr tagów, sekcje</div>
+<div class="phones">
+  <div class="phone t-dark">
+    <div class="ptop"><span>Notatki</span><span class="icos"><span class="ico on" title="Otwórz wyszukiwanie notatek i tagów"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span></span></div>
+    <div class="pb2">
+      <div class="pseg"><div class="on">Aktywne</div><div>Archiwalne</div></div>
+      <div class="pchips"><span class="pb on">Wszystkie</span><span class="pb">Przypięte</span><span class="pb">Ostatnie 7 dni</span><span class="pb">Tagi ▾</span></div>
+      <div class="psort"><span>Sortuj: <b>Ostatnio zmienione</b></span><span title="Zmień sortowanie">▾</span></div>
+    </div>
+    <div class="pcard"><div class="ghd"><span class="gtitle">Przypięte</span></div>
+      <div class="prow"><span class="tt"><b>Plan na kwartał</b><small>Praca · cele: wdrożyć przypomnienia…</small></span><span class="pd">wczoraj</span><span class="pm" title="Więcej akcji"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></span></div>
+      <div class="prow"><span class="tt"><b>Lista zakupów na weekend</b><small>Dom · mleko, chleb, kawa…</small></span><span class="pd">dziś</span><span class="pm" title="Więcej akcji"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></span></div>
+    </div>
+    <div class="pcard"><div class="ghd"><span class="gtitle">Pozostałe</span></div>
+      <div class="prow"><span class="tt"><b>Książki do przeczytania</b><small>Prywatne · Lem, Chiang, Le Guin</small></span><span class="pd">2 gru</span><span class="pm" title="Więcej akcji"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></span></div>
+    </div>
+    <div class="pcard"><div class="ghd"><span class="gtitle">Praca</span><span class="gaction">Otwórz ›</span></div>
+      <div class="prow"><span class="tt"><b>Spotkanie z klientem</b><small>praca, klient · oferta do piątku…</small></span><span class="pd">15 gru</span><span class="pm" title="Więcej akcji"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></span></div>
+      <div class="prow"><span class="tt"><b style="font-weight:400">Wybór palety tagów w ustawieniach</b><small>dodać kolor…</small></span><span class="pd">12 gru</span><span class="pm" title="Więcej akcji"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></span></div>
+    </div>
+    <div class="pfoot"><div class="on">▣<br>Dziś</div><div class="addb" title="Szybkie dodawanie">+</div><div>⋯<br>Więcej</div></div>
+  </div>
+  <div class="phone t-light">
+    <div class="ptop"><span>Notatki</span><span class="icos"><span class="ico" title="Zamknij wyszukiwanie"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></span></span></div>
+    <div class="pb2">
+      <div style="height:44px;display:flex;align-items:center;padding:0 4px;border-bottom:1px solid var(--soft);margin-bottom:6px;color:var(--heading);font-size:17px"><span style="flex:1;padding-left:8px">faktura</span><span class="ico" title="Wyczyść pole" style="width:36px;height:36px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></span></div>
+      <div class="pchips"><span class="pb on">Wszystkie</span><span class="pb">Notatki</span><span class="pb">Tagi</span></div>
+    </div>
+    <div class="pres">
+      <div class="sh">Notatki (2)</div>
+      <div class="hit"><span><b>Spotkanie z klientem</b><small>Praca · Ustalenia: oferta do piątku, <mark>faktura</mark> po podpisie</small></span></div>
+      <div class="hit"><span><b>Plan na kwartał</b><small>Praca · …wdrożyć przypomnienia, <mark>faktura</mark> w marcu</small></span></div>
+      <div class="sh">Tagi</div>
+      <div class="tagsug">#faktura (1)</div>
+    </div>
+    <div class="pfoot"><div>▣<br>Dziś</div><div class="addb" title="Szybkie dodawanie">+</div><div>⋯<br>Więcej</div></div>
+  </div>
+</div>
+
+<div class="lbl">A5. Telefon, ciemny i jasny: widok listy, przypinanie i odpinanie</div>
+<div class="phones">
+  <div class="phone t-dark">
+    <div class="ptop"><span>Praca</span><span class="icos"><span class="ico on" title="Otwórz wyszukiwanie w tej liście"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="ico" title="Wróć do wszystkich notatek"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></span></span></div>
+    <div class="pb2">
+      <div class="pchips"><span class="pb">Wszystkie</span><span class="pb on">Tag: klient ×</span><span class="pb">Tagi ▾</span></div>
+      <div class="psort"><span class="pt done" style="padding:0" title="Dotknij, aby odpiąć listę"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg>Przypięta</span></div>
+    </div>
+    <div class="pcard"><div class="ghd"><span class="gtitle">Przypięte</span></div>
+      <div class="prow"><span class="tt"><b>Plan na kwartał</b><small>praca · cele: wdrożyć…</small></span><span class="pd">wczoraj</span><span class="pm" title="Więcej akcji"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></span></div>
+    </div>
+    <div class="pcard"><div class="ghd"><span class="gtitle">Pozostałe</span></div>
+      <div class="prow"><span class="tt"><b>Spotkanie z klientem</b><small>praca, klient · oferta do piątku…</small></span><span class="pd">15 gru</span><span class="pm" title="Więcej akcji"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></span></div>
+    </div>
+    <div class="pfoot"><div class="on">▣<br>Dziś</div><div class="addb" title="Szybkie dodawanie">+</div><div>⋯<br>Więcej</div></div>
+  </div>
+  <div class="phone t-light">
+    <div class="ptop"><span>Dom</span><span class="icos"><span class="ico" title="Otwórz wyszukiwanie w tej liście"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="ico" title="Wróć do wszystkich notatek"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></span></span></div>
+    <div class="pb2">
+      <div class="pchips"><span class="pb on">Wszystkie</span><span class="pb">Przypięte</span></div>
+      <div class="psort"><span class="pt" style="padding:0" title="Przypnij listę">Przypnij</span><span></span></div>
+    </div>
+    <div class="pcard"><div class="ghd"><span class="gtitle">Przypięte</span></div>
+      <div class="prow"><span class="tt"><b>Lista zakupów na weekend</b><small>dom · mleko, chleb, kawa…</small></span><span class="pd">dziś</span><span class="pm" title="Więcej akcji"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></span></div>
+    </div>
+    <div class="pcard"><div class="ghd"><span class="gtitle">Pozostałe</span></div>
+      <div class="prow"><span class="tt"><b>Notatka z kodem: &lt;script&gt;alert(1)&lt;/script&gt;</b><small>bez tagów · nic się nie uruchamia</small></span><span class="pd">1 gru</span><span class="pm" title="Więcej akcji"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></span></div>
+    </div>
+    <div class="pfoot"><div>▣<br>Dziś</div><div class="addb" title="Szybkie dodawanie">+</div><div>⋯<br>Więcej</div></div>
+  </div>
+</div>
+
+<!-- ===================================================================== -->
+<div class="lbl" style="margin-top:24px">Stany (wspólne dla widoków A1–A5)</div>
+<div class="states">
+  <div class="statebox"><b>Ładowanie</b>Szkielet 5 wierszy zamiast spinnera na pustej stronie. Filtry są widoczne od razu.</div>
+  <div class="statebox"><b>Pusta kolekcja</b>„Nie masz jeszcze notatek. Dodaj pierwszą, aby zacząć.” + „Nowa notatka”. Inny komunikat niż brak dopasowań.</div>
+  <div class="statebox"><b>Brak dopasowań filtra</b>Lista nie jest pusta, a filtr lub tag nic nie zwraca: „Brak notatek dla tego filtra.” + „Pokaż wszystkie”. Sekcje bez wyników znikają.</div>
+  <div class="statebox"><b>Brak wyników wyszukiwania</b>„Nic nie znaleziono dla „faktura”.” Wyniki są w sekcjach Notatki i Tagi.</div>
+  <div class="statebox"><b>Przypinanie listy</b>Przycisk w widoku listy zmienia się z „Przypnij” na „Przypięta” i z powrotem. Błąd sieci cofa przycisk z komunikatem.</div>
+  <div class="statebox"><b>Archiwum puste</b>„W archiwum nie ma notatek.” Bez „Dodaj”. Notatki w archiwum nie da się edytować ani dopisywać.</div>
+  <div class="statebox"><b>Błąd wczytywania</b>„Nie udało się wczytać notatek.” + „Spróbuj ponownie”. Poprzednia lista zostaje, jeśli była wczytana.</div>
+  <div class="statebox"><b>Stronicowanie</b>Na końcu listy „Pokaż kolejne” i licznik „Pokazano 50 z 132”. Zmiana filtra, tagu lub sortowania wraca na pierwszą stronę.</div>
+  <div class="statebox"><b>Filtr tagu</b>Wybór wielu tagów zawęża wyniki (wszystkie wybrane). „×” przy znaczniku usuwa tag.</div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makieta: Edycja notatki, warianty A–C (etap 4a, szkic)</title>
+<style>
+/* Wartości z realnego UI zadań na main: taskEditor.module.css (panel 44vw, nagłówek 56 px,
+   tytuł 20 px/600 bez obramowania, pasek właściwości z przyciskami 32 px, stopka 56 px),
+   TaskEditorSurface.tsx (Usuń subtle czerwony po lewej, Anuluj default, Zapisz primary). */
+.t-dark{--page:#121316;--surface:#1B1B1F;--subtle:#17171B;--sidebar:#18191D;--heading:#EDEDF1;--body:#C6C6CE;--muted:#93939F;--soft:#2D2D34;--border:#74747F;--accent-text:#8E84F5;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.12);--danger:#FF8586;--focus:#8E84F5;--scrim:rgba(0,0,0,.55)}
+.t-light{--page:#F6F6F8;--surface:#FFFFFF;--subtle:#F1F1F4;--sidebar:#FBFBFC;--heading:#1C1C23;--body:#3D3D48;--muted:#62626F;--soft:#E3E3E9;--border:#8A8A97;--accent-text:#5B4FD3;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.08);--danger:#B22F31;--focus:#5B4FD3;--scrim:rgba(20,20,30,.35)}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#E9E9EE;font:14px/20px Geist,Inter,"Segoe UI",sans-serif;color:#1C1C23}
+h1{font-size:20px;margin:0 0 4px}
+.note{color:#444;margin:0 0 12px;max-width:1100px}
+.lbl{font-weight:600;margin:16px 0 8px;color:#333}
+.frame{border:1px solid #C9C9D1;border-radius:10px;overflow:hidden;background:var(--page);color:var(--body);margin-bottom:20px}
+.t-dark.frame,.t-dark.phone{border-color:#000}
+.app{height:660px;display:grid;grid-template-columns:240px 1fr}
+.side{background:var(--sidebar);border-right:1px solid var(--soft);padding:12px 10px;font-size:14px}
+.side .brand{font-weight:600;color:var(--heading);padding:6px 8px 12px}
+.nav{min-height:32px;display:flex;align-items:center;gap:10px;padding:0 8px;border-radius:5px;color:var(--body)}
+.nav.on{background:var(--selected);box-shadow:inset 3px 0 0 var(--accent-text);color:var(--accent-text);font-weight:600}
+.nav .c{margin-left:auto;color:var(--muted);font-size:12px;font-weight:500}
+.sec{min-height:32px;display:flex;align-items:center;padding:0 8px;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-top:6px}
+.col{display:flex;flex-direction:column;min-width:0}
+.top{height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--soft);background:var(--surface)}
+.search{flex:1;max-width:360px;height:36px;border:1px solid var(--border);border-radius:5px;background:var(--surface);padding:0 10px;display:flex;align-items:center;color:var(--muted);font-size:14px}
+.btn{height:36px;padding:0 14px;border-radius:5px;border:0;background:var(--primary);color:var(--on-primary);font:500 14px/1 Geist,Inter,sans-serif;margin-left:auto}
+.split{flex:1;display:grid;grid-template-columns:1fr 44%;min-height:0}
+.lst{padding:18px 16px 18px 24px;border-right:1px solid var(--soft);overflow:hidden}
+.ghd{min-height:34px;display:flex;align-items:center;padding:0 12px;background:var(--subtle);border-bottom:1px solid var(--soft);margin:-18px -16px 8px -24px;padding-left:24px}
+.gtitle{color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.lrow{min-height:40px;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:5px;color:var(--heading);font-size:14px}
+.lrow.on{background:var(--selected)}
+.lrow .n{flex:1;min-width:0;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .m{color:var(--muted);font-size:12px;flex:none}
+/* Kolumna edycji: nagłówek 56 px, tytuł bez obramowania 20 px/600, treść 14 px */
+.pane{display:flex;flex-direction:column;min-width:0;background:var(--surface)}
+.phead{height:56px;flex:none;display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid var(--soft)}
+.phead .k{color:var(--heading);font-size:13px;font-weight:600;flex:1}
+.x{width:32px;height:32px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:16px;border-radius:5px}
+.pbody{padding:16px 20px 0;flex:1;min-height:0;overflow:hidden}
+.ftitle{font-size:20px;line-height:26px;font-weight:600;color:var(--heading);padding:0 0 6px;border-bottom:1px solid transparent}
+.count{font-size:11px;color:var(--muted);margin:0 0 12px;text-align:right}
+.count.err{color:var(--danger);font-weight:600}
+/* Pasek właściwości: przyciski 32 px, radius 5, subtle, 12 px (jak propertyButton) */
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.pbtn{height:32px;display:inline-flex;align-items:center;padding:0 10px;border:1px solid var(--soft);border-radius:5px;background:var(--subtle);color:var(--body);font-size:12px;font-weight:500;white-space:nowrap;gap:6px}
+.pbtn .x2{color:var(--muted)}
+.pbtn.add{border-style:dashed;color:var(--muted)}
+.lab{font-size:11px;color:var(--muted);margin:0 0 4px;font-weight:500}
+.area{white-space:pre-wrap;font-size:14px;line-height:20px;color:var(--body);min-height:190px}
+.area.err{outline:1px solid var(--danger);outline-offset:4px;border-radius:2px}
+.errt{color:var(--danger);font-size:12px;font-weight:600;margin:6px 0 0}
+.att{border-top:1px solid var(--soft);padding:0 20px;font-size:13px;color:var(--body);display:flex;justify-content:space-between;align-items:center;height:44px}
+.att .danger{color:var(--danger);font-weight:600;font-size:12px}
+/* Stopka 56 px, jak w realnym edytorze */
+.foot{height:56px;display:flex;align-items:center;gap:8px;padding:0 16px;border-top:1px solid var(--soft);background:var(--surface);flex:none}
+.foot .sp{flex:1}
+.fb{height:36px;padding:0 14px;border-radius:5px;display:inline-flex;align-items:center;font:500 14px/1 Geist,Inter,sans-serif;border:1px solid var(--border);background:transparent;color:var(--heading)}
+.fb.p{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.fb.p.dis{opacity:.5}
+.fb.red{border-color:transparent;color:var(--danger)}
+.half{flex:1;display:flex;height:56px;margin:0 -16px;}
+.half div{flex:1;display:flex;align-items:center;justify-content:center;font:500 14px/1 Geist,Inter,sans-serif;color:var(--heading)}
+.half div+div{border-left:1px solid var(--soft)}
+.half div.p{color:var(--accent-text);font-weight:600}
+.half div.dis{color:var(--muted);opacity:.5}
+svg{display:block}
+/* Telefon: pełny ekran bez dolnej nawigacji */
+.phones{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;margin-bottom:8px}
+.phone{width:390px;height:780px;position:relative;overflow:hidden;background:var(--page);color:var(--body);border:1px solid #C9C9D1;border-radius:24px}
+.phone .ptop{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 6px;background:var(--surface);color:var(--heading);font-weight:600;font-size:15px;border-bottom:1px solid var(--soft)}
+.phone .ta{height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;font:500 16px/1 Geist,Inter,sans-serif;color:var(--heading);padding:0 8px}
+.phone .ta.p{color:var(--accent-text);font-weight:600}
+.phone .pb{padding:14px 16px 0}
+.phone .area{font-size:16px;line-height:25px;min-height:250px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:16px 16px 0 0;border-top:1px solid var(--soft);padding:8px 0 16px;box-shadow:0 -8px 24px rgba(0,0,0,.3)}
+.sheet .grab{width:36px;height:4px;border-radius:2px;background:var(--border);margin:0 auto 10px}
+.sheet .sh{padding:4px 16px 8px;color:var(--heading);font-weight:600;font-size:15px}
+.sheet .sb{padding:0 16px 10px;color:var(--muted);font-size:13px}
+.sheet .it{height:48px;display:flex;align-items:center;padding:0 16px;color:var(--heading);font-size:15px}
+.sheet .it.d{color:var(--danger);font-weight:600}
+.scrim{position:absolute;inset:0;background:var(--scrim)}
+/* Stany */
+.states{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 20px}
+.statebox{background:#fff;border:1px solid #C9C9D1;border-radius:8px;padding:12px;color:#1C1C23;font-size:13px}
+.statebox b{display:block;margin-bottom:4px}
+</style>
+</head>
+<body>
+<h1>Edycja notatki — warianty A–C, wartości z realnego UI zadań (etap 4a, szkic)</h1>
+<p class="note">Edycja zostaje w kolumnie szczegółów (desktop) albo na pełnym ekranie bez dolnej nawigacji (telefon). Stopka jest taka sama jak w edytorze zadań: „Usuń” (czerwony, po lewej), „Anuluj” i „Zapisz zmiany” (główny, po prawej). Wariant B ma stopkę 50/50 jak w szczegółach, C pokazuje błąd walidacji. Tytuł 180 znaków, tagi 20, treść 1–10 000 znaków. Teksty PL.</p>
+
+<!-- ===================================================================== -->
+<div class="lbl">A. Desktop, ciemny: zmieniony szkic, stopka jak w realnym edytorze zadań</div>
+<div class="frame t-dark">
+  <div class="app">
+    <aside class="side">
+      <div class="brand">Velma <span style="font-weight:400;color:var(--muted)">▾ Notatki</span></div>
+      <div class="nav on">Wszystkie notatki <span class="c">6</span></div>
+      <div class="sec">Moje listy</div>
+      <div class="nav">Praca <span class="c">3</span></div>
+      <div class="nav">Dom <span class="c">2</span></div>
+      <div class="nav">Prywatne <span class="c">1</span></div>
+      <div class="sec">Ogólne</div><div class="nav">Tagi</div><div class="nav">Ustawienia</div>
+    </aside>
+    <div class="col">
+      <div class="top"><div class="search">Szukaj zadań, notatek, tagów…</div><button class="btn">+ Dodaj</button></div>
+      <div class="split">
+        <div class="lst">
+          <div class="ghd"><span class="gtitle">Wszystkie notatki</span></div>
+          <div class="lrow"><span class="n">Plan na kwartał</span><span class="m">wczoraj</span></div>
+          <div class="lrow on"><span class="n">Książki do przeczytania</span><span class="m">2 gru</span></div>
+          <div class="lrow"><span class="n">Spotkanie z klientem</span><span class="m">15 gru</span></div>
+        </div>
+        <div class="pane">
+          <div class="phead"><span class="k">Edytujesz notatkę</span><span class="x" title="Zamknij edycję">✕</span></div>
+          <div class="pbody">
+            <div class="lab">Tytuł</div>
+            <div class="ftitle">Książki do przeczytania</div>
+            <div class="count">24 / 180</div>
+            <div class="lab">Tagi</div>
+            <div class="chips"><span class="pbtn">prywatne <span class="x2">×</span></span><span class="pbtn">lektura <span class="x2">×</span></span><span class="pbtn add">+ Dodaj tag</span></div>
+            <div class="lab">Treść</div>
+            <div class="area">Lem — Solaris, Summa technologiae
+Chiang — Historie twojego życia
+Le Guin — Lewa dłoń ciemności
+Dodane: Herbert — Diuna
+
+Od najkrótszej.</div>
+            <div class="count">1 214 / 10 000</div>
+          </div>
+          <div class="att"><span>paragon-zakupy.pdf · 180 KB</span><span class="danger" title="Usuń załącznik (z potwierdzeniem)">Usuń</span></div>
+          <div class="foot">
+            <button class="fb red" title="Usuń notatkę (z potwierdzeniem)">Usuń notatkę</button>
+            <span class="sp"></span>
+            <button class="fb">Anuluj</button>
+            <button class="fb p">Zapisz zmiany</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="lbl">B. Desktop, ciemny: czysty szkic, stopka 50/50 jak w szczegółach notatki</div>
+<div class="frame t-dark">
+  <div class="app">
+    <aside class="side">
+      <div class="brand">Velma <span style="font-weight:400;color:var(--muted)">▾ Notatki</span></div>
+      <div class="nav on">Wszystkie notatki <span class="c">6</span></div>
+      <div class="sec">Moje listy</div>
+      <div class="nav">Praca <span class="c">3</span></div>
+      <div class="nav">Dom <span class="c">2</span></div>
+      <div class="nav">Prywatne <span class="c">1</span></div>
+      <div class="sec">Ogólne</div><div class="nav">Tagi</div><div class="nav">Ustawienia</div>
+    </aside>
+    <div class="col">
+      <div class="top"><div class="search">Szukaj zadań, notatek, tagów…</div><button class="btn">+ Dodaj</button></div>
+      <div class="split">
+        <div class="lst">
+          <div class="ghd"><span class="gtitle">Praca</span></div>
+          <div class="lrow on"><span class="n">Spotkanie z klientem</span><span class="m">15 gru</span></div>
+          <div class="lrow"><span class="n">Plan na kwartał</span><span class="m">wczoraj</span></div>
+        </div>
+        <div class="pane">
+          <div class="phead"><span class="k">Edytujesz notatkę</span><span class="x" title="Zamknij edycję">✕</span></div>
+          <div class="pbody">
+            <div class="lab">Tytuł</div>
+            <div class="ftitle">Spotkanie z klientem</div>
+            <div class="count">20 / 180</div>
+            <div class="lab">Tagi</div>
+            <div class="chips"><span class="pbtn">praca <span class="x2">×</span></span><span class="pbtn">klient <span class="x2">×</span></span><span class="pbtn add">+ Dodaj tag</span></div>
+            <div class="lab">Treść</div>
+            <div class="area">Ustalenia po rozmowie:
+- oferta do piątku, bez rabatu powyżej 10%
+- faktura po podpisaniu umowy
+- termin wdrożenia: marzec</div>
+            <div class="count">118 / 10 000</div>
+          </div>
+          <div class="att"><span style="color:var(--muted)">Brak załączników</span><span style="color:var(--accent-text);font-weight:500;font-size:12px">Dodaj załącznik</span></div>
+          <div class="foot" style="padding:0">
+            <div class="half"><div>Anuluj</div><div class="dis" title="Brak zmian do zapisania">Zapisz zmiany</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="lbl">C. Desktop, ciemny: błąd walidacji (treść pusta), zapis wyłączony</div>
+<div class="frame t-dark">
+  <div class="app">
+    <aside class="side">
+      <div class="brand">Velma <span style="font-weight:400;color:var(--muted)">▾ Notatki</span></div>
+      <div class="nav on">Wszystkie notatki <span class="c">6</span></div>
+      <div class="sec">Moje listy</div>
+      <div class="nav">Praca <span class="c">3</span></div>
+      <div class="nav">Dom <span class="c">2</span></div>
+      <div class="nav">Prywatne <span class="c">1</span></div>
+      <div class="sec">Ogólne</div><div class="nav">Tagi</div><div class="nav">Ustawienia</div>
+    </aside>
+    <div class="col">
+      <div class="top"><div class="search">Szukaj zadań, notatek, tagów…</div><button class="btn">+ Dodaj</button></div>
+      <div class="split">
+        <div class="lst">
+          <div class="ghd"><span class="gtitle">Dom</span></div>
+          <div class="lrow on"><span class="n">Lista zakupów na weekend</span><span class="m">dziś</span></div>
+          <div class="lrow"><span class="n">Notatka z kodem: &lt;script&gt;</span><span class="m">1 gru</span></div>
+        </div>
+        <div class="pane">
+          <div class="phead"><span class="k">Edytujesz notatkę</span><span class="x" title="Zamknij edycję">✕</span></div>
+          <div class="pbody">
+            <div class="lab">Tytuł</div>
+            <div class="ftitle">Lista zakupów na weekend</div>
+            <div class="count">27 / 180</div>
+            <div class="lab">Tagi</div>
+            <div class="chips"><span class="pbtn">dom <span class="x2">×</span></span><span class="pbtn add">+ Dodaj tag</span></div>
+            <div class="lab">Treść</div>
+            <div class="area err"></div>
+            <div class="errt">Treść jest wymagana. Wpisz tekst albo usuń notatkę.</div>
+          </div>
+          <div class="att"><span style="color:var(--muted)">Brak załączników</span><span style="color:var(--accent-text);font-weight:500;font-size:12px">Dodaj załącznik</span></div>
+          <div class="foot">
+            <button class="fb red">Usuń notatkę</button>
+            <span class="sp"></span>
+            <button class="fb">Anuluj</button>
+            <button class="fb p dis" disabled title="Popraw treść, aby zapisać">Zapisz zmiany</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================================================================== -->
+<div class="lbl" style="margin-top:24px">Telefon: pełny ekran edycji (bez dolnej nawigacji), ciemny ze zmianami i jasny z pytaniem przy wyjściu</div>
+<div class="phones">
+  <div class="phone t-dark">
+    <div class="ptop"><span class="ta" title="Anuluj edycję">Anuluj</span><span>Edytuj notatkę</span><span class="ta p" title="Zapisz zmiany">Zapisz zmiany</span></div>
+    <div class="pb">
+      <div class="lab">Tytuł</div>
+      <div class="ftitle">Książki do przeczytania</div>
+      <div class="count">24 / 180</div>
+      <div class="lab">Tagi</div>
+      <div class="chips"><span class="pbtn">prywatne <span class="x2">×</span></span><span class="pbtn">lektura <span class="x2">×</span></span><span class="pbtn add">+ Dodaj tag</span></div>
+      <div class="lab">Treść</div>
+      <div class="area">Lem — Solaris, Summa technologiae
+Chiang — Historie twojego życia
+Le Guin — Lewa dłoń ciemności
+Dodane: Herbert — Diuna</div>
+    </div>
+    <div class="att" style="position:absolute;left:0;right:0;bottom:0;height:52px;background:var(--surface)"><span>paragon-zakupy.pdf · 180 KB</span><span class="danger">Usuń</span></div>
+  </div>
+  <div class="phone t-light">
+    <div class="ptop"><span class="ta" title="Anuluj edycję">Anuluj</span><span>Edytuj notatkę</span><span class="ta p" title="Zapisz zmiany">Zapisz zmiany</span></div>
+    <div class="pb"><div class="area">Spotkanie z klientem</div></div>
+    <div class="scrim" style="top:56px"></div>
+    <div class="sheet">
+      <div class="grab"></div>
+      <div class="sh">Odrzucić zmiany?</div>
+      <div class="sb">Zmiany w tej notatce nie zostaną zapisane.</div>
+      <div class="it" style="color:var(--accent-text);font-weight:600">Wróć do edycji</div>
+      <div class="it d">Odrzuć zmiany</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================================================================== -->
+<div class="lbl" style="margin-top:24px">Stany</div>
+<div class="states">
+  <div class="statebox"><b>Czysty szkic</b>Zamknięcie („Anuluj”, wstecz) bez pytania. „Zapisz zmiany” wyłączony.</div>
+  <div class="statebox"><b>Zmieniony szkic</b>Przy zamknięciu pytanie „Odrzucić zmiany?” z „Wróć do edycji” i „Odrzuć zmiany”.</div>
+  <div class="statebox"><b>Błąd walidacji</b>Treść pusta albo > 10 000 znaków: komunikat pod polem i „Zapisz zmiany” wyłączony. Tytuł > 180 znaków: licznik na czerwono.</div>
+  <div class="statebox"><b>Zapisywanie</b>„Zapisywanie…” na przycisku, pola tylko do odczytu. Ponowna próba z tym samym żądaniem nie dubluje zmiany.</div>
+  <div class="statebox"><b>Błąd zapisu</b>„Nie udało się zapisać zmian. Formularz nie został zamknięty.” + „Spróbuj ponownie”. Dane w polach zostają.</div>
+  <div class="statebox"><b>Notatka zarchiwizowana</b>Edycja niedostępna: wejście na ekran przekierowuje do szczegółów z komunikatem „Przywróć notatkę, aby ją zmienić.”</div>
+</div>
+
+</body>
+</html>

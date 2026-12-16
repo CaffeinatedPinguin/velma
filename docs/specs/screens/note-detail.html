@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makieta: Szczegóły notatki, wariant C (etap 4a, szkic)</title>
+<style>
+/* Wartości z realnego UI zadań na main: taskEditor.module.css (panel 44vw, nagłówek 56 px,
+   stopka 56 px, przyciski 32 px), screens.module.css. Tokeny: docs/specs/theme.md. */
+.t-dark{--page:#121316;--surface:#1B1B1F;--subtle:#17171B;--sidebar:#18191D;--heading:#EDEDF1;--body:#C6C6CE;--muted:#93939F;--soft:#2D2D34;--border:#74747F;--accent-text:#8E84F5;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.12);--danger:#FF8586}
+.t-light{--page:#F6F6F8;--surface:#FFFFFF;--subtle:#F1F1F4;--sidebar:#FBFBFC;--heading:#1C1C23;--body:#3D3D48;--muted:#62626F;--soft:#E3E3E9;--border:#8A8A97;--accent-text:#5B4FD3;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.08);--danger:#B22F31}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#E9E9EE;font:14px/20px Geist,Inter,"Segoe UI",sans-serif;color:#1C1C23}
+h1{font-size:20px;margin:0 0 4px}
+.note{color:#444;margin:0 0 12px;max-width:1100px}
+.lbl{font-weight:600;margin:16px 0 8px;color:#333}
+.frame{border:1px solid #C9C9D1;border-radius:10px;overflow:hidden;background:var(--page);color:var(--body);margin-bottom:20px}
+.t-dark.frame,.t-dark.phone{border-color:#000}
+.app{height:640px;display:grid;grid-template-columns:240px 1fr}
+.side{background:var(--sidebar);border-right:1px solid var(--soft);padding:12px 10px;font-size:14px}
+.side .brand{font-weight:600;color:var(--heading);padding:6px 8px 12px}
+.nav{min-height:32px;display:flex;align-items:center;gap:10px;padding:0 8px;border-radius:5px;color:var(--body)}
+.nav.on{background:var(--selected);box-shadow:inset 3px 0 0 var(--accent-text);color:var(--accent-text);font-weight:600}
+.nav .c{margin-left:auto;color:var(--muted);font-size:12px;font-weight:500}
+.sec{min-height:32px;display:flex;align-items:center;padding:0 8px;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-top:6px}
+.col{display:flex;flex-direction:column;min-width:0}
+.top{height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--soft);background:var(--surface)}
+.search{flex:1;max-width:360px;height:36px;border:1px solid var(--border);border-radius:5px;background:var(--surface);padding:0 10px;display:flex;align-items:center;color:var(--muted);font-size:14px}
+.btn{height:36px;padding:0 14px;border-radius:5px;border:0;background:var(--primary);color:var(--on-primary);font:500 14px/1 Geist,Inter,sans-serif;margin-left:auto}
+/* Lista po lewej, kolumna szczegółów po prawej: 44vw jak w edytorze zadań */
+.split{flex:1;display:grid;grid-template-columns:1fr 44%;min-height:0}
+.lst{padding:18px 16px 18px 24px;border-right:1px solid var(--soft);overflow:hidden}
+.lst .ghd{margin:0 -16px 0 -24px;padding-left:24px}
+.ghd{min-height:34px;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--subtle);border-bottom:1px solid var(--soft);margin:0 0 0 0}
+.gtitle{color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.lrow{min-height:40px;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:5px;color:var(--heading);font-size:14px}
+.lrow.on{background:var(--selected)}
+.lrow .n{flex:1;min-width:0;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .m{color:var(--muted);font-size:12px;flex:none}
+/* Kolumna szczegółów: nagłówek 56 px, tytuł 20 px/600, treść 14 px, stopka 56 px */
+.pane{display:flex;flex-direction:column;min-width:0;background:var(--surface);border-left:0}
+.phead{height:56px;flex:none;display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid var(--soft)}
+.phead .k{color:var(--heading);font-size:13px;font-weight:600;flex:1}
+.more,.close{width:32px;height:32px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:16px;flex:none;border-radius:5px}
+.pbody{padding:16px 20px 0;flex:1;min-height:0;overflow:hidden}
+.title{font-size:20px;line-height:26px;color:var(--heading);font-weight:600;margin:0;word-break:break-word}
+.meta{color:var(--muted);font-size:12px;margin:6px 0 14px;line-height:18px}
+.tag{font-size:11px;line-height:16px;color:var(--muted);border:1px solid var(--soft);border-radius:5px;padding:0 5px;margin-right:4px;white-space:nowrap}
+.body{white-space:pre-wrap;font-size:14px;line-height:20px;color:var(--body);word-break:break-word}
+.attach{margin-top:16px;border-top:1px solid var(--soft);padding-top:10px;font-size:13px;color:var(--body)}
+.attach .h{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.attach .r{display:flex;justify-content:space-between;height:36px;align-items:center;border-bottom:1px solid var(--soft)}
+.attach .r:last-child{border-bottom:0}
+.foot{height:56px;display:flex;flex:none;border-top:1px solid var(--soft);background:var(--surface)}
+.foot div{flex:1;display:flex;align-items:center;justify-content:center;font:500 14px/1 Geist,Inter,sans-serif;color:var(--heading)}
+.foot div+div{border-left:1px solid var(--soft)}
+.foot div.dis{color:var(--muted);opacity:.5}
+.foot div.p{color:var(--accent-text);font-weight:600}
+.hint{font-size:12px;color:var(--muted);margin:0 0 10px;line-height:18px}
+.badge{display:inline-block;font-size:11px;color:var(--heading);border:1px solid var(--border);border-radius:5px;padding:0 6px;line-height:18px;margin-left:8px;vertical-align:middle;font-weight:500}
+svg{display:block}
+/* Telefon: wiersz 56 px, tekst 16 px, nagłówek 56 px, ikony bez obramowania */
+.phones{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;margin-bottom:8px}
+.phone{width:390px;height:780px;position:relative;overflow:hidden;background:var(--page);color:var(--body);border:1px solid #C9C9D1;border-radius:24px}
+.phone .ptop{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 4px;background:var(--surface);color:var(--heading);font-weight:600;font-size:15px;border-bottom:1px solid var(--soft)}
+.phone .ico{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--heading);flex:none}
+.phone .pb{padding:14px 16px 0}
+.phone .title{font-size:20px}
+.phone .body{font-size:16px;line-height:25px;margin-top:10px}
+.pfoot{position:absolute;left:0;right:0;bottom:0;height:64px;background:var(--surface);border-top:1px solid var(--soft);display:flex;justify-content:space-around;align-items:center}
+.pfoot div{width:96px;height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--muted)}
+.pfoot .on{color:var(--accent-text)}
+.pfoot .addb{width:44px;height:44px;border-radius:22px;background:var(--primary);color:var(--on-primary);font-size:22px;line-height:44px;text-align:center}
+.pact{position:absolute;left:0;right:0;bottom:64px;height:56px;background:var(--surface);border-top:1px solid var(--soft);display:flex}
+.pact div{flex:1;display:flex;align-items:center;justify-content:center;font:500 16px/1 Geist,Inter,sans-serif;color:var(--heading)}
+.pact div+div{border-left:1px solid var(--soft)}
+.pact div.dis{color:var(--muted);opacity:.5}
+.pact div.p{color:var(--accent-text);font-weight:600}
+/* Stany */
+.states{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 20px}
+.statebox{background:#fff;border:1px solid #C9C9D1;border-radius:8px;padding:12px;color:#1C1C23;font-size:13px}
+.statebox b{display:block;margin-bottom:4px}
+</style>
+</head>
+<body>
+<h1>Szczegóły notatki — wariant C, wartości z realnego UI zadań (etap 4a, szkic)</h1>
+<p class="note">Kolumna szczegółów ma szerokość jak panel edytora zadań (44vw), nagłówek 56 px i stopkę 56 px. Stopka: „Doklej” i „Edytuj” po połowie, jak wybrano w wariancie C. Teksty PL.</p>
+
+<!-- ===================================================================== -->
+<div class="lbl">Desktop, ciemny: akcje w stopce panelu</div>
+<div class="frame t-dark">
+  <div class="app">
+    <aside class="side">
+      <div class="brand">Velma <span style="font-weight:400;color:var(--muted)">▾ Notatki</span></div>
+      <div class="nav on">Wszystkie notatki <span class="c">6</span></div>
+      <div class="sec">Moje listy</div>
+      <div class="nav">Praca <span class="c">3</span></div>
+      <div class="nav">Dom <span class="c">2</span></div>
+      <div class="nav">Prywatne <span class="c">1</span></div>
+      <div class="sec">Ogólne</div><div class="nav">Tagi</div><div class="nav">Ustawienia</div>
+    </aside>
+    <div class="col">
+      <div class="top"><div class="search">Szukaj zadań, notatek, tagów…</div><button class="btn">+ Dodaj</button></div>
+      <div class="split">
+        <div class="lst">
+          <div class="ghd" style="margin:-18px -16px 8px -24px;padding-left:24px"><span class="gtitle">Wszystkie notatki</span></div>
+          <div class="lrow"><span class="n">Plan na kwartał</span><span class="m">wczoraj</span></div>
+          <div class="lrow on"><span class="n">Książki do przeczytania</span><span class="m">2 gru</span></div>
+          <div class="lrow"><span class="n">Spotkanie z klientem</span><span class="m">15 gru</span></div>
+          <div class="lrow"><span class="n">Notatka z kodem: &lt;script&gt;</span><span class="m">1 gru</span></div>
+        </div>
+        <div class="pane" title="Kolumna szczegółów notatki">
+          <div class="phead"><span class="k">Notatka</span><span class="more" title="Więcej: przypnij, archiwizuj, usuń">···</span><span class="close" title="Zamknij">✕</span></div>
+          <div class="pbody">
+            <h3 class="title">Książki do przeczytania</h3>
+            <div class="meta"><span class="tag">prywatne</span> Prywatne · zmieniono 2 gru · utworzono 20 lis</div>
+            <div class="body">Lem — Solaris, Summa technologiae
+Chiang — Historie twojego życia
+Le Guin — Lewa dłoń ciemności
+
+Od najkrótszej.</div>
+          </div>
+          <div class="foot"><div title="Dopisz tekst na końcu notatki">Doklej</div><div class="p" title="Zmień tytuł, treść i tagi">Edytuj</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="lbl">Desktop, jasny: notatka zarchiwizowana (akcje wyłączone)</div>
+<div class="frame t-light">
+  <div style="display:grid;grid-template-columns:1fr 44%;height:340px">
+    <div style="padding:16px 16px 16px 24px;border-right:1px solid var(--soft)"><span class="gtitle" style="color:var(--muted)">Archiwum</span><div style="margin-top:8px;color:var(--heading);font-weight:500">Stary plan</div><div class="meta">Zarchiwizowana · zmieniono 3 lis</div></div>
+    <div class="pane">
+      <div class="phead"><span class="k">Notatka</span><span class="more" title="Więcej: przywróć, usuń">···</span><span class="close" title="Zamknij">✕</span></div>
+      <div class="pbody">
+        <h3 class="title">Stary plan <span class="badge">Zarchiwizowana</span></h3>
+        <div class="meta">Praca · zmieniono 3 lis · utworzono 1 lis</div>
+        <div class="hint">Notatka jest zarchiwizowana. Przywróć ją, aby ją zmienić, dopisać do niej tekst albo dodać załącznik.</div>
+        <div class="body">Cele na Q1: przypomnienia, tagi, lista. Wersja z listopada, zastąpiona przez „Plan na kwartał”.</div>
+      </div>
+      <div class="foot"><div class="dis" title="Przywróć notatkę, aby ją zmienić">Doklej</div><div class="dis" title="Przywróć notatkę, aby ją zmienić">Edytuj</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================================================================== -->
+<div class="lbl" style="margin-top:24px">Telefon: ekran szczegółów, ciemny (aktywna) i jasny (zarchiwizowana)</div>
+<div class="phones">
+  <div class="phone t-dark">
+    <div class="ptop"><span class="ico" title="Wróć do listy"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></span><span>Notatka</span><span class="ico" title="Więcej: przypnij, archiwizuj, usuń"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></span></div>
+    <div class="pb">
+      <h3 class="title">Spotkanie z klientem</h3>
+      <div class="meta"><span class="tag">praca</span><span class="tag">klient</span> zmieniono 15 gru, 10:02</div>
+      <div class="body">Ustalenia po rozmowie:
+- oferta do piątku, bez rabatu powyżej 10%
+- faktura po podpisaniu umowy
+- termin wdrożenia: marzec</div>
+      <div class="attach" style="margin-top:14px"><div class="h">Załączniki</div><div class="r"><span class="muted">Brak załączników</span></div></div>
+    </div>
+    <div class="pact"><div title="Dopisz tekst na końcu notatki">Doklej</div><div class="p" title="Zmień tytuł, treść i tagi">Edytuj</div></div>
+    <div class="pfoot"><div>▣<br>Dziś</div><div class="addb" title="Szybkie dodawanie">+</div><div>⋯<br>Więcej</div></div>
+  </div>
+  <div class="phone t-light">
+    <div class="ptop"><span class="ico" title="Wróć do listy"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></span><span>Notatka</span><span class="ico" title="Więcej: przywróć, usuń"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></span></div>
+    <div class="pb">
+      <h3 class="title">Stary plan <span class="badge">Zarchiwizowana</span></h3>
+      <div class="meta">Praca · zmieniono 3 lis</div>
+      <div class="hint">Przywróć notatkę, aby ją zmienić.</div>
+      <div class="body">Cele na Q1: przypomnienia, tagi, lista. Wersja z listopada, zastąpiona przez „Plan na kwartał”.</div>
+    </div>
+    <div class="pact"><div class="dis" title="Notatka jest zarchiwizowana">Doklej</div><div class="dis" title="Notatka jest zarchiwizowana">Edytuj</div></div>
+    <div class="pfoot"><div>▣<br>Dziś</div><div class="addb" title="Szybkie dodawanie">+</div><div>⋯<br>Więcej</div></div>
+  </div>
+</div>
+
+<!-- ===================================================================== -->
+<div class="lbl" style="margin-top:24px">Stany</div>
+<div class="states">
+  <div class="statebox"><b>Ładowanie</b>Szkielet tytułu i trzech linii treści w kolumnie; lista po lewej zostaje widoczna.</div>
+  <div class="statebox"><b>Nie znaleziono</b>„Nie znaleziono notatki.” Ten sam komunikat dla notatki, której nie ma, i cudzej.</div>
+  <div class="statebox"><b>Błąd wczytywania</b>„Nie udało się wczytać notatki.” + „Spróbuj ponownie”. Lista po lewej nie znika.</div>
+  <div class="statebox"><b>Usuwanie</b>Z menu „···”: „Usunąć notatkę?” + „Tej operacji nie można cofnąć.” Przyciski „Anuluj” i „Usuń notatkę”; kolor danger tylko tu.</div>
+  <div class="statebox"><b>Zarchiwizowana</b>Badge „Zarchiwizowana”, „Doklej” i „Edytuj” wyłączone z podpowiedzią. Menu ma „Przywróć” i „Usuń”.</div>
+  <div class="statebox"><b>Treść z tagami HTML</b>Wyświetlana dosłownie jako tekst, bez Markdown i bez uruchamiania skryptów.</div>
+</div>
+
+</body>
+</html>
