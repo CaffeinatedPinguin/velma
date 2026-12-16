@@ -12,7 +12,7 @@ import { Text } from '@mantine/core'
 import type { CSSProperties, ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { POINTER_DRAG_DISTANCE_PX } from '../model'
-import { boardCollision } from './collision'
+import { boardCollisionFor } from './collision'
 import { KanbanCardPreview } from './KanbanCardPreview'
 import { KanbanColumn } from './KanbanColumn'
 import type { KanbanColumnHandlers, KanbanColumnView } from './KanbanColumn'
@@ -137,7 +137,7 @@ function DesktopBoard({ view, handlers }: DesktopBoardProps): ReactElement {
       )}
       <DndContext
         sensors={sensors}
-        collisionDetection={boardCollision}
+        collisionDetection={boardCollisionFor(view.columns)}
         onDragStart={drag.start}
         onDragCancel={drag.clear}
         onDragEnd={onDragEnd}
