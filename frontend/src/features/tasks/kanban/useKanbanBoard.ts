@@ -17,7 +17,7 @@ export interface KanbanBoardData {
 }
 
 /** The one read model of the board: columns, open cards, completed count and tag names. */
-export function useKanbanBoard(listId: string): KanbanBoardData {
+export function useKanbanBoard(listId: string, looseOrder: readonly string[]): KanbanBoardData {
   const columns = useKanbanColumns(listId)
   const tasks = useTasks({ state: 'OPEN', listId })
   const completed = useTasks({ state: 'COMPLETED', listId })
@@ -26,7 +26,7 @@ export function useKanbanBoard(listId: string): KanbanBoardData {
 
   return {
     status: screenStatus([columns, tasks]),
-    columns: groupBoardColumns(columns.data ?? [], tasks.data ?? []),
+    columns: groupBoardColumns(columns.data ?? [], tasks.data ?? [], looseOrder),
     completed: completed.data ?? [],
     completedStatus: screenStatus([completed]),
     tagNames,

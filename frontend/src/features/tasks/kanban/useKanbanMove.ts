@@ -2,6 +2,8 @@ import { useRef, useState } from 'react'
 import { useMoveKanbanCard } from './api/kanban.queries'
 import type { CardMoveIntent } from './model'
 
+type UpdateOrder = (intent: CardMoveIntent) => (() => void) | undefined
+
 export interface KanbanMoveModel {
   readonly request: (intent: CardMoveIntent) => void
   readonly retry: () => void
@@ -22,8 +24,8 @@ function sameIntent(left: CardMoveIntent, right: CardMoveIntent): boolean {
  * failed. A newer move of the same card, or a card that left the board
  * (deleted, completed), clears the stale alert.
  */
-export function useKanbanMove(taskIds: ReadonlySet<string>): KanbanMoveModel {
-  const mutation = useMoveKanbanCard()
+export function useKanbanMove(taskIds: ReadonlySet<string>, update: UpdateOrder): KanbanMoveModel {
+  const mutation = useMoveKanbanCard(update)
   const [failure, setFailure] = useState<CardMoveIntent | null>(null)
   const inFlight = useRef(false)
   const run = (intent: CardMoveIntent, clearPrevious: boolean): void => {

@@ -1,5 +1,5 @@
 import { Alert, Button, Stack } from '@mantine/core'
-import { useMediaQuery } from '@mantine/hooks'
+import { useLocalStorage, useMediaQuery } from '@mantine/hooks'
 import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useBusinessDate } from '../../../shared/date'
@@ -12,6 +12,7 @@ import { KanbanBoardView } from './KanbanBoardView'
 import type { KanbanBoardHandlers } from './KanbanBoardView'
 import { KanbanDialogs } from './KanbanDialogs'
 import { KanbanSkeleton } from './KanbanSkeleton'
+import { looseOrderAfterMove } from './model'
 import { useKanbanBoard } from './useKanbanBoard'
 import type { KanbanBoardData } from './useKanbanBoard'
 import { useKanbanHandlers } from './useKanbanHandlers'
@@ -114,6 +115,26 @@ function BoardAlerts({ model, move }: BoardAlertsProps): ReactElement {
   )
 }
 
+function useOrderedBoard(listId: string): { data: KanbanBoardData; move: KanbanMoveModel } {
+  const [stored, setOrder] = useLocalStorage<string[]>({
+    key: `velma.kanban.looseOrder.${listId}`,
+    defaultValue: [],
+    getInitialValueInEffect: false,
+  })
+  const order = Array.isArray(stored) ? stored : []
+  const data = useKanbanBoard(listId, order)
+  const move = useKanbanMove(cardIds(data.columns), (intent) => {
+    if (intent.columnId !== null && !order.includes(intent.taskId)) {
+      return undefined
+    }
+    setOrder(looseOrderAfterMove(data.columns, intent))
+    return () => {
+      setOrder(order)
+    }
+  })
+  return { data, move }
+}
+
 /** The board screen: the header with the view switch, data and the dialogs. */
 export function KanbanBoard({
   listId,
@@ -121,8 +142,7 @@ export function KanbanBoard({
   title,
   headerAction,
 }: KanbanBoardProps): ReactElement {
-  const data = useKanbanBoard(listId)
-  const move = useKanbanMove(cardIds(data.columns))
+  const { data, move } = useOrderedBoard(listId)
   const today = useBusinessDate(timeZone)
   const isPhone = useMediaQuery(MOBILE_QUERY)
   const precisePointer = useMediaQuery(PRECISE_POINTER_QUERY)
