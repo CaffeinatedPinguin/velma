@@ -43,6 +43,7 @@ export const contract = {
   moveKanbanColumn: { method: 'put', path: '/api/v1/task-lists/{listId}/kanban-columns/{columnId}/position' },
   moveTaskList: { method: 'put', path: '/api/v1/task-lists/{id}/position' },
   moveTaskPosition: { method: 'put', path: '/api/v1/tasks/{id}/position' },
+  orderTaskDay: { method: 'put', path: '/api/v1/tasks/day-order' },
   patchNoteFlags: { method: 'patch', path: '/api/v1/notes/{id}' },
   reopenTask: { method: 'post', path: '/api/v1/tasks/{id}/reopen' },
   resetLanguage: { method: 'delete', path: '/api/v1/profile/language' },

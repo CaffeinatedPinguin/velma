@@ -45,6 +45,15 @@ public class TaskOrderService {
         };
     }
 
+    /** Stores the manual order of the tasks of one day view, whatever lists they belong to. */
+    public void orderDay(PersonId person, List<UUID> ids) {
+        if (!store.orderDay(person, ids)) {
+            log.info("Rejected a day order of person {}: a task does not exist.", person.value());
+            throw TaskError.TASK_NOT_FOUND.exception();
+        }
+        log.info("Ordered {} tasks of a day view of person {}.", ids.size(), person.value());
+    }
+
     private static List<TaskPosition> moved(List<TaskPosition> ordered, UUID id, PersonId person) {
         int position =
                 CatalogPositions.indexOf(ordered, entry -> entry.id().equals(id)) + CatalogPositions.FIRST_POSITION;

@@ -1,8 +1,8 @@
 import { Alert, Button, Stack, Text } from '@mantine/core'
+import { IconTrash } from '@tabler/icons-react'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AppDialog } from '../../../shared/ui'
-import styles from './taskEditor.module.css'
+import { AppDialog, DialogFooter } from '../../../shared/ui'
 
 interface TaskEditorDeleteDialogProps {
   readonly title: string
@@ -21,18 +21,18 @@ export function TaskEditorDeleteDialog({
 }: TaskEditorDeleteDialogProps): ReactElement {
   const { t } = useTranslation()
   return (
-    <AppDialog title={title} onClose={onClose}>
+    <AppDialog title={title} onClose={onClose} icon={IconTrash}>
       <Stack gap="md">
         <Text size="sm">{t('tasks.editor.deleteText')}</Text>
         {error === null ? null : <Alert color="red">{error}</Alert>}
-        <div className={styles.footerActions}>
+        <DialogFooter>
           <Button variant="default" onClick={onClose}>
             {t('common.cancel')}
           </Button>
           <Button color="red" loading={pending} onClick={onConfirm}>
             {t('tasks.editor.delete')}
           </Button>
-        </div>
+        </DialogFooter>
       </Stack>
     </AppDialog>
   )

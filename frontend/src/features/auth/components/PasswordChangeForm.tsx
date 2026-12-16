@@ -1,149 +1,101 @@
-import { Alert, Button, PasswordInput, Stack, Text, Title } from '@mantine/core'
+import { Alert, Button, Stack, Text, Title } from '@mantine/core'
 import type { ReactElement, SyntheticEvent } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { SectionCard } from '../../../shared/ui'
+import { SectionBlock, SectionCard, SectionFooter } from '../../../shared/ui'
 import { useChangeMyPassword, useLogout } from '../api/auth.queries'
-import {
-  PASSWORD_AUTOCOMPLETE,
-  PASSWORD_FIELD_NAME,
-  savePassword,
-  validationKey,
-} from '../passwordChange'
+import { savePassword, validationKey } from '../passwordChange'
 import type { PasswordFieldName } from '../passwordChange'
 import { AuthCard } from './AuthCard'
+import { PasswordInputs } from './PasswordInputs'
+import type { PasswordFormProps } from './PasswordInputs'
 import { AUTH_CONTROL_STYLE } from './authControl'
 
-interface PasswordFieldProps {
-  readonly label: string
-  readonly name: string
-  readonly autoComplete: (typeof PASSWORD_AUTOCOMPLETE)[keyof typeof PASSWORD_AUTOCOMPLETE]
-  readonly value: string
-  readonly disabled: boolean
-  readonly onChange: (value: string) => void
-}
-
-function PasswordField(props: PasswordFieldProps): ReactElement {
-  return (
-    <PasswordInput
-      label={props.label}
-      name={props.name}
-      autoComplete={props.autoComplete}
-      value={props.value}
-      onChange={(event) => {
-        props.onChange(event.currentTarget.value)
-      }}
-      disabled={props.disabled}
-      required
-    />
-  )
-}
-
-interface PasswordFormProps {
-  readonly currentPassword: string
-  readonly newPassword: string
-  readonly confirmation: string
-  readonly busy: boolean
-  readonly onFieldChange: (name: PasswordFieldName, value: string) => void
-  readonly onSubmit: (event: SyntheticEvent<HTMLFormElement>) => void
-  readonly onLogout: (() => void) | undefined
-  readonly logoutPending: boolean
-}
-
-function PasswordInputs(props: PasswordFormProps): ReactElement {
+function SignOutButton(props: PasswordFormProps): ReactElement | null {
   const { t } = useTranslation()
-  return (
-    <>
-      <PasswordField
-        label={t('auth.passwordChange.currentPassword')}
-        name="currentPassword"
-        autoComplete={PASSWORD_AUTOCOMPLETE.CURRENT}
-        value={props.currentPassword}
-        disabled={props.busy}
-        onChange={(value) => {
-          props.onFieldChange(PASSWORD_FIELD_NAME.CURRENT, value)
-        }}
-      />
-      <PasswordField
-        label={t('auth.passwordChange.newPassword')}
-        name="newPassword"
-        autoComplete={PASSWORD_AUTOCOMPLETE.NEW}
-        value={props.newPassword}
-        disabled={props.busy}
-        onChange={(value) => {
-          props.onFieldChange(PASSWORD_FIELD_NAME.NEW, value)
-        }}
-      />
-      <PasswordField
-        label={t('auth.passwordChange.confirmPassword')}
-        name="confirmPassword"
-        autoComplete={PASSWORD_AUTOCOMPLETE.NEW}
-        value={props.confirmation}
-        disabled={props.busy}
-        onChange={(value) => {
-          props.onFieldChange(PASSWORD_FIELD_NAME.CONFIRMATION, value)
-        }}
-      />
-      <Text size="sm" c="dimmed">
-        {t('auth.passwordChange.requirement')}
-      </Text>
-    </>
+  const { onLogout } = props
+  return onLogout === undefined ? null : (
+    <Button
+      type="button"
+      variant="default"
+      style={AUTH_CONTROL_STYLE}
+      disabled={props.logoutPending}
+      onClick={onLogout}
+    >
+      {t('auth.passwordChange.signOut')}
+    </Button>
   )
 }
 
 function PasswordForm(props: PasswordFormProps): ReactElement {
   const { t } = useTranslation()
+  const submit = (
+    <Button type="submit" loading={props.busy} disabled={props.busy}>
+      {t('auth.passwordChange.submit')}
+    </Button>
+  )
   return (
     <form onSubmit={props.onSubmit} aria-busy={props.busy}>
-      <Stack gap="sm">
-        <PasswordInputs {...props} />
-        <Button type="submit" loading={props.busy} disabled={props.busy}>
-          {t('auth.passwordChange.submit')}
-        </Button>
-        {props.onLogout === undefined ? null : (
-          <Button
-            type="button"
-            variant="default"
-            style={AUTH_CONTROL_STYLE}
-            disabled={props.logoutPending}
-            onClick={() => {
-              props.onLogout?.()
-            }}
-          >
-            {t('auth.passwordChange.signOut')}
-          </Button>
-        )}
-      </Stack>
+      {props.forced ? (
+        <Stack gap="sm">
+          <PasswordInputs {...props} />
+          {submit}
+          <SignOutButton {...props} />
+        </Stack>
+      ) : (
+        <>
+          <PasswordInputs {...props} />
+          <SectionFooter>{submit}</SectionFooter>
+        </>
+      )}
     </form>
   )
 }
 
 interface PasswordPanelProps extends PasswordFormProps {
-  readonly forced: boolean
   readonly error: string | null
   readonly complete: boolean
 }
 
-function PasswordPanel(props: PasswordPanelProps): ReactElement {
+function PasswordResult({ error, complete }: PasswordPanelProps): ReactElement {
   const { t } = useTranslation()
   return (
-    <Stack gap="md">
-      {props.forced ? (
-        <Title order={1} size="h2">
-          {t('auth.passwordChange.forcedHeading')}
-        </Title>
-      ) : null}
-      {props.forced ? <Text c="dimmed">{t('auth.passwordChange.forcedDescription')}</Text> : null}
-      {props.error === null ? null : (
+    <>
+      {error === null ? null : (
         <Alert color="red" role="alert">
-          {t(props.error)}
+          {t(error)}
         </Alert>
       )}
-      {props.complete ? (
+      {complete ? (
         <Alert color="green" role="status">
           {t('auth.passwordChange.success')}
         </Alert>
       ) : null}
+    </>
+  )
+}
+
+function PasswordPanel(props: PasswordPanelProps): ReactElement {
+  const { t } = useTranslation()
+  if (!props.forced) {
+    return (
+      <>
+        {props.error === null && !props.complete ? null : (
+          <SectionBlock>
+            <PasswordResult {...props} />
+          </SectionBlock>
+        )}
+        <PasswordForm {...props} />
+      </>
+    )
+  }
+  return (
+    <Stack gap="md">
+      <Title order={1} size="h2">
+        {t('auth.passwordChange.forcedHeading')}
+      </Title>
+      <Text c="dimmed">{t('auth.passwordChange.forcedDescription')}</Text>
+      <PasswordResult {...props} />
       <PasswordForm {...props} />
     </Stack>
   )
@@ -234,9 +186,7 @@ function PasswordChangeContent({
   const panel = (
     <PasswordPanel
       forced={forced}
-      currentPassword={form.currentPassword}
-      newPassword={form.newPassword}
-      confirmation={form.confirmation}
+      values={form}
       busy={change.isPending}
       onFieldChange={updateField}
       onSubmit={submit}

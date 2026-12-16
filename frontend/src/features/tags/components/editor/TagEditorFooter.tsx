@@ -1,6 +1,7 @@
 import { Button } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
+import { DialogFooter } from '../../../../shared/ui'
 import styles from '../../tags.module.css'
 import type { TagEditorModel } from './useTagEditor'
 
@@ -11,7 +12,7 @@ interface TagEditorFooterProps {
 export function TagEditorFooter({ model }: TagEditorFooterProps): ReactElement {
   const { t } = useTranslation()
   return (
-    <div className={styles.footer}>
+    <DialogFooter className={styles.footer}>
       {model.canDelete ? (
         <Button
           variant="outline"
@@ -28,6 +29,6 @@ export function TagEditorFooter({ model }: TagEditorFooterProps): ReactElement {
       <Button type="submit" loading={model.submitting} disabled={!model.canSubmit}>
         {model.isEditing ? t('tags.save') : t('tags.create')}
       </Button>
-    </div>
+    </DialogFooter>
   )
 }

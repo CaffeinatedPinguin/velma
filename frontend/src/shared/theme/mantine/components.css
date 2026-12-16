@@ -161,8 +161,12 @@ html .mantine-Badge-root {
 }
 
 /* Dialogs and bottom sheets */
-html :is(.mantine-Modal-content, .mantine-Drawer-content) {
+html .mantine-Drawer-content {
   background-color: var(--app-color-raised);
+}
+
+html .mantine-Modal-content {
+  background-color: var(--app-color-surface);
 }
 
 html :is(.mantine-Modal-header, .mantine-Drawer-header) {
@@ -172,7 +176,7 @@ html :is(.mantine-Modal-header, .mantine-Drawer-header) {
 html :is(.mantine-Modal-title, .mantine-Drawer-title) {
   flex: 1;
   color: var(--app-color-text-heading);
-  font-size: 1.125rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.5rem;
 }
@@ -184,11 +188,61 @@ html .mantine-Modal-content {
 
 html .mantine-Modal-header {
   min-height: 0;
-  padding: 1rem 1rem 0.625rem;
+  padding: 0.5rem 0.75rem 0.5rem 1rem;
+  border-bottom: 1px solid var(--app-color-border-soft);
 }
 
 html .mantine-Modal-body {
-  padding: 0 1rem 1rem;
+  padding: 0.75rem 1rem 1rem;
+}
+
+.app-dialog-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+
+.app-dialog-title > span {
+  display: inline-flex;
+  color: var(--app-color-accent-text);
+}
+
+.app-dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--mantine-spacing-sm);
+  margin: 0.25rem -1rem -1rem;
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--app-color-border-soft);
+  background: var(--app-color-subtle);
+}
+
+/* At most one action: an accent edge, no bars. */
+html .mantine-Modal-content.app-dialog-compact {
+  border-left: 0.1875rem solid var(--app-color-accent);
+}
+
+html .app-dialog-compact .mantine-Modal-header {
+  padding-bottom: 0.25rem;
+  border-bottom: 0;
+  background-color: transparent;
+}
+
+.app-inline-form {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-xs);
+}
+
+.app-inline-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-inline-count {
+  color: var(--app-color-text-muted);
+  font-size: 0.6875rem;
 }
 
 html .mantine-Drawer-inner[data-position='bottom'] .mantine-Drawer-content,

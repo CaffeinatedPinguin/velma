@@ -30,7 +30,8 @@ public record Task(
         @Nullable Instant archivedAt,
         boolean overdue,
         List<TaskReminder> reminders,
-        Instant createdAt) {
+        Instant createdAt,
+        @Nullable Integer dayPosition) {
 
     public Task {
         tagIds = List.copyOf(tagIds);

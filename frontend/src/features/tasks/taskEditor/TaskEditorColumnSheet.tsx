@@ -32,14 +32,14 @@ export function ColumnSheet({ form, onClose, isPhone }: FormSheetProps): ReactEl
   }
   if (isPhone) {
     return (
-      <AppDialog title={t('tasks.editor.column')} onClose={onClose}>
+      <AppDialog title={t('tasks.editor.column')} onClose={onClose} compact>
         <SheetError message={error} />
         <RadioRows options={options} selected={value} onSelect={choose} />
       </AppDialog>
     )
   }
   return (
-    <AppDialog title={t('tasks.editor.column')} onClose={onClose}>
+    <AppDialog title={t('tasks.editor.column')} onClose={onClose} compact>
       <Select
         label={t('tasks.editor.column')}
         data={options}

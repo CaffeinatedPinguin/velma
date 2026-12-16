@@ -80,14 +80,14 @@ function ListSheet({ form, onClose, isPhone }: FormSheetProps): ReactElement {
   }
   if (isPhone) {
     return (
-      <AppDialog title={t('tasks.editor.list')} onClose={onClose}>
+      <AppDialog title={t('tasks.editor.list')} onClose={onClose} compact>
         <SheetError message={error} />
         <RadioRows options={options} selected={value} onSelect={choose} />
       </AppDialog>
     )
   }
   return (
-    <AppDialog title={t('tasks.editor.list')} onClose={onClose}>
+    <AppDialog title={t('tasks.editor.list')} onClose={onClose} compact>
       <Select
         label={t('tasks.editor.list')}
         data={options}
@@ -146,14 +146,14 @@ function PrioritySheet({ form, onClose, isPhone }: FormSheetProps): ReactElement
   }
   if (isPhone) {
     return (
-      <AppDialog title={t('tasks.editor.priority')} onClose={onClose}>
+      <AppDialog title={t('tasks.editor.priority')} onClose={onClose} compact>
         <SheetError message={error} />
         <RadioRows options={options} selected={form.values.priority} onSelect={choose} />
       </AppDialog>
     )
   }
   return (
-    <AppDialog title={t('tasks.editor.priority')} onClose={onClose}>
+    <AppDialog title={t('tasks.editor.priority')} onClose={onClose} compact>
       <PrioritySelect form={form} error={error} />
     </AppDialog>
   )
@@ -169,7 +169,7 @@ function TagsSheet({ form, onClose, isPhone }: FormSheetProps): ReactElement {
   }
   if (isPhone) {
     return (
-      <AppDialog title={t('tasks.editor.tags')} onClose={onClose}>
+      <AppDialog title={t('tasks.editor.tags')} onClose={onClose} compact>
         <SheetError message={error} />
         {options.length === 0 ? (
           <Text size="sm" c="dimmed">
@@ -182,7 +182,7 @@ function TagsSheet({ form, onClose, isPhone }: FormSheetProps): ReactElement {
     )
   }
   return (
-    <AppDialog title={t('tasks.editor.tags')} onClose={onClose}>
+    <AppDialog title={t('tasks.editor.tags')} onClose={onClose} compact>
       <MultiSelect
         label={t('tasks.editor.tags')}
         placeholder={t('tasks.editor.tagsPlaceholder')}

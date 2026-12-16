@@ -30,6 +30,7 @@ export const plTasks = {
     cancel: 'Anulowano przenoszenie zadania „{{name}}”.',
     instructions:
       'Aby przenieść zadanie, wciśnij spację, wybierz strzałkami nowe miejsce i wciśnij spację. Naciśnij Escape, aby anulować.',
+    dayTouchInstructions: 'Przytrzymanie wiersza przeciąga go palcem.',
     touchInstructions:
       'Aby zmienić kolejność zadań, użyj menu wiersza: „Przenieś wyżej” albo „Przenieś niżej”. Przytrzymanie wiersza przeciąga go palcem.',
   },
@@ -41,6 +42,7 @@ export const plTasks = {
   saveError: 'Nie udało się zapisać listy.',
   deleteError: 'Nie udało się usunąć listy.',
   orderError: 'Nie udało się zmienić kolejności list.',
+  dayOrderError: 'Nie udało się zmienić kolejności zadań.',
   archiveError: 'Nie udało się zmienić stanu listy.',
   retryOrder: 'Ponów zmianę kolejności',
   retry: 'Ponów',
@@ -55,6 +57,7 @@ export const plTasks = {
   archivedHeading: 'Zarchiwizowane',
   editTitle: 'Zmień nazwę listy',
   nameLabel: 'Nazwa (do {{max}} znaków)',
+  namePlaceholder: 'Nazwa listy',
   create: 'Utwórz',
   save: 'Zapisz',
   count: {
@@ -113,7 +116,8 @@ export const plTasks = {
     high: 'Wysoki',
   },
   editor: {
-    title: 'Zadanie',
+    title: 'Edycja zadania',
+    unsaved: 'Jeszcze niezapisane',
     createTitle: 'Nowe zadanie',
     phoneTitle: 'Edytuj zadanie',
     id: 'ID {{id}}',

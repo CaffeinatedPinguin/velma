@@ -43,7 +43,7 @@ function PhoneRowMenu({ label, items }: TaskRowMenuProps): ReactElement {
     <>
       <Trigger label={label} aria-haspopup="dialog" aria-expanded={opened} onClick={open} />
       {opened ? (
-        <AppDialog title={label} onClose={close}>
+        <AppDialog title={label} onClose={close} compact>
           <div>
             {items.map((item) => (
               <UnstyledButton

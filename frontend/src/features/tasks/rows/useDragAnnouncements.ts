@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 export const DragKind = {
   LIST: 'list',
   TASK: 'task',
+  /** A day view: task rows without a row menu. */
+  DAY: 'day',
 } as const
 
 export type DragKind = (typeof DragKind)[keyof typeof DragKind]
@@ -20,10 +22,13 @@ export interface DragAnnouncements {
 }
 
 function keysOf(kind: DragKind): string {
-  return kind === DragKind.TASK ? 'tasks.taskDrag' : 'tasks.drag'
+  return kind === DragKind.LIST ? 'tasks.drag' : 'tasks.taskDrag'
 }
 
 function taskInstructionsKey(kind: DragKind, precisePointer: boolean): string {
+  if (kind === DragKind.DAY && !precisePointer) {
+    return 'tasks.taskDrag.dayTouchInstructions'
+  }
   if (kind === DragKind.TASK && !precisePointer) {
     return 'tasks.taskDrag.touchInstructions'
   }

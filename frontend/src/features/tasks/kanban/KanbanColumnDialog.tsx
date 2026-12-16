@@ -1,11 +1,10 @@
-import { Alert, Button, TextInput } from '@mantine/core'
+import { Alert, Stack } from '@mantine/core'
 import type { ReactElement, SyntheticEvent } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { KANBAN_COLUMN_REQUEST_NAME_MAX_LENGTH } from '../../../shared/api/generated/limits'
 import type { KanbanColumnResponse } from '../../../shared/api/generated/types'
-import { AppDialog } from '../../../shared/ui'
-import styles from '../tasks.module.css'
+import { AppDialog, InlineNameForm } from '../../../shared/ui'
 import { useCreateKanbanColumn, useRenameKanbanColumn } from './api/kanban.queries'
 
 interface KanbanColumnDialogProps {
@@ -18,7 +17,6 @@ interface ColumnFormProps {
   readonly initialName: string
   readonly editing: boolean
   readonly pending: boolean
-  readonly onClose: () => void
   readonly onSave: (name: string) => Promise<void>
 }
 
@@ -62,37 +60,24 @@ function useColumnForm(
 }
 
 /** One draft for adding and renaming; the server trims edges the same way. */
-function ColumnForm({
-  initialName,
-  editing,
-  pending,
-  onClose,
-  onSave,
-}: ColumnFormProps): ReactElement {
+function ColumnForm({ initialName, editing, pending, onSave }: ColumnFormProps): ReactElement {
   const { t } = useTranslation()
   const form = useColumnForm(initialName, onSave)
 
   return (
-    <form className={styles.form} onSubmit={form.submit}>
+    <Stack gap="sm">
       {form.saveError ? <Alert color="red">{t('tasks.kanban.columnSaveError')}</Alert> : null}
-      <TextInput
-        value={form.name}
-        onChange={(event) => {
-          form.setName(event.currentTarget.value)
-        }}
+      <InlineNameForm
         label={t('tasks.kanban.columnNameLabel', { max: KANBAN_COLUMN_REQUEST_NAME_MAX_LENGTH })}
+        placeholder={t('tasks.kanban.columnNamePlaceholder')}
+        value={form.name}
+        maxLength={KANBAN_COLUMN_REQUEST_NAME_MAX_LENGTH}
         error={form.error ?? undefined}
-        autoComplete="off"
+        action={{ label: editing ? t('tasks.save') : t('tasks.create'), loading: pending }}
+        onChange={form.setName}
+        onSubmit={form.submit}
       />
-      <div className={styles.footer}>
-        <Button variant="default" onClick={onClose}>
-          {t('common.cancel')}
-        </Button>
-        <Button type="submit" loading={pending}>
-          {editing ? t('tasks.save') : t('tasks.create')}
-        </Button>
-      </div>
-    </form>
+    </Stack>
   )
 }
 
@@ -121,12 +106,11 @@ export function KanbanColumnDialog({
   }
 
   return (
-    <AppDialog title={title} onClose={onClose}>
+    <AppDialog title={title} onClose={onClose} compact>
       <ColumnForm
         initialName={column?.name ?? ''}
         editing={editing}
         pending={create.isPending || rename.isPending}
-        onClose={onClose}
         onSave={save}
       />
     </AppDialog>

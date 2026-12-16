@@ -1,7 +1,9 @@
-import { Button, Group, Stack, Text } from '@mantine/core'
+import { Button, Stack, Text } from '@mantine/core'
+import { IconAlertTriangle } from '@tabler/icons-react'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppDialog } from './AppDialog'
+import { DialogFooter } from './DialogFooter'
 
 interface DiscardChangesDialogProps {
   readonly onCancel: () => void
@@ -15,17 +17,17 @@ export function DiscardChangesDialog({
 }: DiscardChangesDialogProps): ReactElement {
   const { t } = useTranslation()
   return (
-    <AppDialog title={t('common.discardTitle')} onClose={onCancel}>
+    <AppDialog title={t('common.discardTitle')} onClose={onCancel} icon={IconAlertTriangle}>
       <Stack gap="md">
         <Text size="sm">{t('common.discardText')}</Text>
-        <Group justify="flex-end" gap="sm">
+        <DialogFooter>
           <Button variant="default" onClick={onCancel}>
             {t('common.cancel')}
           </Button>
           <Button color="red" onClick={onDiscard}>
             {t('common.discard')}
           </Button>
-        </Group>
+        </DialogFooter>
       </Stack>
     </AppDialog>
   )

@@ -1,9 +1,9 @@
-import { Alert, Button, Group, Text, TextInput } from '@mantine/core'
+import { Alert, Button, Group, Stack, Text } from '@mantine/core'
 import type { TFunction } from 'i18next'
 import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TASK_LIST_REQUEST_NAME_MAX_LENGTH } from '../../../shared/api/generated/limits'
-import styles from '../tasks.module.css'
+import { InlineNameForm } from '../../../shared/ui'
 import type { TaskListEditorModel } from './useTaskListEditor'
 
 function fieldErrorText(t: TFunction, error: ReactNode): string | undefined {
@@ -23,7 +23,7 @@ interface TaskListEditorFormProps {
 export function TaskListEditorForm({ model }: TaskListEditorFormProps): ReactElement {
   const { t } = useTranslation()
   return (
-    <form className={styles.form} onSubmit={model.submit}>
+    <Stack gap="sm">
       {model.saveError === null ? null : (
         <Alert color="red">
           <Group justify="space-between" gap="sm">
@@ -34,20 +34,22 @@ export function TaskListEditorForm({ model }: TaskListEditorFormProps): ReactEle
           </Group>
         </Alert>
       )}
-      <TextInput
-        {...model.form.getInputProps('name')}
+      <InlineNameForm
         label={t('tasks.nameLabel', { max: TASK_LIST_REQUEST_NAME_MAX_LENGTH })}
+        placeholder={t('tasks.namePlaceholder')}
+        value={model.form.values.name}
+        maxLength={TASK_LIST_REQUEST_NAME_MAX_LENGTH}
         error={fieldErrorText(t, model.form.errors.name)}
-        autoComplete="off"
+        action={{
+          label: model.isEditing ? t('tasks.save') : t('tasks.create'),
+          loading: model.submitting,
+          disabled: !model.canSubmit,
+        }}
+        onChange={(value) => {
+          model.form.setFieldValue('name', value)
+        }}
+        onSubmit={model.submit}
       />
-      <div className={styles.footer}>
-        <Button variant="default" onClick={model.requestClose}>
-          {t('common.cancel')}
-        </Button>
-        <Button type="submit" loading={model.submitting} disabled={!model.canSubmit}>
-          {model.isEditing ? t('tasks.save') : t('tasks.create')}
-        </Button>
-      </div>
-    </form>
+    </Stack>
   )
 }

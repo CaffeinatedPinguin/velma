@@ -11,13 +11,17 @@ const SHORT_ID_LENGTH = 8
 const CREATED_FORMAT: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' }
 
 interface TaskEditorMetaProps {
-  readonly task: TaskResponse
+  /** Null while the task is being created. */
+  readonly task: TaskResponse | null
   readonly timeZone: string
 }
 
 /** A quiet line about the edited task: its short id (the full one is copied) and its age. */
 export function TaskEditorMeta({ task, timeZone }: TaskEditorMetaProps): ReactElement {
   const { t, i18n } = useTranslation()
+  if (task === null) {
+    return <div className={styles.meta}>{t('tasks.editor.unsaved')}</div>
+  }
   const created = new Intl.DateTimeFormat(i18n.language, {
     ...CREATED_FORMAT,
     timeZone,

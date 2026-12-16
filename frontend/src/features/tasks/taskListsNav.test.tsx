@@ -18,7 +18,7 @@ describe('the new list entry in the navigation', () => {
     expect(router.state.location.pathname).toBe('/lists')
     expect(router.state.location.search).toEqual({ new: '1' })
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Anuluj' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Zamknij' }))
     await waitFor(() => {
       expect(screen.queryByRole('dialog', { name: 'Nowa lista' })).toBeNull()
     })

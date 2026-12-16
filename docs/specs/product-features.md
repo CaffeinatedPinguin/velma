@@ -297,6 +297,14 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
   zmian, a pozycja nie jest polem odpowiedzi zadania.
 - Zmiana kolejności nigdy nie zmienia stanu zadania ani jego przypomnień i statusów wystąpień.
 
+### Kolejność zadań w „Dziś” i „Nadchodzące”
+
+- Wiersze zadań można przeciągać w obrębie jednej grupy („Przeterminowane”, „Dziś”, dzień w
+  „Nadchodzące”), niezależnie od listy; `PUT /api/v1/tasks/day-order {taskIds}` numeruje je 1..N
+  w podanej kolejności (204). Cudze albo nieistniejące zadanie = 404 i nic się nie zmienia.
+- Kolejność dnia (`dayPosition` w odpowiedzi zadania) jest osobna od kolejności na liście.
+  Zadania bez niej stoją za ułożonymi. Wystąpienia zadań cyklicznych nie są przeciągane.
+
 ## 11. Płatności
 
 ### Metody płatności

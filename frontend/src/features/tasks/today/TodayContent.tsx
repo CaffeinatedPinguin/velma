@@ -2,7 +2,7 @@ import { Button, Text } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TaskResponse } from '../../../shared/api/generated/types'
-import { TaskGroupCard } from '../rows/TaskGroupCard'
+import { DayTaskCard } from '../rows/DayTaskCard'
 import { TaskItemRow } from '../rows/TaskItemRow'
 import { TaskOccurrenceItemRow } from '../rows/TaskOccurrenceItemRow'
 import { occurrenceKey } from '../rows/useTaskRowToggles'
@@ -21,9 +21,11 @@ interface TodayGroupProps {
 function OverdueGroup({ model, today, onOpen }: TodayGroupProps): ReactElement {
   const { t } = useTranslation()
   return (
-    <TaskGroupCard
+    <DayTaskCard
       title={t('tasks.today.overdue')}
       count={model.overdue.length}
+      tasks={model.overdue}
+      row={{ today, onOpen, toggles: model.toggles }}
       overdue
       action={
         model.movableOverdue.length === 0 ? undefined : (
@@ -39,39 +41,20 @@ function OverdueGroup({ model, today, onOpen }: TodayGroupProps): ReactElement {
           </Button>
         )
       }
-    >
-      {model.overdue.map((task) => (
-        <TaskItemRow
-          key={task.id}
-          task={task}
-          today={today}
-          pending={model.toggles.pending}
-          onToggle={model.toggles.toggleTask}
-          onOpen={onOpen}
-        />
-      ))}
-    </TaskGroupCard>
+    />
   )
 }
 
 function CurrentDayGroup({ model, today, onOpen }: TodayGroupProps): ReactElement {
   const { t } = useTranslation()
+  const undated = new Set(model.undated.map((task) => task.id))
   return (
-    <TaskGroupCard
+    <DayTaskCard
       title={t('tasks.today.dueToday')}
       count={model.dueToday.length + model.undated.length + model.occurrenceCount}
+      tasks={[...model.dueToday, ...model.undated]}
+      row={{ today, onOpen, toggles: model.toggles, undated }}
     >
-      {[...model.dueToday, ...model.undated].map((task) => (
-        <TaskItemRow
-          key={task.id}
-          task={task}
-          today={today}
-          noDateMark={model.undated.includes(task)}
-          pending={model.toggles.pending}
-          onToggle={model.toggles.toggleTask}
-          onOpen={onOpen}
-        />
-      ))}
       {model.occurrences.map(({ occurrence, task }) => (
         <TaskOccurrenceItemRow
           key={occurrenceKey(occurrence)}
@@ -82,7 +65,7 @@ function CurrentDayGroup({ model, today, onOpen }: TodayGroupProps): ReactElemen
           onOpen={onOpen}
         />
       ))}
-    </TaskGroupCard>
+    </DayTaskCard>
   )
 }
 

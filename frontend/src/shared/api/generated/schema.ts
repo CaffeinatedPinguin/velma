@@ -465,6 +465,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tasks/day-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Order the tasks shown for one day */
+        put: operations["orderTaskDay"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tasks/occurrences": {
         parameters: {
             query?: never;
@@ -988,6 +1005,10 @@ export interface components {
              */
             title: string;
         };
+        TaskDayOrderRequest: {
+            /** @description The task ids in their new order */
+            taskIds: string[] | null;
+        };
         TaskListArchiveRequest: {
             /** @description true archives the list, false restores it */
             archived: boolean;
@@ -1098,6 +1119,11 @@ export interface components {
              * @description The moment the task was created
              */
             createdAt: string;
+            /**
+             * Format: int32
+             * @description The manual place in the Today and Upcoming views; null until ordered
+             */
+            dayPosition?: number | null;
             /** @description The stored plain-text description */
             description?: string | null;
             /**
@@ -3616,6 +3642,55 @@ export interface operations {
                 };
             };
             /** @description The task list or a tag was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    orderTaskDay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskDayOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description The order is stored. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description A task was not found. */
             404: {
                 headers: {
                     [name: string]: unknown;

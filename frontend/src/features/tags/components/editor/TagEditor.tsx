@@ -1,3 +1,4 @@
+import { IconTag } from '@tabler/icons-react'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TagResponse } from '../../../../shared/api/generated/types'
@@ -30,6 +31,7 @@ export function TagEditor({
       <AppDialog
         title={model.isEditing ? t('tags.editTitle') : t('tags.newTitle')}
         onClose={model.requestClose}
+        icon={IconTag}
       >
         <TagEditorForm model={model} />
       </AppDialog>

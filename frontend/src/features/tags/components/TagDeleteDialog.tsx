@@ -1,12 +1,12 @@
 import { Alert, Button, Stack, Text } from '@mantine/core'
+import { IconTrash } from '@tabler/icons-react'
 import { useState } from 'react'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isNotFoundException } from '../../../shared/api'
 import type { TagResponse } from '../../../shared/api/generated/types'
-import { AppDialog } from '../../../shared/ui'
+import { AppDialog, DialogFooter } from '../../../shared/ui'
 import { useDeleteTag } from '../api/tags.queries'
-import styles from '../tags.module.css'
 
 interface TagDeleteBodyProps {
   readonly tag: TagResponse
@@ -28,14 +28,14 @@ function TagDeleteBody({
     <Stack gap="md">
       <Text size="sm">{t('tags.deleteText', { count: tag.usageCount })}</Text>
       {error === null ? null : <Alert color="red">{error}</Alert>}
-      <div className={styles.footer}>
+      <DialogFooter>
         <Button variant="default" onClick={onCancel}>
           {t('tags.cancel')}
         </Button>
         <Button color="red" loading={loading} onClick={onConfirm}>
           {t('tags.deleteTag')}
         </Button>
-      </div>
+      </DialogFooter>
     </Stack>
   )
 }
@@ -72,7 +72,7 @@ export function TagDeleteDialog({
   }
 
   return (
-    <AppDialog title={t('tags.deleteTitle', { name: tag.name })} onClose={onClose}>
+    <AppDialog title={t('tags.deleteTitle', { name: tag.name })} onClose={onClose} icon={IconTrash}>
       <TagDeleteBody
         tag={tag}
         error={error}

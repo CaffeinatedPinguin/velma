@@ -66,6 +66,10 @@ class TaskEntity extends BaseEntity {
     @Column(name = "list_position", nullable = false)
     private int listPosition;
 
+    /** The manual place among the tasks of one day view; null until the person orders that day. */
+    @Column(name = "day_position")
+    private @Nullable Integer dayPosition;
+
     @Column(name = "zone", length = ZONE_COLUMN_LENGTH)
     private @Nullable String zone;
 
@@ -142,6 +146,10 @@ class TaskEntity extends BaseEntity {
     }
 
     /** Places the task at a 1-based position of the open tasks of its list or the Inbox. */
+    void moveToDayPosition(int position) {
+        this.dayPosition = position;
+    }
+
     void moveToListPosition(int position) {
         this.listPosition = position;
     }
