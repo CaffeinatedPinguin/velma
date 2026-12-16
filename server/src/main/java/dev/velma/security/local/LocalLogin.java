@@ -7,12 +7,13 @@ import dev.velma.identity.Person;
 import dev.velma.identity.PersonRole;
 import dev.velma.identity.PersonService;
 import dev.velma.identity.profile.Language;
+import dev.velma.security.PersonRoleAuthorities;
 import dev.velma.security.events.SecurityEventRecorder;
 import dev.velma.web.ApiException;
 import dev.velma.web.CommonError;
 import dev.velma.web.RequestLanguage;
 import dev.velma.web.RequestLanguageResolver;
-import java.util.List;
+import java.util.Collection;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -60,9 +61,7 @@ public final class LocalLogin {
         Person person = persons.signInLocalAccount(local.accountId(), requested);
         UUID personId = person.id().value();
         Set<PersonRole> roles = persons.roles(person.id());
-        List<SimpleGrantedAuthority> authorities = roles.stream()
-                .map(role -> new SimpleGrantedAuthority("ROLE_" + role.name()))
-                .toList();
+        Collection<SimpleGrantedAuthority> authorities = PersonRoleAuthorities.of(roles);
         LocalPersonUser principal =
                 new LocalPersonUser(personId, local.accountId(), local.version(), local.mustChangePassword());
         Authentication authentication = UsernamePasswordAuthenticationToken.authenticated(principal, null, authorities);

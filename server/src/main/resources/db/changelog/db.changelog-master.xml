@@ -33,4 +33,6 @@
   <include file="db/changelog/changes/0024-notification-delivery-claim-token.xml"/>
   <include file="db/changelog/changes/0025-person-role.xml"/>
   <include file="db/changelog/changes/0026-local-account.xml"/>
+  <include file="db/changelog/changes/0027-local-account-bcrypt-cost.xml"/>
+  <include file="db/changelog/changes/0028-reset-sessions.xml"/>
 </databaseChangeLog>

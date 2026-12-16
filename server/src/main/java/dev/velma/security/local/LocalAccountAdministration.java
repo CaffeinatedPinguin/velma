@@ -6,10 +6,8 @@ import dev.velma.identity.IdentityLimits;
 import dev.velma.identity.LocalAccount;
 import dev.velma.identity.PersonService;
 import dev.velma.security.events.SecurityEventRecorder;
-import dev.velma.security.session.UserSessions;
 import dev.velma.web.ApiException;
 import dev.velma.web.CommonError;
-import dev.velma.web.CurrentUser;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -23,7 +21,6 @@ public final class LocalAccountAdministration {
 
     private final PersonService persons;
     private final LocalPassword passwords;
-    private final UserSessions sessions;
     private final SecurityEventRecorder events;
 
     public List<LocalAccount> list() {
@@ -47,12 +44,9 @@ public final class LocalAccountAdministration {
         validateTemporaryPassword(temporaryPassword);
         LocalAccount account = persons.findLocalAccount(id).orElseThrow(() -> new ApiException(CommonError.NOT_FOUND));
         String hash = passwords.encode(temporaryPassword);
+        // Migration 0028 removes all sessions in this same database statement.
         if (!persons.updateLocalPassword(id, account.version(), hash, true)) {
             throw new ApiException(LocalPasswordError.CREDENTIAL_CONFLICT);
-        }
-        if (account.personId() != null) {
-            UUID personId = account.personId().value();
-            sessions.revokeOthers(new CurrentUser(personId), null, address);
         }
         events.record(SecurityEventKind.LOCAL_PASSWORD_RESET, SecurityEventReason.ADMIN_ACTION, actor, address);
     }

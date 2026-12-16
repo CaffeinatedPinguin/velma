@@ -57,12 +57,14 @@ class LocalUserAdminIntegrationTest extends LocalAccountsIntegrationTest {
         TestHttpClient admin = signIn(LINKED_USERNAME, LOCAL_PASSWORD);
 
         // when
+        long before = adminEvents();
         HttpResponse<String> created = admin.post(ApiPaths.ADMIN_USERS, creationBody());
         HttpResponse<String> duplicate = admin.post(ApiPaths.ADMIN_USERS, creationBody());
         HttpResponse<String> list = admin.get(ApiPaths.ADMIN_USERS);
 
         // then
         assertThat(created.statusCode()).isEqualTo(201);
+        assertThat(adminEvents()).isEqualTo(before + 1);
         assertThat(created.body())
                 .contains(username, "\"mustChangePassword\":true")
                 .doesNotContain(TEMPORARY, "passwordHash");
@@ -80,6 +82,7 @@ class LocalUserAdminIntegrationTest extends LocalAccountsIntegrationTest {
 
         // then
         assertThat(reset.statusCode()).isEqualTo(204);
+        assertThat(adminEvents()).isEqualTo(before + 2);
         HttpResponse<String> firstSession = first.get(ApiPaths.ME);
         assertThat(firstSession.statusCode()).isEqualTo(401);
         HttpResponse<String> secondSession = second.get(ApiPaths.ME);
@@ -91,6 +94,48 @@ class LocalUserAdminIntegrationTest extends LocalAccountsIntegrationTest {
         TestHttpClient replacement = signIn(username, REPLACEMENT);
         HttpResponse<String> profile = replacement.get(ApiPaths.ME);
         assertThat(profile.body()).contains(person, "\"mustChangePassword\":true");
+    }
+
+    @Test
+    void failedSessionDeletionRollsBackThePasswordReset() throws Exception {
+        // given
+        grantAdmin();
+        TestHttpClient admin = signIn(LINKED_USERNAME, LOCAL_PASSWORD);
+        TestHttpClient user = signIn(LOCAL_USERNAME, LOCAL_PASSWORD);
+        UUID id = jdbc().sql("SELECT id FROM local_account WHERE username = ?")
+                .param(LOCAL_USERNAME)
+                .query(UUID.class)
+                .single();
+        String path = resetPath(id.toString());
+        long before = adminEvents();
+        jdbc().sql("CREATE TABLE reset_blocker (session_id CHAR(36) REFERENCES spring_session(primary_id))")
+                .update();
+        try {
+            jdbc().sql("""
+                    INSERT INTO reset_blocker SELECT primary_id FROM spring_session
+                    WHERE principal_name = (SELECT CAST(person_id AS VARCHAR) FROM local_account WHERE id = ?)
+                    """).param(id).update();
+
+            // when
+            HttpResponse<String> failed = admin.post(path, resetBody());
+            HttpResponse<String> profile = user.get(ApiPaths.ME);
+
+            // then
+            assertThat(failed.statusCode()).isGreaterThanOrEqualTo(400);
+            assertThat(profile.statusCode()).isEqualTo(200);
+            assertThat(adminEvents()).isEqualTo(before);
+            signIn(LOCAL_USERNAME, LOCAL_PASSWORD);
+        } finally {
+            jdbc().sql("DROP TABLE reset_blocker").update();
+        }
+    }
+
+    private long adminEvents() {
+        return jdbc().sql("""
+                SELECT count(*) FROM security_event e JOIN local_account a ON a.person_id = e.person_id
+                WHERE a.username = ? AND e.reason = 'ADMIN_ACTION'
+                AND e.kind IN ('LOCAL_USER_CREATED', 'LOCAL_PASSWORD_RESET')
+                """).param(LINKED_USERNAME).query(Long.class).single();
     }
 
     private void grantAdmin() {

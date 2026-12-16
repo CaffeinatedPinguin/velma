@@ -4,7 +4,14 @@
 
 Zrób kopię bazy. Dla zwykłego konta lokalnego użyj `issuer = local` oraz loginu jako `subject`.
 Dla konta połączonego z OIDC użyj dokładnych wartości `linked-issuer` oraz `linked-subject`.
-Zachowaj dotychczasowy hash bcrypt. Nie wpisuj jawnego hasła w SQL ani w historii powłoki.
+Baza wymaga bcrypt o koszcie 12. Jeśli dotychczasowy hash ma inny koszt, wygeneruj nowe hasło
+tymczasowe i jego hash o koszcie 12, a w poniższych przykładach zmień FALSE na TRUE.
+Nie haszuj ponownie samego hasha. Nie wpisuj jawnego hasła w SQL ani w historii powłoki.
+Jeśli tabela `local_account` już istnieje, przed migracją 0027 sprawdź koszt zapisanych hashy.
+Migracja zatrzyma się przy niezgodnych wpisach. Podczas przerwy serwisowej zastąp je hashami
+haseł tymczasowych, ustaw `must_change_password = TRUE`, zwiększ `credential_version` o jeden
+i zakończ sesje powiązanych osób.
+
 Po wdrożeniu Liquibase przygotowuje tabele. Operator przenosi konta jednorazowo poniższymi
 poleceniami. Aplikacja nie czyta już listy z YAML. Migracja
 zachowuje `person` i `person_identity`, a każdej istniejącej osobie nadaje rolę `USER`.
@@ -15,13 +22,11 @@ Jeśli dokładna para `(issuer, subject)` już istnieje, najpierw sprawdź, że 
 SELECT p.id, p.display_name, i.issuer, i.subject
 FROM person_identity i
 JOIN person p ON p.id = i.person_id
-WHERE i.issuer = '<dokładny-issuer>' AND i.subject = '<dokładny-subject>'
-RETURNING id, person_id;
+WHERE i.issuer = '<dokładny-issuer>' AND i.subject = '<dokładny-subject>';
 ```
 
-Po weryfikacji zaimportuj hash do konta powiązanego z tą osobą. Dla dawnego konta zachowaj działające
-hasło, ustawiając `must_change_password` na `FALSE`; ustaw `TRUE` tylko wtedy, gdy operator celowo
-wymusza zmianę hasła.
+Dla istniejącego hasha o koszcie 12 możesz pozostawić `FALSE`, aby użytkownik zachował hasło.
+Przy innym koszcie wstaw hash nowego hasła tymczasowego z kosztem 12 i ustaw `TRUE`.
 
 ```sql
 BEGIN;
@@ -34,7 +39,8 @@ SELECT '<account-uuid>', p.id, '<username>', '<bcrypt-hash>', FALSE,
        0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM person_identity i
 JOIN person p ON p.id = i.person_id
-WHERE i.issuer = '<dokładny-issuer>' AND i.subject = '<dokładny-subject>';
+WHERE i.issuer = '<dokładny-issuer>' AND i.subject = '<dokładny-subject>'
+RETURNING id, person_id;
 
 COMMIT;
 ```
@@ -116,13 +122,9 @@ INSERT INTO person_role (id, person_id, role, created_at, updated_at)
 VALUES ('<admin-role-uuid>', '<person-uuid>', 'ADMIN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 ```
 
-Zmiana roli nie odświeża istniejących sesji. Po nadaniu lub odebraniu roli wymuś ponowne
-uwierzytelnienie tej osoby, usuwając jej sesje; użytkownik zaloguje się ponownie i dostanie aktualne
-role:
+Po zatwierdzeniu zmiany roli kolejne żądanie administracyjne sprawdza aktualny dostęp w bazie.
+Aby odebrać uprawnienia, usuń tylko wpis ADMIN wybranej osoby.
 
 ```sql
-DELETE FROM spring_session WHERE principal_name = '<person-uuid>';
+DELETE FROM person_role WHERE person_id = '<person-uuid>' AND role = 'ADMIN';
 ```
-
-Tabela sesji usuwa atrybuty sesji przez klucz obcy `ON DELETE CASCADE`. Cofnięcie administratora to
-usunięcie tylko jego wiersza `ADMIN` z `person_role`, a następnie unieważnienie sesji jak wyżej.

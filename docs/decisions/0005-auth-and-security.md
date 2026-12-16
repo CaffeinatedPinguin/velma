@@ -38,7 +38,8 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
 - **Konta lokalne** są w PostgreSQL. [Instrukcja operatora](../operations/local-accounts.md) opisuje
   import, pierwsze konto i nadanie ADMIN. Role USER i ADMIN należą do osoby i obowiązują
   po logowaniu lokalnym oraz OIDC. Velma rozstrzyga o dostępie do `/api/v1/admin/**` przez
-  Spring Security i `hasRole("ADMIN")`. Nie ma publicznej rejestracji ani resetu przez e-mail.
+  Spring Security i `hasRole("ADMIN")`. Każde żądanie administracyjne pobiera bieżące role osoby
+  z bazy również dla już otwartych sesji. Nie ma publicznej rejestracji ani resetu przez e-mail.
 - **Hasło tymczasowe** administrator nadaje przy utworzeniu konta i resecie. Po lokalnym logowaniu
   dostępne są wtedy tylko `GET /api/v1/me`, `POST /api/v1/me/change-password` i wylogowanie.
   Pozostałe operacje zwracają 403 z kodem `password_change_required`. Logowanie przez OIDC
@@ -47,7 +48,7 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
   hasła zachowuje bieżącą sesję po rotacji i kończy pozostałe.
 - Hasła lokalne: hasło dłuższe niż 72 bajty w UTF-8 jest odrzucane; dla nieznanego loginu serwer
   porównuje hasło z atrapą bcrypt o koszcie 12. Ten sam koszt stosuje dla nowych haseł.
-  Importowane hashe zachowują swój koszt do czasu zmiany hasła.
+  Import również wymaga kosztu 12. Dla innego kosztu operator ustawia hasło tymczasowe.
 - **Tożsamość OIDC:** osoba (`Person`) jest powiązana z parą `(issuer, wartość claimu)`. Domyślnie claim
   to `sub`, więc kluczem jest para `(iss, sub)`, którą OIDC gwarantuje jako stabilną i unikalną;
   `preferred_username` może się zmienić albo zostać przydzielony innej osobie. Claim jest
@@ -64,6 +65,10 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
   (`web.ApplicationRelativeUrl`) ma warunki `Url.IsLocalUrl` z ASP.NET Core, bo JDK i Spring nie
   dają takiego sprawdzenia. Frontend (`sanitizeInternalRedirect`) jest ostrzejszy. Błąd
   logowania: przekierowanie na `/login?error` bez szczegółów.
+
+- Audyt zapisuje `LOCAL_USER_CREATED` i `LOCAL_PASSWORD_RESET` z powodem `ADMIN_ACTION`,
+  a `LOCAL_PASSWORD_CHANGED` z `USER_ACTION`. Odrzucenie starej sesji daje `ACCESS_DENIED`
+  z `STALE_CREDENTIALS`. Blokada przed zmianą hasła ma w logu powód `password-change-required`.
 
 ### Sesje
 - **Spring Session JDBC** w PostgreSQL; tabele tworzy Liquibase. Ciasteczko `SESSION` ma
@@ -161,9 +166,9 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
 | Open redirect | Po logowaniu tylko ścieżki względne tego samego originu (serwer i `sanitizeInternalRedirect`) | test z `//evil`, `https://evil`, ukośnik z ukośnikiem wstecznym przed `evil` |
 | Dostęp do cudzych danych (IDOR) | Każde zapytanie zawęża `person_id`; cudzy rekord = 404 | `OwnerIsolationContractTest`: 401 bez sesji, 404 dla innej osoby, dla każdej operacji z `{id}` |
 | Mass assignment | Osobne rekordy żądań, `fail-on-unknown-properties` | test żądania z nieznanym polem = 400 |
-| Brute force | Bez limitu prób w etapie 1 (decyzja właściciela); bcrypt koszt ≥ 10, jeden kod błędu; IP klienta tylko zza zaufanego proxy | `UntrustedProxyIntegrationTest` |
+| Brute force | Bez limitu prób w etapie 1 (decyzja właściciela); bcrypt koszt 12, jeden kod błędu; IP klienta tylko zza zaufanego proxy | `UntrustedProxyIntegrationTest` |
 | Sesje | `HttpOnly; Secure; SameSite=Lax`, rotacja id przy logowaniu, 30 min / 12 h, lista i unieważnianie własnych sesji | `MySessionsIntegrationTest`, test flag ciasteczka |
-| Hasła lokalne | bcrypt ≥ 10 z env, porównanie z atrapą dla nieznanego loginu, odrzucenie > 72 bajtów | test jednostkowy logowania lokalnego |
+| Hasła lokalne | bcrypt 12 w bazie, porównanie z atrapą dla nieznanego loginu, odrzucenie > 72 bajtów | test jednostkowy logowania lokalnego |
 | SSRF | Serwer nigdy nie pobiera adresów podanych przez użytkownika | ArchUnit: brak klientów HTTP poza adapterami kanałów powiadomień |
 | Zależności | Dependabot + `dependency-review` w CI (błąd przy poziomie high) | CI |
 

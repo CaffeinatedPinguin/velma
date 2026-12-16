@@ -94,6 +94,7 @@ class LocalPasswordChangeIntegrationTest extends PostgresIntegrationTest {
         assertThat(first.cookie("SESSION")).isNotEqualTo(oldSession);
         assertThat(refreshedMe.statusCode()).isEqualTo(200);
         assertThat(stillMustChange).isFalse();
+        assertThat(eventCount("LOCAL_PASSWORD_CHANGED", "USER_ACTION")).isEqualTo(1);
         assertThat(revokedMe.statusCode()).isEqualTo(401);
 
         // when
@@ -157,6 +158,35 @@ class LocalPasswordChangeIntegrationTest extends PostgresIntegrationTest {
         assertThat(logout.statusCode()).isEqualTo(200);
         assertThat(clearSiteData).contains("cookies");
         assertThat(me.statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void credentialVersionAloneInvalidatesASessionAndRecordsTheReason() throws Exception {
+        // given
+        TestHttpClient client = signIn();
+        long before = eventCount("ACCESS_DENIED", "STALE_CREDENTIALS");
+        jdbc().sql("UPDATE local_account SET credential_version = credential_version + 1 WHERE username = ?")
+                .param(USERNAME)
+                .update();
+
+        // when
+        HttpResponse<String> denied = client.get(ApiPaths.ME);
+
+        // then
+        assertThat(denied.statusCode()).isEqualTo(401);
+        assertThat(eventCount("ACCESS_DENIED", "STALE_CREDENTIALS")).isEqualTo(before + 1);
+    }
+
+    private long eventCount(String kind, String reason) {
+        return jdbc().sql("""
+                SELECT count(*) FROM security_event e JOIN local_account a ON a.person_id = e.person_id
+                WHERE a.username = ? AND e.kind = ? AND e.reason = ?
+                """)
+                .param(USERNAME)
+                .param(kind)
+                .param(reason)
+                .query(Long.class)
+                .single();
     }
 
     private TestHttpClient signIn() throws Exception {

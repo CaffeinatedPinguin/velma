@@ -48,6 +48,8 @@ import tools.jackson.databind.json.JsonMapper;
         properties = "springdoc.api-docs.enabled=true")
 class OpenApiContractTest extends PostgresIntegrationTest {
 
+    private static final int BCRYPT_COST = 12;
+
     private static final String DOCS_PATH = "/v3/api-docs/public";
 
     private static final String SCHEMA_REF_PREFIX = "#/components/schemas/";
@@ -307,8 +309,10 @@ class OpenApiContractTest extends PostgresIntegrationTest {
     @Transactional
     void publicOperationsDocumentUnauthorizedExactlyWhenTheyAnswerIt() throws Exception {
         // given
-        bean(PersonService.class)
-                .createLocalAccount("contract-local", new BCryptPasswordEncoder().encode("contract test password"));
+        PersonService persons = bean(PersonService.class);
+        BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder(BCRYPT_COST);
+        String passwordHash = passwordEncoder.encode("contract test password");
+        persons.createLocalAccount("contract-local", passwordHash);
         List<ContractOperation> operations = allOperations();
         Map<String, HandlerMethod> handlers = ContractOperations.handlerMethods(webApplicationContext);
         Map<String, Integer> statuses = new LinkedHashMap<>();
@@ -426,7 +430,7 @@ class OpenApiContractTest extends PostgresIntegrationTest {
         if (!safe && !responses.has("403")) {
             offenders.add(label + " does not document the CSRF rejection");
         }
-        if (safe && operation.path().equals(ApiPaths.ADMIN_USERS)) {
+        if (operation.path().startsWith(ApiPaths.PREFIX + "/admin/")) {
             if (!responses.has("403")) {
                 offenders.add(label + " does not document administrator authorization");
             }

@@ -10,6 +10,7 @@ public enum RejectReason {
     MISSING_AUTHENTICATION("missing-authentication"),
     MISSING_CSRF_TOKEN("missing-csrf-token"),
     INVALID_CSRF_TOKEN("invalid-csrf-token"),
+    STALE_CREDENTIALS("stale-credentials"),
     FORBIDDEN("forbidden"),
     PASSWORD_CHANGE_REQUIRED("password-change-required");
 

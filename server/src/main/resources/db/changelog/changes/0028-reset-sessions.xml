@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="reset-sessions" author="velma">
+    <!-- postgres-only: a reset and the indexed deletion of all sessions must commit together. -->
+    <sql splitStatements="false">
+      CREATE FUNCTION end_sessions_on_password_reset() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        DELETE FROM spring_session WHERE principal_name = NEW.person_id::text;
+        RETURN NEW;
+      END;
+      $$
+    </sql>
+    <sql>
+      CREATE TRIGGER local_account_reset_sessions
+      AFTER UPDATE OF password_hash ON local_account
+      FOR EACH ROW WHEN (NEW.must_change_password AND NEW.person_id IS NOT NULL)
+      EXECUTE FUNCTION end_sessions_on_password_reset()
+    </sql>
+  </changeSet>
+</databaseChangeLog>

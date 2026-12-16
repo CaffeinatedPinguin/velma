@@ -15,7 +15,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 class LocalLoginTest {
 
-    private static final String VALID_HASH = new BCryptPasswordEncoder().encode("secret");
+    private static final int BCRYPT_COST = 12;
+
+    private static final String VALID_HASH = new BCryptPasswordEncoder(BCRYPT_COST).encode("secret");
 
     private static final String ADDRESS = "192.0.2.10";
 

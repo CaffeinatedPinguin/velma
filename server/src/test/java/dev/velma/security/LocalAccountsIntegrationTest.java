@@ -27,7 +27,7 @@ abstract class LocalAccountsIntegrationTest extends PostgresIntegrationTest {
 
     static final String LANGUAGE_NONE_USERNAME = "language-none";
 
-    private static final String PASSWORD_HASH = new BCryptPasswordEncoder().encode(LOCAL_PASSWORD);
+    private static final String PASSWORD_HASH = new BCryptPasswordEncoder(12).encode(LOCAL_PASSWORD);
 
     @BeforeEach
     void seedLocalAccounts() {

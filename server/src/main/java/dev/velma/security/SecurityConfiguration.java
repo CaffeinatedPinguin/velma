@@ -18,17 +18,11 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configurers.LogoutConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.logout.HeaderWriterLogoutHandler;
-import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
-import org.springframework.security.web.header.writers.ClearSiteDataHeaderWriter;
-import org.springframework.security.web.header.writers.ClearSiteDataHeaderWriter.Directive;
-import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 /** The three filter chains, the OIDC login, logout and the security headers of every surface. */
 @Configuration(proxyBeanMethods = false)
@@ -89,14 +83,14 @@ class SecurityConfiguration {
                         .requestMatchers(ApiPaths.OAUTH2_ALL, ApiPaths.LOGIN_ALL)
                         .permitAll()
                         .requestMatchers(ApiPaths.ADMIN_ALL)
-                        .hasRole("ADMIN")
+                        .access(new AdminRoleAuthorizationManager(persons))
                         .anyRequest()
                         .authenticated())
                 .csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokenRepository))
                 .requestCache(cache -> cache.disable())
                 .exceptionHandling(exceptions ->
                         exceptions.authenticationEntryPoint(unauthorized).accessDeniedHandler(forbidden))
-                .logout(this::configureLogout)
+                .logout(logout -> SessionLogout.configure(logout, logoutAudit))
                 .headers(CspHeaderWriter::apply);
         SessionMaxAgeFilter maxAgeFilter = new SessionMaxAgeFilter(clock, properties.sessionMaxAge());
         http.addFilterBefore(maxAgeFilter, SecurityContextHolderFilter.class);
@@ -125,13 +119,6 @@ class SecurityConfiguration {
                         exceptions.authenticationEntryPoint(unauthorized).accessDeniedHandler(forbidden))
                 .headers(CspHeaderWriter::apply);
         return http.build();
-    }
-
-    private void configureLogout(LogoutConfigurer<HttpSecurity> logout) {
-        logout.logoutRequestMatcher(PathPatternRequestMatcher.pathPattern(HttpMethod.POST, ApiPaths.LOGOUT))
-                .addLogoutHandler(new HeaderWriterLogoutHandler(new ClearSiteDataHeaderWriter(Directive.COOKIES)))
-                .addLogoutHandler(logoutAudit)
-                .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler());
     }
 
     private static boolean isApiTokenRequest(HttpServletRequest request) {

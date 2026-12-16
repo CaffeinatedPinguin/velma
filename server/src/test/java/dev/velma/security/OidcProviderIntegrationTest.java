@@ -211,6 +211,12 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
         HttpClient client = noRedirectClient();
         String login = baseUrl() + "/oauth2/authorization/oidc";
         String users = baseUrl() + "/api/v1/admin/users";
+        jdbc().sql("""
+                DELETE FROM person_role
+                WHERE role = 'ADMIN' AND person_id = (
+                    SELECT person_id FROM person_identity WHERE issuer = ? AND subject = ?
+                )
+                """).param(issuer()).param(SUBJECT).update();
         String ordinary = completeLoginCookie(client, login);
         java.util.UUID grant = java.util.UUID.randomUUID();
 
@@ -222,13 +228,16 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
                 FROM person_identity WHERE issuer = ? AND subject = ?
                 """).param(grant).param(issuer()).param(SUBJECT).update();
         try {
-            String administrator = completeLoginCookie(client, login);
-            HttpResponse<String> allowed = send(client, users, administrator);
+            HttpResponse<String> allowedExistingSession = send(client, users, ordinary);
+
+            jdbc().sql("DELETE FROM person_role WHERE id = ?").param(grant).update();
+            HttpResponse<String> deniedAfterRevoke = send(client, users, ordinary);
 
             // then
             assertThat(denied.statusCode()).isEqualTo(403);
-            assertThat(allowed.statusCode()).isEqualTo(200);
-            assertThat(allowed.body()).doesNotContain("passwordHash");
+            assertThat(allowedExistingSession.statusCode()).isEqualTo(200);
+            assertThat(allowedExistingSession.body()).doesNotContain("passwordHash");
+            assertThat(deniedAfterRevoke.statusCode()).isEqualTo(403);
         } finally {
             jdbc().sql("DELETE FROM person_role WHERE id = ?").param(grant).update();
         }

@@ -14,7 +14,6 @@ import java.io.IOException;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
@@ -53,8 +52,7 @@ public final class LocalCredentialGuardFilter extends OncePerRequestFilter {
                 session.invalidate();
             }
             SecurityContextHolder.clearContext();
-            unauthorized.commence(
-                    request, response, new InsufficientAuthenticationException("The credentials changed."));
+            unauthorized.staleCredentials(request, response, authentication);
         } else if (current.get().mustChangePassword() && !TEMPORARY_ACCESS.matches(request)) {
             forbidden.passwordChangeRequired(request, response);
         } else {

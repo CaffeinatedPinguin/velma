@@ -52,6 +52,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.session.Session;
 import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
 import org.springframework.test.web.servlet.MvcResult;
@@ -70,6 +71,8 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @org.junit.jupiter.api.Tag("guard")
 class OwnerIsolationContractTest extends SecurityIntegrationTest {
+
+    private static final int BCRYPT_COST = 12;
 
     private static final ObjectMapper MAPPER = JsonMapper.builder().build();
 
@@ -179,7 +182,8 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         // given
         Person other = person("unprivileged-" + UUID.randomUUID());
         PersonService persons = bean(PersonService.class);
-        LocalAccount target = persons.createLocalAccount("reset-target-" + UUID.randomUUID(), "test-hash");
+        String passwordHash = new BCryptPasswordEncoder(BCRYPT_COST).encode("reset target password");
+        LocalAccount target = persons.createLocalAccount("reset-target-" + UUID.randomUUID(), passwordHash);
         UUID accountId = target.accountId();
         String path = operation.path().replace("{id}", accountId.toString());
         MockHttpServletRequestBuilder reset = request(HttpMethod.POST, path)
