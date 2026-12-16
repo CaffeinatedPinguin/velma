@@ -9,5 +9,8 @@ public enum SecurityEventReason {
     ONE_SESSION,
     OTHER_SESSIONS,
     CSRF_REJECTED,
-    FORBIDDEN
+    FORBIDDEN,
+    STALE_CREDENTIALS,
+    ADMIN_ACTION,
+    USER_ACTION
 }

@@ -18,6 +18,12 @@ public final class IdentityLimits {
 
     public static final int LANGUAGE_MAX_LENGTH = 8;
 
+    public static final int LOCAL_USERNAME_MAX_LENGTH = 200;
+
+    public static final int LOCAL_PASSWORD_HASH_MAX_LENGTH = 100;
+
+    public static final int PERSON_ROLE_MAX_LENGTH = 16;
+
     private IdentityLimits() {}
 
     /** Whether the number of characters in {@code value} is greater than {@code maxLength}. */

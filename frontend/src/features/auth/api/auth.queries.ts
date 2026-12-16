@@ -2,11 +2,12 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/r
 import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import type {
+  ChangeMyPasswordRequest,
   GetLoginOptionsResponse,
   GetMeResponse,
   LogInLocallyRequest,
 } from '../../../shared/api/generated/types'
-import { getLoginOptions, getMe, logInLocally, logout } from './auth.api'
+import { changeMyPassword, getLoginOptions, getMe, logInLocally, logout } from './auth.api'
 
 export const loginOptionsQueryKey = ['auth', 'loginOptions'] as const
 export const meQueryKey = ['auth', 'me'] as const
@@ -52,6 +53,17 @@ export function useLogout(): UseMutationResult<void, Error, void> {
     onSuccess: () => {
       queryClient.clear()
       router.history.push('/logged-out')
+    },
+  })
+}
+
+export function useChangeMyPassword(): UseMutationResult<void, Error, ChangeMyPasswordRequest> {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: changeMyPassword,
+    gcTime: 0,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: meQueryKey })
     },
   })
 }

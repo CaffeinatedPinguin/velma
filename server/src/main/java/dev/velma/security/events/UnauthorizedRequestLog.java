@@ -1,9 +1,12 @@
 package dev.velma.security.events;
 
+import dev.velma.audit.SecurityEventReason;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.authentication.InsufficientAuthenticationException;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.stereotype.Component;
@@ -15,6 +18,15 @@ import org.springframework.stereotype.Component;
 public final class UnauthorizedRequestLog implements AuthenticationEntryPoint {
 
     private final RejectionResponder responder;
+
+    private final SecurityEventRecorder events;
+
+    public void staleCredentials(
+            HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
+        events.recordRejection(
+                RejectReason.STALE_CREDENTIALS, SecurityEventReason.STALE_CREDENTIALS, authentication, request);
+        responder.render(request, response, new InsufficientAuthenticationException("The credentials changed."));
+    }
 
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException exception) {

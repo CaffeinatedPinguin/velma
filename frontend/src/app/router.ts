@@ -14,6 +14,7 @@ import { settingsRoute } from '../routes/settings'
 import { tagsRoute } from '../routes/tags'
 import { taskDetailRoute } from '../routes/task-detail'
 import { todayRoute } from '../routes/today'
+import { changePasswordRoute } from '../routes/change-password'
 import { upcomingRoute } from '../routes/upcoming'
 
 const routeTree = rootRoute.addChildren([
@@ -30,6 +31,7 @@ const routeTree = rootRoute.addChildren([
   ]),
   loginRoute,
   loggedOutRoute,
+  changePasswordRoute,
 ])
 
 /** A fast load shows no skeleton at all; a slow one shows it after this delay. */

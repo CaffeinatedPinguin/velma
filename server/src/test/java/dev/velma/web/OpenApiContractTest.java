@@ -3,6 +3,7 @@ package dev.velma.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
+import dev.velma.identity.PersonService;
 import dev.velma.identity.profile.Language;
 import dev.velma.tasks.TaskReminder;
 import dev.velma.testsupport.ContractFile;
@@ -30,11 +31,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.method.HandlerMethod;
 import tools.jackson.databind.JsonNode;
@@ -48,17 +48,13 @@ import tools.jackson.databind.json.JsonMapper;
         properties = "springdoc.api-docs.enabled=true")
 class OpenApiContractTest extends PostgresIntegrationTest {
 
+    private static final int BCRYPT_COST = 12;
+
     private static final String DOCS_PATH = "/v3/api-docs/public";
 
     private static final String SCHEMA_REF_PREFIX = "#/components/schemas/";
 
     private static final String ERROR_SCHEMA_REF = SCHEMA_REF_PREFIX + OpenApiSchemas.EXCEPTION_NAME;
-
-    private static final String LOCAL_USERNAME = "contract-local";
-
-    private static final String LOCAL_PASSWORD = "correct horse battery staple";
-
-    private static final String PASSWORD_HASH = new BCryptPasswordEncoder().encode(LOCAL_PASSWORD);
 
     private static final Set<String> SAFE_METHODS = Set.of("get", "head", "options", "trace");
 
@@ -78,12 +74,6 @@ class OpenApiContractTest extends PostgresIntegrationTest {
     @BeforeEach
     void createDocsMockMvc() {
         docsMockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
-    }
-
-    @DynamicPropertySource
-    static void localAccount(DynamicPropertyRegistry registry) {
-        registry.add("velma.security.local-accounts[0].username", () -> LOCAL_USERNAME);
-        registry.add("velma.security.local-accounts[0].password-hash", () -> PASSWORD_HASH);
     }
 
     @Test
@@ -316,8 +306,13 @@ class OpenApiContractTest extends PostgresIntegrationTest {
     }
 
     @Test
+    @Transactional
     void publicOperationsDocumentUnauthorizedExactlyWhenTheyAnswerIt() throws Exception {
         // given
+        PersonService persons = bean(PersonService.class);
+        BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder(BCRYPT_COST);
+        String passwordHash = passwordEncoder.encode("contract test password");
+        persons.createLocalAccount("contract-local", passwordHash);
         List<ContractOperation> operations = allOperations();
         Map<String, HandlerMethod> handlers = ContractOperations.handlerMethods(webApplicationContext);
         Map<String, Integer> statuses = new LinkedHashMap<>();
@@ -435,7 +430,11 @@ class OpenApiContractTest extends PostgresIntegrationTest {
         if (!safe && !responses.has("403")) {
             offenders.add(label + " does not document the CSRF rejection");
         }
-        if (safe && responses.has("403")) {
+        if (operation.path().startsWith(ApiPaths.PREFIX + "/admin/")) {
+            if (!responses.has("403")) {
+                offenders.add(label + " does not document administrator authorization");
+            }
+        } else if (safe && responses.has("403")) {
             offenders.add(label + " documents the CSRF rejection of a safe method");
         }
         // The 401 of a public operation is a promise of the operation itself, so only the

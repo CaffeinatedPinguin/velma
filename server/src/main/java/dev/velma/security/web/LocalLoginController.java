@@ -46,7 +46,7 @@ final class LocalLoginController {
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "The local account was signed in."),
         @ApiResponse(responseCode = "401", description = "The username or password is invalid."),
-        @ApiResponse(responseCode = "404", description = "Local accounts are not configured.")
+        @ApiResponse(responseCode = "404", description = "There are no local accounts.")
     })
     @PostMapping(path = ApiPaths.AUTH_LOGIN, consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -62,7 +62,7 @@ final class LocalLoginController {
             boolean oidc,
 
             @Schema(
-                    description = "Whether at least one local account is configured",
+                    description = "Whether at least one local account exists",
                     requiredMode = Schema.RequiredMode.REQUIRED)
             boolean local) {}
 

@@ -3,8 +3,11 @@ package dev.velma.identity.internal;
 import dev.velma.identity.IdentityLink;
 import dev.velma.identity.Person;
 import dev.velma.identity.PersonId;
+import dev.velma.identity.PersonRole;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -19,6 +22,8 @@ public class PersonStore {
     private final PersonRepository persons;
 
     private final IdentityLinkRepository links;
+
+    private final PersonRoleRepository roles;
 
     @Transactional(readOnly = true)
     public Optional<Person> findByLink(IdentityLink link) {
@@ -66,12 +71,22 @@ public class PersonStore {
     @Transactional
     public Person create(IdentityLink link, String displayName, @Nullable String language) {
         PersonEntity person = persons.save(new PersonEntity(UUID.randomUUID(), displayName, language));
+        PersonRoleEntity userRole = new PersonRoleEntity(UUID.randomUUID(), person.getId(), PersonRole.USER.name());
+        roles.save(userRole);
         IdentityLinkEntity stored = new IdentityLinkEntity(UUID.randomUUID(), person, link.issuer(), link.subject());
         links.saveAndFlush(stored);
         return toPerson(person);
     }
 
-    private static Person toPerson(PersonEntity entity) {
+    @Transactional(readOnly = true)
+    public Set<PersonRole> roles(PersonId id) {
+        return roles.findAllByPersonId(id.value()).stream()
+                .map(PersonRoleEntity::getRole)
+                .map(PersonRole::valueOf)
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
+    static Person toPerson(PersonEntity entity) {
         return new Person(new PersonId(entity.getId()), entity.getDisplayName(), entity.getCreatedAt());
     }
 }

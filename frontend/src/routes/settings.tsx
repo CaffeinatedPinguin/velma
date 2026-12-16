@@ -3,6 +3,7 @@ import { createRoute } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMe } from '../features/auth'
+import { PasswordChangeSettings } from '../features/auth'
 import { NotificationsSettings } from '../features/notifications'
 import { ProfileSettings } from '../features/profile'
 import { SessionsScreen } from '../features/sessions'
@@ -23,6 +24,7 @@ function SettingsPage(): ReactElement {
         </Title>
       </div>
       <ProfileSettings person={me} />
+      {me.data?.loginMethod === 'LOCAL' ? <PasswordChangeSettings /> : null}
       <NotificationsSettings />
       <SessionsScreen timeZone={me.data?.timeZone} />
     </Stack>

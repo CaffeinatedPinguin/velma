@@ -26,20 +26,21 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 final class MeController {
 
-    private static final String ME_PATH = ApiPaths.PREFIX + "/me";
-
     private final PersonService persons;
 
     private final ProfileService profiles;
 
     @GetMeOperation
-    @GetMapping(path = ME_PATH, produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping(path = ApiPaths.ME, produces = MediaType.APPLICATION_JSON_VALUE)
     MeResponse me(CurrentUser user, Authentication authentication, @Parameter(hidden = true) Language requested) {
         Person person = persons.find(new PersonId(user.personId())).orElseThrow(MeController::unauthenticated);
         UUID personId = person.id().value();
         String timeZone = profiles.effectiveZone(person.id()).getId();
         Language language = profiles.effectiveLanguage(person.id(), requested);
-        return new MeResponse(personId, person.displayName(), loginMethodOf(authentication), timeZone, language);
+        boolean mustChangePassword =
+                authentication.getPrincipal() instanceof LocalPersonUser local && local.mustChangePassword();
+        return new MeResponse(
+                personId, person.displayName(), loginMethodOf(authentication), timeZone, language, mustChangePassword);
     }
 
     private static LoginMethod loginMethodOf(Authentication authentication) {
@@ -69,5 +70,10 @@ final class MeController {
             String timeZone,
 
             @Schema(description = "The effective language of the person", requiredMode = Schema.RequiredMode.REQUIRED)
-            Language language) {}
+            Language language,
+
+            @Schema(
+                    description = "Whether this local session requires a password change",
+                    requiredMode = Schema.RequiredMode.REQUIRED)
+            boolean mustChangePassword) {}
 }

@@ -1,8 +1,12 @@
 package dev.velma.identity;
 
+import dev.velma.identity.internal.LocalAccountStore;
 import dev.velma.identity.internal.PersonStore;
 import dev.velma.identity.profile.Language;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -14,6 +18,8 @@ import org.springframework.stereotype.Service;
 public class PersonService {
 
     private final PersonStore store;
+
+    private final LocalAccountStore localAccounts;
 
     /**
      * Finds the person of the link or creates one with the given language; a lost first-login race
@@ -35,6 +41,39 @@ public class PersonService {
 
     public Optional<Person> find(PersonId id) {
         return store.find(id);
+    }
+
+    public Optional<LocalAccount> findLocalAccountByUsername(String username) {
+        return localAccounts.findLocalAccountByUsername(username);
+    }
+
+    public Optional<LocalAccount> findLocalAccount(UUID accountId) {
+        return localAccounts.findLocalAccount(accountId);
+    }
+
+    public List<LocalAccount> listLocalAccounts() {
+        return localAccounts.listLocalAccounts();
+    }
+
+    public boolean hasLocalAccounts() {
+        return localAccounts.hasLocalAccounts();
+    }
+
+    public LocalAccount createLocalAccount(String username, String passwordHash) {
+        return localAccounts.createLocalAccount(username, passwordHash);
+    }
+
+    public boolean updateLocalPassword(
+            UUID accountId, long expectedVersion, String passwordHash, boolean mustChangePassword) {
+        return localAccounts.updateLocalPassword(accountId, expectedVersion, passwordHash, mustChangePassword);
+    }
+
+    public Person signInLocalAccount(UUID accountId, @Nullable Language language) {
+        return localAccounts.signInLocalAccount(accountId, language == null ? null : language.name());
+    }
+
+    public Set<PersonRole> roles(PersonId id) {
+        return store.roles(id);
     }
 
     /**

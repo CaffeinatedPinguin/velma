@@ -25,6 +25,14 @@ public final class ApiPaths {
 
     public static final String AUTH_LOGIN = PREFIX + "/auth/login";
 
+    public static final String ME = PREFIX + "/me";
+
+    public static final String CHANGE_PASSWORD = ME + "/change-password";
+
+    public static final String ADMIN_USERS = PREFIX + "/admin/users";
+
+    public static final String ADMIN_ALL = PREFIX + "/admin/**";
+
     public static final String HEALTHZ = "/healthz";
 
     private ApiPaths() {}

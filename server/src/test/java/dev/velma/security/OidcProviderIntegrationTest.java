@@ -206,6 +206,44 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
+    void oidcLoginUsesTheAdminRoleGrantedToThePerson() throws Exception {
+        // given
+        HttpClient client = noRedirectClient();
+        String login = baseUrl() + "/oauth2/authorization/oidc";
+        String users = baseUrl() + "/api/v1/admin/users";
+        jdbc().sql("""
+                DELETE FROM person_role
+                WHERE role = 'ADMIN' AND person_id = (
+                    SELECT person_id FROM person_identity WHERE issuer = ? AND subject = ?
+                )
+                """).param(issuer()).param(SUBJECT).update();
+        String ordinary = completeLoginCookie(client, login);
+        java.util.UUID grant = java.util.UUID.randomUUID();
+
+        // when
+        HttpResponse<String> denied = send(client, users, ordinary);
+        jdbc().sql("""
+                INSERT INTO person_role (id, person_id, role, created_at, updated_at)
+                SELECT ?, person_id, 'ADMIN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+                FROM person_identity WHERE issuer = ? AND subject = ?
+                """).param(grant).param(issuer()).param(SUBJECT).update();
+        try {
+            HttpResponse<String> allowedExistingSession = send(client, users, ordinary);
+
+            jdbc().sql("DELETE FROM person_role WHERE id = ?").param(grant).update();
+            HttpResponse<String> deniedAfterRevoke = send(client, users, ordinary);
+
+            // then
+            assertThat(denied.statusCode()).isEqualTo(403);
+            assertThat(allowedExistingSession.statusCode()).isEqualTo(200);
+            assertThat(allowedExistingSession.body()).doesNotContain("passwordHash");
+            assertThat(deniedAfterRevoke.statusCode()).isEqualTo(403);
+        } finally {
+            jdbc().sql("DELETE FROM person_role WHERE id = ?").param(grant).update();
+        }
+    }
+
+    @Test
     void theIdentityLinkUsesTheSubjectAndNotThePreferredUsername() throws Exception {
         // given
         HttpClient client = noRedirectClient();

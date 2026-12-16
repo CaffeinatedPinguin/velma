@@ -5,6 +5,7 @@ import { meQueryOptions } from '../features/auth'
 import { isTaskListId, taskListQueryOptions } from '../features/tasks'
 import { RoutePath } from '../shared/routing/paths'
 import { sanitizeInternalRedirect } from '../shared/routing/sanitizeInternalRedirect'
+import type { GetMeResponse } from '../shared/api/generated/types'
 import type { RouterContext } from './__root'
 
 interface SessionGuardArgs {
@@ -22,9 +23,9 @@ function rethrowRequestError(error: unknown): never {
   throw new Error('Request failed', { cause: error })
 }
 
-export async function requireSession({ context, location }: SessionGuardArgs): Promise<void> {
+async function signedInPerson({ context, location }: SessionGuardArgs): Promise<GetMeResponse> {
   try {
-    await context.queryClient.query({ ...meQueryOptions, meta: SESSION_PROBE_META })
+    return await context.queryClient.query({ ...meQueryOptions, meta: SESSION_PROBE_META })
   } catch (error) {
     if (!isUnauthorizedException(error)) {
       rethrowRequestError(error)
@@ -36,6 +37,32 @@ export async function requireSession({ context, location }: SessionGuardArgs): P
       to: RoutePath.LOGIN,
       search: { redirectTo: sanitizeInternalRedirect(location.href), expired: '1' },
     })
+    throw new Error('Unauthenticated redirect did not interrupt routing', { cause: error })
+  }
+}
+
+export async function requireSession(args: SessionGuardArgs): Promise<void> {
+  const person = await signedInPerson(args)
+  const { location } = args
+  const required = person.mustChangePassword
+  const pathname = new URL(location.href, window.location.origin).pathname
+  if (required && pathname !== RoutePath.CHANGE_PASSWORD) {
+    redirect({
+      throw: true,
+      to: RoutePath.CHANGE_PASSWORD,
+      search: { returnTo: sanitizeInternalRedirect(location.href) },
+    })
+  }
+}
+
+export async function requirePasswordChange({
+  context,
+  location,
+}: SessionGuardArgs): Promise<void> {
+  const person = await signedInPerson({ context, location })
+  const required = person.mustChangePassword
+  if (!required) {
+    redirect({ throw: true, to: RoutePath.SETTINGS })
   }
 }
 

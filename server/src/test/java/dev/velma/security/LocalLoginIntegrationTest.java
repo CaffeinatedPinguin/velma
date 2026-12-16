@@ -1,7 +1,6 @@
 package dev.velma.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import dev.velma.audit.SecurityEventKind;
 import dev.velma.audit.SecurityEventReason;
@@ -23,8 +22,6 @@ import org.springframework.http.MediaType;
 import org.springframework.session.Session;
 import org.springframework.session.SessionRepository;
 import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
-import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -73,6 +70,8 @@ class LocalLoginIntegrationTest extends LocalAccountsIntegrationTest {
         String expectedPersonId = personIdOf(LOCAL_USERNAME).toString();
         assertThat(displayName).isEqualTo(LOCAL_USERNAME);
         assertThat(loginMethod).isEqualTo("LOCAL");
+        boolean mustChange = body.required("mustChangePassword").asBoolean();
+        assertThat(mustChange).isFalse();
         assertThat(personId).isEqualTo(expectedPersonId);
         assertAuditWithoutCredentials(SecurityEventKind.LOGIN_SUCCEEDED, SecurityEventReason.LOCAL);
     }
@@ -143,15 +142,13 @@ class LocalLoginIntegrationTest extends LocalAccountsIntegrationTest {
     @Test
     void aLoginWithoutTheCsrfTokenIsForbidden() throws Exception {
         // given
-        MockHttpServletRequestBuilder request = post(ApiPaths.AUTH_LOGIN)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(loginBody(LOCAL_USERNAME, LOCAL_PASSWORD));
+        TestHttpClient client = http();
 
         // when
-        MvcResult result = perform(request);
+        HttpResponse<String> result = client.post(ApiPaths.AUTH_LOGIN, loginBody(LOCAL_USERNAME, LOCAL_PASSWORD));
 
         // then
-        assertThat(statusOf(result)).isEqualTo(403);
+        assertThat(result.statusCode()).isEqualTo(403);
     }
 
     @Test
@@ -181,10 +178,10 @@ class LocalLoginIntegrationTest extends LocalAccountsIntegrationTest {
         long eventsBefore = eventCount();
 
         // when
-        MvcResult result = perform(post("/notes/anonymous-post"));
+        HttpResponse<String> result = http().post("/notes/anonymous-post", "{}");
 
         // then
-        assertThat(statusOf(result)).isEqualTo(401);
+        assertThat(result.statusCode()).isEqualTo(401);
         assertThat(sessionCount()).isEqualTo(sessionsBefore);
         assertThat(eventCount()).isEqualTo(eventsBefore);
     }
@@ -242,7 +239,7 @@ class LocalLoginIntegrationTest extends LocalAccountsIntegrationTest {
 
     private UUID personIdOf(String username) {
         return jdbc().sql("""
-                        SELECT person_id FROM person_identity WHERE issuer = 'local' AND subject = ?
+                        SELECT person_id FROM local_account WHERE username = ?
                         """).param(username).query(UUID.class).single();
     }
 

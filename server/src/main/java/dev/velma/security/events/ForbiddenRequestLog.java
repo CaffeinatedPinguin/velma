@@ -1,6 +1,8 @@
 package dev.velma.security.events;
 
 import dev.velma.audit.SecurityEventReason;
+import dev.velma.security.local.LocalPasswordError;
+import dev.velma.web.ApiException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +30,13 @@ public final class ForbiddenRequestLog implements AccessDeniedHandler {
     public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException exception) {
         record(exception, request);
         responder.render(request, response, exception);
+    }
+
+    public void passwordChangeRequired(HttpServletRequest request, HttpServletResponse response) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        events.recordRejection(
+                RejectReason.PASSWORD_CHANGE_REQUIRED, SecurityEventReason.FORBIDDEN, authentication, request);
+        responder.render(request, response, new ApiException(LocalPasswordError.PASSWORD_CHANGE_REQUIRED));
     }
 
     private void record(AccessDeniedException exception, HttpServletRequest request) {

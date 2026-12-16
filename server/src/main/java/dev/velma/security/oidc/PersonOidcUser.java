@@ -3,7 +3,6 @@ package dev.velma.security.oidc;
 import java.io.Serializable;
 import java.util.Collection;
 import java.util.UUID;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 
@@ -14,7 +13,10 @@ public final class PersonOidcUser extends DefaultOidcUser implements Serializabl
 
     private final UUID personId;
 
-    public PersonOidcUser(Collection<? extends GrantedAuthority> authorities, OidcIdToken idToken, UUID personId) {
+    public PersonOidcUser(
+            Collection<? extends org.springframework.security.core.GrantedAuthority> authorities,
+            OidcIdToken idToken,
+            UUID personId) {
         super(authorities, idToken);
         this.personId = personId;
     }

@@ -2,30 +2,32 @@ package dev.velma.security.local;
 
 import dev.velma.audit.SecurityEventKind;
 import dev.velma.audit.SecurityEventReason;
+import dev.velma.identity.LocalAccount;
 import dev.velma.identity.Person;
+import dev.velma.identity.PersonRole;
 import dev.velma.identity.PersonService;
 import dev.velma.identity.profile.Language;
-import dev.velma.security.SecurityProperties;
+import dev.velma.security.PersonRoleAuthorities;
 import dev.velma.security.events.SecurityEventRecorder;
 import dev.velma.web.ApiException;
 import dev.velma.web.CommonError;
 import dev.velma.web.RequestLanguage;
 import dev.velma.web.RequestLanguageResolver;
-import java.util.List;
+import java.util.Collection;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Service;
 
-/** Authenticates a configured local account; it never reveals whether the username exists. */
+/** Authenticates a persisted local account without revealing whether its username exists. */
 @Service
 @RequiredArgsConstructor
 public final class LocalLogin {
-
-    private final SecurityProperties properties;
 
     private final PersonService persons;
 
@@ -34,7 +36,7 @@ public final class LocalLogin {
     private final LocalPassword passwords;
 
     public boolean enabled() {
-        return !properties.localAccounts().isEmpty();
+        return persons.hasLocalAccounts();
     }
 
     public Authentication authenticate(@Nullable String username, @Nullable String password, String clientAddress) {
@@ -44,7 +46,8 @@ public final class LocalLogin {
         if (password == null || LocalPassword.isTooLong(password)) {
             throw failed(clientAddress);
         }
-        Optional<LocalAccount> account = accountOf(username);
+        Optional<LocalAccount> account =
+                username == null ? Optional.empty() : persons.findLocalAccountByUsername(username);
         if (account.isEmpty()) {
             passwords.matches(password, passwords.dummyHash());
             throw failed(clientAddress);
@@ -55,21 +58,15 @@ public final class LocalLogin {
         }
         RequestLanguage requestLanguage = RequestLanguageResolver.current();
         Language requested = Language.fromAcceptLanguage(requestLanguage.header());
-        Person person = persons.signIn(local.identityLink(), local.username(), requested);
+        Person person = persons.signInLocalAccount(local.accountId(), requested);
         UUID personId = person.id().value();
-        Authentication authentication =
-                UsernamePasswordAuthenticationToken.authenticated(new LocalPersonUser(personId), null, List.of());
+        Set<PersonRole> roles = persons.roles(person.id());
+        Collection<SimpleGrantedAuthority> authorities = PersonRoleAuthorities.of(roles);
+        LocalPersonUser principal =
+                new LocalPersonUser(personId, local.accountId(), local.version(), local.mustChangePassword());
+        Authentication authentication = UsernamePasswordAuthenticationToken.authenticated(principal, null, authorities);
         events.record(SecurityEventKind.LOGIN_SUCCEEDED, SecurityEventReason.LOCAL, authentication, clientAddress);
         return authentication;
-    }
-
-    private Optional<LocalAccount> accountOf(@Nullable String username) {
-        if (username == null) {
-            return Optional.empty();
-        }
-        return properties.localAccounts().stream()
-                .filter(account -> account.username().equals(username))
-                .findFirst();
     }
 
     private ApiException failed(String clientAddress) {

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="local-account" author="velma">
+    <!-- postgres-only: identifiers and audit timestamps use PostgreSQL UUID and TIMESTAMPTZ. -->
+    <createTable tableName="local_account">
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="local_account_pk" nullable="false"/>
+      </column>
+      <column name="person_id" type="uuid"/>
+      <column name="username" type="VARCHAR(200)">
+        <constraints nullable="false" unique="true" uniqueConstraintName="local_account_username_uk"/>
+      </column>
+      <column name="password_hash" type="VARCHAR(100)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="must_change_password" type="BOOLEAN" defaultValueBoolean="true">
+        <constraints nullable="false"/>
+      </column>
+      <column name="credential_version" type="BIGINT" defaultValueNumeric="0">
+        <constraints nullable="false"/>
+      </column>
+      <column name="created_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+      <column name="updated_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+    <addForeignKeyConstraint baseTableName="local_account"
+                             baseColumnNames="person_id"
+                             constraintName="local_account_person_fk"
+                             referencedTableName="person"
+                             referencedColumnNames="id"
+                             onDelete="CASCADE"/>
+  </changeSet>
+</databaseChangeLog>

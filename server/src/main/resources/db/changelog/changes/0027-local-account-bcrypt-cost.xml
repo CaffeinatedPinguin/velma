@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="local-account-bcrypt-cost" author="velma">
+    <!-- postgres-only: PostgreSQL regex enforces bcrypt version, exact cost 12 and encoded length. -->
+    <sql>ALTER TABLE local_account
+         ADD CONSTRAINT local_account_password_hash_ck
+         CHECK (password_hash ~ '^[$]2[aby][$]12[$][./A-Za-z0-9]{53}$')</sql>
+  </changeSet>
+</databaseChangeLog>

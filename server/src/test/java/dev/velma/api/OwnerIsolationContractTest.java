@@ -8,7 +8,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import dev.velma.files.FileService;
 import dev.velma.files.FileUpload;
 import dev.velma.files.StoredFile;
+import dev.velma.identity.LocalAccount;
 import dev.velma.identity.Person;
+import dev.velma.identity.PersonService;
 import dev.velma.notes.Note;
 import dev.velma.notes.NoteDraft;
 import dev.velma.notes.NoteService;
@@ -50,6 +52,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.session.Session;
 import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
 import org.springframework.test.web.servlet.MvcResult;
@@ -69,6 +72,8 @@ import tools.jackson.databind.json.JsonMapper;
 @org.junit.jupiter.api.Tag("guard")
 class OwnerIsolationContractTest extends SecurityIntegrationTest {
 
+    private static final int BCRYPT_COST = 12;
+
     private static final ObjectMapper MAPPER = JsonMapper.builder().build();
 
     private static final LocalDate ANCHOR = LocalDate.of(2025, 7, 1);
@@ -79,6 +84,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
 
     /** One fixture per operation with a path variable; a missing entry fails the test by operationId. */
     private final Map<String, IsolationFixture> fixtures = Map.ofEntries(
+            Map.entry("resetLocalPassword", this::resetLocalPassword),
             Map.entry("revokeMySession", this::revokeMySession),
             Map.entry("downloadFile", this::downloadFile),
             Map.entry("getTag", this::getTag),
@@ -169,6 +175,37 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
             String operationId = operation.operationId();
             IsolationFixture fixture = Objects.requireNonNull(fixtures.get(operationId));
             fixture.verify(operation);
+        }
+    }
+
+    private void resetLocalPassword(ContractOperation operation) throws Exception {
+        // given
+        Person other = person("unprivileged-" + UUID.randomUUID());
+        PersonService persons = bean(PersonService.class);
+        String passwordHash = new BCryptPasswordEncoder(BCRYPT_COST).encode("reset target password");
+        LocalAccount target = persons.createLocalAccount("reset-target-" + UUID.randomUUID(), passwordHash);
+        UUID accountId = target.accountId();
+        String path = operation.path().replace("{id}", accountId.toString());
+        MockHttpServletRequestBuilder reset = request(HttpMethod.POST, path)
+                .with(login(other))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"temporaryPassword":"a temporary password"}
+                        """);
+
+        try {
+            // when
+            MvcResult result = perform(reset);
+            LocalAccount unchanged = persons.findLocalAccount(accountId).orElseThrow();
+
+            // then
+            assertThat(statusOf(result)).isEqualTo(403);
+            assertThat(unchanged).isEqualTo(target);
+        } finally {
+            jdbc().sql("DELETE FROM local_account WHERE id = ?")
+                    .param(accountId)
+                    .update();
         }
     }
 
