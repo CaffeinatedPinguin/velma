@@ -12,10 +12,6 @@ import org.springframework.data.repository.query.Param;
 
 interface LocalAccountRepository extends JpaRepository<LocalAccountEntity, UUID> {
 
-    @Modifying
-    @Query(value = "LOCK TABLE local_account IN SHARE ROW EXCLUSIVE MODE", nativeQuery = true)
-    void lockForBootstrap();
-
     Optional<LocalAccountEntity> findByUsername(String username);
 
     List<LocalAccountEntity> findAllByOrderByUsernameAsc();

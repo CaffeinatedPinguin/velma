@@ -13,6 +13,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Persistence operations for local credentials and their lazily created person. */
@@ -50,10 +51,9 @@ public class LocalAccountStore {
         return accounts.existsAny();
     }
 
-    @Transactional
+    // An empty table has no row to lock. Concurrent bootstraps must not both commit.
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public void bootstrapAdmin(String username, String passwordHash) {
-        // Serialize first startup across replicas and concurrent account imports.
-        accounts.lockForBootstrap();
         if (accounts.existsAny()) {
             return;
         }
