@@ -373,6 +373,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search notes and tags of the authenticated person */
+        get: operations["searchAll"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tags": {
         parameters: {
             query?: never;
@@ -715,7 +732,7 @@ export interface components {
     schemas: {
         ApiException: {
             /** @enum {string} */
-            code: "file_too_large" | "file_type_not_allowed" | "file_name_invalid" | "note_not_found" | "note_archived" | "note_content_invalid" | "note_title_invalid" | "note_tags_invalid" | "note_flags_invalid" | "note_list_not_found" | "note_list_name_invalid" | "note_list_position_invalid" | "note_list_not_empty" | "invalid_note_filter" | "append_request_conflict" | "notification_encryption_unavailable" | "pushover_not_configured" | "pushover_test_failed" | "invalid_credentials" | "local_username_taken" | "credential_conflict" | "password_change_required" | "invalid_password" | "password_mismatch" | "tag_not_found" | "tag_name_taken" | "tag_name_invalid" | "task_list_not_found" | "task_list_name_invalid" | "task_list_position_invalid" | "kanban_column_not_found" | "kanban_column_name_invalid" | "kanban_column_position_invalid" | "kanban_column_not_in_list" | "task_list_not_empty" | "task_not_found" | "task_archived" | "task_not_active" | "task_not_reorderable" | "task_position_invalid" | "task_title_invalid" | "task_description_invalid" | "task_zone_invalid" | "task_tags_too_many" | "invalid_task_filter" | "invalid_schedule" | "invalid_schedule_range" | "recurrence_requires_schedule" | "recurrence_not_allowed_for_multi_day_range" | "recurrence_weekdays_anchor_invalid" | "invalid_occurrence_window" | "occurrence_not_in_series" | "task_not_recurring" | "occurrence_status_invalid" | "invalid_reminder" | "reminder_requires_schedule" | "reminder_not_allowed_for_range" | "bad_request" | "validation_failed" | "invalid_body" | "unknown_field" | "invalid_sort" | "valid_time_zone" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "not_acceptable" | "unsupported_media_type" | "payload_too_large" | "too_many_requests" | "internal_error";
+            code: "file_too_large" | "file_type_not_allowed" | "file_name_invalid" | "note_not_found" | "note_archived" | "note_content_invalid" | "note_title_invalid" | "note_tags_invalid" | "note_flags_invalid" | "note_list_not_found" | "note_list_name_invalid" | "note_list_position_invalid" | "note_list_not_empty" | "invalid_note_filter" | "append_request_conflict" | "notification_encryption_unavailable" | "pushover_not_configured" | "pushover_test_failed" | "search_query_invalid" | "invalid_credentials" | "local_username_taken" | "credential_conflict" | "password_change_required" | "invalid_password" | "password_mismatch" | "tag_not_found" | "tag_name_taken" | "tag_name_invalid" | "task_list_not_found" | "task_list_name_invalid" | "task_list_position_invalid" | "kanban_column_not_found" | "kanban_column_name_invalid" | "kanban_column_position_invalid" | "kanban_column_not_in_list" | "task_list_not_empty" | "task_not_found" | "task_archived" | "task_not_active" | "task_not_reorderable" | "task_position_invalid" | "task_title_invalid" | "task_description_invalid" | "task_zone_invalid" | "task_tags_too_many" | "invalid_task_filter" | "invalid_schedule" | "invalid_schedule_range" | "recurrence_requires_schedule" | "recurrence_not_allowed_for_multi_day_range" | "recurrence_weekdays_anchor_invalid" | "invalid_occurrence_window" | "occurrence_not_in_series" | "task_not_recurring" | "occurrence_status_invalid" | "invalid_reminder" | "reminder_requires_schedule" | "reminder_not_allowed_for_range" | "bad_request" | "validation_failed" | "invalid_body" | "unknown_field" | "invalid_sort" | "valid_time_zone" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "not_acceptable" | "unsupported_media_type" | "payload_too_large" | "too_many_requests" | "internal_error";
             detail: string;
             errors: {
                 code: string;
@@ -1048,6 +1065,64 @@ export interface components {
         Recurrence: "DAILY" | "WEEKDAYS" | "WEEKLY" | "MONTHLY" | "YEARLY";
         ResetPasswordRequest: {
             temporaryPassword: string;
+        };
+        SearchNoteResponse: {
+            /** @description Whether the note is archived */
+            archived: boolean;
+            /** @description The stored plain-text content */
+            content: string;
+            /**
+             * Format: date-time
+             * @description The moment the note was created
+             */
+            createdAt: string;
+            /**
+             * Format: uuid
+             * @description The note id
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description The note list; null means the Inbox
+             */
+            listId?: string | null;
+            /** @description Whether the note is pinned */
+            pinned: boolean;
+            /** @description The ids of the attached tags */
+            tagIds: string[];
+            /** @description The stored note title; null means no title */
+            title?: string | null;
+            /**
+             * Format: date-time
+             * @description The moment the note was last changed
+             */
+            updatedAt: string;
+        };
+        SearchResponse: {
+            /** @description The matching notes of the person */
+            notes: components["schemas"]["SearchNoteResponse"][];
+            /** @description The matching tags of the person */
+            tags: components["schemas"]["SearchTagResponse"][];
+        };
+        SearchTagResponse: {
+            /** @description The palette token of the tag; null means no color */
+            color?: components["schemas"]["TagColor"] | null;
+            /**
+             * Format: uuid
+             * @description The tag id
+             */
+            id: string;
+            /**
+             * @description The stored tag name
+             * @example Praca
+             */
+            name: string;
+            /**
+             * Format: int64
+             * @description The number of notes, tasks and payments using the tag
+             * @example 4
+             */
+            usageCount: number;
         };
         SessionResponse: {
             /** Format: date-time */
@@ -3086,6 +3161,48 @@ export interface operations {
             };
             /** @description Access is denied. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    searchAll: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                listId?: string | null;
+                inbox?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The matching notes and tags of the person. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResponse"];
+                };
+            };
+            /** @description The search query or note filter is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

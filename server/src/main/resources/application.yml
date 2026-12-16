@@ -134,6 +134,9 @@ velma:
     # this property explicitly.
     identity-claim: sub
     session-max-age: 12h
+  search:
+    # The maximum number of notes and of tags returned in one search section.
+    limit: 20
 
 logging:
   pattern:

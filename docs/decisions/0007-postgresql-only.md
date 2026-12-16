@@ -118,7 +118,11 @@ bez zmian (D3, D20).
 | Natywny `TIMESTAMPTZ` kolumn audytu w tabeli list notatek | `server/src/main/resources/db/changelog/changes/0030-note-list.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
 | Unikalny constraint `(person_id, list_position)` odroczony do końca transakcji | `server/src/main/resources/db/changelog/changes/0030-note-list.xml` | Użyj unikalnego klucza nowej bazy albo pilnuj gęstości pozycji w transakcji; bez odroczenia zmiana kolejności musi omijać przejściowe duplikaty. |
 | Natywny `UUID` kolumny listy w tabeli notatek | `server/src/main/resources/db/changelog/changes/0030-note-list.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
-| Rola aplikacji z minimalnymi uprawnieniami (`CREATE ROLE`, `GRANT` na schemacie `public`) | `ops/app/postgres/init-app-role.sh` | Odtwórz role i granty mechanizmem docelowej bazy; konto administracyjne, role i hasło administracyjne są pojęciami PostgreSQL. |
+| Rola aplikacji z minimalnymi uprawnieniami (`CREATE ROLE`, `GRANT` na schemacie `public` i uprawnienie do tworzenia zaufanych rozszerzeń) | `ops/app/postgres/init-app-role.sh` | Odtwórz role i granty mechanizmem docelowej bazy; konto administracyjne, role i hasło administracyjne są pojęciami PostgreSQL. |
+| Rozszerzenie `pg_trgm` dla wyszukiwania podciągów | `server/src/main/resources/db/changelog/changes/0031-search-indexes.xml` | Zastąp indeksami trygramowymi mechanizmem docelowej bazy albo skorzystaj z wyszukiwania pełnotekstowego. |
+| Indeks GIN trygramowy na `lower(title)` notatek | `server/src/main/resources/db/changelog/changes/0031-search-indexes.xml` | Zastąp indeksem odpowiednim dla wyrażenia lub usuń, jeśli plan zapytań nie z niego korzysta. |
+| Indeks GIN trygramowy na `lower(content)` notatek | `server/src/main/resources/db/changelog/changes/0031-search-indexes.xml` | Zastąp indeksem odpowiednim dla wyrażenia lub usuń, jeśli plan zapytań nie z niego korzysta. |
+| Indeks GIN trygramowy na `lower(name)` tagów | `server/src/main/resources/db/changelog/changes/0031-search-indexes.xml` | Zastąp indeksem odpowiednim dla wyrażenia lub usuń, jeśli plan zapytań nie z niego korzysta. |
 
 ## Migracja na inną bazę
 

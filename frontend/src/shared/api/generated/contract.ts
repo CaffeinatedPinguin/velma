@@ -58,6 +58,7 @@ export const contract = {
   restoreTask: { method: 'post', path: '/api/v1/tasks/{id}/restore' },
   revokeMyOtherSessions: { method: 'delete', path: '/api/v1/me/sessions' },
   revokeMySession: { method: 'delete', path: '/api/v1/me/sessions/{id}' },
+  searchAll: { method: 'get', path: '/api/v1/search' },
   setLanguage: { method: 'put', path: '/api/v1/profile/language' },
   setPushoverSettings: { method: 'put', path: '/api/v1/notification-settings/pushover' },
   setTaskOccurrenceStatus: { method: 'put', path: '/api/v1/tasks/{id}/occurrences/{date}/status' },

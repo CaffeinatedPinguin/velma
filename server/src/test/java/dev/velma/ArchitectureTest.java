@@ -48,6 +48,7 @@ class ArchitectureTest {
             dependencyEntry("notifications", "identity", "background", "web", "persistence"),
             dependencyEntry("tags", "web", "identity", "persistence"),
             dependencyEntry("notes", "web", "identity", "persistence", "tags"),
+            dependencyEntry("search", "web", "notes", "tags"),
             dependencyEntry("tasks", "web", "identity", "persistence", "tags", "notifications", "background"));
 
     /**
@@ -68,7 +69,11 @@ class ArchitectureTest {
 
     /** The feature modules whose model lives in the main package next to the public services (ADR 0002). */
     private static final Set<String> MODULE_MAIN_PACKAGES = Set.of(
-            ROOT_PACKAGE + ".identity", ROOT_PACKAGE + ".tags", ROOT_PACKAGE + ".notes", ROOT_PACKAGE + ".tasks");
+            ROOT_PACKAGE + ".identity",
+            ROOT_PACKAGE + ".tags",
+            ROOT_PACKAGE + ".notes",
+            ROOT_PACKAGE + ".tasks",
+            ROOT_PACKAGE + ".search");
 
     /**
      * The model of a module: a class of a feature module's main package (nested types included) or

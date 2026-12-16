@@ -34,14 +34,15 @@ SELECT format(
 WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'app_user')
 \gexec
 
-SELECT format('GRANT CONNECT ON DATABASE %I TO %I', :'database', :'app_user')
+SELECT format('GRANT CONNECT, CREATE ON DATABASE %I TO %I', :'database', :'app_user')
 \gexec
 
 -- Only the application role may connect; the superuser bypasses this check.
 SELECT format('REVOKE CONNECT ON DATABASE %I FROM PUBLIC', :'database')
 \gexec
 
--- Liquibase runs as the application role, so it must be able to create its tables in public.
+-- Liquibase runs as the application role, so it must be able to create its tables in public and
+-- install trusted extensions such as pg_trgm through the migration.
 SELECT format('GRANT USAGE, CREATE ON SCHEMA public TO %I', :'app_user')
 \gexec
 SQL

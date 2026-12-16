@@ -37,4 +37,5 @@
   <include file="db/changelog/changes/0028-reset-sessions.xml"/>
   <include file="db/changelog/changes/0029-task-day-order.xml"/>
   <include file="db/changelog/changes/0030-note-list.xml"/>
+  <include file="db/changelog/changes/0031-search-indexes.xml"/>
 </databaseChangeLog>

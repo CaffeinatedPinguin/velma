@@ -98,12 +98,18 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 
 ## 5. Wyszukiwanie
 
-- `GET /api/v1/search?q=` z `q` o długości 1–200 znaków; pusty `q` zwraca puste sekcje.
+- `GET /api/v1/search?q=` z `q` o długości 1–200 znaków; pusty `q` zwraca puste sekcje, a dłuższy
+  niż 200 znaków = 400. Zakres notatek wybierają `listId` albo `inbox=true` (razem = 400, brak =
+  wszystkie listy i Skrzynka).
 - Wynik ma sekcje: notatki (tytuł, treść), tagi (nazwa), od fali 4e także zadania (tytuł, opis,
-  znacznik przeterminowania) i listy (nazwa).
+  znacznik przeterminowania) i listy (nazwa). Każda sekcja jest ograniczona limitem z konfiguracji
+  serwera i posortowana stabilnie (notatki po czasie zmiany malejąco, tagi po nazwie rosnąco, remisy
+  rozstrzyga id).
 - Dopasowanie bez rozróżniania wielkości liter, „zawiera”. Znaki `%`, `_`, ukośnik wsteczny i apostrof w zapytaniu są
   zwykłymi znakami.
-- Tokeny `#nazwa` w zapytaniu to filtry tagów łączone AND; reszta tekstu to dopasowanie treści.
+- Tokeny `#nazwa` w zapytaniu to filtry tagów łączone AND (porównywane po `lower(trim)`, powtórzenia
+  znormalizowanych filtrów są usuwane); reszta tekstu to dopasowanie treści. Nieznany albo cudzy
+  `#tag` daje pustą sekcję notatek bez błędu.
 - Kontekst w UI: w module zadań szukamy zadań, list i tagów (na stronie listy tylko zadań tej
   listy); w module notatek tytułów, treści i tagów notatek. Adres strony wyników zapisuje zakres,
   więc odświeżenie i „Wstecz” zachowują kontekst.

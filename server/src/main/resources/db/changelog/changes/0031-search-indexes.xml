@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="search-trgm-indexes" author="velma">
+    <!-- postgres-only: pg_trgm is the PostgreSQL extension providing trigram GIN indexes for LIKE search. -->
+    <sql>CREATE EXTENSION IF NOT EXISTS pg_trgm</sql>
+
+    <!-- postgres-only: GIN trigram index on lower(title) accelerates note title substring search. -->
+    <sql>CREATE INDEX note_title_trgm_idx ON note USING GIN (lower(title) gin_trgm_ops)</sql>
+
+    <!-- postgres-only: GIN trigram index on lower(content) accelerates note content substring search. -->
+    <sql>CREATE INDEX note_content_trgm_idx ON note USING GIN (lower(content) gin_trgm_ops)</sql>
+
+    <!-- postgres-only: GIN trigram index on lower(name) accelerates tag name substring search. -->
+    <sql>CREATE INDEX tag_name_trgm_idx ON tag USING GIN (lower(name) gin_trgm_ops)</sql>
+  </changeSet>
+</databaseChangeLog>

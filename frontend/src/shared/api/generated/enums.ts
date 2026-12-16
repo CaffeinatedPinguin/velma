@@ -51,6 +51,7 @@ export const ErrorCode = {
   RECURRENCE_WEEKDAYS_ANCHOR_INVALID: 'recurrence_weekdays_anchor_invalid',
   REMINDER_NOT_ALLOWED_FOR_RANGE: 'reminder_not_allowed_for_range',
   REMINDER_REQUIRES_SCHEDULE: 'reminder_requires_schedule',
+  SEARCH_QUERY_INVALID: 'search_query_invalid',
   TAG_NAME_INVALID: 'tag_name_invalid',
   TAG_NAME_TAKEN: 'tag_name_taken',
   TAG_NOT_FOUND: 'tag_not_found',

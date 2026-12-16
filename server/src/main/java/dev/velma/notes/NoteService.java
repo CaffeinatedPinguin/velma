@@ -2,11 +2,13 @@ package dev.velma.notes;
 
 import dev.velma.identity.PersonId;
 import dev.velma.notes.internal.NotePageStore;
+import dev.velma.notes.internal.NoteSearchStore;
 import dev.velma.notes.internal.NoteStore;
 import dev.velma.web.ApiException;
 import dev.velma.web.CommonError;
 import dev.velma.web.PageQuery;
 import dev.velma.web.PageResponse;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +35,8 @@ public class NoteService {
 
     private final NotePageStore pages;
 
+    private final NoteSearchStore searchStore;
+
     /** Creates a note in the active state with the title, content and tags of the draft. */
     public Note create(PersonId person, NoteDraft draft) {
         NoteDraft valid = requireValid(draft);
@@ -48,6 +52,32 @@ public class NoteService {
         Page<Note> page = pages.page(person, filter, query);
         return new PageResponse<>(
                 page.getContent(), page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages());
+    }
+
+    /** The active and archived notes matching the text and every tag, across every list. */
+    public List<Note> search(PersonId person, String text, List<UUID> tagIds, int limit) {
+        return search(person, new NoteSearch(text, tagIds, null, null, limit));
+    }
+
+    /** The same search for a caller that carries only the person id. */
+    public List<Note> search(UUID person, String text, List<UUID> tagIds, int limit) {
+        return search(new PersonId(person), text, tagIds, limit);
+    }
+
+    /** The active and archived notes matching the text and every tag inside the list scope. */
+    public List<Note> search(PersonId person, NoteSearch search) {
+        if (search.listId() != null && Boolean.TRUE.equals(search.inbox())) {
+            throw new ApiException(NoteError.INVALID_NOTE_FILTER);
+        }
+        if (search.limit() < 1) {
+            return List.of();
+        }
+        return searchStore.search(person, search);
+    }
+
+    /** The same scoped search for a caller that carries only the person id. */
+    public List<Note> search(UUID person, NoteSearch search) {
+        return search(new PersonId(person), search);
     }
 
     /** The note of the person; empty for a missing or another person's note. */
