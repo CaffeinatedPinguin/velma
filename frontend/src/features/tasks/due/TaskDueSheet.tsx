@@ -1,4 +1,5 @@
 import { useMediaQuery } from '@mantine/hooks'
+import { IconCalendar } from '@tabler/icons-react'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Recurrence } from '../../../shared/api/generated/enums'
@@ -81,6 +82,7 @@ function DueSheet(props: DueSheetProps): ReactElement {
       <AppDialog
         title={t('tasks.due.title')}
         onClose={discard.requestClose}
+        icon={IconCalendar}
         withCloseButton={false}
         contentClassName={styles.sheet}
         size={isPhone ? undefined : sheetSize(panels.open !== null)}

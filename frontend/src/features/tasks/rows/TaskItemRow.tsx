@@ -4,6 +4,7 @@ import type { TaskResponse } from '../../../shared/api/generated/types'
 import { formatTaskDue } from '../due/dueFormat'
 import { useTaskRowTag } from '../view/useTaskRowTag'
 import { TaskRow } from './TaskRow'
+import type { TaskRowDrag } from './TaskRow'
 import { TaskRowMetaLine } from './TaskRowMetaLine'
 import { TaskRowState } from './taskRowState'
 
@@ -12,6 +13,7 @@ interface TaskItemRowProps {
   readonly today: string
   /** Marks a task that has no date, shown on Today. */
   readonly noDateMark?: boolean
+  readonly drag?: TaskRowDrag
   readonly pending: boolean
   readonly onToggle: (task: TaskResponse, completed: boolean) => void
   readonly onOpen: (task: TaskResponse) => void
@@ -22,6 +24,7 @@ export function TaskItemRow({
   task,
   today,
   noDateMark = false,
+  drag,
   pending,
   onToggle,
   onOpen,
@@ -40,6 +43,7 @@ export function TaskItemRow({
       }
       overdue={task.overdue}
       state={completed ? TaskRowState.COMPLETED : TaskRowState.OPEN}
+      drag={drag}
       toggle={{
         pending,
         onToggle: () => {

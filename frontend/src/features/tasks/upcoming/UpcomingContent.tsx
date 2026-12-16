@@ -3,8 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { TaskResponse } from '../../../shared/api/generated/types'
 import { formatDayHeading } from '../due/dueFormat'
 import { TaskListsStatus } from '../model'
-import { TaskGroupCard } from '../rows/TaskGroupCard'
-import { TaskItemRow } from '../rows/TaskItemRow'
+import { DayTaskCard } from '../rows/DayTaskCard'
 import { TaskOccurrenceItemRow } from '../rows/TaskOccurrenceItemRow'
 import { TaskEmptyState, TaskLoadingRows, TaskLoadError } from '../rows/TaskScreenStates'
 import { occurrenceKey } from '../rows/useTaskRowToggles'
@@ -20,17 +19,12 @@ interface UpcomingDayCardProps {
 function UpcomingDayCard({ day, model, onOpen }: UpcomingDayCardProps): ReactElement {
   const { i18n } = useTranslation()
   return (
-    <TaskGroupCard title={formatDayHeading(day.date, i18n.language)} count={day.count}>
-      {day.tasks.map((task) => (
-        <TaskItemRow
-          key={task.id}
-          task={task}
-          today={day.date}
-          pending={model.toggles.pending}
-          onToggle={model.toggles.toggleTask}
-          onOpen={onOpen}
-        />
-      ))}
+    <DayTaskCard
+      title={formatDayHeading(day.date, i18n.language)}
+      count={day.count}
+      tasks={day.tasks}
+      row={{ today: day.date, onOpen, toggles: model.toggles }}
+    >
       {day.occurrences.map(({ occurrence, task }) => (
         <TaskOccurrenceItemRow
           key={occurrenceKey(occurrence)}
@@ -41,7 +35,7 @@ function UpcomingDayCard({ day, model, onOpen }: UpcomingDayCardProps): ReactEle
           onOpen={onOpen}
         />
       ))}
-    </TaskGroupCard>
+    </DayTaskCard>
   )
 }
 

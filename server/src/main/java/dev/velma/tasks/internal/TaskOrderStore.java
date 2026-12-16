@@ -5,8 +5,11 @@ import dev.velma.tasks.CatalogPositions;
 import dev.velma.tasks.TaskPosition;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -64,6 +67,24 @@ public class TaskOrderStore {
         List<TaskPosition> positions =
                 ordered.stream().map(TaskOrderStore::toPosition).toList();
         return new OrderMove(OrderOutcome.MOVED, positions);
+    }
+
+    /**
+     * Numbers the given tasks 1..N in the order given, for the day views that mix lists. Nothing
+     * changes and the answer is false when one of them is not a task of the person.
+     */
+    @Transactional
+    public boolean orderDay(PersonId owner, List<UUID> ids) {
+        List<TaskEntity> found = tasks.findAllByPersonIdAndIdIn(owner.value(), ids);
+        Function<TaskEntity, UUID> idOf = TaskEntity::getId;
+        Function<TaskEntity, TaskEntity> itself = Function.identity();
+        Map<UUID, TaskEntity> owned = found.stream().collect(Collectors.toMap(idOf, itself));
+        boolean complete = owned.keySet().containsAll(ids);
+        if (complete) {
+            List<TaskEntity> ordered = ids.stream().distinct().map(owned::get).toList();
+            CatalogPositions.renumber(ordered, TaskEntity::moveToDayPosition);
+        }
+        return complete;
     }
 
     /** The position after the last open task of the list, where a new task belongs. */

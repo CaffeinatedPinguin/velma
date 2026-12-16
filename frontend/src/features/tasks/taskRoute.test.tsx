@@ -36,7 +36,7 @@ describe('the addressed task route', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Dziś' })).toBeTruthy()
     expect((await editorTitle()).value).toBe(TASK_TODAY.title)
-    expect(screen.getByRole('heading', { name: 'Zadanie' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Edycja zadania' })).toBeTruthy()
   })
 
   it('opens the editor as the phone page', async () => {

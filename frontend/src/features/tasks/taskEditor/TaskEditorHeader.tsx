@@ -1,6 +1,6 @@
 import { Title } from '@mantine/core'
-import { IconArrowLeft, IconTrash, IconX } from '@tabler/icons-react'
-import type { ReactElement } from 'react'
+import { IconArrowLeft, IconPencil, IconPlus, IconTrash, IconX } from '@tabler/icons-react'
+import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TOUCH_TARGET_REM, TooltipActionIcon } from '../../../shared/ui'
 import styles from './taskEditor.module.css'
@@ -12,6 +12,8 @@ interface EditorHeaderProps {
   readonly title: string
   readonly isPhone: boolean
   readonly create: boolean
+  /** The id and age of an edited task, or the note that a new one is unsaved. */
+  readonly meta?: ReactNode
   readonly onClose: () => void
   readonly onDelete: () => void
 }
@@ -21,7 +23,7 @@ function PhoneHeader({
   create,
   onClose,
   onDelete,
-}: Omit<EditorHeaderProps, 'isPhone'>): ReactElement {
+}: Omit<EditorHeaderProps, 'isPhone' | 'meta'>): ReactElement {
   const { t } = useTranslation()
   return (
     <div className={styles.phoneHeader}>
@@ -54,14 +56,21 @@ function PhoneHeader({
 
 function DesktopHeader({
   title,
+  create,
+  meta,
   onClose,
-}: Omit<EditorHeaderProps, 'isPhone' | 'onDelete' | 'create'>): ReactElement {
+}: Omit<EditorHeaderProps, 'isPhone' | 'onDelete'>): ReactElement {
   const { t } = useTranslation()
+  const KindIcon = create ? IconPlus : IconPencil
   return (
     <div className={styles.header}>
+      <span className={styles.headerIcon} title={title}>
+        <KindIcon size={ITEM_ICON_SIZE} aria-hidden />
+      </span>
       <Title order={FORM_TITLE_ORDER} className={styles.headerTitle}>
         {title}
       </Title>
+      <div className={styles.headerMeta}>{meta}</div>
       <TooltipActionIcon
         variant="subtle"
         color="gray"
@@ -79,11 +88,12 @@ export function EditorHeader({
   title,
   isPhone,
   create,
+  meta,
   onClose,
   onDelete,
 }: EditorHeaderProps): ReactElement {
   if (isPhone) {
     return <PhoneHeader title={title} create={create} onClose={onClose} onDelete={onDelete} />
   }
-  return <DesktopHeader title={title} onClose={onClose} />
+  return <DesktopHeader title={title} create={create} meta={meta} onClose={onClose} />
 }

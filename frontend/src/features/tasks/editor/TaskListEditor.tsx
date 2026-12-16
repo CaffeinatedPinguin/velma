@@ -21,6 +21,7 @@ export function TaskListEditor({ list, onClose, onMissing }: TaskListEditorProps
       <AppDialog
         title={model.isEditing ? t('tasks.editTitle') : t('tasks.newList')}
         onClose={model.requestClose}
+        compact
       >
         <TaskListEditorForm model={model} />
       </AppDialog>

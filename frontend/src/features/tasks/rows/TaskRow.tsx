@@ -199,6 +199,11 @@ function TaskRowLead({
   )
 }
 
+/** Marks a row with a handle, so rows without one can keep their titles in line. */
+function handleMark(drag: TaskRowDrag | undefined): true | undefined {
+  return drag?.viaBody === false ? true : undefined
+}
+
 /** The handle of a precise pointer; a touch holds the row body instead. */
 function TaskRowHandle({ drag }: { readonly drag?: TaskRowDrag | undefined }): ReactElement | null {
   if (drag === undefined || drag.viaBody) {
@@ -244,6 +249,7 @@ export function TaskRow({
       data-overdue={overdue}
       data-completed={state === TaskRowState.COMPLETED}
       data-skipped={state === TaskRowState.SKIPPED}
+      data-handle={handleMark(drag)}
       data-dragging={drag?.dragging === true ? true : undefined}
       data-over={drag?.over === true ? true : undefined}
       style={drag?.style}

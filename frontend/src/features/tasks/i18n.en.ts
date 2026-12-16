@@ -30,6 +30,7 @@ export const enTasks = {
     cancel: 'Moving task “{{name}}” was cancelled.',
     instructions:
       'To move a task, press space, choose the new place with the arrow keys and press space again. Press Escape to cancel.',
+    dayTouchInstructions: 'Holding a row drags it with a finger.',
     touchInstructions:
       'To reorder tasks, use the row menu: “Move up” or “Move down”. Holding a row drags it with a finger.',
   },
@@ -41,6 +42,7 @@ export const enTasks = {
   saveError: 'Could not save the list.',
   deleteError: 'Could not delete the list.',
   orderError: 'Could not change the list order.',
+  dayOrderError: 'Could not change the task order.',
   archiveError: 'Could not change the list state.',
   retryOrder: 'Retry the reorder',
   retry: 'Retry',
@@ -55,6 +57,7 @@ export const enTasks = {
   archivedHeading: 'Archived',
   editTitle: 'Rename list',
   nameLabel: 'Name (up to {{max}} characters)',
+  namePlaceholder: 'List name',
   create: 'Create',
   save: 'Save',
   count: {
@@ -113,7 +116,8 @@ export const enTasks = {
     high: 'High',
   },
   editor: {
-    title: 'Task',
+    title: 'Edit task',
+    unsaved: 'Not saved yet',
     createTitle: 'New task',
     phoneTitle: 'Edit task',
     id: 'ID {{id}}',

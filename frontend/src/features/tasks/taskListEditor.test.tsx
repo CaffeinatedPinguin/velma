@@ -162,7 +162,7 @@ describe('the draft', () => {
     const dialog = await openNewList()
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Szkic' } })
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Anuluj' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Zamknij' }))
     const confirm = await screen.findByRole('dialog', { name: 'Odrzucić zmiany?' })
     fireEvent.click(within(confirm).getByRole('button', { name: 'Odrzuć' }))
 

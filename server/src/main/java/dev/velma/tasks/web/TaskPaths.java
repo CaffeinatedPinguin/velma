@@ -28,6 +28,8 @@ final class TaskPaths {
 
     static final String TASK_POSITION = TASK + "/position";
 
+    static final String DAY_ORDER = TASKS + "/day-order";
+
     static final String JSON = MediaType.APPLICATION_JSON_VALUE;
 
     private TaskPaths() {}

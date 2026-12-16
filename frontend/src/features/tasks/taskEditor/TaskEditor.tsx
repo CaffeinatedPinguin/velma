@@ -92,7 +92,7 @@ export function TaskEditor({
         isPhone={isPhone}
         today={today}
         columnVisible={columnVisible}
-        meta={create ? null : <TaskEditorMeta task={task} timeZone={timeZone} />}
+        meta={<TaskEditorMeta task={create ? null : task} timeZone={timeZone} />}
         onOpen={property.onOpen}
       />
       <TaskEditorSheets

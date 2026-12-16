@@ -1,6 +1,7 @@
 package dev.velma.tasks.internal;
 
 import jakarta.persistence.LockModeType;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -59,6 +60,8 @@ interface TaskRepository extends JpaRepository<TaskEntity, UUID>, JpaSpecificati
 
     /** Every task whose remembered column is the given one, whatever its state. */
     List<TaskEntity> findAllByPersonIdAndKanbanColumnId(UUID personId, UUID kanbanColumnId);
+
+    List<TaskEntity> findAllByPersonIdAndIdIn(UUID personId, Collection<UUID> ids);
 
     /** The open, unarchived cards of a column in their stored order; a remembered task has no position. */
     @Query("select task from TaskEntity task"

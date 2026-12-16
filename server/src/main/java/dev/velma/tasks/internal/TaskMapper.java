@@ -39,7 +39,8 @@ final class TaskMapper {
                 entity.getArchivedAt(),
                 overdue,
                 reminders,
-                entity.getCreatedAt());
+                entity.getCreatedAt(),
+                entity.getDayPosition());
     }
 
     /** Rebuilds the stored schedule from the raw columns, so a stored local time in a DST gap stays readable. */

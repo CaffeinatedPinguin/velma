@@ -1,7 +1,8 @@
-import { Button, Group, Stack, Text } from '@mantine/core'
+import { Button, Stack, Text } from '@mantine/core'
+import { IconTrash } from '@tabler/icons-react'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AppDialog, TOUCH_TARGET_REM } from '../../../shared/ui'
+import { AppDialog, DialogFooter, TOUCH_TARGET_REM } from '../../../shared/ui'
 import type { PushoverModel } from '../model'
 
 interface PushoverDeleteDialogProps {
@@ -13,10 +14,14 @@ interface PushoverDeleteDialogProps {
 export function PushoverDeleteDialog({ model }: PushoverDeleteDialogProps): ReactElement {
   const { t } = useTranslation()
   return (
-    <AppDialog title={t('notifications.pushover.deleteTitle')} onClose={model.cancelRemove}>
+    <AppDialog
+      title={t('notifications.pushover.deleteTitle')}
+      onClose={model.cancelRemove}
+      icon={IconTrash}
+    >
       <Stack gap="md">
         <Text size="sm">{t('notifications.pushover.deleteText')}</Text>
-        <Group justify="flex-end" gap="sm">
+        <DialogFooter>
           <Button
             variant="default"
             onClick={model.cancelRemove}
@@ -32,7 +37,7 @@ export function PushoverDeleteDialog({ model }: PushoverDeleteDialogProps): Reac
           >
             {t('notifications.pushover.deleteConfirm')}
           </Button>
-        </Group>
+        </DialogFooter>
       </Stack>
     </AppDialog>
   )

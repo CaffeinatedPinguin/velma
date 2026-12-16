@@ -1,9 +1,10 @@
-import { Alert, Button, Group, Stack, Text } from '@mantine/core'
+import { Alert, Button, Stack, Text } from '@mantine/core'
+import { IconTrash } from '@tabler/icons-react'
 import type { ReactElement } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TaskResponse } from '../../../shared/api/generated/types'
-import { AppDialog } from '../../../shared/ui'
+import { AppDialog, DialogFooter } from '../../../shared/ui'
 import { useDeleteTask } from '../api/taskCommands.queries'
 
 interface TaskDeleteDialogProps {
@@ -48,18 +49,22 @@ export function TaskDeleteDialog({
   }
 
   return (
-    <AppDialog title={t('tasks.row.deleteTitle', { title: task.title })} onClose={onClose}>
+    <AppDialog
+      title={t('tasks.row.deleteTitle', { title: task.title })}
+      onClose={onClose}
+      icon={IconTrash}
+    >
       <Stack gap="md">
         <Text size="sm">{t('tasks.row.deleteText')}</Text>
         {failed ? <DeleteFailure onRetry={confirm} /> : null}
-        <Group justify="flex-end" gap="sm">
+        <DialogFooter>
           <Button variant="default" onClick={onClose}>
             {t('common.cancel')}
           </Button>
           <Button color="red" loading={remove.isPending} onClick={confirm}>
             {t('tasks.row.delete')}
           </Button>
-        </Group>
+        </DialogFooter>
       </Stack>
     </AppDialog>
   )

@@ -265,10 +265,11 @@ export function TaskEditorSurface({
         title={title}
         isPhone={isPhone}
         create={create}
+        meta={meta}
         onClose={model.requestClose}
         onDelete={model.requestDelete}
       />
-      {meta}
+      {isPhone ? meta : null}
       <EditorForm
         model={model}
         today={today}

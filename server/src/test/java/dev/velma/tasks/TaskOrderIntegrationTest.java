@@ -226,6 +226,53 @@ class TaskOrderIntegrationTest extends SecurityIntegrationTest {
         assertThat(openIdsIn(listId)).containsExactly(scheduled.id(), other.id());
     }
 
+    @Test
+    void ordersTasksOfDifferentListsForOneDayAndRefusesAForeignTask() throws Exception {
+        // given
+        Person owner = person("task-day-" + UUID.randomUUID());
+        Person other = person("task-day-other-" + UUID.randomUUID());
+        TaskList list = taskListOf(owner, "Lista");
+        UUID listId = list.id();
+        Task inboxTask = taskOf(owner, null, "Skrzynka");
+        Task listedTask = taskOf(owner, listId, "Na liście");
+        Task foreignTask = taskOf(other, null, "Cudze");
+        UUID inbox = inboxTask.id();
+        UUID listed = listedTask.id();
+        UUID foreign = foreignTask.id();
+
+        // when
+        MvcResult ordered = orderDay(owner, List.of(listed, inbox));
+        MvcResult refused = orderDay(owner, List.of(inbox, foreign));
+
+        // then
+        assertThat(statusOf(ordered)).isEqualTo(204);
+        assertThat(statusOf(refused)).isEqualTo(404);
+        Integer first = storedDayPosition(listed);
+        Integer second = storedDayPosition(inbox);
+        Integer untouched = storedDayPosition(foreign);
+        assertThat(first).isEqualTo(1);
+        assertThat(second).isEqualTo(2);
+        assertThat(untouched).isNull();
+    }
+
+    private MvcResult orderDay(Person owner, List<UUID> ids) throws Exception {
+        Map<String, Object> body = Map.of("taskIds", ids);
+        String json = MAPPER.writeValueAsString(body);
+        String path = TASKS_PATH + "/day-order";
+        MockHttpServletRequestBuilder request = put(path)
+                .with(login(owner))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json);
+        return perform(request);
+    }
+
+    private @Nullable Integer storedDayPosition(UUID id) {
+        var statement = jdbc().sql("select day_position from task where id = ?").param(id);
+        var rows = statement.query((row, index) -> (Integer) row.getObject(1));
+        return rows.list().getFirst();
+    }
+
     private MvcResult move(Person owner, UUID id, int targetPosition) throws Exception {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("targetPosition", targetPosition);

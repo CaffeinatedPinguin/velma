@@ -194,3 +194,8 @@ export async function clearTaskOccurrenceStatus(input: OccurrenceInput): Promise
   })
   await serverClient.delete<unknown>(path)
 }
+
+/** Stores the manual order of the tasks shown for one day, whatever lists they belong to. */
+export async function orderTaskDay(taskIds: readonly string[]): Promise<void> {
+  await serverClient.put<unknown>(operationPath('orderTaskDay', {}), { taskIds })
+}
