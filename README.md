@@ -101,6 +101,8 @@ Bez skonfigurowanej metody logowania nikt nie wejdzie do aplikacji. Wybierz kont
 albo oba; wartości są sekretami operatora i nie trafiają do repozytorium.
 
 - Konta lokalne są w PostgreSQL. [Pierwsze konto, import i nadanie roli ADMIN](docs/operations/local-accounts.md).
+  Przy pustej tabeli kont lokalnych ustaw na pierwszy start `VELMA_BOOTSTRAP_ADMIN_USERNAME`
+  i `VELMA_BOOTSTRAP_ADMIN_PASSWORD`. Aby zachować dane kont z YAML, użyj instrukcji importu.
   Po zalogowaniu administrator zarządza kontami przez API sesyjne. Żądania POST wymagają
   ciasteczka sesji i nagłówka `X-XSRF-TOKEN` z aktualnego ciasteczka `XSRF-TOKEN`.
   Lista kont jest dostępna pod `GET /api/v1/admin/users`. Aby dodać konto, wyślij

@@ -51,6 +51,20 @@ public class LocalAccountStore {
     }
 
     @Transactional
+    public void bootstrapAdmin(String username, String passwordHash) {
+        // Serialize first startup across replicas and concurrent account imports.
+        accounts.lockForBootstrap();
+        if (accounts.existsAny()) {
+            return;
+        }
+        LocalAccount account = createLocalAccount(username, passwordHash);
+        Person person = signInLocalAccount(account.accountId(), null);
+        UUID personId = person.id().value();
+        PersonRoleEntity adminRole = new PersonRoleEntity(UUID.randomUUID(), personId, PersonRole.ADMIN.name());
+        roles.save(adminRole);
+    }
+
+    @Transactional
     public LocalAccount createLocalAccount(String username, String passwordHash) {
         requireText(username, IdentityLimits.LOCAL_USERNAME_MAX_LENGTH, "username");
         requireText(passwordHash, IdentityLimits.LOCAL_PASSWORD_HASH_MAX_LENGTH, "password hash");

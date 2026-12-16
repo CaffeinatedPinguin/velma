@@ -38,6 +38,8 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${VELMA_DB_PASSWORD:?VELMA_DB_PASSWORD must be set}
       # The default velma.files.root is ./data/files under WORKDIR /app, which is not the volume.
       # Without this the server would try to write /app/data/files and fail at startup as nonroot.
+      VELMA_BOOTSTRAP_ADMIN_USERNAME: "${VELMA_BOOTSTRAP_ADMIN_USERNAME:-}"
+      VELMA_BOOTSTRAP_ADMIN_PASSWORD: "${VELMA_BOOTSTRAP_ADMIN_PASSWORD:-}"
       VELMA_FILES_ROOT: /data/files
       # Loopback (the default) plus exactly the nginx address below. Never a whole private subnet.
       # The tooling tests check the rendered value against the nginx address.
