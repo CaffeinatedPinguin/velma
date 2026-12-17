@@ -683,8 +683,10 @@
       widoczna (inspektor nie przesuwa sidebara ani górnego paska). Telefon: osobna trasa edytora
       bez dolnej nawigacji, stopka „Anuluj” / „Zapisz” (~110 px z safe-area). Kwota domyślna ma
       walutę obok; puste pole oznacza kwotę nieznaną, różną od 0,00 PLN. Tryb rozliczenia (ręczny /
-      automatyczny przez velmę) jest oddzielony od automatycznego odnowienia u dostawcy. Kwoty w
-      formacie polskim, np. 1 234,56 PLN. Tekst PL.
+      automatyczny przez velmę) jest oddzielony od automatycznego odnowienia u dostawcy. Każde z
+      trzech przypomnień usługi (`DUE_SOON`, `MISSING_INVOICE`, `SERVICE_END`) ma niezależny wybór:
+      dziedzicz / własne dni 0–365 / wyłączone; `CARD_EXPIRY` należy do metody płatności, nie do
+      usługi. Kwoty w formacie polskim, np. 1 234,56 PLN. Tekst PL.
     </p>
 
     <p class="lbl">
@@ -848,8 +850,8 @@
                     <div>
                       <b>Przypomnienia</b>
                       <div class="summary">
-                        Dziedzicz z ustawień: DUE_SOON 3 dni, MISSING_INVOICE wyłączone, SERVICE_END
-                        wyłączone, CARD_EXPIRY wyłączone
+                        DUE_SOON — dziedzicz z ustawień (3 dni) · MISSING_INVOICE — wyłączone ·
+                        SERVICE_END — dziedzicz z ustawień (wyłączone)
                       </div>
                     </div>
                     <span class="chev">▸</span>
@@ -952,21 +954,27 @@
                     <div>
                       <b>Przypomnienia</b>
                       <div class="summary">
-                        Własne dni: DUE_SOON 400 dni (błąd) · MISSING_INVOICE wyłączone ·
-                        SERVICE_END wyłączone · CARD_EXPIRY wyłączone
+                        DUE_SOON — własne dni 400 (błąd) · MISSING_INVOICE — wyłączone ·
+                        SERVICE_END — wyłączone
                       </div>
                     </div>
                     <span class="errbadge">Błąd</span>
                     <span class="chev">▾</span>
                   </div>
                   <div class="sbody">
-                    <div class="seg" role="radiogroup" aria-label="Przypomnienia usługi">
-                      <span>Dziedzicz</span><span class="on">Własne dni 0–365</span
-                      ><span>Wyłączone</span>
-                    </div>
+                    <p class="help">
+                      Każde z trzech przypomnień usługi ma niezależny wybór: Dziedzicz / Własne dni
+                      0–365 / Wyłączone. CARD_EXPIRY ustawia się w metodzie płatności.
+                    </p>
                     <div class="grid2">
                       <div class="field">
                         <label for="ds">DUE_SOON — dni przed terminem</label>
+                        <div class="seg" role="radiogroup" aria-label="DUE_SOON — wybór">
+                          <span role="radio" aria-checked="false">Dziedzicz</span
+                          ><span class="on" role="radio" aria-checked="true"
+                            >Własne dni 0–365</span
+                          ><span role="radio" aria-checked="false">Wyłączone</span>
+                        </div>
                         <div class="inp err" aria-invalid="true">
                           <input id="ds" value="400" />
                         </div>
@@ -974,18 +982,23 @@
                       </div>
                       <div class="field">
                         <label for="mi">MISSING_INVOICE — dni bez faktury</label>
+                        <div class="seg" role="radiogroup" aria-label="MISSING_INVOICE — wybór">
+                          <span role="radio" aria-checked="false">Dziedzicz</span
+                          ><span role="radio" aria-checked="false">Własne dni 0–365</span
+                          ><span class="on" role="radio" aria-checked="true">Wyłączone</span>
+                        </div>
                         <div class="inp"><input id="mi" value="0" disabled /></div>
-                        <span class="help">Przełącznik wyłączony.</span>
+                        <span class="help">Wyłączone — własne dni nieaktywne.</span>
                       </div>
                       <div class="field">
                         <label for="se">SERVICE_END — dni przed końcem usługi</label>
+                        <div class="seg" role="radiogroup" aria-label="SERVICE_END — wybór">
+                          <span role="radio" aria-checked="false">Dziedzicz</span
+                          ><span role="radio" aria-checked="false">Własne dni 0–365</span
+                          ><span class="on" role="radio" aria-checked="true">Wyłączone</span>
+                        </div>
                         <div class="inp"><input id="se" value="7" disabled /></div>
-                        <span class="help">Przełącznik wyłączony.</span>
-                      </div>
-                      <div class="field">
-                        <label for="ce">CARD_EXPIRY — dni przed końcem ważności karty</label>
-                        <div class="inp"><input id="ce" value="14" disabled /></div>
-                        <span class="help">Przełącznik wyłączony.</span>
+                        <span class="help">Wyłączone — własne dni nieaktywne.</span>
                       </div>
                     </div>
                   </div>
@@ -1151,7 +1164,7 @@
             <div class="pshead">
               <div>
                 <b>Przypomnienia</b>
-                <small>Dziedzicz z ustawień</small>
+                <small>DUE_SOON, MISSING_INVOICE, SERVICE_END — dziedzicz z ustawień</small>
               </div>
               <span class="chev">▸</span>
             </div>
@@ -1207,35 +1220,45 @@
             <div class="pshead">
               <div>
                 <b>Przypomnienia</b>
-                <small>Własne dni 0–365 · błąd</small>
+                <small>DUE_SOON: własne dni 400 (błąd) · MISSING_INVOICE: wyłączone · SERVICE_END: wyłączone</small>
               </div>
               <span style="color: var(--danger); font-size: 11px; font-weight: 600">Błąd</span>
               <span class="chev">▾</span>
             </div>
             <div class="sbody" style="border-top: 1px solid var(--soft)">
-              <div class="seg">
-                <span>Dziedzicz</span><span class="on">Własne dni 0–365</span
-                ><span>Wyłączone</span>
-              </div>
+              <p class="help">
+                Każde z trzech przypomnień usługi wybierasz osobno; CARD_EXPIRY należy do metody
+                płatności.
+              </p>
               <div class="field">
                 <label for="pds">DUE_SOON — dni przed terminem</label>
+                <div class="seg" role="radiogroup" aria-label="DUE_SOON — wybór">
+                  <span role="radio" aria-checked="false">Dziedzicz</span
+                  ><span class="on" role="radio" aria-checked="true">Własne dni 0–365</span
+                  ><span role="radio" aria-checked="false">Wyłączone</span>
+                </div>
                 <div class="inp err"><input id="pds" value="400" aria-invalid="true" /></div>
                 <span class="errt">Liczba dni musi być w zakresie 0–365.</span>
               </div>
               <div class="field">
                 <label for="pmi">MISSING_INVOICE — dni bez faktury</label>
+                <div class="seg" role="radiogroup" aria-label="MISSING_INVOICE — wybór">
+                  <span role="radio" aria-checked="false">Dziedzicz</span
+                  ><span role="radio" aria-checked="false">Własne dni 0–365</span
+                  ><span class="on" role="radio" aria-checked="true">Wyłączone</span>
+                </div>
                 <div class="inp"><input id="pmi" value="0" disabled /></div>
-                <span class="help">Przełącznik wyłączony.</span>
+                <span class="help">Wyłączone — własne dni nieaktywne.</span>
               </div>
               <div class="field">
                 <label for="pse">SERVICE_END — dni przed końcem usługi</label>
+                <div class="seg" role="radiogroup" aria-label="SERVICE_END — wybór">
+                  <span role="radio" aria-checked="false">Dziedzicz</span
+                  ><span role="radio" aria-checked="false">Własne dni 0–365</span
+                  ><span class="on" role="radio" aria-checked="true">Wyłączone</span>
+                </div>
                 <div class="inp"><input id="pse" value="7" disabled /></div>
-                <span class="help">Przełącznik wyłączony.</span>
-              </div>
-              <div class="field">
-                <label for="pce">CARD_EXPIRY — dni przed końcem ważności karty</label>
-                <div class="inp"><input id="pce" value="14" disabled /></div>
-                <span class="help">Przełącznik wyłączony.</span>
+                <span class="help">Wyłączone — własne dni nieaktywne.</span>
               </div>
             </div>
           </div>

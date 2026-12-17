@@ -32,6 +32,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--focus);outline-
 .search{flex:1;max-width:360px;height:32px;border:1px solid var(--border);border-radius:5px;background:var(--subtle);padding:0 10px;display:flex;align-items:center;color:var(--muted);font-size:13px}
 .btn{height:32px;padding:0 12px;border-radius:5px;border:1px solid var(--border);background:transparent;color:var(--heading);font-weight:600;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
 .btn.p{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.btn.p:disabled{opacity:.45;cursor:not-allowed}
 .btn.danger{color:var(--danger);border-color:var(--danger)}
 .btn.sm{height:32px;font-size:12px;padding:0 10px}
 .top .btn{margin-left:auto}
@@ -60,6 +61,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--focus);outline-
 .field .row2 .inp{flex:1}
 .field .row2 .cur{width:74px;flex:none}
 .field .ht{font-size:11px;color:var(--muted)}
+.field .req{font-size:11px;color:var(--danger);font-weight:600}
 .transfer{border:1px solid var(--soft);border-radius:8px;background:var(--subtle);padding:10px 12px;min-width:0}
 .transfer h4{margin:0 0 6px;font-size:12px;color:var(--heading);font-weight:600}
 .trow{display:flex;align-items:center;gap:8px;min-height:34px;border-top:1px solid var(--soft);min-width:0}
@@ -136,7 +138,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--focus);outline-
 </head>
 <body>
 <h1>Sesja rozliczania — wariant A: jeden krok naraz i kolejka obok</h1>
-<p class="note">Kolejka obejmuje wystąpienia należne i przeterminowane, przechodzone krok po kroku. Na kroku widać tytuł, kwotę (pole puste, gdy kwota jest nieznana; zero zachowane jako 0,00 PLN), walutę, metodę z usługi, datę zapłaty, dane przelewu z przyciskami „Kopiuj” oraz link do dostawcy. Akcje: „Zapłacone”, „Pomiń”, „Odłóż w sesji”, „Przypomnij później” z datą (nie z przeszłości). Desktop: postęp i krok w kolumnie z kolejką; telefon: jedna kolumna, 44 px cele dotyku. Stany: koniec kolejki, błąd zapisu (krok zostaje) i konflikt po rozliczeniu w innej karcie przeglądarki. Tekst PL.</p>
+<p class="note">Kolejka obejmuje wystąpienia należne i przeterminowane, przechodzone krok po kroku. Na kroku widać tytuł, kwotę (pole puste przy wejściu, gdy kwota jest nieznana; zero zachowane jako 0,00 PLN), walutę, metodę z usługi, datę zapłaty, dane przelewu z przyciskami „Kopiuj” oraz link do dostawcy. „Zapłacone” wymaga kwoty i waluty (0,00 PLN jest poprawne); dopóki kwota jest nieznana, przycisk jest wyłączony z komunikatem o wymaganej kwocie, a „Pomiń”, „Odłóż w sesji” i „Przypomnij później” (data nie z przeszłości) zostają dostępne. „Odłóż w sesji” przenosi wystąpienie na koniec tej samej kolejki, więc wraca ono przed ekranem końca kolejki i nie jest wynikiem rozliczenia. Desktop: postęp i krok w kolumnie z kolejką; telefon: jedna kolumna, 44 px cele dotyku. Stany: koniec kolejki, błąd zapisu (krok zostaje) oraz konflikt 409 po rozliczeniu w innej karcie z ponownym odczytem, faktycznym wynikiem, zaktualizowanym licznikiem i następnym krokiem. Tekst PL.</p>
 
 <div class="lbl">1. Desktop, ciemny: krok 2 z 6, znana kwota, dane przelewu do skopiowania</div>
 <div class="frame t-dark">
@@ -243,9 +245,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--focus);outline-
             <div class="sh"><h3>Karta miejska — grudzień 2026</h3><span class="badge due">● Należne · termin 19 gru 2026</span></div>
             <div class="fields">
               <div class="field">
-                <label>Kwota (pusta, gdy nieznana)</label>
-                <div class="row2"><div class="inp gap">Kwota nieznana</div><div class="inp cur">PLN ▾</div></div>
-                <div class="ht">Nie wpisujemy 0,00 PLN za brak kwoty; wpisz kwotę albo zostaw puste.</div>
+                <label for="amount-unknown">Kwota (wymagana do „Zapłacone”; pusta przy wejściu, gdy nieznana)</label>
+                <div class="row2"><div class="inp gap" id="amount-unknown" role="textbox" aria-invalid="true" aria-describedby="amount-required"></div><div class="inp cur">PLN ▾</div></div>
+                <div class="req" id="amount-required">Kwota jest wymagana do zapisania „Zapłacone” (0,00 PLN jest poprawne).</div>
+                <div class="ht">Pole puste = kwota nieznana (nie 0,00 PLN). Wpisz kwotę i zostaw walutę, żeby włączyć „Zapłacone”.</div>
               </div>
               <div class="field">
                 <label>Data zapłaty (lokalna)</label>
@@ -268,7 +271,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--focus);outline-
             </div>
             <div><button class="linkbtn">Otwórz u dostawcy ↗</button></div>
             <div class="actions">
-              <button class="btn p">Zapłacone</button>
+              <button class="btn p" disabled aria-disabled="true" aria-describedby="amount-required">Zapłacone</button>
               <button class="btn">Pomiń</button>
               <button class="btn">Odłóż w sesji</button>
               <span class="spacer"></span>
@@ -359,7 +362,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--focus);outline-
     <div class="endbox">
       <div class="ok">✓</div>
       <div style="font-weight:600;margin-bottom:4px">Wszystkie należne i przeterminowane wystąpienia obsłużone.</div>
-      <div style="color:#62626F;font-size:12px">Zapłacone: 3 · Pominięte: 1 · Odłożone w sesji: 1 · Przypomniane później: 1</div>
+      <div style="color:#62626F;font-size:12px">Wyniki wszystkich 6 wystąpień: Zapłacone: 4 · Pominięte: 1 · Przypomniane później: 1</div>
+      <div style="color:#62626F;font-size:12px;margin-top:4px">Odłożenia w sesji: 2 — to akcje, nie wyniki; odłożone wystąpienia wróciły na koniec kolejki, zostały ponownie pokazane i rozliczone przed tym ekranem.</div>
       <div style="display:flex;gap:8px;justify-content:center;margin-top:10px"><button type="button" class="badge" style="background:#F1F1F4;color:#1C1C23">Wróć do dashboardu</button></div>
     </div>
   </div>
@@ -369,8 +373,14 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--focus);outline-
     <div class="box">Wciąż widoczny krok: Woda — listopad 2026 · 89,00 PLN</div>
   </div>
   <div class="statebox">
-    <b>Konflikt po rozliczeniu w innej karcie przeglądarki</b>
-    <div class="alert warn" style="color:#1C1C23"><span class="ic">!</span><div><b>Wystąpienie zostało już rozliczone w innej karcie przeglądarki.</b>Ten krok jest nieaktualny; odśwież go albo przejdź dalej.<br><button type="button" class="badge" style="margin-top:6px;background:#F1F1F4;color:#1C1C23">Odśwież krok</button> <button type="button" class="badge" style="margin-top:6px;background:#F1F1F4;color:#1C1C23">Przejdź dalej</button></div></div>
+    <b>Konflikt po rozliczeniu w innej karcie przeglądarki (409)</b>
+    <div class="alert warn" style="color:#1C1C23"><span class="ic">!</span><div><b>Wystąpienie zostało już rozliczone w innej karcie przeglądarki.</b>Ekran odczytuje wystąpienie ponownie i pokazuje faktyczny wynik: <b>Woda — listopad 2026 · Zapłacone ręcznie 89,00 PLN · 16 gru 2026 (inna karta)</b>. Wystąpienie zostaje usunięte z kolejki bez ponownego zapisu.<br>Zaktualizowana kolejka: <b>Krok 2 z 5 · 4 przed Tobą</b>. Następny krok: <b>Prąd — grudzień 2026</b>.<br><button type="button" class="badge" style="margin-top:6px;background:#F1F1F4;color:#1C1C23">Przejdź do następnego kroku</button></div></div>
+    <div class="alert" style="color:#1C1C23;margin-top:8px"><span class="ic">!</span><div><b>Odczyt po 409 nie powiódł się.</b>Kolejka, licznik i krok zostają bez zmian; przejście dalej oraz ponowny zapis są zablokowane do czasu udanego odczytu.<br><button type="button" class="badge" style="margin-top:6px;background:#F1F1F4;color:#1C1C23">Spróbuj ponownie odczytać</button></div></div>
+  </div>
+  <div class="statebox">
+    <b>Odłożenie w sesji nie kończy kolejki</b>
+    <div class="box">„Odłóż w sesji” przenosi wystąpienie na koniec tej samej kolejki; nie nadaje mu wyniku rozliczenia.</div>
+    <div class="box">Przykład: Woda — listopad 2026 · teraz → po „Odłóż w sesji” wraca na koniec kolejki i jest ponownie pokazana przed ekranem „Koniec kolejki”.</div>
   </div>
   <div class="statebox">
     <b>Ładowanie kolejki</b>

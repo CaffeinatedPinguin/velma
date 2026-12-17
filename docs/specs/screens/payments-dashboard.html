@@ -167,7 +167,7 @@ details.forecast .fc b{color:var(--heading)}
 </head>
 <body>
 <h1>Dashboard płatności — wariant A: miesiąc, kafle i kolejka „Do obsługi”</h1>
-<p class="note">Desktop: miesiąc, filtry tagów/metody/trybu oraz zakres „Do obsługi” / „Wszystkie” są w adresie URL (odświeżenie i „Wstecz” je zachowują). Kafle mieszczą się w jednym rzędzie 2:1:1 także przy otwartym inspektorze. „Do zapłaty teraz” obejmuje należne i przeterminowane, w tym zaległe z wcześniejszych miesięcy; czekające na fakturę są osobno. Postęp miesiąca liczy rozliczone wśród wszystkich rzeczywistych wystąpień miesiąca (z pominiętymi), bez projekcji. Telefon: przycisk „Sesja rozliczania” na całą szerokość przed podsumowaniem, pod nim główny kafel i dwa mniejsze. Kwoty zawsze z walutą, waluty osobno, nieznana kwota nigdy jako zero. Tekst PL.</p>
+<p class="note">Desktop: miesiąc, filtry tagów/metody/trybu oraz zakres „Do obsługi” / „Wszystkie” są w adresie URL (odświeżenie i „Wstecz” je zachowują). Kafle mieszczą się w jednym rzędzie 2:1:1 także przy otwartym inspektorze. „Do zapłaty teraz” obejmuje należne i przeterminowane, w tym zaległe z wcześniejszych miesięcy; czekające na fakturę są osobno. Postęp miesiąca liczy rozliczone wśród wszystkich rzeczywistych wystąpień miesiąca (z pominiętymi), bez projekcji. Telefon: przycisk „Sesja rozliczania” na całą szerokość przed podsumowaniem, pod nim główny kafel i dwa mniejsze. Kwoty zawsze z walutą, waluty osobno, nieznana kwota nigdy jako zero. W przykładach filtrów tagów/metody/trybu nie ma aktywnych ustawień, więc lista, suma „Do zapłaty teraz” i kolejka sesji wynikają z tego samego pełnego wyboru (miesiąc + zakres). Tekst PL.</p>
 
 <div class="lbl">1. Desktop, ciemny: miesiąc, filtry, kafle, grupy i podgląd „Zaplanowane”</div>
 <div class="frame t-dark">
@@ -190,12 +190,12 @@ details.forecast .fc b{color:var(--heading)}
           <div class="month"><button aria-label="Poprzedni miesiąc">‹</button><span>Grudzień 2026</span><button aria-label="Następny miesiąc">›</button></div>
           <button class="btn">Sesja rozliczania</button>
         </div>
-        <div class="url">/payments?month=2026-12&amp;tags=dom&amp;method=karta-4242&amp;mode=MANUAL&amp;scope=due</div>
+        <div class="url">/payments?month=2026-12&amp;scope=due</div>
         <div class="filters">
-          <button class="chip on">Tagi: Dom ×</button>
-          <button class="chip">Metoda: Karta •• 4242 ×</button>
-          <button class="chip">Tryb: Ręczny ×</button>
-          <button class="chip">Wyczyść filtry</button>
+          <button class="chip">Tagi</button>
+          <button class="chip">Metoda</button>
+          <button class="chip">Tryb</button>
+          <span class="count">Brak aktywnych filtrów — lista i suma z pełnego wyboru</span>
           <div class="seg" role="group" aria-label="Zakres listy" style="margin-left:auto"><button type="button" class="on" aria-pressed="true">Do obsługi</button><button type="button" aria-pressed="false">Wszystkie</button></div>
         </div>
         <div class="cards">
@@ -291,9 +291,10 @@ details.forecast .fc b{color:var(--heading)}
             <div class="month"><button aria-label="Poprzedni miesiąc">‹</button><span>Grudzień 2026</span><button aria-label="Następny miesiąc">›</button></div>
             <button class="btn">Sesja rozliczania</button>
           </div>
-          <div class="url">/payments?month=2026-12&amp;tags=dom&amp;method=karta-4242&amp;mode=MANUAL&amp;scope=due</div>
+          <div class="url">/payments?month=2026-12&amp;scope=due</div>
           <div class="filters">
-            <button class="chip on">Tagi: Dom ×</button><button class="chip">Metoda: Karta •• 4242 ×</button><button class="chip">Tryb: Ręczny ×</button>
+            <button class="chip">Tagi</button><button class="chip">Metoda</button><button class="chip">Tryb</button>
+            <span class="count">Brak aktywnych filtrów</span>
             <div class="seg" role="group" aria-label="Zakres listy" style="margin-left:auto"><button type="button" class="on" aria-pressed="true">Do obsługi</button><button type="button" aria-pressed="false">Wszystkie</button></div>
           </div>
           <div class="cards">
@@ -377,9 +378,10 @@ details.forecast .fc b{color:var(--heading)}
         </div>
       </div>
       <div class="filters">
-        <button class="chip on">Tagi: Dom ×</button>
-        <button class="chip">Metoda ×</button>
-        <button class="chip">Tryb ×</button>
+        <button class="chip">Tagi</button>
+        <button class="chip">Metoda</button>
+        <button class="chip">Tryb</button>
+        <span class="count">Brak aktywnych filtrów</span>
       </div>
       <div class="seg" role="group" aria-label="Zakres listy"><button type="button" class="on" aria-pressed="true">Do obsługi</button><button type="button" aria-pressed="false">Wszystkie</button></div>
       <div class="plist">

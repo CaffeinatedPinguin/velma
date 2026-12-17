@@ -122,14 +122,17 @@ rozliczania krok po kroku, szczegóły wystąpienia z korektą i załącznikami)
   automatyczny przez velmę) oddzielony od automatycznego odnowienia u dostawcy, kwota domyślna z
   walutą obok, metoda domyślna oraz blok powtarzania z przełącznikiem (jednostka, interwał, kotwica,
   wariant stały dzień / do faktury) i podsumowaniem rytmu. Sekcje dostawcy i przelewu, tagów,
-  przypomnień (dziedzicz / własne dni 0–365 / wyłączone) oraz zakończenia i odnowienia są zwinięte
-  z podsumowaniem; sekcja z błędem walidacji rozwija się sama. Zmiana rytmu odrzucona (409) podaje
-  datę najbliższego niewygenerowanego okresu, podwójne odnowienie to 409, a usunięcie blokuje nowsze
-  odnowienie.
+  przypomnień (dla każdego z trzech przypomnień usługi — `DUE_SOON`, `MISSING_INVOICE`,
+  `SERVICE_END` — osobny wybór: dziedzicz / własne dni 0–365 / wyłączone; `CARD_EXPIRY` należy do
+  metody płatności) oraz zakończenia i odnowienia są zwinięte z podsumowaniem; sekcja z błędem
+  walidacji rozwija się sama. Zmiana rytmu odrzucona (409) podaje datę najbliższego
+  niewygenerowanego okresu, podwójne odnowienie to 409, a usunięcie blokuje nowsze odnowienie.
 - **Metody płatności:** lista i formularz zależny od typu (karta: nazwa, ostatnie 4 cyfry i
   ważność; konto: bank; PayPal: e-mail; gotówka; inne). Metoda użyta w historii blokuje zmianę
   czterech cyfr i ważności (409), a skasowanie używanej metody oznacza wycofanie (znika z wyboru,
   historia zostaje). Formularz karty pokazuje przypomnienie `CARD_EXPIRY`: dziedziczenie z ustawień
   osoby, własne 0 dni albo wyłączenie.
 - **Ustawienia przypomnień:** `DUE_SOON`, `MISSING_INVOICE`, `SERVICE_END` i `CARD_EXPIRY` mają
-  przełącznik domyślnie wyłączony i liczbę dni 0–365; usługa może je nadpisać.
+  przełącznik domyślnie wyłączony i liczbę dni 0–365; usługa może nadpisać swoje trzy
+  (`DUE_SOON`, `MISSING_INVOICE`, `SERVICE_END`), a `CARD_EXPIRY` jest ustawiane przy metodzie
+  płatności.
