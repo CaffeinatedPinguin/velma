@@ -22,6 +22,8 @@ One line per document: `file — what it owns — read when`. Documents are in P
 | [decisions/0011-files.md](decisions/0011-files.md) | File storage port, local disk, attachment flow, upload and download security | Uploads, downloads or attachments |
 | [decisions/0012-nginx-edge.md](decisions/0012-nginx-edge.md) | Two images, nginx edge, proxied paths, static headers and cache, client address, TLS before nginx | Deploying, changing nginx or the server's public surface |
 | [decisions/0013-notification-channels.md](decisions/0013-notification-channels.md) | Notification channels: Pushover set per person, encrypted keys, send and failure rules | Notification channel, its settings or secrets |
+| [decisions/0014-mcp.md](decisions/0014-mcp.md) | MCP draft decision: options, recommendation, status pending the owner | Deciding whether and how to expose MCP |
+| [research/mcp.md](research/mcp.md) | MCP research: specification, auth vs API tokens, libraries, candidate tools, threats | Stage 6b, MCP or API token scope work |
 | [operations/local-accounts.md](operations/local-accounts.md) | Manual local-account import and bootstrap, including the first administrator | Setting up a local account or administrator role |
 
 ## Rules
