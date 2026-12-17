@@ -9,7 +9,6 @@ import dev.velma.tasks.internal.TaskStore;
 import dev.velma.web.ApiException;
 import dev.velma.web.PageQuery;
 import dev.velma.web.PageResponse;
-import java.time.ZoneId;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +33,8 @@ public class TaskService {
 
     private final TaskPageStore pages;
 
+    private final TaskAttachmentService attachments;
+
     private final ProfileService profiles;
 
     /** Creates a task without a kanban column in the effective zone of the person. */
@@ -44,7 +45,7 @@ public class TaskService {
     /** Creates a task in the effective zone of the person, optionally in a column of its list. */
     public Task create(PersonId person, TaskDraft draft, @Nullable UUID kanbanColumnId) {
         TaskDraft valid = requireValid(draft);
-        ZoneId zone = profiles.effectiveZone(person);
+        var zone = profiles.effectiveZone(person);
         TaskSchedule schedule = TaskSchedule.create(valid.scheduleFields(), zone);
         if (valid.recurrence() != null) {
             valid.recurrence().requireValidFor(schedule);
@@ -62,7 +63,7 @@ public class TaskService {
 
     /** One page of the person's tasks under the validated filters; a plain read logs nothing. */
     public PageResponse<Task> list(PersonId person, TaskFilter filter, PageQuery query) {
-        ZoneId zone = profiles.effectiveZone(person);
+        var zone = profiles.effectiveZone(person);
         TaskListing listing = TaskListing.of(person, filter, zone);
         Page<Task> page = pages.page(person, listing, query);
         return new PageResponse<>(
@@ -87,7 +88,7 @@ public class TaskService {
     public Task update(PersonId person, UUID id, TaskDraft draft, @Nullable UUID kanbanColumnId) {
         TaskDraft valid = requireValid(draft);
         requireValidZone(valid);
-        ZoneId effectiveZone = profiles.effectiveZone(person);
+        var effectiveZone = profiles.effectiveZone(person);
         TaskStore.Update command = new TaskStore.Update(valid, effectiveZone.getId(), kanbanColumnId);
         TaskStore.UpdateResult result = store.update(person, id, command).orElseThrow(() -> {
             log.info("Rejected an update: task {} of person {} does not exist.", id, person.value());
@@ -111,12 +112,16 @@ public class TaskService {
         return updated;
     }
 
-    /** Removes the task physically; its tag assignments and occurrence statuses go through the database cascade. */
+    /**
+     * Removes the task physically; its tag assignments, occurrence statuses and attachment links go
+     * through the database cascade, then the files of the task are detached from metadata and storage.
+     */
     public void delete(PersonId person, UUID id) {
-        if (!store.delete(person, id)) {
+        var fileIds = store.delete(person, id).orElseThrow(() -> {
             log.info("Rejected a delete: task {} of person {} does not exist.", id, person.value());
-            throw TaskError.TASK_NOT_FOUND.exception();
-        }
+            return TaskError.TASK_NOT_FOUND.exception();
+        });
+        attachments.detachAfterTaskDeletion(person, fileIds);
         log.info("Deleted task {} of person {}.", id, person.value());
     }
 

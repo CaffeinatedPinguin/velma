@@ -49,7 +49,7 @@ class ArchitectureTest {
             dependencyEntry("tags", "web", "identity", "persistence"),
             dependencyEntry("search", "web", "notes", "tags"),
             dependencyEntry("notes", "web", "identity", "persistence", "tags", "files"),
-            dependencyEntry("tasks", "web", "identity", "persistence", "tags", "notifications", "background"),
+            dependencyEntry("tasks", "web", "identity", "persistence", "tags", "files", "notifications", "background"),
             dependencyEntry("tokens", "web", "identity", "audit", "persistence"));
 
     /**

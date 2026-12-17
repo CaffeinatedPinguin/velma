@@ -23,6 +23,7 @@ export const contract = {
   deletePushoverSettings: { method: 'delete', path: '/api/v1/notification-settings/pushover' },
   deleteTag: { method: 'delete', path: '/api/v1/tags/{id}' },
   deleteTask: { method: 'delete', path: '/api/v1/tasks/{id}' },
+  deleteTaskAttachment: { method: 'delete', path: '/api/v1/tasks/{id}/attachments/{fileId}' },
   deleteTaskList: { method: 'delete', path: '/api/v1/task-lists/{id}' },
   downloadFile: { method: 'get', path: '/api/v1/files/{fileId}' },
   getKanbanColumns: { method: 'get', path: '/api/v1/task-lists/{listId}/kanban-columns' },
@@ -45,6 +46,7 @@ export const contract = {
   listMySessions: { method: 'get', path: '/api/v1/me/sessions' },
   listNoteAttachments: { method: 'get', path: '/api/v1/notes/{id}/attachments' },
   listNotes: { method: 'get', path: '/api/v1/notes' },
+  listTaskAttachments: { method: 'get', path: '/api/v1/tasks/{id}/attachments' },
   listTaskOccurrences: { method: 'get', path: '/api/v1/tasks/occurrences' },
   logInLocally: { method: 'post', path: '/api/v1/auth/login' },
   moveKanbanCard: { method: 'put', path: '/api/v1/tasks/{id}/kanban-card' },
@@ -76,6 +78,7 @@ export const contract = {
   updateTask: { method: 'put', path: '/api/v1/tasks/{id}' },
   updateTaskList: { method: 'put', path: '/api/v1/task-lists/{id}' },
   uploadNoteAttachment: { method: 'post', path: '/api/v1/notes/{id}/attachments' },
+  uploadTaskAttachment: { method: 'post', path: '/api/v1/tasks/{id}/attachments' },
 } as const
 
 export type OperationId = keyof typeof contract

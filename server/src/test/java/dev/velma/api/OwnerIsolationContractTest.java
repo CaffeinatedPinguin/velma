@@ -30,6 +30,8 @@ import dev.velma.tasks.KanbanColumnService;
 import dev.velma.tasks.OccurrenceStatus;
 import dev.velma.tasks.Recurrence;
 import dev.velma.tasks.Task;
+import dev.velma.tasks.TaskAttachment;
+import dev.velma.tasks.TaskAttachmentService;
 import dev.velma.tasks.TaskDraft;
 import dev.velma.tasks.TaskList;
 import dev.velma.tasks.TaskListDraft;
@@ -122,6 +124,9 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
             Map.entry("reopenTask", this::reopenTask),
             Map.entry("archiveTask", this::archiveTask),
             Map.entry("restoreTask", this::restoreTask),
+            Map.entry("uploadTaskAttachment", this::uploadTaskAttachment),
+            Map.entry("listTaskAttachments", this::listTaskAttachments),
+            Map.entry("deleteTaskAttachment", this::deleteTaskAttachment),
             Map.entry("getNote", this::getNote),
             Map.entry("updateNote", this::updateNote),
             Map.entry("patchNoteFlags", this::patchNoteFlags),
@@ -665,6 +670,84 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         Task unchanged = taskService().get(owner.id(), task.id());
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(unchanged.archivedAt()).isNotNull();
+    }
+
+    private void uploadTaskAttachment(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("task-owner-" + UUID.randomUUID());
+        Person other = person("task-other-" + UUID.randomUUID());
+        Task task = taskOf(owner);
+        String taskId = task.id().toString();
+        String path = operation.path().replace("{id}", taskId);
+        MockMultipartFile file = new MockMultipartFile("file", "scan.png", MediaType.IMAGE_PNG_VALUE, pngContent());
+        var upload =
+                multipart(HttpMethod.POST, path).file(file).with(login(other)).with(csrf());
+
+        // when
+        MvcResult result = mockMvc().perform(upload).andReturn();
+
+        // then
+        Long links = jdbc().sql("select count(*) from task_attachment where task_id = ?")
+                .param(task.id())
+                .query(Long.class)
+                .single();
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(links).isZero();
+    }
+
+    private void listTaskAttachments(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("task-owner-" + UUID.randomUUID());
+        Person other = person("task-other-" + UUID.randomUUID());
+        Task task = taskOf(owner);
+        TaskAttachment attachment = attachTask(owner, task, "scan.png", pngContent());
+        String taskId = task.id().toString();
+        String path = operation.path().replace("{id}", taskId);
+        MockHttpServletRequestBuilder list = get(path).with(login(other));
+
+        // when
+        MvcResult result = perform(list);
+
+        // then
+        TaskAttachment unchanged = taskAttachmentService().list(owner.id(), task.id()).stream()
+                .filter(item -> item.fileId().equals(attachment.fileId()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(unchanged.fileId()).isEqualTo(attachment.fileId());
+    }
+
+    private void deleteTaskAttachment(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("task-owner-" + UUID.randomUUID());
+        Person other = person("task-other-" + UUID.randomUUID());
+        Task task = taskOf(owner);
+        TaskAttachment attachment = attachTask(owner, task, "scan.png", pngContent());
+        String taskId = task.id().toString();
+        String fileId = attachment.fileId().toString();
+        String path = operation.path().replace("{id}", taskId).replace("{fileId}", fileId);
+        MockHttpServletRequestBuilder deletion =
+                request(HttpMethod.DELETE, path).with(login(other)).with(csrf());
+
+        // when
+        MvcResult result = perform(deletion);
+
+        // then
+        boolean stored =
+                bean(FileService.class).find(owner.id(), attachment.fileId()).isPresent();
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(stored).isTrue();
+        List<TaskAttachment> remaining = taskAttachmentService().list(owner.id(), task.id());
+        assertThat(remaining).hasSize(1);
+    }
+
+    private TaskAttachment attachTask(Person owner, Task task, String name, byte[] content) {
+        FileUpload upload = new FileUpload(name, new ByteArrayInputStream(content));
+        return taskAttachmentService().upload(owner.id(), task.id(), upload);
+    }
+
+    private TaskAttachmentService taskAttachmentService() {
+        return bean(TaskAttachmentService.class);
     }
 
     private void getNote(ContractOperation operation) throws Exception {

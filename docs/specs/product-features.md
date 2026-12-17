@@ -458,6 +458,12 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
   i odłączenie działają. Plik niepowiązany z daną notatką albo cudza notatka = 404.
 - Przeniesienie notatki między listami lub do Skrzynki zachowuje załączniki i ich pobieranie.
   Skasowanie notatki kasuje powiązania i pliki.
+- Zadanie przyjmuje `POST /api/v1/tasks/{id}/attachments` (multipart, 201 + `Location`), listuje
+  metadane przez `GET /api/v1/tasks/{id}/attachments` i odłącza plik przez
+  `DELETE /api/v1/tasks/{id}/attachments/{fileId}` (204). Zarchiwizowane zadanie odmawia dodania
+  załącznika (409 `TASK_ARCHIVED`); pobranie, lista i odłączenie działają. Plik niepowiązany z danym
+  zadaniem, na przykład przypisany do innego zadania tej samej osoby, albo cudze zadanie = 404
+  i plik zostaje przy właściwym zadaniu. Skasowanie zadania kasuje powiązania i pliki.
 - Pobranie tylko dla właściciela; plik zawsze jako załącznik do pobrania, nigdy renderowany
   w aplikacji. Limit rozmiaru domyślnie 20 MB; płatności przyjmują PDF, JPEG, PNG i WEBP.
 - Jeden wspólny komponent UI. Szczegóły: [0011](../decisions/0011-files.md).

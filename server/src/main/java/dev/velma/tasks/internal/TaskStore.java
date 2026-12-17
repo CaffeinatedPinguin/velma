@@ -5,6 +5,7 @@ import dev.velma.tasks.Task;
 import dev.velma.tasks.TaskDraft;
 import dev.velma.tasks.TaskSchedule;
 import java.time.Clock;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -175,19 +176,20 @@ public class TaskStore {
     }
 
     @Transactional
-    public boolean delete(PersonId owner, UUID id) {
+    public Optional<List<UUID>> delete(PersonId owner, UUID id) {
         taskListGuard.lock(owner);
         Optional<TaskEntity> found = tasks.findByIdAndPersonIdForUpdate(id, owner.value());
         if (found.isEmpty()) {
-            return false;
+            return Optional.empty();
         }
         UUID listId = found.get().getListId();
+        List<UUID> fileIds = tasks.findAttachmentFileIdsByTaskIdAndPersonId(id, owner.value());
         cards.suspend(owner, found.get());
         tasks.delete(found.get());
         tasks.flush();
         reminders.cancelPending(owner, id);
         order.compact(owner, listId);
-        return true;
+        return Optional.of(fileIds);
     }
 
     private static boolean sameList(@Nullable UUID stored, @Nullable UUID requested) {

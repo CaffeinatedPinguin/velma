@@ -71,4 +71,9 @@ interface TaskRepository extends JpaRepository<TaskEntity, UUID>, JpaSpecificati
     List<TaskEntity> findActiveCards(@Param("personId") UUID personId, @Param("columnId") UUID columnId);
 
     long countByPersonIdAndListId(UUID personId, UUID listId);
+
+    @Query("select link.fileId from TaskAttachmentEntity link"
+            + " where link.taskId = :taskId and link.personId = :personId"
+            + " order by link.createdAt asc, link.id asc")
+    List<UUID> findAttachmentFileIdsByTaskIdAndPersonId(@Param("taskId") UUID taskId, @Param("personId") UUID personId);
 }
