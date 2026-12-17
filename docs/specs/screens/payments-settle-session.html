@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makieta: Sesja rozliczania płatności (etap 5a, szkic)</title>
+<style>
+/* Tokeny: docs/specs/theme.md. Kolejka należnych i przeterminowanych krok po kroku; krok pokazuje
+   kwotę (pusta gdy nieznana, zero zachowane), walutę, metodę z usługi, datę zapłaty, dane przelewu
+   do skopiowania i link do dostawcy. Na telefonie cele dotyku 44 px. */
+.t-dark{--page:#121316;--surface:#1B1B1F;--raised:#232328;--subtle:#17171B;--sidebar:#18191D;--heading:#EDEDF1;--body:#C6C6CE;--muted:#93939F;--soft:#2D2D34;--border:#74747F;--chip:#26272E;--accent:#7367F0;--accent-text:#8E84F5;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.14);--danger:#FF8586;--danger-bg:rgba(244,63,94,.16);--deg-text:#F59E0B;--deg-bg:rgba(245,158,11,.16);--up:#10B981;--up-bg:rgba(16,185,129,.16);--focus:#8E84F5;--scrim:rgba(0,0,0,.56)}
+.t-light{--page:#F6F6F8;--surface:#FFFFFF;--raised:#FFFFFF;--subtle:#F1F1F4;--sidebar:#FBFBFC;--heading:#1C1C23;--body:#3D3D48;--muted:#62626F;--soft:#E3E3E9;--border:#8A8A97;--chip:#EEF0F4;--accent:#7367F0;--accent-text:#5B4FD3;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.10);--danger:#B22F31;--danger-bg:#FEE2E2;--deg-text:#854D0E;--deg-bg:#FEF3C7;--up:#166534;--up-bg:#DCFCE7;--focus:#5B4FD3;--scrim:rgba(16,16,24,.32)}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#E9E9EE;font:14px/20px Geist,Inter,"Segoe UI",sans-serif;color:#1C1C23}
+h1{font-size:20px;margin:0 0 4px}
+.note{color:#444;margin:0 0 20px;max-width:1100px}
+.lbl{font-weight:600;margin:0 0 8px;color:#333}
+button,input{font:inherit;color:inherit;margin:0}
+button{border:0;background:none;padding:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.frame{border:1px solid #C9C9D1;border-radius:10px;overflow:hidden;background:var(--page);color:var(--body);margin-bottom:24px;position:relative}
+.t-dark.frame,.t-dark.phone{border-color:#000}
+.desk{height:740px}
+.app{height:100%;display:grid;grid-template-columns:240px 1fr;min-width:0}
+.side{background:var(--sidebar);border-right:1px solid var(--soft);padding:12px 10px;font-size:14px;overflow:hidden}
+.side .brand{font-weight:600;color:var(--heading);padding:6px 8px 12px}
+.side .nav{width:100%;height:34px;display:flex;align-items:center;gap:8px;padding:0 8px;border-radius:6px;text-align:left;font:inherit;color:var(--body);cursor:pointer}
+.side .nav.on{background:var(--selected);box-shadow:inset 3px 0 0 var(--accent-text);color:var(--accent-text);font-weight:600}
+.side .sec{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:14px 8px 6px}
+.col{display:flex;flex-direction:column;min-width:0;min-height:0}
+.top{height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--soft);background:var(--surface)}
+.search{flex:1;max-width:360px;height:32px;border:1px solid var(--border);border-radius:5px;background:var(--subtle);padding:0 10px;display:flex;align-items:center;color:var(--muted);font-size:13px}
+.btn{height:32px;padding:0 12px;border-radius:5px;border:1px solid var(--border);background:transparent;color:var(--heading);font-weight:600;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn.p{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+.btn.sm{height:32px;font-size:12px;padding:0 10px}
+.top .btn{margin-left:auto}
+.content{padding:16px 20px;flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:12px}
+.head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.head h2{margin:0;font-size:22px;line-height:28px;color:var(--heading);font-weight:600}
+.head .btn{margin-left:auto}
+.progress{display:flex;align-items:center;gap:10px;min-width:0}
+.progress .bar{flex:1;height:6px;border-radius:3px;background:var(--soft);overflow:hidden;min-width:120px}
+.progress .bar i{display:block;height:100%;background:var(--primary);border-radius:3px}
+.progress span{font-size:12px;color:var(--muted);white-space:nowrap}
+.work{flex:1;min-height:0;display:grid;grid-template-columns:1fr 290px;gap:14px;min-width:0}
+.step{border:1px solid var(--soft);border-radius:10px;background:var(--surface);padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0;overflow:hidden}
+.step .sh{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.step .sh h3{margin:0;font-size:18px;line-height:24px;color:var(--heading);font-weight:600}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;line-height:18px;border-radius:5px;padding:0 6px;border:1px solid var(--soft);background:var(--subtle);color:var(--body);white-space:nowrap}
+.badge.late{color:var(--danger);border-color:var(--danger);background:var(--danger-bg);font-weight:600}
+.badge.due{color:var(--accent-text);border-color:var(--accent-text);background:var(--selected);font-weight:600}
+.badge.warn{color:var(--deg-text);border-color:var(--deg-text);background:var(--deg-bg);font-weight:600}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;min-width:0}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label{font-size:11px;color:var(--muted);font-weight:600}
+.field .val,.field .inp{min-height:36px;border:1px solid var(--border);border-radius:5px;background:var(--subtle);padding:6px 9px;color:var(--heading);font-size:13px;display:flex;align-items:center;min-width:0;overflow-wrap:anywhere}
+.field .inp.gap{color:var(--muted)}
+.field .row2{display:flex;gap:6px}
+.field .row2 .inp{flex:1}
+.field .row2 .cur{width:74px;flex:none}
+.field .ht{font-size:11px;color:var(--muted)}
+.transfer{border:1px solid var(--soft);border-radius:8px;background:var(--subtle);padding:10px 12px;min-width:0}
+.transfer h4{margin:0 0 6px;font-size:12px;color:var(--heading);font-weight:600}
+.trow{display:flex;align-items:center;gap:8px;min-height:34px;border-top:1px solid var(--soft);min-width:0}
+.trow:first-of-type{border-top:0}
+.trow .k{width:96px;flex:none;font-size:11px;color:var(--muted)}
+.trow .v{flex:1;min-width:0;font-size:12px;color:var(--heading);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.trow .v.mono{font-family:"JetBrains Mono",Consolas,monospace;font-size:11px}
+.copy{height:32px;padding:0 10px;border-radius:5px;border:1px solid var(--border);background:var(--surface);color:var(--body);font-size:11px;font-weight:600;flex:none;cursor:pointer}
+.linkbtn{min-height:32px;padding:0 10px;border-radius:5px;border:1px solid var(--soft);background:var(--surface);color:var(--accent-text);font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.actions{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;border-top:1px solid var(--soft);padding-top:10px}
+.actions .spacer{flex:1}
+.actions .remind{display:flex;align-items:flex-end;gap:6px;flex-wrap:wrap}
+.actions .remind .date{height:32px;min-width:128px;border:1px solid var(--border);border-radius:5px;background:var(--subtle);padding:0 9px;display:flex;align-items:center;color:var(--heading);font-size:12px}
+.actions .remind .hint{font-size:11px;color:var(--muted);width:100%}
+.queue{border:1px solid var(--soft);border-radius:10px;background:var(--surface);padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0;overflow:hidden}
+.queue h3{margin:0;font-size:13px;color:var(--heading);font-weight:600}
+.queue .qrow{display:flex;align-items:center;gap:8px;min-height:34px;border-top:1px solid var(--soft);font-size:12px;color:var(--body);min-width:0}
+.queue .qrow:first-of-type{border-top:0}
+.queue .qrow .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.queue .qrow .st{font-size:11px;color:var(--muted);white-space:nowrap}
+.queue .qrow.current{color:var(--accent-text);font-weight:600}
+.queue .qrow.current .st{color:var(--accent-text)}
+.queue .qrow.done .st{color:var(--up)}
+.queue .qrow.skip .st{color:var(--deg-text)}
+.alert{border:1px solid var(--danger);background:var(--danger-bg);border-radius:8px;padding:10px 12px;color:var(--heading);font-size:13px;display:flex;gap:8px;align-items:flex-start}
+.alert .ic{color:var(--danger);font-weight:700;flex:none}
+.alert b{display:block;color:var(--danger);font-size:13px;margin-bottom:2px}
+.alert .btn{margin-top:8px}
+.alert.warn{border-color:var(--deg-text);background:var(--deg-bg)}
+.alert.warn .ic,.alert.warn b{color:var(--deg-text)}
+.states{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 24px}
+.statebox{background:#fff;border:1px solid #C9C9D1;border-radius:8px;padding:12px;color:#1C1C23;font-size:13px;line-height:18px}
+.statebox b{display:block;margin-bottom:4px}
+.statebox .box{border:1px solid #C9C9D1;border-radius:6px;background:#F6F6F8;padding:8px;margin-top:6px;font-size:12px}
+.endbox{text-align:center;padding:16px 12px}
+.endbox .ok{width:44px;height:44px;border-radius:22px;border:1px solid var(--up);background:var(--up-bg);color:var(--up);display:flex;align-items:center;justify-content:center;font-size:20px;margin:0 auto 8px}
+.phones{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;margin-bottom:8px}
+.phone{width:390px;height:860px;position:relative;overflow:hidden;background:var(--page);color:var(--body);border:1px solid #C9C9D1;border-radius:24px;max-width:100%}
+.phone .ptop{height:56px;display:flex;align-items:center;gap:8px;padding:0 4px 0 16px;background:var(--surface);color:var(--heading);font-weight:600;font-size:16px;border-bottom:1px solid var(--soft)}
+.phone .ptop .ico{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--heading)}
+.phone .ptop .ico.right{margin-left:auto}
+.pbody{padding:12px 16px 84px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.pbody .progress{padding:0 2px}
+.pbody .step{padding:12px;gap:10px}
+.pbody .step .sh h3{font-size:17px}
+.pbody .fields{grid-template-columns:1fr 1fr;gap:8px}
+.pbody .field .val,.pbody .field .inp{min-height:44px;font-size:16px}
+.pbody .field .row2 .inp{font-size:16px}
+.pbody .field .row2 .cur{height:44px;width:78px;font-size:14px}
+.pbody .field .ht{font-size:11px}
+.pbody .transfer{padding:8px 10px}
+.pbody .trow{min-height:44px;flex-wrap:wrap;gap:6px}
+.pbody .trow .k{width:82px}
+.pbody .trow .v{font-size:13px}
+.pbody .copy{height:44px;padding:0 12px;font-size:13px}
+.pbody .linkbtn{height:44px;font-size:14px;justify-content:center;width:100%}
+.pbody .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:10px}
+.pbody .actions .btn{height:44px;font-size:14px;width:100%}
+.pbody .actions .btn.p{grid-column:1 / -1}
+.pbody .actions .remind{grid-column:1 / -1;display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.pbody .actions .remind .date{height:44px;flex:1;font-size:15px}
+.pbody .actions .remind .btn{flex:1}
+.pbody .actions .hint{grid-column:1 / -1;font-size:11px;color:var(--muted)}
+.pfoot{position:absolute;left:0;right:0;bottom:0;height:64px;background:var(--surface);border-top:1px solid var(--soft);display:flex;justify-content:space-around;align-items:center}
+.pfoot .pfi{width:96px;height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--muted);border:0;background:transparent;cursor:pointer}
+.pfoot .on{color:var(--accent-text)}
+.pfoot .addb{width:44px;height:44px;border-radius:22px;border:0;background:var(--primary);color:var(--on-primary);font-size:22px;line-height:44px;text-align:center;cursor:pointer}
+@media (max-width:767px){
+  body{padding:12px}
+  .phones{gap:16px}
+  .phone{max-width:100%}
+}
+</style>
+</head>
+<body>
+<h1>Sesja rozliczania — wariant A: jeden krok naraz i kolejka obok</h1>
+<p class="note">Kolejka obejmuje wystąpienia należne i przeterminowane, przechodzone krok po kroku. Na kroku widać tytuł, kwotę (pole puste, gdy kwota jest nieznana; zero zachowane jako 0,00 PLN), walutę, metodę z usługi, datę zapłaty, dane przelewu z przyciskami „Kopiuj” oraz link do dostawcy. Akcje: „Zapłacone”, „Pomiń”, „Odłóż w sesji”, „Przypomnij później” z datą (nie z przeszłości). Desktop: postęp i krok w kolumnie z kolejką; telefon: jedna kolumna, 44 px cele dotyku. Stany: koniec kolejki, błąd zapisu (krok zostaje) i konflikt po rozliczeniu w innej karcie przeglądarki. Tekst PL.</p>
+
+<div class="lbl">1. Desktop, ciemny: krok 2 z 6, znana kwota, dane przelewu do skopiowania</div>
+<div class="frame t-dark">
+  <div class="app">
+    <aside class="side">
+      <div class="brand">Velma <span style="font-weight:400;color:var(--muted)">▾ Płatności</span></div>
+      <button type="button" class="nav">Dashboard</button>
+      <button type="button" class="nav on">Sesja rozliczania</button>
+      <button type="button" class="nav">Usługi</button>
+      <button type="button" class="nav">Metody płatności</button>
+      <div class="sec">Ogólne</div>
+      <button type="button" class="nav">Tagi</button>
+      <button type="button" class="nav">Ustawienia</button>
+    </aside>
+    <div class="col">
+      <div class="top"><div class="search">Szukaj usług, wystąpień, płatności…</div><button class="btn p">+ Dodaj</button></div>
+      <div class="content">
+        <div class="head">
+          <h2>Sesja rozliczania</h2>
+          <button class="btn">Zakończ sesję</button>
+        </div>
+        <div class="progress"><div class="bar"><i style="width:33.3%"></i></div><span>Krok 2 z 6 · 1 rozliczone · 1 odłożone w sesji · 4 przed Tobą</span></div>
+        <div class="work">
+          <div class="step">
+            <div class="sh">
+              <h3>Woda — listopad 2026</h3>
+              <span class="badge late">! Przeterminowane · zaległe z listopada</span>
+            </div>
+            <div class="fields">
+              <div class="field">
+                <label>Kwota</label>
+                <div class="row2"><div class="inp">89,00</div><div class="inp cur">PLN ▾</div></div>
+                <div class="ht">Kwota z usługi; można ją poprawić przed zapisem.</div>
+              </div>
+              <div class="field">
+                <label>Data zapłaty (lokalna)</label>
+                <div class="inp">16 gru 2026</div>
+                <div class="ht">Domyślnie dziś; można zmienić.</div>
+              </div>
+              <div class="field">
+                <label>Metoda z usługi</label>
+                <div class="val">Przelew — Konto główne</div>
+              </div>
+              <div class="field">
+                <label>Tryb rozliczenia</label>
+                <div class="val">Ręczny</div>
+              </div>
+            </div>
+            <div class="transfer">
+              <h4>Dane przelewu do skopiowania</h4>
+              <div class="trow"><span class="k">Odbiorca</span><span class="v">Wodociągi Miejskie (przykład)</span><button type="button" class="copy" aria-label="Kopiuj odbiorcę">Kopiuj</button></div>
+              <div class="trow"><span class="k">IBAN</span><span class="v mono">PL00 1234 5678 9012 3456 7890 1234</span><button type="button" class="copy" aria-label="Kopiuj IBAN">Kopiuj</button></div>
+              <div class="trow"><span class="k">Tytuł</span><span class="v">Woda 11/2026</span><button type="button" class="copy" aria-label="Kopiuj tytuł przelewu">Kopiuj</button></div>
+            </div>
+            <div><button class="linkbtn">Otwórz u dostawcy ↗</button></div>
+            <div class="actions">
+              <button class="btn p">Zapłacone</button>
+              <button class="btn">Pomiń</button>
+              <button class="btn">Odłóż w sesji</button>
+              <span class="spacer"></span>
+              <div class="remind">
+                <div class="date">20 gru 2026</div>
+                <button class="btn">Przypomnij później</button>
+                <div class="hint">Data przypomnienia nie może być z przeszłości.</div>
+              </div>
+            </div>
+          </div>
+          <aside class="queue">
+            <h3>Kolejka sesji</h3>
+            <div class="qrow done"><span class="n">Prąd — grudzień 2026</span><span class="st">✓ zapłacone</span></div>
+            <div class="qrow current"><span class="n">Woda — listopad 2026</span><span class="st">teraz</span></div>
+            <div class="qrow"><span class="n">Internet — grudzień 2026</span><span class="st">odłożone w sesji</span></div>
+            <div class="qrow"><span class="n">Ubezpieczenie — grudzień 2026</span><span class="st">czeka</span></div>
+            <div class="qrow"><span class="n">Biblioteka — grudzień 2026</span><span class="st">czeka</span></div>
+            <div class="qrow"><span class="n">Hosting — grudzień 2026</span><span class="st">czeka</span></div>
+            <div class="sub" style="font-size:11px;color:var(--muted);line-height:16px;margin-top:4px">„Odłóż w sesji” wraca na koniec tej kolejki; „Pomiń” oznacza wystąpienie jako pominięte; „Przypomnij później” ustawia datę przypomnienia.</div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="lbl">2. Desktop, jasny: kwota nieznana jest pusta (nie 0,00 PLN), waluta nadal widoczna</div>
+<div class="frame t-light">
+  <div class="app">
+    <aside class="side">
+      <div class="brand">Velma <span style="font-weight:400;color:var(--muted)">▾ Płatności</span></div>
+      <button type="button" class="nav">Dashboard</button>
+      <button type="button" class="nav on">Sesja rozliczania</button>
+      <button type="button" class="nav">Usługi</button>
+      <button type="button" class="nav">Metody płatności</button>
+      <div class="sec">Ogólne</div>
+      <button type="button" class="nav">Tagi</button>
+      <button type="button" class="nav">Ustawienia</button>
+    </aside>
+    <div class="col">
+      <div class="top"><div class="search">Szukaj usług, wystąpień, płatności…</div><button class="btn p">+ Dodaj</button></div>
+      <div class="content">
+        <div class="head"><h2>Sesja rozliczania</h2><button class="btn">Zakończ sesję</button></div>
+        <div class="progress"><div class="bar"><i style="width:16.6%"></i></div><span>Krok 1 z 6</span></div>
+        <div class="work">
+          <div class="step">
+            <div class="sh"><h3>Karta miejska — grudzień 2026</h3><span class="badge due">● Należne · termin 19 gru 2026</span></div>
+            <div class="fields">
+              <div class="field">
+                <label>Kwota (pusta, gdy nieznana)</label>
+                <div class="row2"><div class="inp gap">Kwota nieznana</div><div class="inp cur">PLN ▾</div></div>
+                <div class="ht">Nie wpisujemy 0,00 PLN za brak kwoty; wpisz kwotę albo zostaw puste.</div>
+              </div>
+              <div class="field">
+                <label>Data zapłaty (lokalna)</label>
+                <div class="inp">16 gru 2026</div>
+              </div>
+              <div class="field">
+                <label>Metoda z usługi</label>
+                <div class="val">Karta •• 4242 — wygasa w sierpniu 2028</div>
+              </div>
+              <div class="field">
+                <label>Tryb rozliczenia</label>
+                <div class="val">Manualny</div>
+              </div>
+            </div>
+            <div class="transfer">
+              <h4>Dane przelewu do skopiowania</h4>
+              <div class="trow"><span class="k">Odbiorca</span><span class="v">Zarząd Transportu Miejskiego (przykład)</span><button type="button" class="copy" aria-label="Kopiuj odbiorcę">Kopiuj</button></div>
+              <div class="trow"><span class="k">IBAN</span><span class="v mono">PL00 1234 5678 9012 3456 7890 1234</span><button type="button" class="copy" aria-label="Kopiuj IBAN">Kopiuj</button></div>
+              <div class="trow"><span class="k">Tytuł</span><span class="v">Karta miejska 12/2026</span><button type="button" class="copy" aria-label="Kopiuj tytuł przelewu">Kopiuj</button></div>
+            </div>
+            <div><button class="linkbtn">Otwórz u dostawcy ↗</button></div>
+            <div class="actions">
+              <button class="btn p">Zapłacone</button>
+              <button class="btn">Pomiń</button>
+              <button class="btn">Odłóż w sesji</button>
+              <span class="spacer"></span>
+              <div class="remind"><div class="date">20 gru 2026</div><button class="btn">Przypomnij później</button><div class="hint">Data nie z przeszłości.</div></div>
+            </div>
+          </div>
+          <aside class="queue">
+            <h3>Kolejka sesji</h3>
+            <div class="qrow current"><span class="n">Karta miejska — grudzień 2026</span><span class="st">teraz</span></div>
+            <div class="qrow"><span class="n">Internet — grudzień 2026</span><span class="st">czeka</span></div>
+            <div class="qrow"><span class="n">Prąd — grudzień 2026</span><span class="st">czeka</span></div>
+            <div class="qrow"><span class="n">Ubezpieczenie — grudzień 2026</span><span class="st">czeka</span></div>
+            <div class="qrow"><span class="n">Biblioteka — grudzień 2026</span><span class="st">czeka</span></div>
+            <div class="qrow"><span class="n">Hosting — grudzień 2026</span><span class="st">czeka</span></div>
+            <div class="sub" style="font-size:11px;color:var(--muted);line-height:16px">Wystąpienia bez terminu (czekające na fakturę) nie trafiają do tej kolejki.</div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="lbl">3. Telefon: krok sesji ciemny (kwota 89,00 PLN) i jasny (zero zachowane: 0,00 PLN)</div>
+<div class="phones">
+  <div class="phone t-dark">
+    <div class="ptop"><button type="button" class="ico" aria-label="Wróć">‹</button>Sesja rozliczania<button type="button" class="ico right" aria-label="Zakończ sesję">✕</button></div>
+    <div class="pbody">
+      <div class="progress"><div class="bar"><i style="width:33.3%"></i></div><span>Krok 2 z 6</span></div>
+      <div class="step">
+        <div class="sh"><h3>Woda — listopad 2026</h3><span class="badge late">! Przeterminowane</span></div>
+        <div class="fields">
+          <div class="field"><label>Kwota</label><div class="row2"><div class="inp">89,00</div><div class="inp cur">PLN ▾</div></div></div>
+          <div class="field"><label>Data zapłaty</label><div class="inp">16 gru 2026</div></div>
+        </div>
+        <div class="field"><label>Metoda z usługi</label><div class="val">Przelew — Konto główne</div></div>
+        <div class="transfer">
+          <h4>Dane przelewu do skopiowania</h4>
+          <div class="trow"><span class="k">Odbiorca</span><span class="v">Wodociągi Miejskie (przykład)</span><button type="button" class="copy" aria-label="Kopiuj odbiorcę">Kopiuj</button></div>
+          <div class="trow"><span class="k">IBAN</span><span class="v mono">PL00 1234 5678 9012 3456 7890 1234</span><button type="button" class="copy" aria-label="Kopiuj IBAN">Kopiuj</button></div>
+          <div class="trow"><span class="k">Tytuł</span><span class="v">Woda 11/2026</span><button type="button" class="copy" aria-label="Kopiuj tytuł przelewu">Kopiuj</button></div>
+        </div>
+        <button class="linkbtn">Otwórz u dostawcy ↗</button>
+        <div class="actions">
+          <button class="btn p">Zapłacone</button>
+          <button class="btn">Pomiń</button>
+          <button class="btn">Odłóż w sesji</button>
+          <div class="remind"><div class="date">20 gru 2026</div><button class="btn">Przypomnij później</button></div>
+          <div class="hint">Data przypomnienia nie może być z przeszłości.</div>
+        </div>
+      </div>
+    </div>
+    <div class="pfoot"><button type="button" class="pfi">▣<br>Dziś</button><button type="button" class="addb" aria-label="Dodaj">+</button><button type="button" class="pfi on">⋯<br>Więcej</button></div>
+  </div>
+  <div class="phone t-light">
+    <div class="ptop"><button type="button" class="ico" aria-label="Wróć">‹</button>Sesja rozliczania<button type="button" class="ico right" aria-label="Zakończ sesję">✕</button></div>
+    <div class="pbody">
+      <div class="progress"><div class="bar"><i style="width:50%"></i></div><span>Krok 3 z 6</span></div>
+      <div class="step">
+        <div class="sh"><h3>Biblioteka — grudzień 2026</h3><span class="badge due">● Należne · termin 21 gru 2026</span></div>
+        <div class="fields">
+          <div class="field"><label>Kwota (zero zachowane)</label><div class="row2"><div class="inp">0,00</div><div class="inp cur">PLN ▾</div></div></div>
+          <div class="field"><label>Data zapłaty</label><div class="inp">16 gru 2026</div></div>
+        </div>
+        <div class="field"><label>Metoda z usługi</label><div class="val">Karta •• 4242</div></div>
+        <div class="transfer">
+          <h4>Dane przelewu do skopiowania</h4>
+          <div class="trow"><span class="k">Odbiorca</span><span class="v">Biblioteka Miejska (przykład)</span><button type="button" class="copy" aria-label="Kopiuj odbiorcę">Kopiuj</button></div>
+          <div class="trow"><span class="k">IBAN</span><span class="v mono">PL00 1234 5678 9012 3456 7890 1234</span><button type="button" class="copy" aria-label="Kopiuj IBAN">Kopiuj</button></div>
+          <div class="trow"><span class="k">Tytuł</span><span class="v">Karta biblioteczna 12/2026</span><button type="button" class="copy" aria-label="Kopiuj tytuł przelewu">Kopiuj</button></div>
+        </div>
+        <button class="linkbtn">Otwórz u dostawcy ↗</button>
+        <div class="actions">
+          <button class="btn p">Zapłacone</button>
+          <button class="btn">Pomiń</button>
+          <button class="btn">Odłóż w sesji</button>
+          <div class="remind"><div class="date">20 gru 2026</div><button class="btn">Przypomnij później</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="pfoot"><button type="button" class="pfi">▣<br>Dziś</button><button type="button" class="addb" aria-label="Dodaj">+</button><button type="button" class="pfi on">⋯<br>Więcej</button></div>
+  </div>
+</div>
+
+<div class="lbl">4. Stany: koniec kolejki, błąd zapisu (krok zostaje), konflikt po rozliczeniu w innej karcie przeglądarki</div>
+<div class="states t-light">
+  <div class="statebox">
+    <b>Koniec kolejki</b>
+    <div class="endbox">
+      <div class="ok">✓</div>
+      <div style="font-weight:600;margin-bottom:4px">Wszystkie należne i przeterminowane wystąpienia obsłużone.</div>
+      <div style="color:#62626F;font-size:12px">Zapłacone: 3 · Pominięte: 1 · Odłożone w sesji: 1 · Przypomniane później: 1</div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:10px"><button type="button" class="badge" style="background:#F1F1F4;color:#1C1C23">Wróć do dashboardu</button></div>
+    </div>
+  </div>
+  <div class="statebox">
+    <b>Błąd zapisu — krok zostaje</b>
+    <div class="alert" style="color:#1C1C23"><span class="ic">!</span><div><b>Nie udało się zapisać zmian.</b>Krok zostaje otwarty, wpisane dane i kolejka nie znikają.<br><button type="button" class="badge" style="margin-top:6px;background:#F1F1F4;color:#1C1C23">Spróbuj ponownie</button></div></div>
+    <div class="box">Wciąż widoczny krok: Woda — listopad 2026 · 89,00 PLN</div>
+  </div>
+  <div class="statebox">
+    <b>Konflikt po rozliczeniu w innej karcie przeglądarki</b>
+    <div class="alert warn" style="color:#1C1C23"><span class="ic">!</span><div><b>Wystąpienie zostało już rozliczone w innej karcie przeglądarki.</b>Ten krok jest nieaktualny; odśwież go albo przejdź dalej.<br><button type="button" class="badge" style="margin-top:6px;background:#F1F1F4;color:#1C1C23">Odśwież krok</button> <button type="button" class="badge" style="margin-top:6px;background:#F1F1F4;color:#1C1C23">Przejdź dalej</button></div></div>
+  </div>
+  <div class="statebox">
+    <b>Ładowanie kolejki</b>
+    Szkielet paska postępu i kroku; bez spinnera na pustej stronie.
+    <div class="box" style="height:18px"></div><div class="box" style="height:54px;opacity:.55"></div><div class="box" style="height:34px"></div>
+  </div>
+</div>
+</body>
+</html>

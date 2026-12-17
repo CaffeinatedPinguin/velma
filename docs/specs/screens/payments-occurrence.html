@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makieta: Szczegóły wystąpienia płatności (etap 5a, szkic)</title>
+<style>
+/* Tokeny: docs/specs/theme.md. Desktop: szczegóły tylko do odczytu w inspektorze obok listy, edycja
+   w tym samym panelu, „Rozlicz” w modalu. Telefon: arkusz szczegółów nad nawigacją, „Rozlicz” w
+   arkuszu, edycja na osobnej trasie. Załączniki wystąpienia osobno od dokumentów usługi i dokowane
+   nad stopką. Kwoty zawsze z walutą, daty lokalne, puste pola opcjonalne ukryte. Tekst PL. */
+.t-dark{--page:#121316;--surface:#1B1B1F;--raised:#232328;--subtle:#17171B;--sidebar:#18191D;--heading:#EDEDF1;--body:#C6C6CE;--muted:#93939F;--soft:#2D2D34;--border:#74747F;--chip:#26272E;--accent:#7367F0;--accent-text:#8E84F5;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.14);--danger:#FF8586;--danger-bg:rgba(244,63,94,.16);--deg-text:#F59E0B;--deg-bg:rgba(245,158,11,.16);--up:#10B981;--up-bg:rgba(16,185,129,.16);--focus:#8E84F5;--scrim:rgba(0,0,0,.56)}
+.t-light{--page:#F6F6F8;--surface:#FFFFFF;--raised:#FFFFFF;--subtle:#F1F1F4;--sidebar:#FBFBFC;--heading:#1C1C23;--body:#3D3D48;--muted:#62626F;--soft:#E3E3E9;--border:#8A8A97;--chip:#EEF0F4;--accent:#7367F0;--accent-text:#5B4FD3;--primary:#665AD8;--on-primary:#FFFFFF;--selected:rgba(115,103,240,.10);--danger:#B22F31;--danger-bg:#FEE2E2;--deg-text:#854D0E;--deg-bg:#FEF3C7;--up:#166534;--up-bg:#DCFCE7;--focus:#5B4FD3;--scrim:rgba(16,16,24,.32)}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#E9E9EE;font:14px/20px Geist,Inter,"Segoe UI",sans-serif;color:#1C1C23}
+h1{font-size:20px;margin:0 0 4px}
+.note{color:#444;margin:0 0 20px;max-width:1100px}
+.lbl{font-weight:600;margin:0 0 8px;color:#333}
+button,input,textarea{font:inherit;color:inherit;margin:0}
+button{border:0;background:none;padding:0;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.frame{border:1px solid #C9C9D1;border-radius:10px;overflow:hidden;background:var(--page);color:var(--body);margin-bottom:24px;position:relative}
+.t-dark.frame,.t-dark.phone{border-color:#000}
+.desk{height:760px}
+.app{height:100%;display:grid;grid-template-columns:240px 1fr;min-width:0}
+.side{background:var(--sidebar);border-right:1px solid var(--soft);padding:12px 10px;font-size:14px;overflow:hidden}
+.side .brand{font-weight:600;color:var(--heading);padding:6px 8px 12px}
+.side .nav{width:100%;height:34px;display:flex;align-items:center;gap:8px;padding:0 8px;border-radius:6px;text-align:left;font:inherit;color:var(--body);cursor:pointer}
+.side .nav.on{background:var(--selected);box-shadow:inset 3px 0 0 var(--accent-text);color:var(--accent-text);font-weight:600}
+.side .sec{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:14px 8px 6px}
+.col{display:flex;flex-direction:column;min-width:0;min-height:0}
+.top{height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--soft);background:var(--surface)}
+.search{flex:1;max-width:360px;height:32px;border:1px solid var(--border);border-radius:5px;background:var(--subtle);padding:0 10px;display:flex;align-items:center;color:var(--muted);font-size:13px}
+.btn{height:32px;padding:0 12px;border-radius:5px;border:1px solid var(--border);background:transparent;color:var(--heading);font-weight:600;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn.p{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+.btn.ghost{border-color:transparent;color:var(--accent-text)}
+.btn.sm{height:32px;font-size:12px;padding:0 10px}
+.top .btn{margin-left:auto}
+.work{flex:1;min-height:0;display:grid;grid-template-columns:1fr 430px;min-width:0}
+.list{padding:14px 16px;min-width:0;overflow:hidden;display:flex;flex-direction:column;gap:10px}
+.lhead{display:flex;align-items:center;gap:8px}
+.lhead h2{margin:0;font-size:20px;color:var(--heading);font-weight:600}
+.lhead .sub{margin-left:auto}
+.sub{font-size:12px;color:var(--muted)}
+.group{border:1px solid var(--soft);border-radius:10px;background:var(--surface);overflow:hidden}
+.gh{height:32px;display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--subtle);border-bottom:1px solid var(--soft);font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.gh:not(:first-child){border-top:1px solid var(--soft)}
+.gh .cnt{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:400}
+.row{min-height:40px;display:flex;align-items:center;gap:9px;padding:4px 8px 4px 12px;border-bottom:1px solid var(--soft);font-size:13px;color:var(--heading);min-width:0}
+.row:last-child{border-bottom:0}
+.row.sel{background:var(--selected)}
+.row .n{flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere}
+.row .n small{display:block;font-size:11px;color:var(--muted);font-weight:400;line-height:15px;margin-top:1px;overflow-wrap:anywhere}
+.row .amt{font-size:13px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row .amt.none{color:var(--muted);font-weight:400}
+.row.proj{border-style:dashed;color:var(--body);background:var(--subtle)}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;line-height:18px;border-radius:5px;padding:0 6px;border:1px solid var(--soft);background:var(--subtle);color:var(--body);white-space:nowrap}
+.badge.late{color:var(--danger);border-color:var(--danger);background:var(--danger-bg);font-weight:600}
+.badge.due{color:var(--accent-text);border-color:var(--accent-text);background:var(--selected);font-weight:600}
+.badge.await{color:var(--deg-text);border-color:var(--deg-text);background:var(--deg-bg);font-weight:600}
+.badge.ok{color:var(--up);border-color:var(--up);background:var(--up-bg);font-weight:600}
+.badge.proj{color:var(--muted);border-style:dashed}
+.insp{border-left:1px solid var(--soft);background:var(--surface);display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+.phead{height:56px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px 0 16px;border-bottom:1px solid var(--soft);position:relative}
+.phead .tt{flex:1;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.phead .tt b{font-size:14px;color:var(--heading);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}
+.iconbtn{width:32px;height:32px;border-radius:5px;border:0;background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center;font-size:16px;flex:none}
+.iconbtn.sm{font-size:12px;font-weight:600}
+.menu{position:absolute;right:8px;top:48px;width:190px;background:var(--raised);border:1px solid var(--soft);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.35);padding:5px;z-index:3;color:var(--heading);font-size:13px}
+.menu .mi{width:100%;min-height:36px;display:flex;align-items:center;gap:8px;padding:0 9px;border-radius:5px;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.menu .mi.on{background:var(--selected);color:var(--accent-text);font-weight:600}
+.menu .mi.danger{color:var(--danger)}
+.menu .sep{height:1px;background:var(--soft);margin:4px 0}
+.pbody{flex:1;min-height:0;overflow:hidden;padding:14px 16px 0;display:flex;flex-direction:column;gap:10px}
+.prop{display:grid;grid-template-columns:112px 1fr;gap:8px;align-items:baseline;min-width:0;font-size:13px}
+.prop .k{font-size:11px;color:var(--muted);font-weight:600}
+.prop .v{color:var(--heading);overflow-wrap:anywhere}
+.prop .v.amount{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.prop .v small{display:block;font-size:11px;color:var(--muted);font-weight:400;margin-top:2px}
+.tags{display:flex;gap:4px;flex-wrap:wrap}
+.tag{font-size:10px;line-height:16px;color:var(--muted);border:1px solid var(--soft);border-radius:4px;padding:0 5px}
+.sect{border-top:1px solid var(--soft);padding-top:10px;min-width:0}
+.sect h4{margin:0 0 4px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.docrow{display:flex;align-items:center;gap:8px;min-height:34px;border-bottom:1px solid var(--soft);font-size:12px;color:var(--heading);min-width:0}
+.docrow:last-child{border-bottom:0}
+.docrow .n{flex:1;min-width:0;overflow-wrap:anywhere}
+.docrow .m{color:var(--muted);font-size:11px;white-space:nowrap}
+.attach-dock{margin-top:auto;border-top:1px solid var(--soft);padding-top:8px;margin-bottom:0;flex:none}
+.attach-dock h4{margin:0 0 2px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.attach-dock .note-dock{font-size:11px;color:var(--muted);margin-bottom:2px}
+.pfoot{height:56px;flex:none;display:flex;align-items:center;gap:8px;padding:0 16px;border-top:1px solid var(--soft);background:var(--surface);z-index:2}
+.pfoot .spacer{flex:1}
+.pfoot .btn{height:32px}
+/* Modal Rozlicz (desktop) i arkusz Rozlicz (telefon) */
+.dim{position:absolute;inset:0;background:var(--scrim)}
+.modal{position:absolute;left:50%;top:70px;transform:translateX(-50%);width:440px;max-width:calc(100% - 32px);background:var(--raised);border:1px solid var(--soft);border-radius:12px;box-shadow:0 14px 36px rgba(0,0,0,.4);color:var(--body);display:flex;flex-direction:column;overflow:hidden;z-index:3}
+.modal .mh{height:56px;flex:none;display:flex;align-items:center;padding:0 16px;border-bottom:1px solid var(--soft);color:var(--heading);font-size:15px;font-weight:600}
+.modal .mb{padding:14px 16px;display:flex;flex-direction:column;gap:12px;font-size:13px}
+.modal .mf{height:56px;flex:none;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0 16px;border-top:1px solid var(--soft)}
+.modal .mf .btn{height:32px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label{font-size:11px;color:var(--muted);font-weight:600}
+.inp,.area{min-height:36px;border:1px solid var(--border);border-radius:5px;background:var(--subtle);padding:7px 9px;color:var(--heading);font-size:13px;display:flex;align-items:center;min-width:0;overflow-wrap:anywhere}
+.area{min-height:72px;align-items:flex-start;line-height:18px}
+.row2{display:flex;gap:6px}
+.row2 .inp{flex:1}
+.row2 .cur{width:78px;flex:none}
+.help{font-size:11px;color:var(--muted)}
+.closecheck{border:1px solid var(--danger);background:var(--danger-bg);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--heading)}
+.closecheck b{display:block;color:var(--danger);margin-bottom:4px}
+.states{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 24px}
+.statebox{background:#fff;border:1px solid #C9C9D1;border-radius:8px;padding:12px;color:#1C1C23;font-size:13px;line-height:18px}
+.statebox b{display:block;margin-bottom:4px}
+.statebox .box{border:1px solid #C9C9D1;border-radius:6px;background:#F6F6F8;padding:8px;margin-top:6px;font-size:12px}
+.phones{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;margin-bottom:8px}
+.phone{width:390px;height:860px;position:relative;overflow:hidden;background:var(--page);color:var(--body);border:1px solid #C9C9D1;border-radius:24px;max-width:100%}
+.phone .ptop{height:56px;display:flex;align-items:center;gap:8px;padding:0 4px 0 16px;background:var(--surface);color:var(--heading);font-weight:600;font-size:16px;border-bottom:1px solid var(--soft)}
+.phone .ptop .ico{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--heading);flex:none;border:0;background:transparent;cursor:pointer}
+.phone .ptop .ico.left{margin-left:-8px}
+.phone .ptop .ttl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pbg{padding:12px 16px;display:flex;flex-direction:column;gap:10px;opacity:.55}
+.pbg .ghost{height:56px;border:1px solid var(--soft);border-radius:8px;background:var(--surface)}
+.sheet{position:absolute;left:0;right:0;bottom:64px;max-height:calc(100% - 120px);background:var(--raised);border-radius:16px 16px 0 0;border-top:1px solid var(--soft);box-shadow:0 -8px 24px rgba(0,0,0,.3);color:var(--body);display:flex;flex-direction:column;overflow:hidden;z-index:2}
+.sheet .grab{width:36px;height:4px;border-radius:2px;background:var(--border);margin:8px auto 2px;flex:none}
+.sheet .sh{min-height:44px;display:flex;align-items:center;gap:8px;padding:0 4px 0 16px;border-bottom:1px solid var(--soft);flex:none}
+.sheet .sh .tt{flex:1;min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sheet .sh b{font-size:16px;color:var(--heading)}
+.sheet .sbody{padding:10px 16px;display:flex;flex-direction:column;gap:10px;overflow:hidden;min-height:0}
+.sheet .prop{grid-template-columns:100px 1fr;font-size:15px}
+.sheet .prop .k{font-size:12px}
+.sheet .prop .v.amount{font-size:20px}
+.sheet .sect h4{font-size:11px}
+.sheet .docrow{min-height:44px;font-size:14px}
+.sheet .attach-dock{padding-top:6px}
+.sheet .docrow .btn{height:44px;min-width:64px}
+.sheet .sfoot{flex:none;display:flex;gap:8px;padding:10px 16px 16px;border-top:1px solid var(--soft);background:var(--raised)}
+.sheet .sfoot .btn{height:44px;flex:1;font-size:15px}
+.sheet .modal-fields{padding:10px 16px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.sheet .field .inp,.sheet .field .area{min-height:44px;font-size:16px}
+.sheet .field .area{min-height:84px}
+.sheet .field .row2 .cur{height:44px;width:84px;font-size:14px}
+.prow-edit{display:flex;flex-direction:column;gap:12px;padding:12px 16px 100px}
+.pfull{position:absolute;left:0;right:0;top:56px;bottom:64px;overflow:hidden;padding:12px 16px 0;display:flex;flex-direction:column;gap:12px}
+.pfull .field .inp,.pfull .field .area{min-height:44px;font-size:16px}
+.pfull .field .area{min-height:110px}
+.pfootbar{position:absolute;left:0;right:0;bottom:64px;height:64px;display:flex;gap:8px;padding:10px 16px;border-top:1px solid var(--soft);background:var(--surface);z-index:2}
+.pfootbar .btn{height:44px;flex:1;font-size:15px}
+.pfoot{position:absolute;left:0;right:0;bottom:0;height:64px;background:var(--surface);border-top:1px solid var(--soft);display:flex;justify-content:space-around;align-items:center}
+.pfoot .pfi{width:96px;height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--muted);border:0;background:transparent;cursor:pointer}
+.pfoot .on{color:var(--accent-text)}
+.pfoot .addb{width:44px;height:44px;border-radius:22px;border:0;background:var(--primary);color:var(--on-primary);font-size:22px;line-height:44px;text-align:center;cursor:pointer}
+@media (max-width:767px){
+  body{padding:12px}
+  .phones{gap:16px}
+  .phone{max-width:100%}
+}
+</style>
+</head>
+<body>
+<h1>Szczegóły wystąpienia — wariant A: inspektor na desktopie, arkusz na telefonie</h1>
+<p class="note">Desktop: tylko do odczytu w inspektorze obok listy (jeden nagłówek i status), menu „···” ma „Edytuj”, „Pomiń”, „Wznów” i „Usuń” tylko dla wystąpień jednorazowych. „Rozlicz” pojawia się wyłącznie dla nierozliczonych: na desktopie w modalu, na telefonie w arkuszu; w stopce rozliczenia są tylko „Anuluj” i „Zapłacone”. Edycja kwoty, terminu i notatki na desktopie odbywa się w panelu, na telefonie na osobnej trasie. Załączniki wystąpienia są osobno od dokumentów usługi i dokowane nad stopką. Daty są lokalne, puste pola opcjonalne są ukryte. Obok rzeczywistych wystąpień projekcja „Zaplanowane” nie ma akcji rozliczenia. Formularze zamykają się bez pytania, gdy są czyste; pytanie pada tylko przy rzeczywistej utracie zmian. Tekst PL.</p>
+
+<div class="lbl">1. Desktop, ciemny: odczyt w inspektorze, otwarte menu, załączniki wystąpienia nad stopką</div>
+<div class="frame t-dark">
+  <div class="app">
+    <aside class="side">
+      <div class="brand">Velma <span style="font-weight:400;color:var(--muted)">▾ Płatności</span></div>
+      <button type="button" class="nav on">Dashboard</button>
+      <button type="button" class="nav">Sesja rozliczania</button>
+      <button type="button" class="nav">Usługi</button>
+      <button type="button" class="nav">Metody płatności</button>
+      <div class="sec">Ogólne</div>
+      <button type="button" class="nav">Tagi</button>
+      <button type="button" class="nav">Ustawienia</button>
+    </aside>
+    <div class="col">
+      <div class="top"><div class="search">Szukaj usług, wystąpień, płatności…</div><button class="btn p">+ Dodaj</button></div>
+      <div class="work">
+        <div class="list">
+          <div class="lhead"><h2>Wystąpienia — grudzień 2026 i zaległe</h2><span class="sub">zdarzenia, zaległe i projekcje</span></div>
+          <div class="group">
+            <div class="gh"><span>! Przeterminowane</span><span class="cnt">2</span></div>
+            <div class="row sel"><span class="n">Prąd — grudzień 2026<small>12 gru 2026 (lokalnie) · Karta •• 4242</small></span><span class="badge late">! 4 dni</span><span class="amt">144,66 PLN</span></div>
+            <div class="row"><span class="n">Woda — listopad 2026<small>28 lis 2026 · zaległe z listopada</small></span><span class="badge late">! Przeterminowane</span><span class="amt">89,00 PLN</span></div>
+            <div class="gh"><span>◷ Należne</span><span class="cnt">1</span></div>
+            <div class="row"><span class="n">Internet — grudzień 2026<small>20 gru 2026 · Karta •• 4242 · Automatyczny</small></span><span class="badge due">● Należne</span><span class="amt">59,90 PLN</span></div>
+            <div class="gh"><span>✓ Pominięte</span><span class="cnt">1</span></div>
+            <div class="row"><span class="n">Kino — listopad 2026<small>jednorazowe · 14 lis 2026 · pominięte</small></span><span class="badge">Pominięte</span><span class="amt none">bez kwoty</span></div>
+            <div class="gh"><span>▤ Zaplanowane (projekcje)</span><span class="cnt">nie istnieją jeszcze w bazie</span></div>
+            <div class="row proj"><span class="n">Internet — styczeń 2027<small>projekcja z usługi Internet · bez akcji rozliczenia</small></span><span class="badge proj">Projekcja</span><span class="amt">59,90 PLN</span></div>
+            <div class="row proj"><span class="n">Prąd — styczeń 2027<small>projekcja z usługi Prąd · kwota nieznana</small></span><span class="badge proj">Projekcja</span><span class="amt none">kwota nieznana</span></div>
+          </div>
+        </div>
+        <aside class="insp" aria-label="Inspektor wystąpienia">
+          <div class="phead">
+            <div class="tt"><b>Prąd — grudzień 2026</b><span class="badge late">! Przeterminowane</span></div>
+            <button type="button" class="iconbtn" aria-label="Więcej" aria-haspopup="menu" aria-expanded="true" aria-controls="occ-menu-dark">···</button>
+            <button type="button" class="iconbtn" aria-label="Zamknij">✕</button>
+            <div class="menu" id="occ-menu-dark" role="menu">
+              <button type="button" class="mi on" role="menuitem">Edytuj</button>
+              <button type="button" class="mi" role="menuitem">Pomiń</button>
+            </div>
+          </div>
+          <div class="pbody">
+            <div class="prop"><span class="k">Kwota</span><span class="v amount">144,66 PLN</span></div>
+            <div class="prop"><span class="k">Termin</span><span class="v">12 grudnia 2026 (czas lokalny)</span></div>
+            <div class="prop"><span class="k">Okres</span><span class="v">1–31 grudnia 2026</span></div>
+            <div class="prop"><span class="k">Usługa</span><span class="v">Prąd · metoda Karta •• 4242 · tryb Ręczny</span></div>
+            <div class="prop"><span class="k">Tagi</span><span class="v tags"><span class="tag">dom</span></span></div>
+            <div class="sect">
+              <h4>Dokumenty usługi (osobno)</h4>
+              <div class="docrow"><span class="n">Umowa.pdf</span><span class="m">usługa Prąd</span><button class="btn sm">Pobierz</button></div>
+              <div class="docrow"><span class="n">Regulamin.pdf</span><span class="m">usługa Prąd</span><button class="btn sm">Pobierz</button></div>
+            </div>
+            <div class="attach-dock">
+              <h4>Załączniki wystąpienia · dokowane nad stopką</h4>
+              <div class="note-dock">Osobno od dokumentów usługi.</div>
+              <div class="docrow"><span class="n">Faktura_12_2026.pdf</span><span class="m">PDF</span><button class="btn sm">Pobierz</button><button class="btn sm">Odłącz</button></div>
+            </div>
+          </div>
+          <div class="pfoot"><button class="btn">Pomiń</button><span class="spacer"></span><button class="btn p">Rozlicz</button></div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="lbl">2. Desktop, jasny: wystąpienie jednorazowe pominięte — menu ma „Wznów” i „Usuń”, brak „Rozlicz”</div>
+<div class="frame t-light">
+  <div class="app">
+    <aside class="side">
+      <div class="brand">Velma <span style="font-weight:400;color:var(--muted)">▾ Płatności</span></div>
+      <button type="button" class="nav on">Dashboard</button>
+      <button type="button" class="nav">Sesja rozliczania</button>
+      <button type="button" class="nav">Usługi</button>
+      <button type="button" class="nav">Metody płatności</button>
+      <div class="sec">Ogólne</div>
+      <button type="button" class="nav">Tagi</button>
+      <button type="button" class="nav">Ustawienia</button>
+    </aside>
+    <div class="col">
+      <div class="top"><div class="search">Szukaj usług, wystąpień, płatności…</div><button class="btn p">+ Dodaj</button></div>
+      <div class="work">
+        <div class="list">
+          <div class="lhead"><h2>Wystąpienia — listopad 2026</h2><span class="sub">wszystkie</span></div>
+          <div class="group">
+            <div class="gh"><span>✓ Rozliczone i pominięte</span><span class="cnt">2</span></div>
+            <div class="row sel"><span class="n">Kino — listopad 2026<small>jednorazowe · 14 lis 2026 · pominięte (to nie zapłacone 0,00 PLN)</small></span><span class="badge">Pominięte</span><span class="amt none">Pominięte</span></div>
+            <div class="row"><span class="n">Internet — listopad 2026<small>15 lis 2026 · rozliczone automatycznie</small></span><span class="badge ok">✓ Rozliczone automatycznie</span><span class="amt">59,90 PLN</span></div>
+            <div class="gh"><span>◷ Należne</span><span class="cnt">1</span></div>
+            <div class="row"><span class="n">Prąd — listopad 2026<small>12 lis 2026 · Karta •• 4242</small></span><span class="badge due">● Należne</span><span class="amt">139,00 PLN</span></div>
+          </div>
+        </div>
+        <aside class="insp" aria-label="Inspektor wystąpienia">
+          <div class="phead">
+            <div class="tt"><b>Kino — listopad 2026</b><span class="badge">Pominięte</span></div>
+            <button type="button" class="iconbtn" aria-label="Więcej" aria-haspopup="menu" aria-expanded="true" aria-controls="occ-menu-light">···</button>
+            <button type="button" class="iconbtn" aria-label="Zamknij">✕</button>
+            <div class="menu" id="occ-menu-light" role="menu">
+              <button type="button" class="mi on" role="menuitem">Edytuj</button>
+              <button type="button" class="mi" role="menuitem">Wznów</button>
+              <div class="sep"></div>
+              <button type="button" class="mi danger" role="menuitem">Usuń</button>
+            </div>
+          </div>
+          <div class="pbody">
+            <div class="prop"><span class="k">Kwota</span><span class="v">Pominięte — to nie jest zapłacone 0,00 PLN</span></div>
+            <div class="prop"><span class="k">Termin</span><span class="v">14 listopada 2026 (czas lokalny)</span></div>
+            <div class="prop"><span class="k">Typ</span><span class="v">Jednorazowe · bez usługi</span></div>
+            <div class="prop"><span class="k">Tagi</span><span class="v tags"><span class="tag">rozrywka</span></span></div>
+            <div class="sect">
+              <h4>Dokumenty usługi</h4>
+              <div class="docrow"><span class="n">Brak — wystąpienie jednorazowe</span></div>
+            </div>
+            <div class="attach-dock">
+              <h4>Załączniki wystąpienia · dokowane nad stopką</h4>
+              <div class="docrow"><span class="n">Bilet.pdf</span><span class="m">PDF</span><button class="btn sm">Pobierz</button><button class="btn sm">Odłącz</button></div>
+            </div>
+          </div>
+          <div class="pfoot"><span class="spacer"></span><button class="btn">Zamknij</button></div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="lbl">3. Desktop, jasny: edycja kwoty, terminu i notatki w panelu (czyste zamknięcie bez pytania)</div>
+<div class="frame t-light">
+  <div class="app">
+    <aside class="side">
+      <div class="brand">Velma <span style="font-weight:400;color:var(--muted)">▾ Płatności</span></div>
+      <button type="button" class="nav on">Dashboard</button>
+      <button type="button" class="nav">Sesja rozliczania</button>
+      <button type="button" class="nav">Usługi</button>
+      <button type="button" class="nav">Metody płatności</button>
+      <div class="sec">Ogólne</div>
+      <button type="button" class="nav">Tagi</button>
+      <button type="button" class="nav">Ustawienia</button>
+    </aside>
+    <div class="col">
+      <div class="top"><div class="search">Szukaj usług, wystąpień, płatności…</div><button class="btn p">+ Dodaj</button></div>
+      <div class="work">
+        <div class="list">
+          <div class="lhead"><h2>Wystąpienia — grudzień 2026 i zaległe</h2><span class="sub">edycja w panelu obok</span></div>
+          <div class="group">
+            <div class="gh"><span>! Przeterminowane</span><span class="cnt">2</span></div>
+            <div class="row sel"><span class="n">Prąd — grudzień 2026<small>12 gru 2026 · edytowane</small></span><span class="badge late">! 4 dni</span><span class="amt">144,66 PLN</span></div>
+            <div class="row"><span class="n">Woda — listopad 2026<small>28 lis 2026</small></span><span class="badge late">! Przeterminowane</span><span class="amt">89,00 PLN</span></div>
+          </div>
+        </div>
+        <aside class="insp" aria-label="Edycja wystąpienia">
+          <div class="phead"><div class="tt"><b>Edytuj wystąpienie</b></div><button type="button" class="iconbtn" aria-label="Zamknij">✕</button></div>
+          <div class="pbody">
+            <div class="field"><label>Kwota</label><div class="row2"><div class="inp">144,66</div><div class="inp cur">PLN ▾</div></div><div class="help">Pusta kwota oznacza „nieznana”, nigdy 0,00 PLN. Zero jest zachowane jako 0,00 PLN.</div></div>
+            <div class="field"><label>Termin (data lokalna)</label><div class="inp">12 gru 2026</div></div>
+            <div class="field"><label>Notatka</label><div class="area">Zapłacone przelewem z konta głównego; potwierdzenie w załączniku.</div></div>
+            <div class="closecheck"><b>Zamykanie formularza</b>Czysty szkic zamyka się od razu, bez pytania. Pytanie pojawia się tylko po rzeczywistej zmianie któregoś pola.</div>
+          </div>
+          <div class="pfoot"><button class="btn">Anuluj</button><span class="spacer"></span><button class="btn p">Zapisz zmiany</button></div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="lbl">4. Desktop, jasny: modal „Rozlicz” — w stopce tylko „Anuluj” i „Zapłacone”</div>
+<div class="frame t-light">
+  <div class="app">
+    <aside class="side">
+      <div class="brand">Velma <span style="font-weight:400;color:var(--muted)">▾ Płatności</span></div>
+      <button type="button" class="nav on">Dashboard</button>
+      <button type="button" class="nav">Sesja rozliczania</button>
+      <button type="button" class="nav">Usługi</button>
+      <button type="button" class="nav">Metody płatności</button>
+      <div class="sec">Ogólne</div>
+      <button type="button" class="nav">Tagi</button>
+      <button type="button" class="nav">Ustawienia</button>
+    </aside>
+    <div class="col">
+      <div class="top"><div class="search">Szukaj usług, wystąpień, płatności…</div><button class="btn p">+ Dodaj</button></div>
+      <div class="work">
+        <div class="list">
+          <div class="lhead"><h2>Wystąpienia — grudzień 2026</h2></div>
+          <div class="group"><div class="row sel"><span class="n">Prąd — grudzień 2026<small>12 gru 2026</small></span><span class="badge late">! 4 dni</span><span class="amt">144,66 PLN</span></div><div class="row"><span class="n">Internet — grudzień 2026<small>20 gru 2026</small></span><span class="badge due">● Należne</span><span class="amt">59,90 PLN</span></div></div>
+        </div>
+        <aside class="insp" aria-label="Inspektor wystąpienia">
+          <div class="phead"><div class="tt"><b>Prąd — grudzień 2026</b><span class="badge late">! Przeterminowane</span></div><button type="button" class="iconbtn" aria-label="Więcej" aria-haspopup="menu" aria-expanded="false">···</button><button type="button" class="iconbtn" aria-label="Zamknij">✕</button></div>
+          <div class="pbody">
+            <div class="prop"><span class="k">Kwota</span><span class="v amount">144,66 PLN</span></div>
+            <div class="prop"><span class="k">Termin</span><span class="v">12 grudnia 2026 (czas lokalny)</span></div>
+            <div class="prop"><span class="k">Usługa</span><span class="v">Prąd · Karta •• 4242 · Ręczny</span></div>
+            <div class="attach-dock"><h4>Załączniki wystąpienia · dokowane nad stopką</h4><div class="docrow"><span class="n">Faktura_12_2026.pdf</span><span class="m">PDF</span><button class="btn sm">Pobierz</button></div></div>
+          </div>
+          <div class="pfoot"><button class="btn">Pomiń</button><span class="spacer"></span><button class="btn p">Rozlicz</button></div>
+        </aside>
+      </div>
+      <div class="dim"></div>
+      <div class="modal" role="dialog" aria-label="Rozlicz wystąpienie">
+        <div class="mh">Rozlicz wystąpienie</div>
+        <div class="mb">
+          <div><b style="color:var(--heading)">Prąd — grudzień 2026</b><div class="help">Termin: 12 grudnia 2026 (czas lokalny)</div></div>
+          <div class="field"><label>Kwota</label><div class="row2"><div class="inp">144,66</div><div class="inp cur">PLN ▾</div></div></div>
+          <div class="field"><label>Data zapłaty (lokalna)</label><div class="inp">16 gru 2026</div></div>
+          <div class="help">Kwota jest wiążąca dla tego wystąpienia; zmiana kwoty usługi nie zmienia już zapisanej historii.</div>
+        </div>
+        <div class="mf"><button class="btn">Anuluj</button><button class="btn p">Zapłacone</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="lbl">5. Telefon: arkusz szczegółów nad nawigacją (ciemny), arkusz „Rozlicz” (jasny), osobna trasa edycji (jasny)</div>
+<div class="phones">
+  <div class="phone t-dark">
+    <div class="ptop"><button type="button" class="ico left" aria-label="Wróć">‹</button><span class="ttl">Wystąpienia</span><button type="button" class="ico" aria-label="Więcej" aria-haspopup="menu" aria-expanded="false">···</button></div>
+    <div class="pbg"><div class="ghost"></div><div class="ghost"></div><div class="ghost"></div></div>
+    <div class="sheet">
+      <div class="grab"></div>
+      <div class="sh"><div class="tt"><b>Prąd — grudzień 2026</b><span class="badge late">! Przeterminowane</span></div><button type="button" class="iconbtn" style="width:44px;height:44px" aria-label="Więcej" aria-haspopup="menu" aria-expanded="false">···</button></div>
+      <div class="sbody">
+        <div class="prop"><span class="k">Kwota</span><span class="v amount">144,66 PLN</span></div>
+        <div class="prop"><span class="k">Termin</span><span class="v">12 grudnia 2026 (czas lokalny)</span></div>
+        <div class="prop"><span class="k">Usługa</span><span class="v">Prąd · Karta •• 4242 · Ręczny</span></div>
+        <div class="sect"><h4>Dokumenty usługi</h4><div class="docrow"><span class="n">Umowa.pdf</span><button class="btn sm">Pobierz</button></div></div>
+        <div class="attach-dock">
+          <h4>Załączniki wystąpienia · dokowane nad stopką</h4>
+          <div class="docrow"><span class="n">Faktura_12_2026.pdf</span><button class="btn sm">Pobierz</button></div>
+        </div>
+      </div>
+      <div class="sfoot"><button class="btn">Pomiń</button><button class="btn p">Rozlicz</button></div>
+    </div>
+    <div class="pfoot"><button type="button" class="pfi">▣<br>Dziś</button><button type="button" class="addb" aria-label="Dodaj">+</button><button type="button" class="pfi on">⋯<br>Więcej</button></div>
+  </div>
+
+  <div class="phone t-light">
+    <div class="ptop"><button type="button" class="ico left" aria-label="Wróć">‹</button><span class="ttl">Wystąpienia</span><button type="button" class="ico" aria-label="Więcej" aria-haspopup="menu" aria-expanded="false">···</button></div>
+    <div class="pbg"><div class="ghost"></div><div class="ghost"></div><div class="ghost"></div></div>
+    <div class="sheet" style="bottom:0;max-height:calc(100% - 56px);border-radius:16px 16px 0 0">
+      <div class="grab"></div>
+      <div class="sh"><div class="tt"><b>Rozlicz wystąpienie</b></div></div>
+      <div class="modal-fields" style="padding-bottom:0">
+        <div><b style="color:var(--heading)">Prąd — grudzień 2026</b><div class="help">Termin: 12 grudnia 2026 (czas lokalny)</div></div>
+        <div class="field"><label>Kwota</label><div class="row2"><div class="inp">144,66</div><div class="inp cur">PLN ▾</div></div></div>
+        <div class="field"><label>Data zapłaty (lokalna)</label><div class="inp">16 gru 2026</div></div>
+      </div>
+      <div class="sfoot" style="margin-top:auto"><button class="btn">Anuluj</button><button class="btn p">Zapłacone</button></div>
+    </div>
+  </div>
+
+  <div class="phone t-light">
+    <div class="ptop"><button type="button" class="ico left" aria-label="Wróć">‹</button><span class="ttl">Edytuj wystąpienie</span></div>
+    <div class="pfull" style="top:56px;bottom:128px">
+      <div class="field"><label>Kwota</label><div class="row2"><div class="inp">144,66</div><div class="inp cur">PLN ▾</div></div><div class="help">Pusta kwota = nieznana; zero zostaje jako 0,00 PLN.</div></div>
+      <div class="field"><label>Termin (data lokalna)</label><div class="inp">12 gru 2026</div></div>
+      <div class="field"><label>Notatka</label><div class="area">Zapłacone przelewem z konta głównego; potwierdzenie w załączniku.</div></div>
+      <div class="help">Osobna trasa edycji na telefonie; czysta zamyka się bez pytania, brudna pyta raz o utratę zmian.</div>
+    </div>
+    <div class="pfootbar" style="bottom:64px"><button class="btn">Anuluj</button><button class="btn p">Zapisz zmiany</button></div>
+    <div class="pfoot"><button type="button" class="pfi">▣<br>Dziś</button><button type="button" class="addb" aria-label="Dodaj">+</button><button type="button" class="pfi on">⋯<br>Więcej</button></div>
+  </div>
+</div>
+
+<div class="lbl">6. Stany: projekcja bez rozliczenia, puste pola ukryte, inne statusy, zamykanie formularzy</div>
+<div class="states t-light">
+  <div class="statebox">
+    <b>Projekcja „Zaplanowane” — bez akcji rozliczenia</b>
+    <div class="box">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="display:inline;margin:0">Internet — styczeń 2027</b><span class="badge proj">Projekcja</span></div>
+      <div>Termin: 20 stycznia 2027 (czas lokalny) · Kwota: 59,90 PLN · Usługa: Internet · Karta •• 4242</div>
+      <div style="margin-top:4px;color:#62626F">To projekcja — wystąpienie jeszcze nie istnieje. Brak przycisku „Rozlicz”, brak edycji, pominięcia i usunięcia; projekcje stoją obok rzeczywistych wystąpień.</div>
+    </div>
+  </div>
+  <div class="statebox">
+    <b>Puste pola opcjonalne ukryte</b>
+    Wystąpienie bez notatki, bez tagów i bez załączników nie pokazuje wierszy „Notatka: —”, „Tagi: brak” ani pustej sekcji; widać tylko pola z wartością. Jeden nagłówek i jeden status w nagłówku.
+  </div>
+  <div class="statebox">
+    <b>Rozliczone i pominięte — brak „Rozlicz”</b>
+    <div class="box">
+      <div>PAID_MANUAL / AUTO_SETTLED: kwota i waluta zapisane, menu: Edytuj, Wznów; Usuń tylko dla jednorazowych.</div>
+      <div style="margin-top:4px">SKIPPED: „Pominięte” to nie zapłacone 0,00 PLN; menu: Edytuj, Wznów, Usuń (jednorazowe).</div>
+      <div style="margin-top:4px">AWAITING_INVOICE: brak terminu, kwota pusta (nie 0,00 PLN), przycisk „Uzupełnij” na liście; nadal nierozliczone, więc „Rozlicz” jest dostępne.</div>
+    </div>
+  </div>
+  <div class="statebox">
+    <b>Zamykanie formularzy</b>
+    <div class="box">Czysty formularz: zamyka się od razu, bez pytania (Esc, „Anuluj” albo klik poza panelem/arkuszem).</div>
+    <div class="box">Rzeczywista utrata zmian: jedno pytanie „Niezapisane zmiany. Zamknąć bez zapisywania?” z akcjami „Wróć do edycji” i „Zamknij bez zapisywania”.</div>
+  </div>
+  <div class="statebox">
+    <b>Daty lokalne</b>
+    Wszystkie daty terminu, okresu i zapłaty są pokazywane w strefie osoby („czas lokalny”), bez przeliczania na UTC; „dziś” pochodzi z daty biznesowej.
+  </div>
+  <div class="statebox">
+    <b>Załączniki wystąpienia ≠ dokumenty usługi</b>
+    „Dokumenty usługi” należą do usługi i nie znika razem z wystąpieniem; „Załączniki wystąpienia” są osobno i dokowane nad stopką (desktop) albo nad stopką arkusza (telefon).
+  </div>
+</div>
+</body>
+</html>
