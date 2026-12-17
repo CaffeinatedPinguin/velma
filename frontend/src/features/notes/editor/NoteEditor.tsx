@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { NoteResponse } from '../../../shared/api/generated/types'
 import { DiscardChangesDialog, MOBILE_QUERY, useHidePhoneFooter } from '../../../shared/ui'
+import { NoteAttachments } from '../components/NoteAttachments'
 import { NoteDeleteDialog } from '../components/NoteDeleteDialog'
 import { draftFromNote, EMPTY_NOTE_DRAFT } from '../model'
 import styles from '../notes.module.css'
@@ -171,6 +172,11 @@ export function NoteEditor({
       <EditorHeader model={model} phone={isPhone} />
       <NoteEditorFields model={model} />
       {model.saveError === null ? null : <SaveError onRetry={model.submit} />}
+      {note === null || create ? null : (
+        <div className={styles.editorAttachments}>
+          <NoteAttachments key={note.id} note={note} />
+        </div>
+      )}
       <EditorFooter model={model} />
       <EditorDialogs model={model} note={note} onClose={onClose} onDeleted={onDeleted} />
     </div>

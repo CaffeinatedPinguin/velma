@@ -8,6 +8,7 @@ import { useNote, useNoteLists, useNoteTags } from '../api/notes.queries'
 import { formatNoteDate } from '../format'
 import { noteTitleText, utf16Offset } from '../model'
 import styles from '../notes.module.css'
+import { NoteAttachments } from './NoteAttachments'
 import { NoteMenu } from './NoteMenu'
 import { useNoteMenuItems } from './noteMenuItems'
 import type { NoteActions } from './noteActions'
@@ -140,6 +141,9 @@ function DetailBody({ note, highlight }: DetailBodyProps): ReactElement {
         content={note.content}
         highlight={highlight?.noteId === note.id ? highlight : null}
       />
+      <div className={styles.detailAttachments}>
+        <NoteAttachments key={note.id} note={note} />
+      </div>
     </div>
   )
 }

@@ -291,6 +291,13 @@
   overflow-wrap: anywhere;
 }
 
+.detailAttachments {
+  margin-top: 1rem;
+  padding-top: 0.625rem;
+  padding-bottom: 0.75rem;
+  border-top: 1px solid var(--app-color-border-soft);
+}
+
 .appendedMark {
   border-radius: 0.125rem;
   background: var(--app-color-selected);
@@ -361,6 +368,15 @@
   min-height: 0;
   padding: 1rem 1.25rem 0;
   overflow: auto;
+}
+
+.editorAttachments {
+  flex: none;
+  max-height: 12rem;
+  padding: 0.625rem 1rem 0.75rem;
+  overflow: auto;
+  border-top: 1px solid var(--app-color-border-soft);
+  background: var(--app-color-surface);
 }
 
 .editorFooter {
