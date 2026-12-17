@@ -8,12 +8,12 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/** The OpenAPI operation of searching the caller's notes and tags (ADR 0004). */
+/** The OpenAPI operation of searching the caller's notes, tags, tasks and task lists (ADR 0004). */
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
-@Operation(operationId = "searchAll", summary = "Search notes and tags of the authenticated person")
+@Operation(operationId = "searchAll", summary = "Search notes, tags, tasks and task lists of the authenticated person")
 @ApiResponses({
-    @ApiResponse(responseCode = "200", description = "The matching notes and tags of the person."),
+    @ApiResponse(responseCode = "200", description = "The matching notes, tags, tasks and task lists of the person."),
     @ApiResponse(responseCode = "400", description = "The search query or note filter is invalid.")
 })
 @interface SearchOperation {}

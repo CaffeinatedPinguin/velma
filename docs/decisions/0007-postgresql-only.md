@@ -129,6 +129,9 @@ bez zmian (D3, D20).
 | Indeks GIN trygramowy na `lower(name)` tagów | `server/src/main/resources/db/changelog/changes/0031-search-indexes.xml` | Zastąp indeksem odpowiednim dla wyrażenia lub usuń, jeśli plan zapytań nie z niego korzysta. |
 | Natywne `UUID` i `TIMESTAMPTZ` tabeli załączników notatek | `server/src/main/resources/db/changelog/changes/0031-note-attachment.xml` | Użyj typów UUID i znaczników czasu nowej bazy, zachowując klucze obce i unikalność pary notatka–plik. |
 | Natywne `UUID` i `TIMESTAMPTZ` tabeli załączników zadań | `server/src/main/resources/db/changelog/changes/0033-task-attachment.xml` | Użyj typów UUID i znaczników czasu nowej bazy, zachowując klucze obce i unikalność pary zadanie–plik. |
+| Indeks GIN trygramowy na `lower(title)` zadań | `server/src/main/resources/db/changelog/changes/0034-task-search-indexes.xml` | Zastąp indeksem odpowiednim dla wyrażenia lub usuń, jeśli plan zapytań nie z niego korzysta. |
+| Indeks GIN trygramowy na `lower(description)` zadań | `server/src/main/resources/db/changelog/changes/0034-task-search-indexes.xml` | Zastąp indeksem odpowiednim dla wyrażenia lub usuń, jeśli plan zapytań nie z niego korzysta. |
+| Indeks GIN trygramowy na `lower(name)` list zadań | `server/src/main/resources/db/changelog/changes/0034-task-search-indexes.xml` | Zastąp indeksem odpowiednim dla wyrażenia lub usuń, jeśli plan zapytań nie z niego korzysta. |
 
 ## Migracja na inną bazę
 

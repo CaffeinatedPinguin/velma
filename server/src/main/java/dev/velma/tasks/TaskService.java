@@ -3,7 +3,6 @@ package dev.velma.tasks;
 import dev.velma.identity.PersonId;
 import dev.velma.identity.profile.ProfileService;
 import dev.velma.identity.profile.TimeZoneNames;
-import dev.velma.tasks.internal.TaskListing;
 import dev.velma.tasks.internal.TaskPageStore;
 import dev.velma.tasks.internal.TaskStore;
 import dev.velma.web.ApiException;
@@ -14,7 +13,6 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 
 /** The public task service: one person's tasks, their tags, list and schedule. */
@@ -64,10 +62,7 @@ public class TaskService {
     /** One page of the person's tasks under the validated filters; a plain read logs nothing. */
     public PageResponse<Task> list(PersonId person, TaskFilter filter, PageQuery query) {
         var zone = profiles.effectiveZone(person);
-        TaskListing listing = TaskListing.of(person, filter, zone);
-        Page<Task> page = pages.page(person, listing, query);
-        return new PageResponse<>(
-                page.getContent(), page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages());
+        return pages.list(person, filter, zone, query);
     }
 
     /** The task of the person; empty for a missing or another person's task. */

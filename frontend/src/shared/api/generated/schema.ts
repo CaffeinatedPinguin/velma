@@ -450,7 +450,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Search notes and tags of the authenticated person */
+        /** Search notes, tags, tasks and task lists of the authenticated person */
         get: operations["searchAll"];
         put?: never;
         post?: never;
@@ -1308,6 +1308,10 @@ export interface components {
             notes: components["schemas"]["SearchNoteResponse"][];
             /** @description The matching tags of the person */
             tags: components["schemas"]["SearchTagResponse"][];
+            /** @description The matching task lists of the person */
+            taskLists: components["schemas"]["SearchTaskListResponse"][];
+            /** @description The matching tasks of the person */
+            tasks: components["schemas"]["SearchTaskResponse"][];
         };
         SearchTagResponse: {
             /** @description The palette token of the tag; null means no color */
@@ -1328,6 +1332,63 @@ export interface components {
              * @example 4
              */
             usageCount: number;
+        };
+        SearchTaskListResponse: {
+            /** @description Whether the list is archived */
+            archived: boolean;
+            /**
+             * Format: uuid
+             * @description The task list id
+             */
+            id: string;
+            /**
+             * @description The stored task list name
+             * @example Praca
+             */
+            name: string;
+            /**
+             * Format: int32
+             * @description The dense 1-based position in the person's catalog
+             * @example 1
+             */
+            position: number;
+        };
+        SearchTaskResponse: {
+            /** @description Whether the task is archived */
+            archived: boolean;
+            /**
+             * Format: date-time
+             * @description The moment the task was archived; null means not archived
+             */
+            archivedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description The moment the task was created
+             */
+            createdAt: string;
+            /** @description The stored plain-text description */
+            description?: string | null;
+            /**
+             * Format: date
+             * @description The day the deadline falls on; null when the task has no deadline
+             */
+            dueDay?: string | null;
+            /**
+             * Format: uuid
+             * @description The task id
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description The owning task list; null means the Inbox
+             */
+            listId?: string | null;
+            /** @description Whether the deadline has passed, computed on every read */
+            overdue: boolean;
+            /** @description The ids of the attached tags */
+            tagIds: string[];
+            /** @description The stored task title */
+            title: string;
         };
         SessionResponse: {
             /** Format: date-time */
@@ -3709,7 +3770,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The matching notes and tags of the person. */
+            /** @description The matching notes, tags, tasks and task lists of the person. */
             200: {
                 headers: {
                     [name: string]: unknown;

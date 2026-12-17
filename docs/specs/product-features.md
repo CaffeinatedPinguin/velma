@@ -111,10 +111,12 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - `GET /api/v1/search?q=` z `q` o długości 1–200 znaków; pusty `q` zwraca puste sekcje, a dłuższy
   niż 200 znaków = 400. Zakres notatek wybierają `listId` albo `inbox=true` (razem = 400, brak =
   wszystkie listy i Skrzynka).
-- Wynik ma sekcje: notatki (tytuł, treść), tagi (nazwa), od fali 4e także zadania (tytuł, opis,
-  znacznik przeterminowania) i listy (nazwa). Każda sekcja jest ograniczona limitem z konfiguracji
-  serwera i posortowana stabilnie (notatki po czasie zmiany malejąco, tagi po nazwie rosnąco, remisy
-  rozstrzyga id).
+- Wynik ma sekcje: notatki (tytuł, treść), tagi (nazwa), zadania (tytuł, opis, lista, dzień terminu,
+  znacznik przeterminowania i archiwizacji) i listy zadań (nazwa, znacznik archiwizacji). Każda
+  sekcja jest ograniczona limitem z konfiguracji serwera i posortowana stabilnie (notatki i zadania
+  po czasie zmiany malejąco, tagi i listy po nazwie rosnąco, remisy rozstrzyga id).
+- Zadania dopasowują `lower(title)` i `lower(description)`, a `listId` ogranicza sekcję zadań do
+  jednej listy jeszcze przed sortowaniem i limitem; listy zadań dopasowują `lower(name)`.
 - Dopasowanie bez rozróżniania wielkości liter, „zawiera”. Znaki `%`, `_`, ukośnik wsteczny i apostrof w zapytaniu są
   zwykłymi znakami.
 - Tokeny `#nazwa` w zapytaniu to filtry tagów łączone AND (porównywane po `lower(trim)`, powtórzenia

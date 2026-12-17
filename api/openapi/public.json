@@ -883,9 +883,23 @@
               "$ref" : "#/components/schemas/SearchTagResponse"
             },
             "type" : "array"
+          },
+          "taskLists" : {
+            "description" : "The matching task lists of the person",
+            "items" : {
+              "$ref" : "#/components/schemas/SearchTaskListResponse"
+            },
+            "type" : "array"
+          },
+          "tasks" : {
+            "description" : "The matching tasks of the person",
+            "items" : {
+              "$ref" : "#/components/schemas/SearchTaskResponse"
+            },
+            "type" : "array"
           }
         },
-        "required" : [ "notes", "tags" ],
+        "required" : [ "notes", "tags", "taskLists", "tasks" ],
         "type" : "object"
       },
       "SearchTagResponse" : {
@@ -916,6 +930,87 @@
           }
         },
         "required" : [ "id", "name", "usageCount" ],
+        "type" : "object"
+      },
+      "SearchTaskListResponse" : {
+        "properties" : {
+          "archived" : {
+            "description" : "Whether the list is archived",
+            "type" : "boolean"
+          },
+          "id" : {
+            "description" : "The task list id",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "The stored task list name",
+            "example" : "Praca",
+            "type" : "string"
+          },
+          "position" : {
+            "description" : "The dense 1-based position in the person's catalog",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "archived", "id", "name", "position" ],
+        "type" : "object"
+      },
+      "SearchTaskResponse" : {
+        "properties" : {
+          "archived" : {
+            "description" : "Whether the task is archived",
+            "type" : "boolean"
+          },
+          "archivedAt" : {
+            "description" : "The moment the task was archived; null means not archived",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "createdAt" : {
+            "description" : "The moment the task was created",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "description" : {
+            "description" : "The stored plain-text description",
+            "type" : [ "string", "null" ]
+          },
+          "dueDay" : {
+            "description" : "The day the deadline falls on; null when the task has no deadline",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "description" : "The task id",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "listId" : {
+            "description" : "The owning task list; null means the Inbox",
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "overdue" : {
+            "description" : "Whether the deadline has passed, computed on every read",
+            "type" : "boolean"
+          },
+          "tagIds" : {
+            "description" : "The ids of the attached tags",
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "title" : {
+            "description" : "The stored task title",
+            "type" : "string"
+          }
+        },
+        "required" : [ "archived", "createdAt", "id", "overdue", "tagIds", "title" ],
         "type" : "object"
       },
       "SessionResponse" : {
@@ -3886,7 +3981,7 @@
                 }
               }
             },
-            "description" : "The matching notes and tags of the person."
+            "description" : "The matching notes, tags, tasks and task lists of the person."
           },
           "400" : {
             "content" : {
@@ -3909,7 +4004,7 @@
             "description" : "Authentication is required."
           }
         },
-        "summary" : "Search notes and tags of the authenticated person",
+        "summary" : "Search notes, tags, tasks and task lists of the authenticated person",
         "tags" : [ "search" ]
       }
     },

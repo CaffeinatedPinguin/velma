@@ -42,4 +42,5 @@
   <include file="db/changelog/changes/0031-api-token.xml"/>
   <include file="db/changelog/changes/0032-revoke-tokens-on-reset.xml"/>
   <include file="db/changelog/changes/0033-task-attachment.xml"/>
+  <include file="db/changelog/changes/0034-task-search-indexes.xml"/>
 </databaseChangeLog>
