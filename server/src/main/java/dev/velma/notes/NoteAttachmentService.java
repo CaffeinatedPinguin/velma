@@ -54,13 +54,6 @@ public class NoteAttachmentService {
         log.info("Detached file {} from note {} of person {}.", fileId, noteId, person.value());
     }
 
-    /** Removes the files whose note was deleted after the link rows were cascaded away. */
-    public void detachAfterNoteDeletion(PersonId person, List<UUID> fileIds) {
-        for (UUID fileId : fileIds) {
-            files.find(person, fileId).ifPresent(stored -> files.detach(person, stored, () -> {}));
-        }
-    }
-
     private static NoteAttachment toAttachment(StoredFile file) {
         return new NoteAttachment(
                 file.id(), file.originalName(), file.contentType(), file.sizeBytes(), file.createdAt());

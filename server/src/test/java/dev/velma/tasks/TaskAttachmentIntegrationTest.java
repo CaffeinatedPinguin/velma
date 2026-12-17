@@ -43,6 +43,8 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -289,6 +291,54 @@ class TaskAttachmentIntegrationTest extends SecurityIntegrationTest {
         assertThat(firstDownload.statusCode()).isEqualTo(404);
         assertThat(secondDownload.statusCode()).isEqualTo(404);
         assertThat(otherDownload.body()).isEqualTo(PNG);
+    }
+
+    @Test
+    void aRolledBackTaskDeleteKeepsAttachmentsAndARetryRemovesThem() throws Exception {
+        // given
+        Person owner = person("task-attachment-delete-rollback-" + UUID.randomUUID());
+        UUID taskId = taskOf(owner).id();
+        StorageProbe storage = storage();
+        UUID firstFile = uploadedFileId(callUpload(owner, taskId, "one.png", PNG));
+        Path firstContent = contentPathOf(storage);
+        UUID secondFile = uploadedFileId(callUpload(owner, taskId, "two.png", PNG));
+        Path secondContent = contentPathOf(storage);
+        TransactionTemplate transaction = new TransactionTemplate(bean(PlatformTransactionManager.class));
+
+        // when
+        assertThatThrownBy(() -> transaction.executeWithoutResult(status -> {
+                    bean(TaskService.class).delete(owner.id(), taskId);
+                    throw new IllegalStateException("rollback");
+                }))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("rollback");
+
+        // then
+        assertStatus(callGetTask(owner, taskId), 200);
+        assertThat(attachmentLinks(taskId)).isEqualTo(2L);
+        assertThat(storedFiles(owner)).isEqualTo(2L);
+        assertThat(firstContent).exists();
+        assertThat(secondContent).exists();
+        HttpResponse<byte[]> firstRemaining = download(owner, firstFile);
+        HttpResponse<byte[]> secondRemaining = download(owner, secondFile);
+        assertThat(firstRemaining.statusCode()).isEqualTo(200);
+        assertThat(secondRemaining.statusCode()).isEqualTo(200);
+        assertThat(firstRemaining.body()).isEqualTo(PNG);
+        assertThat(secondRemaining.body()).isEqualTo(PNG);
+
+        // when
+        MvcResult deletion = callDeleteTask(owner, taskId);
+
+        // then
+        assertStatus(deletion, 204);
+        assertThat(attachmentLinks(taskId)).isZero();
+        assertThat(storedFiles(owner)).isZero();
+        assertThat(firstContent).doesNotExist();
+        assertThat(secondContent).doesNotExist();
+        HttpResponse<byte[]> firstDownload = download(owner, firstFile);
+        HttpResponse<byte[]> secondDownload = download(owner, secondFile);
+        assertThat(firstDownload.statusCode()).isEqualTo(404);
+        assertThat(secondDownload.statusCode()).isEqualTo(404);
     }
 
     @Test

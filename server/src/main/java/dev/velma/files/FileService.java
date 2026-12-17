@@ -12,12 +12,14 @@ import java.io.UncheckedIOException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /** The attachment workflow shared by the modules that own a parent record. */
@@ -86,6 +88,27 @@ public class FileService {
         }
     }
 
+    /**
+     * Removes the metadata of the owner's files inside the caller's transaction and deletes their
+     * content only after that transaction commits; a rollback keeps both metadata and content.
+     * Files of another owner are ignored, matching {@link #find}.
+     */
+    public void detachAll(PersonId owner, List<UUID> fileIds) {
+        requireActiveTransaction();
+        List<StoredFile> removed = store.removeAll(owner, fileIds);
+        if (removed.isEmpty()) {
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                for (StoredFile file : removed) {
+                    deleteDetachedContentQuietly(file);
+                }
+            }
+        });
+    }
+
     public Optional<StoredFile> find(PersonId owner, UUID id) {
         return store.find(owner, id);
     }
@@ -129,6 +152,13 @@ public class FileService {
         }
     }
 
+    private static void requireActiveTransaction() {
+        if (!TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException(
+                    "Attachment metadata must be removed inside the transaction of its parent.");
+        }
+    }
+
     private byte[] readContent(InputStream content) {
         long limit = properties.maxSize().toBytes();
         try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
@@ -162,6 +192,14 @@ public class FileService {
             storage.delete(storageKey);
         } catch (UncheckedIOException | IllegalArgumentException exception) {
             log.warn("Could not delete the stored content after a failed link", exception);
+        }
+    }
+
+    private void deleteDetachedContentQuietly(StoredFile file) {
+        try {
+            storage.delete(file.storageKey());
+        } catch (UncheckedIOException | IllegalArgumentException exception) {
+            log.warn("Could not delete the content of stored file {}", file.id(), exception);
         }
     }
 }

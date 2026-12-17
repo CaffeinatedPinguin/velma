@@ -31,9 +31,9 @@ public class TaskService {
 
     private final TaskPageStore pages;
 
-    private final TaskAttachmentService attachments;
-
     private final ProfileService profiles;
+
+    private final TaskDeletionService deletion;
 
     /** Creates a task without a kanban column in the effective zone of the person. */
     public Task create(PersonId person, TaskDraft draft) {
@@ -109,15 +109,11 @@ public class TaskService {
 
     /**
      * Removes the task physically; its tag assignments, occurrence statuses and attachment links go
-     * through the database cascade, then the files of the task are detached from metadata and storage.
+     * through the database cascade and its attachment metadata is removed in the same transaction,
+     * with the stored content cleaned after commit.
      */
     public void delete(PersonId person, UUID id) {
-        var fileIds = store.delete(person, id).orElseThrow(() -> {
-            log.info("Rejected a delete: task {} of person {} does not exist.", id, person.value());
-            return TaskError.TASK_NOT_FOUND.exception();
-        });
-        attachments.detachAfterTaskDeletion(person, fileIds);
-        log.info("Deleted task {} of person {}.", id, person.value());
+        deletion.delete(person, id);
     }
 
     /** Marks the task completed; an archived task is a conflict and a repeating task cannot be completed. */

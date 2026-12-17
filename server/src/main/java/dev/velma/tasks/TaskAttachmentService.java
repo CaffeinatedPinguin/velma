@@ -54,13 +54,6 @@ public class TaskAttachmentService {
         log.info("Detached file {} from task {} of person {}.", fileId, taskId, person.value());
     }
 
-    /** Removes the files whose task was deleted after the link rows were cascaded away. */
-    public void detachAfterTaskDeletion(PersonId person, List<UUID> fileIds) {
-        for (UUID fileId : fileIds) {
-            files.find(person, fileId).ifPresent(stored -> files.detach(person, stored, () -> {}));
-        }
-    }
-
     private static TaskAttachment toAttachment(StoredFile file) {
         return new TaskAttachment(
                 file.id(), file.originalName(), file.contentType(), file.sizeBytes(), file.createdAt());
