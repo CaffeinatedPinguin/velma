@@ -10,7 +10,9 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${VELMA_DB_ADMIN_PASSWORD:?VELMA_DB_ADMIN_PASSWORD must be set}
       # The application role: created once by the init script with the minimal privileges the
-      # server needs (no superuser, no createdb/createrole, only its database and public schema).
+      # server needs (no superuser, no createdb/createrole, only CONNECT on its database and
+      # USAGE/CREATE on public schema; the database owner provisions pg_trgm once). Existing
+      # volumes need the one-time upgrade step in docs/operations/database-upgrade.md.
       VELMA_DB_USER: ${VELMA_DB_USER:?VELMA_DB_USER must be set}
       VELMA_DB_PASSWORD: ${VELMA_DB_PASSWORD:?VELMA_DB_PASSWORD must be set}
     volumes:

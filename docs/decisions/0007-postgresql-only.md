@@ -25,8 +25,9 @@ bez zmian (D3, D20).
 - Nowe miejsce `postgres-only` wymaga nowego wiersza w tabeli „Funkcje tylko PostgreSQL”
   w tym samym pull requeście. `PostgresOnlyRegistryTest` szuka znaczników w `server/src/main/`
   i dla wierszy z tego katalogu sprawdza, że każdy plik ze znacznikiem ma wiersz w tabeli, a każdy
-  plik z tabeli istnieje i ma znacznik. Wiersz `ops/app/postgres/init-app-role.sh` jest
-  dokumentacyjny: test go nie sprawdza, bo skrypt działa poza modułem serwera.
+  plik z tabeli istnieje i ma znacznik. Wiersze `ops/app/postgres/init-app-role.sh` i
+  `ops/app/postgres/upgrade-existing-install.sh` są dokumentacyjne: test ich nie sprawdza, bo
+  skrypty działają poza modułem serwera.
 - **Wyszukiwanie (D20):** szukanie tekstu to `lower(pole) LIKE lower(:wzorzec)` z klauzulą `ESCAPE` (znak ucieczki: ukośnik
   wsteczny) w JPQL
   (wzorzec z `LikePattern.contains`, [0003](0003-persistence-jpa.md)). Przyspiesza je rozszerzenie
@@ -122,7 +123,8 @@ bez zmian (D3, D20).
 | Natywny `TIMESTAMPTZ` kolumn audytu w tabeli tokenów API | `server/src/main/resources/db/changelog/changes/0031-api-token.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
 | Wyzwalacz zmiany hasła (reset administratora lub zmiana własna) unieważnia tokeny API osoby w tej samej transakcji | `server/src/main/resources/db/changelog/changes/0032-revoke-tokens-on-reset.xml` | Zapewnij transakcyjne unieważnienie tokenów API przy każdej zmianie hasła w nowej bazie. |
 | Natywny `UUID` kolumny listy w tabeli notatek | `server/src/main/resources/db/changelog/changes/0030-note-list.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
-| Rola aplikacji z minimalnymi uprawnieniami (`CREATE ROLE`, `GRANT` na schemacie `public` i uprawnienie do tworzenia zaufanych rozszerzeń) | `ops/app/postgres/init-app-role.sh` | Odtwórz role i granty mechanizmem docelowej bazy; konto administracyjne, role i hasło administracyjne są pojęciami PostgreSQL. |
+| Rola aplikacji z minimalnymi uprawnieniami i rozszerzenie `pg_trgm` instalowane przez właściciela bazy (`CREATE ROLE`, `GRANT` na schemacie `public`, bez `CREATE` na bazie) | `ops/app/postgres/init-app-role.sh` | Odtwórz rolę, granty i rozszerzenie mechanizmem docelowej bazy; konto administracyjne, role i hasło administracyjne są pojęciami PostgreSQL. |
+| Jednorazowa aktualizacja istniejącego wolumenu: rozszerzenie `pg_trgm` i odebranie roli aplikacji `CREATE` na bazie | `ops/app/postgres/upgrade-existing-install.sh` | Uruchom odpowiednik aktualizacji jako właściciel bazy docelowej; odtwórz rolę, granty i rozszerzenie mechanizmem docelowej bazy. |
 | Rozszerzenie `pg_trgm` dla wyszukiwania podciągów | `server/src/main/resources/db/changelog/changes/0031-search-indexes.xml` | Zastąp indeksami trygramowymi mechanizmem docelowej bazy albo skorzystaj z wyszukiwania pełnotekstowego. |
 | Indeks GIN trygramowy na `lower(title)` notatek | `server/src/main/resources/db/changelog/changes/0031-search-indexes.xml` | Zastąp indeksem odpowiednim dla wyrażenia lub usuń, jeśli plan zapytań nie z niego korzysta. |
 | Indeks GIN trygramowy na `lower(content)` notatek | `server/src/main/resources/db/changelog/changes/0031-search-indexes.xml` | Zastąp indeksem odpowiednim dla wyrażenia lub usuń, jeśli plan zapytań nie z niego korzysta. |

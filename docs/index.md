@@ -23,6 +23,7 @@ One line per document: `file — what it owns — read when`. Documents are in P
 | [decisions/0012-nginx-edge.md](decisions/0012-nginx-edge.md) | Two images, nginx edge, proxied paths, static headers and cache, client address, TLS before nginx | Deploying, changing nginx or the server's public surface |
 | [decisions/0013-notification-channels.md](decisions/0013-notification-channels.md) | Notification channels: Pushover set per person, encrypted keys, send and failure rules | Notification channel, its settings or secrets |
 | [operations/local-accounts.md](operations/local-accounts.md) | Manual local-account import and bootstrap, including the first administrator | Setting up a local account or administrator role |
+| [operations/database-upgrade.md](operations/database-upgrade.md) | One-time upgrade of existing PostgreSQL volumes for pg_trgm and least-privilege grants | Upgrading an existing deployment or changing the database init scripts |
 
 ## Rules
 
