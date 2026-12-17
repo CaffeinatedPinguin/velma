@@ -4,11 +4,16 @@ import { Outlet, useRouterState } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
 import { useState } from 'react'
 import { useLogout, useMe, useSessionIdentityGuard } from '../../features/auth'
+import { GlobalAppendDialog, NoteCreateHost, NoteRoutePath } from '../../features/notes'
 import { TaskCreateEditor } from '../../features/tasks'
 import { RoutePath } from '../../shared/routing/paths'
+import { DiscardChangesDialog, PhoneFooterContext, usePhoneFooterHidden } from '../../shared/ui'
 import { DesktopAddAction, DesktopSidebar } from './DesktopShell'
 import { MobileFooter, MoreSheet } from './MobileShell'
 import { AddSheet } from './QuickAddSheet'
+import { useTaskDraftProbe } from './taskDraftProbe'
+import { useGlobalEditors } from './useGlobalEditors'
+import type { GlobalEditors } from './useGlobalEditors'
 import styles from './shell.module.css'
 
 // AppShell writes its --app-shell-* variables on :root, so props point at the
@@ -16,15 +21,17 @@ import styles from './shell.module.css'
 // number. The media query stays JS: it decides which chrome is rendered.
 const MOBILE_QUERY = '(max-width: 47.99em)'
 const LIST_PREFIX = `${RoutePath.LISTS}/`
+const NOTE_PREFIX = `${NoteRoutePath.NOTES}/`
 const INBOX_SEGMENT = 'inbox'
 
-function edgeLayout(isMobile: boolean) {
-  return isMobile
-    ? { footer: { height: 'var(--shell-footer-height)' } }
-    : {
-        header: { height: 'var(--shell-header-height)' },
-        navbar: { width: 'var(--shell-navbar-width)', breakpoint: 'sm' as const },
-      }
+function edgeLayout(isMobile: boolean, footerHidden: boolean) {
+  if (!isMobile) {
+    return {
+      header: { height: 'var(--shell-header-height)' },
+      navbar: { width: 'var(--shell-navbar-width)', breakpoint: 'sm' as const },
+    }
+  }
+  return footerHidden ? {} : { footer: { height: 'var(--shell-footer-height)' } }
 }
 
 /** The list the page shows now, so the create editor starts on it; the Inbox has no id. */
@@ -39,11 +46,28 @@ function openListId(pathname: string): string | null {
   return decodeURIComponent(segment)
 }
 
-function ShellHeader({ onAdd }: { readonly onAdd: () => void }): ReactElement {
+function openNoteListId(pathname: string): string | null {
+  if (!pathname.startsWith(NOTE_PREFIX)) {
+    return null
+  }
+  const [segment = ''] = pathname.slice(NOTE_PREFIX.length).split('/')
+  if (segment === '' || segment === INBOX_SEGMENT) {
+    return null
+  }
+  return decodeURIComponent(segment)
+}
+
+interface ShellHeaderProps {
+  readonly onAddTask: () => void
+  readonly onAddNote: () => void
+  readonly onAppendNote: () => void
+}
+
+function ShellHeader({ onAddTask, onAddNote, onAppendNote }: ShellHeaderProps): ReactElement {
   return (
     <AppShell.Header className={styles.header}>
       <Group h="100%" justify="flex-end">
-        <DesktopAddAction onAdd={onAdd} />
+        <DesktopAddAction onAddTask={onAddTask} onAddNote={onAddNote} onAppendNote={onAppendNote} />
       </Group>
     </AppShell.Header>
   )
@@ -55,65 +79,89 @@ interface PhoneChromeProps {
   readonly onOpen: () => void
   readonly onClose: () => void
   readonly onLogout: () => void
-  readonly onCreate: () => void
+  readonly onCreateTask: () => void
+  readonly onCreateNote: () => void
+  readonly onAppendNote: () => void
 }
 
-function PhoneChrome({ onCreate, ...props }: PhoneChromeProps): ReactElement {
+function PhoneChrome({
+  onCreateTask,
+  onCreateNote,
+  onAppendNote,
+  ...props
+}: PhoneChromeProps): ReactElement {
   const [addOpened, { open: openAdd, close: closeAdd }] = useDisclosure(false)
+  const footerHidden = usePhoneFooterHidden()
   return (
     <>
-      <AppShell.Footer className={styles.footer}>
-        <MobileFooter pathname={props.pathname} onOpen={props.onOpen} onAdd={openAdd} />
-      </AppShell.Footer>
+      {footerHidden ? null : (
+        <AppShell.Footer className={styles.footer}>
+          <MobileFooter pathname={props.pathname} onOpen={props.onOpen} onAdd={openAdd} />
+        </AppShell.Footer>
+      )}
       <MoreSheet
         opened={props.opened}
         pathname={props.pathname}
         onClose={props.onClose}
         onLogout={props.onLogout}
       />
-      <AddSheet opened={addOpened} onClose={closeAdd} onTask={onCreate} />
+      <AddSheet
+        opened={addOpened}
+        onClose={closeAdd}
+        onTask={onCreateTask}
+        onNote={onCreateNote}
+        onAppendNote={onAppendNote}
+      />
     </>
   )
 }
 
 interface ShellMainProps {
-  readonly creating: boolean
-  readonly listId: string | null
-  readonly onClose: () => void
+  readonly chrome: ShellChrome
 }
 
 /**
- * The global create editor reads the person's zone itself, so the shell owns no
- * date. The layout stays around the routed page even while the editor is
+ * The global create editors read the person's zone themselves, so the shell owns
+ * no date. The layout stays around the routed page even while an editor is
  * closed, so opening it neither remounts the page nor moves the shell.
  */
-function ShellMain({ creating, listId, onClose }: ShellMainProps): ReactElement {
+function ShellMain({ chrome }: ShellMainProps): ReactElement {
   const me = useMe()
+  const creatingTask = chrome.creatingTask && me.data !== undefined
+  const outletRef = useTaskDraftProbe(creatingTask, chrome.setTaskProbe)
   return (
     <AppShell.Main>
-      <TaskCreateEditor
-        creating={creating && me.data !== undefined}
-        listId={listId}
-        timeZone={me.data?.timeZone ?? ''}
-        onClose={onClose}
+      <NoteCreateHost
+        creating={chrome.noteCreating && me.data !== undefined}
+        listId={openNoteListId(chrome.pathname)}
+        onClose={chrome.closeNote}
+        onDirtyChange={chrome.setNoteDirty}
       >
-        <div className={styles.content}>
-          <Outlet />
-        </div>
-      </TaskCreateEditor>
+        <TaskCreateEditor
+          creating={creatingTask}
+          listId={openListId(chrome.pathname)}
+          timeZone={me.data?.timeZone ?? ''}
+          onClose={chrome.closeTask}
+        >
+          <div ref={outletRef} className={styles.content}>
+            <Outlet />
+          </div>
+        </TaskCreateEditor>
+      </NoteCreateHost>
+      {chrome.appendOpened ? <GlobalAppendDialog onClose={chrome.closeAppend} /> : null}
     </AppShell.Main>
   )
 }
 
-interface ShellChrome {
+interface ShellChrome extends GlobalEditors {
   readonly isMobile: boolean
   readonly pathname: string
   readonly moreOpened: boolean
   readonly openMore: () => void
   readonly closeMore: () => void
-  readonly creating: boolean
-  readonly createTask: () => void
-  readonly closeCreate: () => void
+  readonly appendOpened: boolean
+  readonly openAppend: () => void
+  readonly closeAppend: () => void
   readonly logout: () => void
 }
 
@@ -121,27 +169,61 @@ interface ShellChrome {
 function useShellChrome(): ShellChrome {
   const isMobile = useMediaQuery(MOBILE_QUERY, false, { getInitialValueInEffect: false })
   const [moreOpened, { open: openMore, close: closeMore }] = useDisclosure(false)
-  const [creating, setCreating] = useState(false)
+  const [appendOpened, { open: openAppend, close: closeAppend }] = useDisclosure(false)
+  const editors = useGlobalEditors()
   const logout = useLogout()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   return {
+    ...editors,
     isMobile,
     pathname,
     moreOpened,
     openMore,
     closeMore,
-    creating,
-    createTask: () => {
-      setCreating(true)
-    },
-    closeCreate: () => {
-      setCreating(false)
-    },
+    appendOpened,
+    openAppend,
+    closeAppend,
     logout: () => {
       closeMore()
       logout.mutate()
     },
   }
+}
+
+function DesktopChrome({ chrome }: { readonly chrome: ShellChrome }): ReactElement | null {
+  if (chrome.isMobile) {
+    return null
+  }
+  return (
+    <>
+      <ShellHeader
+        onAddTask={chrome.createTask}
+        onAddNote={chrome.createNote}
+        onAppendNote={chrome.openAppend}
+      />
+      <AppShell.Navbar className={styles.navbar}>
+        <DesktopSidebar pathname={chrome.pathname} />
+      </AppShell.Navbar>
+    </>
+  )
+}
+
+function PhoneShellChrome({ chrome }: { readonly chrome: ShellChrome }): ReactElement | null {
+  if (!chrome.isMobile) {
+    return null
+  }
+  return (
+    <PhoneChrome
+      opened={chrome.moreOpened}
+      pathname={chrome.pathname}
+      onOpen={chrome.openMore}
+      onClose={chrome.closeMore}
+      onLogout={chrome.logout}
+      onCreateTask={chrome.createTask}
+      onCreateNote={chrome.createNote}
+      onAppendNote={chrome.openAppend}
+    />
+  )
 }
 
 // One AppShell owns the guarded layout; only the sidebar, the phone footer and
@@ -156,33 +238,21 @@ export function AppShellLayout(): ReactElement {
   // This is a SPA without SSR: read the media query in the first render instead
   // of rendering the desktop variant until an effect flips the layout.
   const chrome = useShellChrome()
+  const [footerHidden, setFooterHidden] = useState(false)
   return (
-    <AppShell
-      layout={chrome.isMobile ? 'default' : 'alt'}
-      padding="md"
-      {...edgeLayout(chrome.isMobile)}
-    >
-      {chrome.isMobile ? null : <ShellHeader onAdd={chrome.createTask} />}
-      {chrome.isMobile ? null : (
-        <AppShell.Navbar className={styles.navbar}>
-          <DesktopSidebar pathname={chrome.pathname} />
-        </AppShell.Navbar>
+    <PhoneFooterContext.Provider value={{ hidden: footerHidden, setHidden: setFooterHidden }}>
+      <AppShell
+        layout={chrome.isMobile ? 'default' : 'alt'}
+        padding="md"
+        {...edgeLayout(chrome.isMobile, footerHidden)}
+      >
+        <DesktopChrome chrome={chrome} />
+        <ShellMain chrome={chrome} />
+        <PhoneShellChrome chrome={chrome} />
+      </AppShell>
+      {chrome.pendingSwitch === null ? null : (
+        <DiscardChangesDialog onCancel={chrome.cancelSwitch} onDiscard={chrome.confirmSwitch} />
       )}
-      <ShellMain
-        creating={chrome.creating}
-        listId={openListId(chrome.pathname)}
-        onClose={chrome.closeCreate}
-      />
-      {chrome.isMobile ? (
-        <PhoneChrome
-          opened={chrome.moreOpened}
-          pathname={chrome.pathname}
-          onOpen={chrome.openMore}
-          onClose={chrome.closeMore}
-          onLogout={chrome.logout}
-          onCreate={chrome.createTask}
-        />
-      ) : null}
-    </AppShell>
+    </PhoneFooterContext.Provider>
   )
 }

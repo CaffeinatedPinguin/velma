@@ -23,6 +23,7 @@ const features = readdirSync(featuresDir, { withFileTypes: true })
 // exists today is listed; every other edge stays forbidden. A new edge is an
 // entry here and in the ADR table.
 const allowedFeatureDependencies = {
+  notes: ['tags'],
   tasks: ['tags'],
 }
 

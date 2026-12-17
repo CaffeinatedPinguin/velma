@@ -1,7 +1,7 @@
 import { ModalBase, Stack, Text, UnstyledButton } from '@mantine/core'
 import { useDrag } from '@mantine/hooks'
-import { IconCheck } from '@tabler/icons-react'
-import type { ReactElement } from 'react'
+import { IconCheck, IconNote, IconPencil } from '@tabler/icons-react'
+import type { ReactElement, ReactNode } from 'react'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import styles from './shell.module.css'
@@ -36,36 +36,139 @@ function QuickAddTitle({ onClose }: QuickAddTitleProps): ReactElement {
   )
 }
 
-interface QuickAddContentProps {
-  readonly onClose: () => void
-  readonly onTask: () => void
+interface QuickAddRowProps {
+  readonly icon: ReactNode
+  readonly title: string
+  readonly hint: string
+  readonly onClick: () => void
 }
 
-function QuickAddContent({ onClose, onTask }: QuickAddContentProps): ReactElement {
+function QuickAddRow({ icon, title, hint, onClick }: QuickAddRowProps): ReactElement {
+  return (
+    <UnstyledButton className={styles.addRow} onClick={onClick}>
+      <span className={styles.addRowIcon}>{icon}</span>
+      <Stack gap="0">
+        <Text size="sm">{title}</Text>
+        <Text size="xs" c="dimmed">
+          {hint}
+        </Text>
+      </Stack>
+    </UnstyledButton>
+  )
+}
+
+interface QuickAddRowsProps {
+  readonly onClose: () => void
+  readonly onTask: () => void
+  readonly onNote: () => void
+  readonly onAppendNote: () => void
+}
+
+function QuickAddRows(props: QuickAddRowsProps): ReactElement {
+  const { t } = useTranslation()
+  const run = (action: () => void): void => {
+    action()
+    props.onClose()
+  }
+  return (
+    <>
+      <QuickAddRow
+        icon={<IconCheck aria-hidden />}
+        title={t('shell.addMenu.task')}
+        hint={t('shell.addMenu.taskHint')}
+        onClick={() => {
+          run(props.onTask)
+        }}
+      />
+      <QuickAddRow
+        icon={<IconNote aria-hidden />}
+        title={t('shell.addMenu.note')}
+        hint={t('shell.addMenu.noteHint')}
+        onClick={() => {
+          run(props.onNote)
+        }}
+      />
+      <QuickAddRow
+        icon={<IconPencil aria-hidden />}
+        title={t('shell.addMenu.append')}
+        hint={t('shell.addMenu.appendHint')}
+        onClick={() => {
+          run(props.onAppendNote)
+        }}
+      />
+    </>
+  )
+}
+
+interface QuickAddPanelProps {
+  readonly opened: boolean
+  readonly onClose: () => void
+  readonly onTask: () => void
+  readonly onNote: () => void
+  readonly onAppendNote: () => void
+}
+
+interface QuickAddSheetBodyProps {
+  readonly onClose: () => void
+  readonly onTask: () => void
+  readonly onNote: () => void
+  readonly onAppendNote: () => void
+}
+
+function QuickAddSheetBody(props: QuickAddSheetBodyProps): ReactElement {
   const { t } = useTranslation()
   return (
     <>
-      <QuickAddTitle onClose={onClose} />
-      <Stack gap="sm" className={styles.sheet}>
-        <UnstyledButton
-          className={styles.addRow}
-          onClick={() => {
-            onTask()
-            onClose()
-          }}
-        >
-          <span className={styles.addRowIcon}>
-            <IconCheck aria-hidden />
-          </span>
-          <Stack gap="0">
-            <Text size="sm">{t('shell.addMenu.task')}</Text>
-            <Text size="xs" c="dimmed">
-              {t('shell.addMenu.taskHint')}
-            </Text>
-          </Stack>
-        </UnstyledButton>
-      </Stack>
+      <div
+        className={styles.quickAddBackdrop}
+        data-testid="quick-add-backdrop"
+        aria-hidden
+        onClick={props.onClose}
+      />
+      <div
+        role="dialog"
+        aria-modal={false}
+        aria-label={t('shell.quickAdd')}
+        className={styles.quickAddSheet}
+      >
+        <QuickAddTitle onClose={props.onClose} />
+        <Stack gap="sm" className={styles.sheet}>
+          <QuickAddRows
+            onClose={props.onClose}
+            onTask={props.onTask}
+            onNote={props.onNote}
+            onAppendNote={props.onAppendNote}
+          />
+        </Stack>
+      </div>
     </>
+  )
+}
+
+function QuickAddPanel({
+  opened,
+  onClose,
+  onTask,
+  onNote,
+  onAppendNote,
+}: QuickAddPanelProps): ReactElement {
+  return (
+    <ModalBase
+      opened={opened}
+      onClose={onClose}
+      trapFocus={false}
+      closeOnEscape
+      returnFocus={false}
+    >
+      {opened ? (
+        <QuickAddSheetBody
+          onClose={onClose}
+          onTask={onTask}
+          onNote={onNote}
+          onAppendNote={onAppendNote}
+        />
+      ) : null}
+    </ModalBase>
   )
 }
 
@@ -87,47 +190,21 @@ export interface AddSheetProps {
   readonly opened: boolean
   readonly onClose: () => void
   readonly onTask: () => void
+  readonly onNote: () => void
+  readonly onAppendNote: () => void
 }
 
 /**
- * The phone quick-add sheet above the bar; one entry until notes arrive. It is
- * deliberately not a modal: the bottom bar stays reachable by keyboard, so the
- * sheet traps no focus and announces itself with `aria-modal="false"` (ui-ux 6).
+ * The phone quick-add sheet above the bar. It is deliberately not a modal:
+ * the bottom bar stays reachable by keyboard, so the sheet traps no focus and
+ * announces itself with `aria-modal="false"` (ui-ux 6).
  */
-export function AddSheet({ opened, onClose, onTask }: AddSheetProps): ReactElement {
-  const { t } = useTranslation()
+export function AddSheet({ opened, onClose, ...actions }: AddSheetProps): ReactElement {
   const focusBack = useQuickAddFocus(opened)
   const dismiss = (): void => {
     onClose()
     // Mantine returns focus only when the focus trap is on, so the sheet does it itself.
     focusBack()
   }
-  return (
-    <ModalBase
-      opened={opened}
-      onClose={dismiss}
-      trapFocus={false}
-      closeOnEscape
-      returnFocus={false}
-    >
-      {opened ? (
-        <>
-          <div
-            className={styles.quickAddBackdrop}
-            data-testid="quick-add-backdrop"
-            aria-hidden
-            onClick={dismiss}
-          />
-          <div
-            role="dialog"
-            aria-modal={false}
-            aria-label={t('shell.quickAdd')}
-            className={styles.quickAddSheet}
-          >
-            <QuickAddContent onClose={dismiss} onTask={onTask} />
-          </div>
-        </>
-      ) : null}
-    </ModalBase>
-  )
+  return <QuickAddPanel opened={opened} onClose={dismiss} {...actions} />
 }
