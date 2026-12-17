@@ -104,10 +104,13 @@ function usePatchNoteAction(
   }
 }
 
-export function useNotesScreenModel(scope: NoteScope): NotesScreenModel {
+export function useNotesScreenModel(
+  scope: NoteScope,
+  initialNoteId: string | null = null,
+): NotesScreenModel {
   const { t } = useTranslation()
   const filters = useNotesFiltersState()
-  const [selectedId, setSelectedId] = useSelectedNote()
+  const [selectedId, setSelectedId] = useSelectedNote(initialNoteId)
   const editor = useNoteEditorModes()
   const overlays = useNoteOverlays()
   const source = useNotesSource(scope, filters.filters)

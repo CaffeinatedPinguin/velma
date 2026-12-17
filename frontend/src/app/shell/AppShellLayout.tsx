@@ -5,6 +5,7 @@ import type { ReactElement } from 'react'
 import { useState } from 'react'
 import { useLogout, useMe, useSessionIdentityGuard } from '../../features/auth'
 import { GlobalAppendDialog, NoteCreateHost, NoteRoutePath } from '../../features/notes'
+import { DesktopSearch } from '../../features/search'
 import { TaskCreateEditor } from '../../features/tasks'
 import { RoutePath } from '../../shared/routing/paths'
 import { DiscardChangesDialog, PhoneFooterContext, usePhoneFooterHidden } from '../../shared/ui'
@@ -66,7 +67,8 @@ interface ShellHeaderProps {
 function ShellHeader({ onAddTask, onAddNote, onAppendNote }: ShellHeaderProps): ReactElement {
   return (
     <AppShell.Header className={styles.header}>
-      <Group h="100%" justify="flex-end">
+      <Group h="100%" w="100%" justify="space-between" wrap="nowrap">
+        <DesktopSearch />
         <DesktopAddAction onAddTask={onAddTask} onAddNote={onAddNote} onAppendNote={onAppendNote} />
       </Group>
     </AppShell.Header>

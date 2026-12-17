@@ -127,9 +127,13 @@ interface DetailBodyProps {
 
 function DetailBody({ note, highlight }: DetailBodyProps): ReactElement {
   const { t } = useTranslation()
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    titleRef.current?.focus()
+  }, [])
   return (
     <div className={styles.paneBody}>
-      <h2 className={styles.detailTitle}>
+      <h2 ref={titleRef} tabIndex={-1} className={styles.detailTitle}>
         {noteTitleText(note, t('notes.list.noTitle'))}
         {note.archived ? (
           <span className={styles.tag}>{t('notes.detail.archivedBadge')}</span>

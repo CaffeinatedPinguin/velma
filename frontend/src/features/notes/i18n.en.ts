@@ -13,6 +13,9 @@ export const enNotes = {
     invalid_note_filter: 'The note filter is invalid.',
     append_request_conflict: 'This append request was already used with different content.',
   },
+  header: {
+    search: 'Open the note and tag search',
+  },
   nav: {
     module: 'Notes',
     all: 'All notes',

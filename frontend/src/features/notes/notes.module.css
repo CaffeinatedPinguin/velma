@@ -93,6 +93,17 @@
   margin-left: auto;
 }
 
+.searchLink {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--app-radius-control);
+  color: var(--app-color-text-body);
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;

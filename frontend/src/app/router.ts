@@ -13,6 +13,7 @@ import { listsRoute } from '../routes/lists'
 import { noteListDetailRoute } from '../routes/note-list-detail'
 import { notesInboxRoute } from '../routes/notes-inbox'
 import { notesRoute } from '../routes/notes'
+import { searchPageRoute } from '../routes/search-page'
 import { settingsRoute } from '../routes/settings'
 import { tagsRoute } from '../routes/tags'
 import { taskDetailRoute } from '../routes/task-detail'
@@ -34,6 +35,7 @@ const routeTree = rootRoute.addChildren([
     notesRoute,
     notesInboxRoute,
     noteListDetailRoute,
+    searchPageRoute,
   ]),
   loginRoute,
   loggedOutRoute,

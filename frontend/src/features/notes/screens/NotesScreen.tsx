@@ -21,6 +21,7 @@ import { useNotesScreenActions } from './useNotesScreenActions'
 
 interface NotesScreenProps {
   readonly scope: NoteScope
+  readonly initialNoteId?: string | null | undefined
 }
 
 interface NotesDialogsProps {
@@ -145,15 +146,18 @@ function hasRightPanel(model: NotesScreenModel): boolean {
 
 interface NotesChromeProps {
   readonly model: NotesScreenModel
+  readonly scope: NoteScope
   readonly phone: boolean
 }
 
-function NotesChrome({ model, phone }: NotesChromeProps): ReactElement {
+function NotesChrome({ model, scope, phone }: NotesChromeProps): ReactElement {
   return (
     <>
       <NotesHeader
         title={model.title}
         count={model.total}
+        scope={scope}
+        phone={phone}
         archiveView={model.filters.archiveView}
         onArchiveChange={model.filters.setArchiveView}
       />
@@ -175,8 +179,8 @@ function panelClassName(phone: boolean, hasPanel: boolean, editing: boolean): st
   return [styles.panelHost, editing ? styles.phoneEditorScreen : styles.phoneDetailScreen].join(' ')
 }
 
-export function NotesScreen({ scope }: NotesScreenProps): ReactElement {
-  const model = useNotesScreenModel(scope)
+export function NotesScreen({ scope, initialNoteId }: NotesScreenProps): ReactElement {
+  const model = useNotesScreenModel(scope, initialNoteId ?? null)
   const phone = useMediaQuery(MOBILE_QUERY, false, { getInitialValueInEffect: false })
   const actions = useNotesScreenActions(model)
   const panel = <RightPanel model={model} scope={scope} actions={actions.detailActions} />
@@ -185,7 +189,7 @@ export function NotesScreen({ scope }: NotesScreenProps): ReactElement {
   const showChrome = !(phone && hasPanel)
   return (
     <Stack gap="md" className={styles.page}>
-      {showChrome ? <NotesChrome key="chrome" model={model} phone={phone} /> : null}
+      {showChrome ? <NotesChrome key="chrome" model={model} scope={scope} phone={phone} /> : null}
       <div key="body" className={styles.split} data-phone={phone || undefined}>
         {showChrome ? (
           <NotesListPane key="list" model={model} phone={phone} actions={actions.rowActions} />

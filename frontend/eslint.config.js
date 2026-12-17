@@ -24,6 +24,7 @@ const features = readdirSync(featuresDir, { withFileTypes: true })
 // entry here and in the ADR table.
 const allowedFeatureDependencies = {
   notes: ['tags'],
+  search: ['notes', 'tags'],
   tasks: ['tags'],
 }
 

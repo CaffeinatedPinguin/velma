@@ -70,7 +70,9 @@ export function useNoteOverlays(): NoteOverlayState {
   }
 }
 
-export function useSelectedNote(): readonly [string | null, (id: string | null) => void] {
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+export function useSelectedNote(
+  initialId: string | null = null,
+): readonly [string | null, (id: string | null) => void] {
+  const [selectedId, setSelectedId] = useState<string | null>(initialId)
   return [selectedId, setSelectedId] as const
 }

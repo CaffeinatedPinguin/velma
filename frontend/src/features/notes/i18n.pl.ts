@@ -13,6 +13,9 @@ export const plNotes = {
     invalid_note_filter: 'Filtr notatek jest nieprawidłowy.',
     append_request_conflict: 'Ta próba dopisania została już użyta z inną treścią.',
   },
+  header: {
+    search: 'Otwórz wyszukiwanie notatek i tagów',
+  },
   nav: {
     module: 'Notatki',
     all: 'Wszystkie notatki',
