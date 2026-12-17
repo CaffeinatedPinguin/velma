@@ -4,7 +4,7 @@ import i18n from '../app/i18n'
 import type { NoteResponse } from '../shared/api/generated/types'
 import { Language } from '../shared/i18n/language'
 import { mockApi, restoreApi } from './apiAdapter'
-import type { ApiRequest } from './apiAdapter'
+import type { ApiRequest, ApiResponder } from './apiAdapter'
 import { createNotesApi, jsonBody, NOTE_INBOX, NOTE_LIST_WORK_ID, NOTES_PATH } from './notesApi'
 import { renderApp } from './renderApp'
 import { TAG_HOME } from './tagsApi'
@@ -154,6 +154,84 @@ describe('saving a note', () => {
     })
     await waitFor(() => {
       expect(screen.queryByRole('textbox', { name: 'Tytuł' })).toBeNull()
+    })
+  })
+})
+
+async function answerDiscard(name: string): Promise<void> {
+  const dialog = await screen.findByRole('dialog', { name: 'Odrzucić zmiany?' })
+  fireEvent.click(within(dialog).getByRole('button', { name }))
+}
+
+async function editFromRow(title: string): Promise<void> {
+  const menu = await screen.findByRole('button', { name: `Akcje notatki „${title}”` })
+  fireEvent.click(menu)
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Edytuj' }))
+}
+
+function emptyUntilPinned(): ApiResponder {
+  const api = createNotesApi()
+  return (request) => {
+    const params = (request.params ?? {}) as Record<string, unknown>
+    if (request.method === 'GET' && request.url === NOTES_PATH && params.pinned !== true) {
+      return {
+        status: 200,
+        data: { items: [], page: 0, size: 50, totalElements: 0, totalPages: 0 },
+      }
+    }
+    return api.respond(request)
+  }
+}
+
+describe('switching a changed note edit to another note', () => {
+  it('asks before it replaces the edited note and keeps the draft on cancel', async () => {
+    mockApi(createNotesApi().respond)
+    renderApp('/notes')
+    await screen.findByRole('heading', { level: 1, name: 'Wszystkie notatki' })
+    await editFromRow('Plan na kwartał')
+    const title = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
+    fireEvent.change(title, { target: { value: 'szkic notatki A' } })
+
+    await editFromRow('Lista zakupów')
+    await answerDiscard('Anuluj')
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Tytuł' }).value).toBe(
+      'szkic notatki A',
+    )
+    expect(screen.queryByRole('dialog', { name: 'Odrzucić zmiany?' })).toBeNull()
+
+    await editFromRow('Lista zakupów')
+    await answerDiscard('Odrzuć')
+    await waitFor(() => {
+      expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Tytuł' }).value).toBe(
+        'Lista zakupów',
+      )
+    })
+  })
+})
+
+describe('switching a changed local create draft to a note edit', () => {
+  it('asks before it replaces the draft and keeps it on cancel', async () => {
+    mockApi(emptyUntilPinned())
+    renderApp('/notes')
+    await screen.findByRole('heading', { level: 1, name: 'Wszystkie notatki' })
+    await screen.findByText('Nie masz jeszcze notatek. Dodaj pierwszą, aby zacząć.')
+    fireEvent.click(screen.getByRole('button', { name: 'Nowa notatka' }))
+    const content = await screen.findByRole<HTMLTextAreaElement>('textbox', { name: 'Treść' })
+    fireEvent.change(content, { target: { value: 'lokalny szkic notatki' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Przypięte' }))
+    await editFromRow('Plan na kwartał')
+    await answerDiscard('Anuluj')
+    expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Treść' }).value).toBe(
+      'lokalny szkic notatki',
+    )
+
+    await editFromRow('Plan na kwartał')
+    await answerDiscard('Odrzuć')
+    await waitFor(() => {
+      expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Tytuł' }).value).toBe(
+        'Plan na kwartał',
+      )
     })
   })
 })

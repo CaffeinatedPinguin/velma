@@ -18,7 +18,6 @@ import { DiscardChangesDialog, PhoneFooterContext, usePhoneFooterHidden } from '
 import { DesktopAddAction, DesktopSidebar } from './DesktopShell'
 import { MobileFooter, MoreSheet } from './MobileShell'
 import { AddSheet } from './QuickAddSheet'
-import { useTaskDraftProbe } from './taskDraftProbe'
 import { useGlobalEditors } from './useGlobalEditors'
 import type { GlobalEditors } from './useGlobalEditors'
 import styles from './shell.module.css'
@@ -138,7 +137,6 @@ interface ShellMainProps {
 function ShellMain({ chrome }: ShellMainProps): ReactElement {
   const me = useMe()
   const creatingTask = chrome.creatingTask && me.data !== undefined
-  const outletRef = useTaskDraftProbe(creatingTask, chrome.setTaskProbe)
   return (
     <AppShell.Main>
       <NoteCreateHost
@@ -152,8 +150,9 @@ function ShellMain({ chrome }: ShellMainProps): ReactElement {
           listId={openListId(chrome.pathname)}
           timeZone={me.data?.timeZone ?? ''}
           onClose={chrome.closeTask}
+          onDirtyChange={chrome.setTaskDirty}
         >
-          <div ref={outletRef} className={styles.content}>
+          <div className={styles.content}>
             <Outlet />
           </div>
         </TaskCreateEditor>

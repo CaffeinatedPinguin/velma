@@ -6,14 +6,14 @@ type EditorTarget = (typeof EditorTarget)[keyof typeof EditorTarget]
 
 interface DirtyFlags {
   note: boolean
-  taskProbe: () => boolean
+  task: boolean
 }
 
 export interface GlobalEditors {
   readonly creatingTask: boolean
   readonly noteCreating: boolean
   readonly setNoteDirty: (dirty: boolean) => void
-  readonly setTaskProbe: (probe: () => boolean) => void
+  readonly setTaskDirty: (dirty: boolean) => void
   readonly pendingSwitch: EditorTarget | null
   readonly createTask: () => void
   readonly closeTask: () => void
@@ -38,7 +38,7 @@ interface EditorState {
 interface TaskActions {
   readonly createTask: () => void
   readonly closeTask: () => void
-  readonly setTaskProbe: (probe: () => boolean) => void
+  readonly setTaskDirty: (dirty: boolean) => void
 }
 
 interface NoteActions {
@@ -55,6 +55,7 @@ interface SwitchActions {
 function closeEditor(target: EditorTarget, state: EditorState): void {
   if (target === EditorTarget.TASK) {
     state.setCreatingTask(false)
+    state.dirty.current.task = false
   } else {
     state.setNoteCreating(false)
     state.dirty.current.note = false
@@ -65,10 +66,10 @@ function useEditorState(): EditorState {
   const [creatingTask, setCreatingTask] = useState(false)
   const [noteCreating, setNoteCreating] = useState(false)
   const [pendingSwitch, setPendingSwitch] = useState<EditorTarget | null>(null)
-  const dirty = useRef<DirtyFlags>({ note: false, taskProbe: () => false })
+  const dirty = useRef<DirtyFlags>({ note: false, task: false })
   const openEditor = (target: EditorTarget): void => {
     setPendingSwitch(null)
-    dirty.current = { note: false, taskProbe: dirty.current.taskProbe }
+    dirty.current = { note: false, task: false }
     setCreatingTask(target === EditorTarget.TASK)
     setNoteCreating(target === EditorTarget.NOTE)
   }
@@ -80,7 +81,7 @@ function useEditorState(): EditorState {
     const blocked =
       target === EditorTarget.TASK
         ? noteCreating && dirty.current.note
-        : creatingTask && dirty.current.taskProbe()
+        : creatingTask && dirty.current.task
     if (blocked) {
       setPendingSwitch(target)
       return
@@ -108,8 +109,8 @@ function useTaskActions(state: EditorState): TaskActions {
     closeTask: () => {
       closeEditor(EditorTarget.TASK, state)
     },
-    setTaskProbe: (probe) => {
-      state.dirty.current.taskProbe = probe
+    setTaskDirty: (value) => {
+      state.dirty.current.task = value
     },
   }
 }

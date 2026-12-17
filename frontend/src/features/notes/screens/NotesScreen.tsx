@@ -4,7 +4,7 @@ import type { ReactElement } from 'react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { NoteResponse } from '../../../shared/api/generated/types'
-import { MOBILE_QUERY } from '../../../shared/ui'
+import { DiscardChangesDialog, MOBILE_QUERY } from '../../../shared/ui'
 import { NoteAppendDialog } from '../append/NoteAppendDialog'
 import { NoteDeleteDialog } from '../components/NoteDeleteDialog'
 import { NoteDetail } from '../components/NoteDetail'
@@ -62,6 +62,12 @@ function NotesDialogs({ model, onDeleted }: NotesDialogsProps): ReactElement {
           onDeleted={onDeleted}
         />
       )}
+      {model.editor.pendingSwitch ? (
+        <DiscardChangesDialog
+          onCancel={model.editor.cancelSwitch}
+          onDiscard={model.editor.confirmSwitch}
+        />
+      ) : null}
     </>
   )
 }
@@ -90,6 +96,7 @@ function CreateNotePanel({ model, scope }: CreatePanelProps): ReactElement {
         onSaved={(note) => {
           noteSaved(model, note)
         }}
+        onDirtyChange={model.editor.setDirty}
       />
     </div>
   )
@@ -115,6 +122,7 @@ function EditNotePanel({ model }: { readonly model: NotesScreenModel }): ReactEl
           model.editor.stopEdit()
           model.setSelectedId(null)
         }}
+        onDirtyChange={model.editor.setDirty}
       />
     </div>
   )

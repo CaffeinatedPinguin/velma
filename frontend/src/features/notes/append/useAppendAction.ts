@@ -46,7 +46,11 @@ export function useAppendAction(options: AppendActionOptions): AppendAction {
   }
   return {
     text: draft.text,
-    setText: draft.setText,
+    setText: (value) => {
+      if (!append.isPending) {
+        draft.setText(value)
+      }
+    },
     blank,
     tooLong,
     errorText,

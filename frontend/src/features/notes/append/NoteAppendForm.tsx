@@ -72,6 +72,7 @@ export function NoteAppendForm({ note, onCancel, onAppended }: NoteAppendFormPro
         label={t('notes.append.fragmentLabel')}
         placeholder={t('notes.append.fragmentPlaceholder')}
         value={action.text}
+        readOnly={action.pending}
         onChange={(event) => {
           action.setText(event.currentTarget.value)
         }}

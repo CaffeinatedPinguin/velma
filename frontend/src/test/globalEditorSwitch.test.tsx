@@ -1,10 +1,10 @@
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import i18n from '../app/i18n'
 import { Language } from '../shared/i18n/language'
 import { mockApi, restoreApi } from './apiAdapter'
-import type { ApiResponder } from './apiAdapter'
-import { createNotesApi, NOTE_LISTS_PATH, NOTES_PATH } from './notesApi'
+import type { ApiReply, ApiRequest, ApiResponder } from './apiAdapter'
+import { createNotesApi, jsonBody, NOTE_1_ID, NOTE_LISTS_PATH, NOTES_PATH } from './notesApi'
 import { renderApp } from './renderApp'
 import { tasksResponder } from './tasksApi'
 import { DESKTOP_WIDTH, viewport } from './viewport'
@@ -62,6 +62,123 @@ function noteContent(): HTMLTextAreaElement {
 function taskTitle(): HTMLInputElement {
   return screen.getByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
 }
+
+const APPEND_FAILURE: ApiReply = {
+  status: 500,
+  data: { status: 500, code: 'internal_error', detail: '', params: {}, errors: [] },
+}
+
+function appendRequests(requests: readonly ApiRequest[]): ApiRequest[] {
+  return requests.filter(
+    (request) => request.method === 'POST' && request.url.endsWith(`/${NOTE_1_ID}/append`),
+  )
+}
+
+async function openNoteDetail(title: string): Promise<void> {
+  fireEvent.click(await screen.findByText(title))
+  await screen.findByRole('heading', { level: 2, name: title })
+}
+
+async function openAppendDialog(): Promise<HTMLElement> {
+  fireEvent.click(screen.getByRole('button', { name: 'Doklej' }))
+  return screen.findByRole('dialog', { name: 'Doklej do notatki' })
+}
+
+function submitFragment(dialog: HTMLElement, text: string): HTMLTextAreaElement {
+  const field = within(dialog).getByRole<HTMLTextAreaElement>('textbox', { name: 'Fragment' })
+  fireEvent.change(field, { target: { value: text } })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Doklej' }))
+  return field
+}
+
+interface AppendGate {
+  readonly respond: ApiResponder
+  readonly resolve: () => void
+}
+
+function gatedAppend(): AppendGate {
+  const base = combinedResponder()
+  let resolveAppend: (() => void) | undefined
+  const respond: ApiResponder = (request) => {
+    if (request.method === 'POST' && request.url.endsWith(`/${NOTE_1_ID}/append`)) {
+      return new Promise<ApiReply>((resolve) => {
+        resolveAppend = () => {
+          resolve(base(request))
+        }
+      })
+    }
+    return base(request)
+  }
+  return {
+    respond,
+    resolve: () => {
+      resolveAppend?.()
+    },
+  }
+}
+
+function failFirstAppend(): ApiResponder {
+  const base = combinedResponder()
+  let attempts = 0
+  return (request) => {
+    if (request.method === 'POST' && request.url.endsWith(`/${NOTE_1_ID}/append`)) {
+      attempts += 1
+      if (attempts === 1) {
+        return APPEND_FAILURE
+      }
+    }
+    return base(request)
+  }
+}
+
+describe('appending with a delayed response', () => {
+  it('locks the field while pending and keeps the submitted text', async () => {
+    const gate = gatedAppend()
+    const requests = mockApi(gate.respond)
+    renderApp('/notes')
+    await openNoteDetail('Plan na kwartał')
+    const dialog = await openAppendDialog()
+    const field = submitFragment(dialog, 'tekst w trakcie')
+    await waitFor(() => {
+      expect(field.readOnly).toBe(true)
+    })
+    fireEvent.change(field, { target: { value: 'zmiana w trakcie' } })
+    expect(field.value).toBe('tekst w trakcie')
+
+    act(() => {
+      gate.resolve()
+    })
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Doklej do notatki' })).toBeNull()
+    })
+    expect(jsonBody(appendRequests(requests)[0]).content).toBe('tekst w trakcie')
+    expect(screen.getByTestId('appended-fragment').textContent).toBe('tekst w trakcie')
+  })
+})
+
+describe('appending after a failed request', () => {
+  it('keeps the original text and retry key', async () => {
+    const requests = mockApi(failFirstAppend())
+    renderApp('/notes')
+    await openNoteDetail('Plan na kwartał')
+    const dialog = await openAppendDialog()
+    const field = submitFragment(dialog, 'tekst do ponowienia')
+    const retry = await within(dialog).findByRole('button', { name: 'Spróbuj ponownie' })
+    expect(field.value).toBe('tekst do ponowienia')
+    expect(field.readOnly).toBe(false)
+    fireEvent.click(retry)
+
+    await waitFor(() => {
+      expect(appendRequests(requests)).toHaveLength(2)
+    })
+    const [first, second] = appendRequests(requests).map((request) => jsonBody(request))
+    expect([first?.content, second?.content]).toEqual([
+      'tekst do ponowienia',
+      'tekst do ponowienia',
+    ])
+    expect(first?.requestId).toBe(second?.requestId)
+  })
+})
 
 describe('switching a changed note draft to a task editor', () => {
   it('asks before it drops the draft and keeps it on cancel', async () => {
@@ -127,6 +244,24 @@ describe('switching a task draft changed inside a sheet', () => {
 
     await clickAdd(header, /Nowa notatka/)
     expect(await screen.findByRole('dialog', { name: 'Odrzucić zmiany?' })).toBeTruthy()
+  })
+})
+
+describe('switching unchanged Add editors', () => {
+  it('opens the note and task editors without a discard prompt', async () => {
+    mockApi(combinedResponder())
+    renderApp('/notes')
+    await screen.findByRole('heading', { level: 1, name: 'Wszystkie notatki' })
+    const header = await screen.findByRole('banner')
+    await clickAdd(header, /Zadanie/)
+    await screen.findByRole('heading', { name: 'Nowe zadanie' })
+    await clickAdd(header, /Nowa notatka/)
+    expect(await screen.findByRole('textbox', { name: 'Treść' })).toBeTruthy()
+    expect(screen.queryByRole('dialog', { name: 'Odrzucić zmiany?' })).toBeNull()
+
+    await clickAdd(header, /Zadanie/)
+    expect(await screen.findByRole('heading', { name: 'Nowe zadanie' })).toBeTruthy()
+    expect(screen.queryByRole('dialog', { name: 'Odrzucić zmiany?' })).toBeNull()
   })
 })
 
