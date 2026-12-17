@@ -1,0 +1,1265 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Makieta: płatności — formularz usługi (etap 5a, szkic)</title>
+    <style>
+      /* Tokeny: docs/specs/theme.md. Desktop: formularz w inspektorze po prawej. Telefon: osobna trasa edytora bez dolnego paska. */
+      .t-dark {
+        --page: #121316;
+        --surface: #1B1B1F;
+        --raised: #232328;
+        --subtle: #17171B;
+        --sidebar: #18191D;
+        --heading: #EDEDF1;
+        --body: #C6C6CE;
+        --muted: #93939F;
+        --soft: #2D2D34;
+        --border: #74747F;
+        --chip: #26272E;
+        --accent: #7367F0;
+        --accent-text: #8E84F5;
+        --primary: #665AD8;
+        --on-primary: #FFFFFF;
+        --selected: rgba(115, 103, 240, 0.12);
+        --danger: #FF8586;
+        --danger-bg: rgba(244, 63, 94, 0.16);
+        --warning: #F59E0B;
+        --warning-bg: rgba(245, 158, 11, 0.16);
+        --up: #10B981;
+        --up-bg: rgba(16, 185, 129, 0.16);
+        --focus: #8E84F5;
+        --scrim: rgba(0, 0, 0, 0.56);
+      }
+      .t-light {
+        --page: #F6F6F8;
+        --surface: #FFFFFF;
+        --raised: #FFFFFF;
+        --subtle: #F1F1F4;
+        --sidebar: #FBFBFC;
+        --heading: #1C1C23;
+        --body: #3D3D48;
+        --muted: #62626F;
+        --soft: #E3E3E9;
+        --border: #8A8A97;
+        --chip: #EEF0F4;
+        --accent: #7367F0;
+        --accent-text: #5B4FD3;
+        --primary: #665AD8;
+        --on-primary: #FFFFFF;
+        --selected: rgba(115, 103, 240, 0.08);
+        --danger: #B22F31;
+        --danger-bg: #FEE2E2;
+        --warning: #854D0E;
+        --warning-bg: #FEF3C7;
+        --up: #166534;
+        --up-bg: #DCFCE7;
+        --focus: #5B4FD3;
+        --scrim: rgba(16, 16, 24, 0.32);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 24px;
+        background: #e9e9ee;
+        font:
+          14px/20px Geist,
+          Inter,
+          "Segoe UI",
+          sans-serif;
+        color: #1c1c23;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0 0 4px;
+      }
+      .note {
+        color: #444;
+        margin: 0 0 20px;
+        max-width: 1080px;
+      }
+      .lbl {
+        font-weight: 600;
+        margin: 0 0 8px;
+        color: #333;
+      }
+      .frame {
+        border: 1px solid #c9c9d1;
+        border-radius: 10px;
+        overflow: hidden;
+        background: var(--page);
+        color: var(--body);
+        position: relative;
+        margin-bottom: 24px;
+      }
+      .t-dark.frame,
+      .t-dark.phone {
+        border-color: #000;
+      }
+      .desk {
+        height: 720px;
+      }
+      .phones {
+        display: flex;
+        gap: 24px;
+        flex-wrap: wrap;
+        align-items: flex-start;
+      }
+      .phone {
+        width: 390px;
+        height: 820px;
+        position: relative;
+        overflow: hidden;
+        background: var(--page);
+        color: var(--body);
+        border: 1px solid #c9c9d1;
+        border-radius: 24px;
+        display: flex;
+        flex-direction: column;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible,
+      .seg span:focus-visible,
+      [role="switch"]:focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+      }
+      .app {
+        display: grid;
+        grid-template-columns: 240px 1fr;
+        height: 100%;
+      }
+      .side {
+        background: var(--sidebar);
+        border-right: 1px solid var(--soft);
+        padding: 12px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        overflow: hidden;
+      }
+      .brandbtn {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 44px;
+        padding: 0 10px;
+        border-radius: 8px;
+        background: var(--subtle);
+        border: 1px solid var(--soft);
+        margin-bottom: 10px;
+        color: var(--heading);
+        font-weight: 600;
+      }
+      .logo {
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        background: var(--accent);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 13px;
+      }
+      .nav {
+        height: 34px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 10px;
+        border-radius: 6px;
+        color: var(--body);
+        font-size: 14px;
+      }
+      .nav.on {
+        background: var(--selected);
+        color: var(--accent-text);
+        font-weight: 600;
+      }
+      .sec {
+        font:
+          600 11px/16px "JetBrains Mono",
+          Consolas,
+          monospace;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        margin: 14px 10px 6px;
+      }
+      .side .foot {
+        margin-top: auto;
+        border-top: 1px solid var(--soft);
+        padding-top: 8px;
+      }
+      .main {
+        display: grid;
+        grid-template-rows: 56px 1fr;
+        min-width: 0;
+        min-height: 0;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--soft);
+        background: var(--surface);
+      }
+      .search {
+        flex: 0 1 420px;
+        height: 34px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--page);
+        display: flex;
+        align-items: center;
+        padding: 0 10px;
+        color: var(--muted);
+        font-size: 13px;
+        margin-left: auto;
+      }
+      .btn {
+        height: 32px;
+        padding: 0 12px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--heading);
+        font-weight: 500;
+        font-size: 13px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        white-space: nowrap;
+      }
+      .btn.primary {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--on-primary);
+      }
+      .btn.ghost {
+        border-color: transparent;
+        color: var(--accent-text);
+      }
+      .btn.danger {
+        border-color: var(--danger);
+        color: var(--danger);
+      }
+      .btn[disabled] {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 600px;
+        min-height: 0;
+      }
+      .under {
+        padding: 18px 20px;
+        min-width: 0;
+        overflow: hidden;
+      }
+      .under h2 {
+        margin: 0 0 10px;
+        font-size: 20px;
+        color: var(--heading);
+      }
+      .ghostline {
+        height: 34px;
+        border-radius: 6px;
+        background: var(--subtle);
+        margin-bottom: 10px;
+        opacity: 0.6;
+      }
+      .inspector {
+        background: var(--surface);
+        border-left: 1px solid var(--soft);
+        display: grid;
+        grid-template-rows: 56px minmax(0, 1fr) 56px;
+        min-height: 0;
+      }
+      .ihead {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--soft);
+      }
+      .ihead h2 {
+        margin: 0;
+        font-size: 16px;
+        color: var(--heading);
+      }
+      .ihead .meta {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .ihead .btn {
+        margin-left: auto;
+      }
+      .iscroll {
+        flex: 1;
+        min-height: 0;
+        padding: 14px 16px;
+        overflow: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .field > label,
+      .field > .lab,
+      .grid2 > .field > label,
+      .grid2 > .field > .lab {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--heading);
+      }
+      .inp {
+        height: 36px;
+        width: 100%;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--page);
+        color: var(--heading);
+        padding: 0 10px;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .inp.mult {
+        height: 58px;
+        padding: 8px 10px;
+        align-items: flex-start;
+        color: var(--body);
+      }
+      .inp.err {
+        border-color: var(--danger);
+      }
+      .inp input {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        background: transparent;
+        font-size: 14px;
+        color: var(--heading);
+      }
+      .inp input:focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+      }
+      .inp input::placeholder {
+        color: var(--muted);
+      }
+      .inp .cur {
+        color: var(--muted);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      .help {
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 17px;
+      }
+      .errt {
+        color: var(--danger);
+        font-size: 12px;
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .seg {
+        display: flex;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        overflow: hidden;
+      }
+      .seg span {
+        flex: 1;
+        height: 34px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        font-size: 13px;
+        color: var(--body);
+        background: var(--surface);
+      }
+      .seg span.on {
+        background: var(--selected);
+        color: var(--accent-text);
+        font-weight: 600;
+      }
+      .switch {
+        width: 44px;
+        height: 44px;
+        border-radius: 22px;
+        background: transparent;
+        position: relative;
+        flex: none;
+      }
+      .switch::before {
+        content: "";
+        position: absolute;
+        left: 1px;
+        right: 1px;
+        top: 10px;
+        height: 24px;
+        border-radius: 12px;
+        background: var(--primary);
+      }
+      .switch::after {
+        content: "";
+        position: absolute;
+        right: 3px;
+        top: 12px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--on-primary);
+      }
+      .switch.off::before {
+        background: var(--border);
+      }
+      .switch.off::after {
+        left: 3px;
+        right: auto;
+      }
+      .section {
+        border: 1px solid var(--soft);
+        border-radius: 8px;
+        background: var(--subtle);
+      }
+      .shead {
+        min-height: 48px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 12px;
+      }
+      .shead b {
+        color: var(--heading);
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .shead small {
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 16px;
+      }
+      .shead .chev {
+        margin-left: auto;
+        color: var(--muted);
+      }
+      .shead.haserr {
+        border-bottom: 1px solid var(--soft);
+      }
+      .shead .errbadge {
+        color: var(--danger);
+        font-size: 11px;
+        font-weight: 600;
+        border: 1px solid var(--danger);
+        border-radius: 999px;
+        padding: 1px 7px;
+      }
+      .sbody {
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        border-top: 1px solid var(--soft);
+      }
+      .summary {
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 16px;
+        flex: 1;
+      }
+      .rhythm {
+        border: 1px solid var(--soft);
+        border-radius: 8px;
+        padding: 12px;
+        background: var(--raised);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .rhythm .rhead {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .rhythm .rhead b {
+        color: var(--heading);
+        font-size: 13px;
+      }
+      .rhythm .rhead .state {
+        margin-left: auto;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .rsummary {
+        background: var(--selected);
+        border-radius: 6px;
+        padding: 8px 10px;
+        color: var(--body);
+        font-size: 12px;
+        line-height: 17px;
+      }
+      .rsummary b {
+        color: var(--heading);
+      }
+      .ifoot {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        padding: 0 16px;
+        border-top: 1px solid var(--soft);
+        background: var(--surface);
+      }
+      .ifoot .btn {
+        height: 32px;
+      }
+      .ifoot .danger {
+        margin-right: auto;
+      }
+      .alert {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: var(--danger-bg);
+        color: var(--danger);
+        font-size: 12px;
+        line-height: 17px;
+      }
+      .states {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-bottom: 24px;
+      }
+      .statebox {
+        background: #fff;
+        border: 1px solid #c9c9d1;
+        border-radius: 8px;
+        padding: 12px 14px;
+        color: #1c1c23;
+        font-size: 13px;
+        line-height: 19px;
+      }
+      .statebox b {
+        display: block;
+        margin-bottom: 4px;
+      }
+      /* Telefon: osobna trasa edytora, bez dolnego paska */
+      .status {
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 22px;
+        font-size: 13px;
+        color: var(--heading);
+        font-weight: 600;
+      }
+      .ptop {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 16px 10px;
+        border-bottom: 1px solid var(--soft);
+        background: var(--surface);
+      }
+      .ptop h2 {
+        margin: 0;
+        font-size: 19px;
+        color: var(--heading);
+      }
+      .ptop .btn {
+        margin-left: auto;
+        height: 44px;
+      }
+      .status,
+      .ptop {
+        flex: none;
+      }
+      .pform {
+        flex: 1;
+        min-height: 0;
+        padding: 12px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+        overflow: auto;
+      }
+      .pform .inp {
+        height: 46px;
+        font-size: 16px;
+      }
+      .pform .inp input {
+        font-size: 16px;
+      }
+      .pform .inp.mult {
+        height: 64px;
+      }
+      .pform .seg span {
+        height: 44px;
+        font-size: 14px;
+      }
+      .psec {
+        border: 1px solid var(--soft);
+        border-radius: 8px;
+        background: var(--subtle);
+      }
+      .pshead {
+        min-height: 52px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 12px;
+      }
+      .pshead b {
+        color: var(--heading);
+        font-size: 14px;
+      }
+      .pshead small {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .pshead .chev {
+        margin-left: auto;
+        color: var(--muted);
+      }
+      .pfoot {
+        flex: none;
+        height: 110px;
+        padding: 14px 16px 40px;
+        display: flex;
+        gap: 8px;
+        background: var(--surface);
+        border-top: 1px solid var(--soft);
+      }
+      .pfoot .btn {
+        flex: 1;
+        height: 48px;
+        padding: 0 8px;
+        font-size: 14px;
+      }
+      .pfoot .btn.ghost {
+        border-color: var(--border);
+        color: var(--heading);
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Płatności — formularz usługi (etap 5a)</h1>
+    <p class="note">
+      Formularz tworzenia i edycji usługi. Desktop: inspektor po prawej, lista po lewej zostaje
+      widoczna (inspektor nie przesuwa sidebara ani górnego paska). Telefon: osobna trasa edytora
+      bez dolnej nawigacji, stopka „Anuluj” / „Zapisz” (~110 px z safe-area). Kwota domyślna ma
+      walutę obok; puste pole oznacza kwotę nieznaną, różną od 0,00 PLN. Tryb rozliczenia (ręczny /
+      automatyczny przez velmę) jest oddzielony od automatycznego odnowienia u dostawcy. Kwoty w
+      formacie polskim, np. 1 234,56 PLN. Tekst PL.
+    </p>
+
+    <p class="lbl">
+      1. Desktop, ciemny: inspektor edycji usługi (szkic ze zmianami), otwarte powtarzanie i zwinięte
+      sekcje z podsumowaniem
+    </p>
+    <div class="frame desk t-dark">
+      <div class="app">
+        <aside class="side">
+          <div class="brandbtn">
+            <span class="logo">V</span>Velma
+            <span style="margin-left: auto; color: var(--muted); font-weight: 400">▾ Płatności</span>
+          </div>
+          <nav class="nav"><span>▦</span>Pulpit</nav>
+          <nav class="nav on" aria-current="page"><span>▤</span>Usługi</nav>
+          <nav class="nav"><span>▭</span>Metody płatności</nav>
+          <nav class="nav"><span>◷</span>Ustawienia przypomnień</nav>
+          <div class="sec">Ogólne</div>
+          <nav class="nav"><span>◇</span>Tagi</nav>
+          <nav class="nav"><span>⚙</span>Ustawienia</nav>
+        </aside>
+        <div class="main">
+          <header class="top">
+            <div class="search">Szukaj usług, notatek, tagów…</div>
+            <button class="btn primary">+ Dodaj</button>
+          </header>
+          <div class="workspace">
+            <div class="under" aria-hidden="true">
+              <h2>Usługi</h2>
+              <div class="ghostline" style="width: 42%"></div>
+              <div class="ghostline"></div>
+              <div class="ghostline" style="width: 72%"></div>
+              <div class="ghostline" style="width: 60%"></div>
+            </div>
+            <section class="inspector" aria-label="Edytor usługi: Internet światłowód">
+              <header class="ihead">
+                <div>
+                  <h2>Edytuj usługę</h2>
+                  <div class="meta">Internet światłowód · niezapisane zmiany (szkic zmieniony)</div>
+                </div>
+                <button class="btn ghost" aria-label="Zamknij edytor">✕</button>
+              </header>
+              <div class="iscroll">
+                <div class="field">
+                  <label for="title">Tytuł</label>
+                  <div class="inp"><input id="title" value="Internet światłowód" /></div>
+                </div>
+                <div class="field">
+                  <label for="desc">Opis</label>
+                  <div class="inp mult">
+                    <input
+                      id="desc"
+                      value="Światłowód domowy, umowa do 31.12.2027, faktura e-mail."
+                      style="height: 100%"
+                    />
+                  </div>
+                </div>
+                <div class="grid2">
+                  <div class="field">
+                    <span class="lab">Typ</span>
+                    <div class="seg" role="radiogroup" aria-label="Typ usługi">
+                      <span class="on" role="radio" aria-checked="true">Subskrypcja</span>
+                      <span role="radio" aria-checked="false">Rachunek</span>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <span class="lab">Tryb rozliczenia</span>
+                    <div class="seg" role="radiogroup" aria-label="Tryb rozliczenia">
+                      <span class="on" role="radio" aria-checked="true">Ręczny</span>
+                      <span role="radio" aria-checked="false">Automatyczny przez velmę</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="help">
+                  Tryb rozliczenia mówi, kto oznacza zapłatę. Automatyczne odnowienie u dostawcy to
+                  osobna informacja w sekcji „Zakończenie i odnowienie”.
+                </div>
+                <div class="grid2">
+                  <div class="field">
+                    <label for="amount">Kwota domyślna</label>
+                    <div class="inp">
+                      <input id="amount" value="89,00" />
+                      <span class="cur">PLN ▾</span>
+                    </div>
+                    <span class="help">Puste pole = kwota nieznana, różna od 0,00 PLN.</span>
+                  </div>
+                  <div class="field">
+                    <label for="method">Metoda domyślna</label>
+                    <div class="inp">
+                      <input id="method" value="Karta •••• 4821" readonly />
+                      <span class="cur">▾</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="rhythm">
+                  <div class="rhead">
+                    <span
+                      class="switch"
+                      role="switch"
+                      tabindex="0"
+                      aria-checked="true"
+                      aria-label="Powtarzaj usługę"
+                    ></span>
+                    <b>Powtarzaj usługę</b>
+                    <span class="state">włączone</span>
+                  </div>
+                  <div class="grid2">
+                    <div class="field">
+                      <span class="lab">Jednostka</span>
+                      <div class="seg" role="radiogroup" aria-label="Jednostka rytmu">
+                        <span>Dni</span><span>Tyg.</span><span class="on">Miesiące</span
+                        ><span>Lata</span>
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label for="interval">Interwał</label>
+                      <div class="inp"><input id="interval" value="1" /></div>
+                    </div>
+                  </div>
+                  <div class="grid2">
+                    <div class="field">
+                      <label for="anchor">Kotwica</label>
+                      <div class="inp"><input id="anchor" value="12.01.2026" /></div>
+                    </div>
+                    <div class="field">
+                      <span class="lab">Wariant</span>
+                      <div class="seg" role="radiogroup" aria-label="Wariant okresu">
+                        <span class="on" role="radio" aria-checked="true">Stały dzień</span>
+                        <span role="radio" aria-checked="false">Do faktury</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="rsummary">
+                    <b>Podsumowanie rytmu:</b> co miesiąc, 12. dnia miesiąca, kotwica 12.01.2026,
+                    wariant stały dzień — wystąpienie ma termin i kwotę 89,00 PLN, startuje jako
+                    oczekujące na zapłatę.
+                  </div>
+                </div>
+                <div class="section">
+                  <div class="shead">
+                    <div>
+                      <b>Dostawca i przelew</b>
+                      <div class="summary">
+                        Orange Polska · konto 12 3456 7890 1234 5678 9012 3456 · tytuł: Internet 12/2026
+                      </div>
+                    </div>
+                    <span class="chev">▸</span>
+                  </div>
+                </div>
+                <div class="section">
+                  <div class="shead">
+                    <div>
+                      <b>Tagi</b>
+                      <div class="summary">Dom, Internet</div>
+                    </div>
+                    <span class="chev">▸</span>
+                  </div>
+                </div>
+                <div class="section">
+                  <div class="shead">
+                    <div>
+                      <b>Przypomnienia</b>
+                      <div class="summary">
+                        Dziedzicz z ustawień: DUE_SOON 3 dni, MISSING_INVOICE wyłączone, SERVICE_END
+                        wyłączone, CARD_EXPIRY wyłączone
+                      </div>
+                    </div>
+                    <span class="chev">▸</span>
+                  </div>
+                </div>
+                <div class="section">
+                  <div class="shead">
+                    <div>
+                      <b>Zakończenie i odnowienie</b>
+                      <div class="summary">
+                        Koniec: 31.12.2027 · automatyczne odnowienie u dostawcy: tak · odnowienie w
+                        velmie: brak
+                      </div>
+                    </div>
+                    <span class="chev">▸</span>
+                  </div>
+                </div>
+              </div>
+              <footer class="ifoot">
+                <button class="btn danger">Usuń usługę</button>
+                <button class="btn ghost">Anuluj</button>
+                <button class="btn primary">Zapisz zmiany</button>
+              </footer>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="lbl">
+      2. Desktop, jasny: walidacja rozwija sekcję z błędem; pusta kwota = nieznana; przypomnienia własne
+    </p>
+    <div class="frame desk t-light" style="height: 620px">
+      <div class="app">
+        <aside class="side">
+          <div class="brandbtn"><span class="logo">V</span>Velma▾ Płatności</div>
+          <nav class="nav">Pulpit</nav>
+          <nav class="nav on" aria-current="page">Usługi</nav>
+          <nav class="nav">Metody płatności</nav>
+          <nav class="nav">Ustawienia przypomnień</nav>
+          <div class="sec">Ogólne</div>
+          <nav class="nav">Tagi</nav>
+          <nav class="nav">Ustawienia</nav>
+        </aside>
+        <div class="main">
+          <header class="top">
+            <div class="search">Szukaj usług, notatek, tagów…</div>
+            <button class="btn primary">+ Dodaj</button>
+          </header>
+          <div class="workspace">
+            <div class="under" aria-hidden="true">
+              <h2>Usługi</h2>
+              <div class="ghostline" style="width: 42%"></div>
+              <div class="ghostline"></div>
+              <div class="ghostline" style="width: 72%"></div>
+            </div>
+            <section class="inspector" aria-label="Nowa usługa — formularz z błędem walidacji">
+              <header class="ihead">
+                <div>
+                  <h2>Nowa usługa</h2>
+                  <div class="meta">Szkic z błędem — Zapisz wyłączony</div>
+                </div>
+                <button class="btn ghost" aria-label="Zamknij edytor">✕</button>
+              </header>
+              <div class="iscroll">
+                <div class="alert" role="alert">
+                  <span>⚠</span>
+                  <span
+                    >Popraw pola z błędem. Sekcja z błędem rozwija się sama, żeby komunikat był
+                    widoczny pod polem.</span
+                  >
+                </div>
+                <div class="grid2">
+                  <div class="field">
+                    <label for="amount2">Kwota domyślna</label>
+                    <div class="inp">
+                      <input id="amount2" placeholder="Kwota nieznana" />
+                      <span class="cur">PLN ▾</span>
+                    </div>
+                    <span class="help">Puste pole = nieznana kwota (nie 0,00 PLN).</span>
+                  </div>
+                  <div class="field">
+                    <span class="lab">Typ</span>
+                    <div class="seg" role="radiogroup" aria-label="Typ usługi">
+                      <span class="on">Subskrypcja</span><span>Rachunek</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="section">
+                  <div class="shead">
+                    <div>
+                      <b>Dostawca i przelew</b>
+                      <div class="summary">Dostawca: przykład · przelew: brak</div>
+                    </div>
+                    <span class="chev">▸</span>
+                  </div>
+                </div>
+                <div class="section">
+                  <div class="shead haserr">
+                    <div>
+                      <b>Przypomnienia</b>
+                      <div class="summary">
+                        Własne dni: DUE_SOON 400 dni (błąd) · MISSING_INVOICE wyłączone ·
+                        SERVICE_END wyłączone · CARD_EXPIRY wyłączone
+                      </div>
+                    </div>
+                    <span class="errbadge">Błąd</span>
+                    <span class="chev">▾</span>
+                  </div>
+                  <div class="sbody">
+                    <div class="seg" role="radiogroup" aria-label="Przypomnienia usługi">
+                      <span>Dziedzicz</span><span class="on">Własne dni 0–365</span
+                      ><span>Wyłączone</span>
+                    </div>
+                    <div class="grid2">
+                      <div class="field">
+                        <label for="ds">DUE_SOON — dni przed terminem</label>
+                        <div class="inp err" aria-invalid="true">
+                          <input id="ds" value="400" />
+                        </div>
+                        <span class="errt">Liczba dni musi być w zakresie 0–365.</span>
+                      </div>
+                      <div class="field">
+                        <label for="mi">MISSING_INVOICE — dni bez faktury</label>
+                        <div class="inp"><input id="mi" value="0" disabled /></div>
+                        <span class="help">Przełącznik wyłączony.</span>
+                      </div>
+                      <div class="field">
+                        <label for="se">SERVICE_END — dni przed końcem usługi</label>
+                        <div class="inp"><input id="se" value="7" disabled /></div>
+                        <span class="help">Przełącznik wyłączony.</span>
+                      </div>
+                      <div class="field">
+                        <label for="ce">CARD_EXPIRY — dni przed końcem ważności karty</label>
+                        <div class="inp"><input id="ce" value="14" disabled /></div>
+                        <span class="help">Przełącznik wyłączony.</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="section">
+                  <div class="shead">
+                    <div>
+                      <b>Zakończenie i odnowienie</b>
+                      <div class="summary">
+                        Koniec: brak · automatyczne odnowienie u dostawcy: nie · odnowienie w velmie:
+                        brak
+                      </div>
+                    </div>
+                    <span class="chev">▸</span>
+                  </div>
+                </div>
+              </div>
+              <footer class="ifoot">
+                <button class="btn ghost">Anuluj</button>
+                <button class="btn primary" disabled>Zapisz zmiany</button>
+              </footer>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="lbl">3. Stany formularza usługi</p>
+    <div class="states">
+      <div class="statebox">
+        <b>Walidacja (sekcja z błędem się rozwija)</b>
+        Komunikat pod polem, np. „Liczba dni musi być w zakresie 0–365.”; zwinięta sekcja z błędem
+        otwiera się sama, a „Zapisz zmiany” jest wyłączony.
+      </div>
+      <div class="statebox">
+        <b>Zmiana rytmu odrzucona (409 z datą najbliższego niewygenerowanego okresu)</b>
+        „Nie można zmienić rytmu: najbliższy niewygenerowany okres to 12.02.2027.”; formularz
+        zostaje otwarty, dane zostają.
+      </div>
+      <div class="statebox">
+        <b>Odnowienie podwójne (409)</b>
+        „Ta usługa ma już nowsze odnowienie.” Podczas tworzenia drugiego odnowienia; wpisane dane
+        zostają w formularzu.
+      </div>
+      <div class="statebox">
+        <b>Usunięcie zablokowane przez nowsze odnowienie</b>
+        „Nie można usunąć usługi, która ma nowsze odnowienie.” (409) — przycisk „Usuń usługę” zgłasza
+        blokadę, zamiast usuwać.
+      </div>
+      <div class="statebox">
+        <b>Błąd zapisu</b>
+        „Nie udało się zapisać usługi.” + „Ponów”; edytor zostaje otwarty, dane nie znikają.
+      </div>
+      <div class="statebox">
+        <b>Pusta kwota domyślna</b>
+        Pole bez wartości = „Nieznana kwota”, nigdy 0,00 PLN; waluta wybrana obok zostaje.
+      </div>
+    </div>
+
+    <p class="lbl">4. Telefon, ciemny: osobna trasa edytora bez dolnej nawigacji, stopka ~110 px</p>
+    <div class="phones">
+      <div class="phone t-dark">
+        <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+        <header class="ptop">
+          <span style="color: var(--accent-text); font-size: 15px">‹ Anuluj</span>
+          <h2>Edytuj usługę</h2>
+          <button class="btn ghost" aria-label="Zamknij edytor">✕</button>
+        </header>
+        <div class="pform">
+          <div class="help" style="color: var(--warning)">
+            Szkic ze zmianami — „Zapisz” jest aktywny.
+          </div>
+          <div class="field">
+            <label for="ptitle">Tytuł</label>
+            <div class="inp"><input id="ptitle" value="Internet światłowód" /></div>
+          </div>
+          <div class="field">
+            <label for="pdesc">Opis</label>
+            <div class="inp mult"><input id="pdesc" value="Światłowód domowy" /></div>
+          </div>
+          <div class="grid2">
+            <div class="field">
+              <span class="lab">Typ</span>
+              <div class="seg"><span class="on">Subskrypcja</span><span>Rachunek</span></div>
+            </div>
+            <div class="field">
+              <span class="lab">Tryb</span>
+              <div class="seg"><span class="on">Ręczny</span><span>Automat.</span></div>
+            </div>
+          </div>
+          <div class="grid2">
+            <div class="field">
+              <label for="pamount">Kwota domyślna</label>
+              <div class="inp">
+                <input id="pamount" value="89,00" />
+                <span class="cur">PLN ▾</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="pmethod">Metoda domyślna</label>
+              <div class="inp">
+                <input id="pmethod" value="Karta •••• 4821" readonly />
+                <span class="cur">▾</span>
+              </div>
+            </div>
+          </div>
+          <div class="rhythm">
+            <div class="rhead">
+              <span
+                class="switch"
+                role="switch"
+                tabindex="0"
+                aria-checked="true"
+                aria-label="Powtarzaj usługę"
+              ></span
+              ><b>Powtarzaj usługę</b>
+              <span class="state">włączone</span>
+            </div>
+            <div class="grid2">
+              <div class="field">
+                <span class="lab">Jednostka</span>
+                <div class="seg"><span>Dni</span><span class="on">Mies.</span><span>Lata</span></div>
+              </div>
+              <div class="field">
+                <label for="pint">Interwał</label>
+                <div class="inp"><input id="pint" value="1" /></div>
+              </div>
+            </div>
+            <div class="grid2">
+              <div class="field">
+                <label for="panchor">Kotwica</label>
+                <div class="inp"><input id="panchor" value="12.01.2026" /></div>
+              </div>
+              <div class="field">
+                <span class="lab">Wariant</span>
+                <div class="seg"><span class="on">Stały dzień</span><span>Faktura</span></div>
+              </div>
+            </div>
+            <div class="rsummary">
+              <b>Podsumowanie rytmu:</b> co miesiąc, 12. dnia, kotwica 12.01.2026, stały dzień —
+              89,00 PLN, oczekuje na zapłatę.
+            </div>
+          </div>
+          <div class="psec">
+            <div class="pshead">
+              <div>
+                <b>Dostawca i przelew</b>
+                <small>Orange Polska · przelew zapisany</small>
+              </div>
+              <span class="chev">▸</span>
+            </div>
+          </div>
+          <div class="psec">
+            <div class="pshead">
+              <div>
+                <b>Tagi</b>
+                <small>Dom, Internet</small>
+              </div>
+              <span class="chev">▸</span>
+            </div>
+          </div>
+          <div class="psec">
+            <div class="pshead">
+              <div>
+                <b>Przypomnienia</b>
+                <small>Dziedzicz z ustawień</small>
+              </div>
+              <span class="chev">▸</span>
+            </div>
+          </div>
+          <div class="psec">
+            <div class="pshead">
+              <div>
+                <b>Zakończenie i odnowienie</b>
+                <small>Koniec 31.12.2027 · odnowienie u dostawcy: tak</small>
+              </div>
+              <span class="chev">▸</span>
+            </div>
+          </div>
+        </div>
+        <footer class="pfoot">
+          <button class="btn danger">Usuń usługę</button>
+          <button class="btn ghost">Anuluj</button>
+          <button class="btn primary">Zapisz</button>
+        </footer>
+      </div>
+
+      <div class="phone t-light">
+        <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+        <header class="ptop">
+          <span style="color: var(--accent-text); font-size: 15px">‹ Anuluj</span>
+          <h2>Nowa usługa</h2>
+          <button class="btn ghost" aria-label="Zamknij edytor">✕</button>
+        </header>
+        <div class="pform">
+          <div class="alert" role="alert">
+            <span>⚠</span>
+            <span>Ta sekcja ma błąd, więc jest rozwinięta.</span>
+          </div>
+          <div class="grid2">
+            <div class="field">
+              <span class="lab">Typ</span>
+              <div class="seg"><span>Subskrypcja</span><span class="on">Rachunek</span></div>
+            </div>
+            <div class="field">
+              <span class="lab">Tryb</span>
+              <div class="seg"><span class="on">Ręczny</span><span>Automat.</span></div>
+            </div>
+          </div>
+          <div class="field">
+            <label for="pamount2">Kwota domyślna</label>
+            <div class="inp">
+              <input id="pamount2" placeholder="Pusta = nieznana" />
+              <span class="cur">PLN ▾</span>
+            </div>
+            <span class="help">Pusta kwota to „nieznana”, nigdy 0,00 PLN.</span>
+          </div>
+          <div class="psec">
+            <div class="pshead">
+              <div>
+                <b>Przypomnienia</b>
+                <small>Własne dni 0–365 · błąd</small>
+              </div>
+              <span style="color: var(--danger); font-size: 11px; font-weight: 600">Błąd</span>
+              <span class="chev">▾</span>
+            </div>
+            <div class="sbody" style="border-top: 1px solid var(--soft)">
+              <div class="seg">
+                <span>Dziedzicz</span><span class="on">Własne dni 0–365</span
+                ><span>Wyłączone</span>
+              </div>
+              <div class="field">
+                <label for="pds">DUE_SOON — dni przed terminem</label>
+                <div class="inp err"><input id="pds" value="400" aria-invalid="true" /></div>
+                <span class="errt">Liczba dni musi być w zakresie 0–365.</span>
+              </div>
+              <div class="field">
+                <label for="pmi">MISSING_INVOICE — dni bez faktury</label>
+                <div class="inp"><input id="pmi" value="0" disabled /></div>
+                <span class="help">Przełącznik wyłączony.</span>
+              </div>
+              <div class="field">
+                <label for="pse">SERVICE_END — dni przed końcem usługi</label>
+                <div class="inp"><input id="pse" value="7" disabled /></div>
+                <span class="help">Przełącznik wyłączony.</span>
+              </div>
+              <div class="field">
+                <label for="pce">CARD_EXPIRY — dni przed końcem ważności karty</label>
+                <div class="inp"><input id="pce" value="14" disabled /></div>
+                <span class="help">Przełącznik wyłączony.</span>
+              </div>
+            </div>
+          </div>
+          <div class="psec">
+            <div class="pshead">
+              <div>
+                <b>Zakończenie i odnowienie</b>
+                <small>Koniec: brak · odnowienie u dostawcy: nie</small>
+              </div>
+              <span class="chev">▸</span>
+            </div>
+          </div>
+          <div class="alert" role="alert">
+            <span>⚠</span>
+            <span
+              >Zmiana rytmu odrzucona (409): najbliższy niewygenerowany okres to 12.02.2027.</span
+            >
+          </div>
+        </div>
+        <footer class="pfoot">
+          <button class="btn ghost">Anuluj</button>
+          <button class="btn primary" disabled>Zapisz</button>
+        </footer>
+      </div>
+    </div>
+  </body>
+</html>

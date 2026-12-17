@@ -1,6 +1,7 @@
 # Specyfikacja UI/UX velmy
 
-Reguły interfejsu dla wszystkich ekranów. Makiety etapów 1 i 2 są w [screens/](screens/); motyw i tokeny w
+Reguły interfejsu dla wszystkich ekranów. Makiety wszystkich etapów (1, 2, 4 i 5a) są w
+[screens/](screens/); motyw i tokeny w
 [theme.md](theme.md). Zasada nadrzędna: ekran powstaje dopiero z zaakceptowanej makiety, a zmiana
 zachowania ekranu zaczyna się od zmiany makiety ([0008-frontend.md](../decisions/0008-frontend.md), sekcja Makiety).
 
@@ -95,3 +96,40 @@ Rozstrzygnięcia właściciela z partii 1–4. Każda ma makietę w [screens/](s
 - **Dodaj (telefon):** arkusz „Szybkie dodawanie” bez przycisku „Anuluj”; zamyka się uchwytem albo dotknięciem tła.
 - **Kanban na telefonie:** to podgląd jednej wybranej kolumny, bez przenoszenia kart i bez sekcji ukończonych;
   kolumnę zadania zmienia się w edytorze zadania.
+
+## 10. Decyzje z makiet etapu 5a
+
+Makiety płatności: [payments-services.html](screens/payments-services.html),
+[payments-service-form.html](screens/payments-service-form.html),
+[payments-methods.html](screens/payments-methods.html) i
+[payments-reminder-settings.html](screens/payments-reminder-settings.html). Ekrany
+`payments-dashboard.html`, `payments-settle-session.html` i `payments-occurrence.html` powstają
+równolegle i mają te same wzorce układu i stanów (pulpit miesiąca z kubełkami i sumami, sesja
+rozliczania krok po kroku, szczegóły wystąpienia z korektą i załącznikami).
+
+- **Wspólny układ płatności:** desktop ma pełnej wysokości sidebar z przełącznikiem modułu i
+  nawigacją płatności (Pulpit, Usługi, Metody płatności, Ustawienia przypomnień) oraz globalne
+  Tagi i Ustawienia; inspektor po prawej nie przesuwa sidebara ani górnego paska. Telefon ma dolny
+  pasek `Dziś` / `Dodaj` / `Więcej`, a edytor usługi to osobna trasa bez dolnej nawigacji ze stopką
+  ~110 px z safe-area: `Usuń usługę` po lewej oraz `Anuluj` i `Zapisz` po prawej (§3).
+- **Kwoty i stany:** kwoty zawsze w formacie polskim z dwiema cyframi po przecinku i walutą obok
+  (np. `1 234,56 PLN`); pusta kwota domyślna to „nieznana”, nigdy zero. Stan to kolor + ikona +
+  tekst; każdy ekran ma stany pusty, ładowanie, błąd sieci („Spróbuj ponownie”) i nie znaleziono
+  (ten sam komunikat dla cudzego rekordu).
+- **Usługi:** lista z filtrem aktywne / zakończone / wszystkie; szczegóły usługi pokazują historię
+  wystąpień i dokumenty usługi z dodawaniem i pobieraniem.
+- **Formularz usługi:** tytuł, opis, typ (subskrypcja / rachunek), tryb rozliczenia (ręczny /
+  automatyczny przez velmę) oddzielony od automatycznego odnowienia u dostawcy, kwota domyślna z
+  walutą obok, metoda domyślna oraz blok powtarzania z przełącznikiem (jednostka, interwał, kotwica,
+  wariant stały dzień / do faktury) i podsumowaniem rytmu. Sekcje dostawcy i przelewu, tagów,
+  przypomnień (dziedzicz / własne dni 0–365 / wyłączone) oraz zakończenia i odnowienia są zwinięte
+  z podsumowaniem; sekcja z błędem walidacji rozwija się sama. Zmiana rytmu odrzucona (409) podaje
+  datę najbliższego niewygenerowanego okresu, podwójne odnowienie to 409, a usunięcie blokuje nowsze
+  odnowienie.
+- **Metody płatności:** lista i formularz zależny od typu (karta: nazwa, ostatnie 4 cyfry i
+  ważność; konto: bank; PayPal: e-mail; gotówka; inne). Metoda użyta w historii blokuje zmianę
+  czterech cyfr i ważności (409), a skasowanie używanej metody oznacza wycofanie (znika z wyboru,
+  historia zostaje). Formularz karty pokazuje przypomnienie `CARD_EXPIRY`: dziedziczenie z ustawień
+  osoby, własne 0 dni albo wyłączenie.
+- **Ustawienia przypomnień:** `DUE_SOON`, `MISSING_INVOICE`, `SERVICE_END` i `CARD_EXPIRY` mają
+  przełącznik domyślnie wyłączony i liczbę dni 0–365; usługa może je nadpisać.
