@@ -2,6 +2,7 @@ import { notFound, redirect } from '@tanstack/react-router'
 import { SESSION_PROBE_META } from '../app/queryClient'
 import { isNotFoundException, isUnauthorizedException } from '../shared/api'
 import { meQueryOptions } from '../features/auth'
+import { isNoteListId, noteListQueryOptions } from '../features/notes'
 import { isTaskListId, taskListQueryOptions } from '../features/tasks'
 import { RoutePath } from '../shared/routing/paths'
 import { sanitizeInternalRedirect } from '../shared/routing/sanitizeInternalRedirect'
@@ -81,6 +82,27 @@ export async function requireTaskList({ context, params }: TaskListGuardArgs): P
   }
   try {
     await context.queryClient.query(taskListQueryOptions(params.listId))
+  } catch (error) {
+    if (!isNotFoundException(error)) {
+      rethrowRequestError(error)
+    }
+    notFound({ throw: true })
+  }
+}
+
+interface NoteListGuardArgs {
+  readonly context: RouterContext
+  readonly params: { readonly listId: string }
+}
+
+// Same contract as the task list guard: a malformed or missing note list shows
+// the not-found state, while a transport error stays an error.
+export async function requireNoteList({ context, params }: NoteListGuardArgs): Promise<void> {
+  if (!isNoteListId(params.listId)) {
+    notFound({ throw: true })
+  }
+  try {
+    await context.queryClient.query(noteListQueryOptions(params.listId))
   } catch (error) {
     if (!isNotFoundException(error)) {
       rethrowRequestError(error)

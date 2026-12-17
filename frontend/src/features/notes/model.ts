@@ -86,6 +86,7 @@ export interface NoteDraftErrors {
 export const NoteRoutePath = {
   NOTES: '/notes',
   INBOX: '/notes/inbox',
+  LISTS: '/notes/lists',
   LIST: '/notes/$listId',
 } as const
 
@@ -103,6 +104,11 @@ export function notesScopeKey(scope: NoteScope): string {
 
 export function noteListPath(listId: string): string {
   return `${NoteRoutePath.NOTES}/${encodeURIComponent(listId)}`
+}
+
+/** The management catalog ordered by the server's dense 1-based positions. */
+export function sortNoteLists<T extends { readonly position: number }>(lists: readonly T[]): T[] {
+  return [...lists].sort((left, right) => left.position - right.position)
 }
 
 export function recentCutoff(now = Date.now()): string {

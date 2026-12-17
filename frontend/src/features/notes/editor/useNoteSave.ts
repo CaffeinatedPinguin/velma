@@ -4,7 +4,7 @@ import type { RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { NoteRequest, NoteResponse } from '../../../shared/api/generated/types'
 import { useCreateNote, useUpdateNote } from '../api/notes.queries'
-import { normalizeNoteTitle } from '../model'
+import { isNoteListId, normalizeNoteTitle } from '../model'
 import type { NoteDraftValues } from '../model'
 
 interface NoteSaveOptions {
@@ -47,6 +47,10 @@ function runMutation<TVariables>(
   })
 }
 
+function validListId(listId: string | null): string | null {
+  return listId !== null && isNoteListId(listId) ? listId : null
+}
+
 function noteBody(values: NoteDraftValues, listId?: string | null): NoteRequest {
   const body: NoteRequest = {
     title: normalizeNoteTitle(values.title),
@@ -77,7 +81,7 @@ export function useNoteSave(options: NoteSaveOptions): NoteSaveModel {
       },
     }
     if (create) {
-      runMutation(createMutation, noteBody(values, listId), callbacks, inFlight)
+      runMutation(createMutation, noteBody(values, validListId(listId)), callbacks, inFlight)
       return
     }
     if (note !== null) {

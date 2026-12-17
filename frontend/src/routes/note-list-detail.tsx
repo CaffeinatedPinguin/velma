@@ -1,8 +1,9 @@
-import { createRoute, notFound } from '@tanstack/react-router'
+import { createRoute } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
-import { isNoteListId, NoteRoutePath, NotesScreen, NoteScopeKind } from '../features/notes'
+import { NoteRoutePath, NotesScreen, NoteScopeKind } from '../features/notes'
 import { appLayoutRoute } from './app'
 import { noteViewSearchSchema } from './search'
+import { requireNoteList } from './guards'
 
 function NoteListPage(): ReactElement {
   const { listId } = noteListDetailRoute.useParams()
@@ -16,10 +17,6 @@ export const noteListDetailRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: NoteRoutePath.LIST,
   validateSearch: (search: Record<string, unknown>) => noteViewSearchSchema.parse(search),
-  beforeLoad: ({ params }) => {
-    if (!isNoteListId(params.listId)) {
-      notFound({ throw: true })
-    }
-  },
+  beforeLoad: requireNoteList,
   component: NoteListPage,
 })

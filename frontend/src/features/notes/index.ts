@@ -2,6 +2,9 @@ export { NotesNav } from './nav/NotesNav'
 export { NoteCreateHost } from './editor/NoteCreateHost'
 export { GlobalAppendDialog } from './append/GlobalAppendDialog'
 export { NotesScreen } from './screens/NotesScreen'
+export { NoteListsScreen } from './lists/NoteListsScreen'
+export { noteListQueryOptions } from './lists/noteLists.queries'
+export { resetActiveNoteList } from './lists/activeNoteList'
 export {
   ALL_NOTES_SCOPE,
   INBOX_NOTES_SCOPE,

@@ -15,6 +15,7 @@ export function useNotesScreenActions(model: NotesScreenModel): NotesScreenActio
     },
     onEdit: model.editor.startEdit,
     onAppend: model.overlays.startAppend,
+    onMove: model.overlays.startMove,
     onDelete: model.overlays.startDelete,
     onPatch: model.patchNote,
   }

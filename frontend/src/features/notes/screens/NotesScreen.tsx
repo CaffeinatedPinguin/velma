@@ -1,6 +1,7 @@
 import { Alert, Stack } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import type { ReactElement } from 'react'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { NoteResponse } from '../../../shared/api/generated/types'
 import { MOBILE_QUERY } from '../../../shared/ui'
@@ -14,6 +15,8 @@ import { NotesListPane } from '../components/NotesListPane'
 import { appendHighlightOf, useNotesScreenModel } from '../components/useNotesScreenModel'
 import type { NotesScreenModel } from '../components/useNotesScreenModel'
 import { NoteEditor } from '../editor/NoteEditor'
+import { rememberActiveNoteList } from '../lists/activeNoteList'
+import { NoteMoveDialog } from '../lists/NoteMoveDialog'
 import { NoteScopeKind } from '../model'
 import type { NoteScope } from '../model'
 import styles from '../notes.module.css'
@@ -32,6 +35,7 @@ interface NotesDialogsProps {
 function NotesDialogs({ model, onDeleted }: NotesDialogsProps): ReactElement {
   const { t } = useTranslation()
   const note = model.overlays.appendingNote
+  const moving = model.overlays.movingNote
   const deleting = model.overlays.deletingNote
   return (
     <>
@@ -50,6 +54,7 @@ function NotesDialogs({ model, onDeleted }: NotesDialogsProps): ReactElement {
           }}
         />
       )}
+      {moving === null ? null : <NoteMoveDialog note={moving} onClose={model.overlays.stopMove} />}
       {deleting === null ? null : (
         <NoteDeleteDialog
           noteId={deleting.id}
@@ -181,6 +186,10 @@ function panelClassName(phone: boolean, hasPanel: boolean, editing: boolean): st
 
 export function NotesScreen({ scope, initialNoteId }: NotesScreenProps): ReactElement {
   const model = useNotesScreenModel(scope, initialNoteId ?? null)
+  const activeListId = scope.kind === NoteScopeKind.LIST ? scope.listId : null
+  useEffect(() => {
+    rememberActiveNoteList(activeListId)
+  }, [activeListId])
   const phone = useMediaQuery(MOBILE_QUERY, false, { getInitialValueInEffect: false })
   const actions = useNotesScreenActions(model)
   const panel = <RightPanel model={model} scope={scope} actions={actions.detailActions} />

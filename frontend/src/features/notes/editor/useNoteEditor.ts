@@ -33,6 +33,8 @@ interface DialogState {
 
 export interface NoteEditorModel extends NoteDraftState, NoteSaveModel, NoteDialogs {
   readonly create: boolean
+  readonly listId: string | null
+  readonly setListId: (listId: string | null) => void
 }
 
 function useDialogs(onClose: () => void, dirty: boolean): NoteDialogs {
@@ -71,14 +73,15 @@ function useDialogs(onClose: () => void, dirty: boolean): NoteDialogs {
 
 export function useNoteEditorModel(options: NoteEditorOptions): NoteEditorModel {
   const draft = useNoteDraft(options.initial)
+  const [listId, setListId] = useState<string | null>(options.listId)
   const save = useNoteSave({
     note: options.note,
     create: options.create,
-    listId: options.listId,
+    listId,
     values: draft.values,
     canSave: draft.valid && (options.create || draft.dirty),
     onSaved: options.onSaved,
   })
   const dialogs = useDialogs(options.onClose, draft.dirty)
-  return { ...draft, ...save, ...dialogs, create: options.create }
+  return { ...draft, ...save, ...dialogs, create: options.create, listId, setListId }
 }

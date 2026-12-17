@@ -36,11 +36,14 @@ export function useNoteEditorModes(): NoteEditorModeState {
 
 export interface NoteOverlayState {
   readonly appendingNote: NoteResponse | null
+  readonly movingNote: NoteResponse | null
   readonly deletingNote: NoteResponse | null
   readonly highlight: AppendHighlight | null
   readonly actionError: string | null
   readonly startAppend: (note: NoteResponse) => void
   readonly stopAppend: () => void
+  readonly startMove: (note: NoteResponse) => void
+  readonly stopMove: () => void
   readonly startDelete: (note: NoteResponse) => void
   readonly stopDelete: () => void
   readonly setHighlight: (highlight: AppendHighlight | null) => void
@@ -49,17 +52,23 @@ export interface NoteOverlayState {
 
 export function useNoteOverlays(): NoteOverlayState {
   const [appendingNote, setAppendingNote] = useState<NoteResponse | null>(null)
+  const [movingNote, setMovingNote] = useState<NoteResponse | null>(null)
   const [deletingNote, setDeletingNote] = useState<NoteResponse | null>(null)
   const [highlight, setHighlight] = useState<AppendHighlight | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   return {
     appendingNote,
+    movingNote,
     deletingNote,
     highlight,
     actionError,
     startAppend: setAppendingNote,
     stopAppend: () => {
       setAppendingNote(null)
+    },
+    startMove: setMovingNote,
+    stopMove: () => {
+      setMovingNote(null)
     },
     startDelete: setDeletingNote,
     stopDelete: () => {

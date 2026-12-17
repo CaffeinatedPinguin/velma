@@ -31,6 +31,9 @@ export function useNoteMenuItems(note: NoteResponse, actions: NoteActions): Note
     menuItem('append', t('notes.actions.append'), false, () => {
       actions.onAppend(note)
     }),
+    menuItem('move', t('notes.actions.move'), false, () => {
+      actions.onMove(note)
+    }),
     menuItem('archive', t('notes.actions.archive'), false, () => {
       actions.onPatch(note, NoteFlag.ARCHIVED, true)
     }),

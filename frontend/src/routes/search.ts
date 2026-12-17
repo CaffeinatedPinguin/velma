@@ -30,6 +30,11 @@ export const listsSearchSchema = z
   .object({ new: searchFlag })
   .transform((search) => (search.new === undefined ? {} : { new: '1' }))
 
+// The note list catalog opens its editor from the same `?new=1` navigation flag.
+export const noteListsSearchSchema = z
+  .object({ new: searchFlag })
+  .transform((search) => (search.new === undefined ? {} : { new: '1' }))
+
 // The list detail switch lives in the address, so a reload keeps the chosen view;
 // the explicit parameter wins over the remembered list preference, and an
 // unknown value is dropped instead of failing the route.

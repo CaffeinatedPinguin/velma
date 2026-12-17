@@ -4,7 +4,13 @@ import { Outlet, useRouterState } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
 import { useState } from 'react'
 import { useLogout, useMe, useSessionIdentityGuard } from '../../features/auth'
-import { GlobalAppendDialog, NoteCreateHost, NoteRoutePath } from '../../features/notes'
+import {
+  GlobalAppendDialog,
+  isNoteListId,
+  NoteCreateHost,
+  NoteRoutePath,
+  resetActiveNoteList,
+} from '../../features/notes'
 import { DesktopSearch } from '../../features/search'
 import { TaskCreateEditor } from '../../features/tasks'
 import { RoutePath } from '../../shared/routing/paths'
@@ -24,6 +30,7 @@ const MOBILE_QUERY = '(max-width: 47.99em)'
 const LIST_PREFIX = `${RoutePath.LISTS}/`
 const NOTE_PREFIX = `${NoteRoutePath.NOTES}/`
 const INBOX_SEGMENT = 'inbox'
+const NOTE_LISTS_SEGMENT = 'lists'
 
 function edgeLayout(isMobile: boolean, footerHidden: boolean) {
   if (!isMobile) {
@@ -52,10 +59,11 @@ function openNoteListId(pathname: string): string | null {
     return null
   }
   const [segment = ''] = pathname.slice(NOTE_PREFIX.length).split('/')
-  if (segment === '' || segment === INBOX_SEGMENT) {
+  if (segment === '' || segment === INBOX_SEGMENT || segment === NOTE_LISTS_SEGMENT) {
     return null
   }
-  return decodeURIComponent(segment)
+  const listId = decodeURIComponent(segment)
+  return isNoteListId(listId) ? listId : null
 }
 
 interface ShellHeaderProps {
@@ -237,6 +245,10 @@ export function AppShellLayout(): ReactElement {
   // The guard proved who is signed in; the watcher notices when another tab
   // replaces that person and the cache must go.
   useSessionIdentityGuard()
+  useState(() => {
+    resetActiveNoteList()
+    return null
+  })
   // This is a SPA without SSR: read the media query in the first render instead
   // of rendering the desktop variant until an effect flips the layout.
   const chrome = useShellChrome()

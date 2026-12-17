@@ -1,0 +1,210 @@
+.page {
+  width: 100%;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+}
+
+.navHeading {
+  display: flex;
+  align-items: center;
+  min-height: 2rem;
+  padding-inline: 0.5rem;
+  color: var(--app-color-text-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.navRetry {
+  padding-inline: 0.5rem;
+}
+
+.navItem {
+  flex: none;
+}
+
+.card {
+  overflow: hidden;
+  border: 1px solid var(--app-color-border-soft);
+  border-radius: var(--app-radius-panel);
+  background: var(--app-color-surface);
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-height: 2.125rem;
+  padding-inline: var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--app-color-border-soft);
+  background: var(--app-color-subtle);
+  color: var(--app-color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cardHint {
+  margin-left: auto;
+  color: var(--app-color-accent-text);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-height: 2.625rem;
+  padding-inline: var(--mantine-spacing-md) var(--mantine-spacing-xs);
+  border-bottom: 1px solid var(--app-color-border-soft);
+  color: var(--app-color-text-heading);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.row[data-phone] {
+  min-height: 3.25rem;
+  font-size: 1rem;
+}
+
+.row[data-dragging] {
+  position: relative;
+  z-index: 1;
+  background: var(--app-color-selected);
+  box-shadow: 0 0.125rem 0.5rem rgb(0 0 0 / 25%);
+}
+
+.row[data-fixed] {
+  color: var(--app-color-text-muted);
+}
+
+.dragHandle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--app-color-text-muted);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: grab;
+  touch-action: none;
+}
+
+.dragHandle:focus-visible {
+  outline: 2px solid var(--app-color-focus);
+  outline-offset: 2px;
+}
+
+.rowBody {
+  display: flex;
+  flex: 1;
+  align-self: stretch;
+  align-items: center;
+  min-width: 0;
+  touch-action: manipulation;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  color: var(--app-color-text-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.skeletonRow {
+  display: flex;
+  align-items: center;
+  min-height: 2.625rem;
+  padding-inline: var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--app-color-border-soft);
+}
+
+.empty {
+  padding: var(--mantine-spacing-md);
+}
+
+.sheetItem {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--app-size-control-touch);
+  padding-inline: var(--mantine-spacing-sm);
+  border: 0;
+  border-bottom: 1px solid var(--app-color-border-soft);
+  background: transparent;
+  color: var(--app-color-text-heading);
+  font-size: 1rem;
+  text-align: start;
+}
+
+.sheetItem[data-danger] {
+  color: var(--app-color-danger);
+}
+
+.sheetItem:disabled {
+  color: var(--app-color-text-muted);
+  cursor: not-allowed;
+}
+
+.moveTargets {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--app-color-border-soft);
+  border-radius: var(--app-radius-panel);
+  overflow: hidden;
+}
+
+.moveTarget {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: max(2.5rem, var(--app-size-hit-min));
+  padding-inline: var(--mantine-spacing-sm);
+  border: 0;
+  border-bottom: 1px solid var(--app-color-border-soft);
+  background: transparent;
+  color: var(--app-color-text-heading);
+  font-size: 0.9375rem;
+  text-align: start;
+}
+
+.moveTarget:last-child {
+  border-bottom: 0;
+}
+
+.moveTarget[data-selected] {
+  background: var(--app-color-selected);
+}
+
+.moveTarget:disabled {
+  color: var(--app-color-text-muted);
+}

@@ -8,6 +8,7 @@ import {
   NOTE_REQUEST_TITLE_MAX_LENGTH,
 } from '../../../shared/api/generated/limits'
 import { TagPicker } from '../../tags'
+import { NoteListField } from '../lists/NoteListField'
 import { codePointLength } from '../model'
 import styles from '../notes.module.css'
 import type { NoteEditorModel } from './useNoteEditor'
@@ -101,6 +102,7 @@ export function NoteEditorFields({ model }: NoteEditorFieldsProps): ReactElement
   return (
     <Stack gap="sm" className={styles.editorBody}>
       <TitleField model={model} />
+      {model.create ? <NoteListField model={model} /> : null}
       <TagsField model={model} />
       <ContentField model={model} />
     </Stack>
