@@ -1,5 +1,6 @@
 package dev.velma.tokens;
 
+import dev.velma.identity.LocalSessionCredentials;
 import dev.velma.identity.PersonId;
 import dev.velma.tokens.internal.ApiTokenAudit;
 import dev.velma.tokens.internal.ApiTokenGenerator;
@@ -7,6 +8,7 @@ import dev.velma.tokens.internal.ApiTokenStore;
 import dev.velma.tokens.internal.ApiTokenValues;
 import dev.velma.web.ApiException;
 import dev.velma.web.CommonError;
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -51,6 +53,20 @@ public class ApiTokenService {
 
     /** Creates a token and records the creation with the client address when one is available. */
     public CreatedApiToken create(PersonId person, ApiTokenSubmission submission) {
+        return createWithSession(person, submission, null);
+    }
+
+    /** Creates a token for the request; a local browser session is locked and rechecked in the transaction. */
+    public CreatedApiToken create(PersonId person, ApiTokenSubmission submission, HttpServletRequest httpRequest) {
+        @Nullable Object attribute = httpRequest.getAttribute(LocalSessionCredentials.REQUEST_ATTRIBUTE);
+        @Nullable
+        LocalSessionCredentials localSession =
+                attribute instanceof LocalSessionCredentials credentials ? credentials : null;
+        return createWithSession(person, submission, localSession);
+    }
+
+    private CreatedApiToken createWithSession(
+            PersonId person, ApiTokenSubmission submission, @Nullable LocalSessionCredentials localSession) {
         String validName = requireValidName(submission.name());
         @Nullable TokenScope scope = submission.scope();
         if (scope == null) {
@@ -60,7 +76,7 @@ public class ApiTokenService {
         ApiTokenGenerator.GeneratedToken generated = generator.generate();
         ApiTokenValues values =
                 new ApiTokenValues(validName, generated.prefix(), generated.hash(), scope, submission.expiresAt());
-        ApiToken created = store.create(person.value(), values);
+        ApiToken created = store.create(person.value(), values, localSession);
         UUID personId = person.value();
         audit.created(personId, submission.clientAddress());
         log.info("Created API token {} of person {}.", created.id(), personId);

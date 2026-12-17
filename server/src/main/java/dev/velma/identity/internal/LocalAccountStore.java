@@ -2,6 +2,7 @@ package dev.velma.identity.internal;
 
 import dev.velma.identity.IdentityLimits;
 import dev.velma.identity.LocalAccount;
+import dev.velma.identity.LocalSessionCredentials;
 import dev.velma.identity.Person;
 import dev.velma.identity.PersonId;
 import dev.velma.identity.PersonRole;
@@ -14,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Persistence operations for local credentials and their lazily created person. */
@@ -49,6 +51,22 @@ public class LocalAccountStore {
     @Transactional(readOnly = true)
     public boolean hasLocalAccounts() {
         return accounts.existsAny();
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isAccountActive(PersonId personId) {
+        return persons.existsById(personId.value())
+                && !accounts.existsByPersonIdAndMustChangePasswordTrue(personId.value());
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean lockLocalAccountCurrent(PersonId person, LocalSessionCredentials session) {
+        return accounts.findByIdForUpdate(session.accountId())
+                .map(account -> person.value().equals(account.getPersonId())
+                        && account.getVersion() == session.credentialVersion()
+                        && !account.mustChangePassword()
+                        && !session.mustChangePassword())
+                .orElse(false);
     }
 
     // An empty table has no row to lock. Concurrent bootstraps must not both commit.

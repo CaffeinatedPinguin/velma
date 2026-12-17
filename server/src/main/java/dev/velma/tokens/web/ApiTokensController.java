@@ -44,7 +44,7 @@ final class ApiTokensController {
         String address = httpRequest.getRemoteAddr();
         ApiTokenSubmission submission =
                 new ApiTokenSubmission(request.name(), request.scope(), request.expiresAt(), address);
-        CreatedApiToken created = tokens.create(new PersonId(user.personId()), submission);
+        CreatedApiToken created = tokens.create(new PersonId(user.personId()), submission, httpRequest);
         UUID id = created.apiToken().id();
         return ResponseEntity.created(TokenPaths.locationOf(id)).body(CreatedApiTokenResponse.from(created));
     }

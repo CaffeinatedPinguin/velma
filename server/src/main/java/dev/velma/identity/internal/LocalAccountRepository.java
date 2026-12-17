@@ -19,6 +19,8 @@ interface LocalAccountRepository extends JpaRepository<LocalAccountEntity, UUID>
     @Query("select case when count(account) > 0 then true else false end from LocalAccountEntity account")
     boolean existsAny();
 
+    boolean existsByPersonIdAndMustChangePasswordTrue(UUID personId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select account from LocalAccountEntity account where account.id = :id")
     Optional<LocalAccountEntity> findByIdForUpdate(@Param("id") UUID id);

@@ -1,10 +1,12 @@
 package dev.velma.tokens.internal;
 
-import dev.velma.identity.LocalAccount;
+import dev.velma.identity.LocalSessionCredentials;
 import dev.velma.identity.PersonId;
 import dev.velma.identity.PersonService;
 import dev.velma.tokens.ApiToken;
 import dev.velma.tokens.VerifiedApiToken;
+import dev.velma.web.ApiException;
+import dev.velma.web.CommonError;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -35,6 +37,18 @@ public class ApiTokenStore {
 
     @Transactional
     public ApiToken create(UUID personId, ApiTokenValues values) {
+        return create(personId, values, null);
+    }
+
+    /**
+     * Stores a new token; a local browser session must still match the locked account row so a
+     * password change racing with issuance cannot leave a usable token from stale credentials.
+     */
+    @Transactional
+    public ApiToken create(UUID personId, ApiTokenValues values, @Nullable LocalSessionCredentials localSession) {
+        if (localSession != null && !persons.lockLocalAccountCurrent(new PersonId(personId), localSession)) {
+            throw new ApiException(CommonError.UNAUTHENTICATED);
+        }
         ApiTokenEntity entity = new ApiTokenEntity(UUID.randomUUID(), personId, values);
         ApiTokenEntity saved = tokens.saveAndFlush(entity);
         return toApiToken(saved);
@@ -96,16 +110,7 @@ public class ApiTokenStore {
     }
 
     private boolean accountActive(UUID personId) {
-        PersonId id = new PersonId(personId);
-        boolean active = persons.find(id).isPresent();
-        for (LocalAccount account : persons.listLocalAccounts()) {
-            boolean locked = active && id.equals(account.personId()) && account.mustChangePassword();
-            if (locked) {
-                active = false;
-                break;
-            }
-        }
-        return active;
+        return persons.isAccountActive(new PersonId(personId));
     }
 
     private static ApiToken toApiToken(ApiTokenEntity entity) {
