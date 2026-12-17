@@ -35,7 +35,7 @@ export async function searchNotesAndTags(
   const params: SearchParams = { q: query.trim(), ...scopeParams(scope) }
   const config = signal === undefined ? { params } : { params, signal }
   const response = await serverClient.get<SearchResponse | null>(SEARCH_PATH, config)
-  return response.data ?? { notes: [], tags: [] }
+  return response.data ?? { notes: [], tags: [], taskLists: [], tasks: [] }
 }
 
 async function fetchTagPage(page: number): Promise<PageResponseTagResponse | undefined> {
