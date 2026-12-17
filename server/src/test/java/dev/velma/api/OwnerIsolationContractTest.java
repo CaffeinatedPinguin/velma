@@ -42,6 +42,9 @@ import dev.velma.testsupport.ContractOperations;
 import dev.velma.testsupport.ContractOperations.ContractOperation;
 import dev.velma.testsupport.ContractRequests;
 import dev.velma.testsupport.SecurityIntegrationTest;
+import dev.velma.tokens.ApiTokenService;
+import dev.velma.tokens.CreatedApiToken;
+import dev.velma.tokens.TokenScope;
 import dev.velma.web.CommonError;
 import dev.velma.web.PageQuery;
 import dev.velma.web.PublicEndpoint;
@@ -93,6 +96,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
     private final Map<String, IsolationFixture> fixtures = Map.ofEntries(
             Map.entry("resetLocalPassword", this::resetLocalPassword),
             Map.entry("revokeMySession", this::revokeMySession),
+            Map.entry("revokeApiToken", this::revokeApiToken),
             Map.entry("downloadFile", this::downloadFile),
             Map.entry("getTag", this::getTag),
             Map.entry("updateTag", this::updateTag),
@@ -242,6 +246,29 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         // then
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(repository.findById(sessionId)).isNotNull();
+    }
+
+    private void revokeApiToken(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("api-token-owner-" + UUID.randomUUID());
+        Person other = person("api-token-other-" + UUID.randomUUID());
+        CreatedApiToken token = bean(ApiTokenService.class).create(owner.id(), "contract", TokenScope.READ, null);
+        UUID tokenId = token.apiToken().id();
+        String tokenIdText = tokenId.toString();
+        String path = operation.path().replace("{id}", tokenIdText);
+        MockHttpServletRequestBuilder deletion =
+                request(HttpMethod.DELETE, path).with(login(other)).with(csrf());
+
+        // when
+        MvcResult result = perform(deletion);
+
+        // then
+        Long active = jdbc().sql("select count(*) from api_token where id = ? and revoked_at is null")
+                .param(tokenId)
+                .query(Long.class)
+                .single();
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(active).isEqualTo(1L);
     }
 
     private void downloadFile(ContractOperation operation) throws Exception {

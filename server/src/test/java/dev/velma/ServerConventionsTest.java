@@ -41,6 +41,7 @@ class ServerConventionsTest {
             "dev.velma.files.FileStorage",
             "dev.velma.background.BackgroundTask",
             "dev.velma.tags.TagUsage",
+            "dev.velma.security.RateLimiter",
             // Closed set of wire codes, implemented only by enums (ADR 0004).
             "dev.velma.web.ErrorCode");
 

@@ -4,7 +4,7 @@
       "ApiException" : {
         "properties" : {
           "code" : {
-            "enum" : [ "file_too_large", "file_type_not_allowed", "file_name_invalid", "note_not_found", "note_archived", "note_content_invalid", "note_title_invalid", "note_tags_invalid", "note_flags_invalid", "note_list_not_found", "note_list_name_invalid", "note_list_position_invalid", "note_list_not_empty", "invalid_note_filter", "append_request_conflict", "notification_encryption_unavailable", "pushover_not_configured", "pushover_test_failed", "search_query_invalid", "invalid_credentials", "local_username_taken", "credential_conflict", "password_change_required", "invalid_password", "password_mismatch", "tag_not_found", "tag_name_taken", "tag_name_invalid", "task_list_not_found", "task_list_name_invalid", "task_list_position_invalid", "kanban_column_not_found", "kanban_column_name_invalid", "kanban_column_position_invalid", "kanban_column_not_in_list", "task_list_not_empty", "task_not_found", "task_archived", "task_not_active", "task_not_reorderable", "task_position_invalid", "task_title_invalid", "task_description_invalid", "task_zone_invalid", "task_tags_too_many", "invalid_task_filter", "invalid_schedule", "invalid_schedule_range", "recurrence_requires_schedule", "recurrence_not_allowed_for_multi_day_range", "recurrence_weekdays_anchor_invalid", "invalid_occurrence_window", "occurrence_not_in_series", "task_not_recurring", "occurrence_status_invalid", "invalid_reminder", "reminder_requires_schedule", "reminder_not_allowed_for_range", "bad_request", "validation_failed", "invalid_body", "unknown_field", "invalid_sort", "valid_time_zone", "unauthenticated", "forbidden", "not_found", "method_not_allowed", "not_acceptable", "unsupported_media_type", "payload_too_large", "too_many_requests", "internal_error" ],
+            "enum" : [ "file_too_large", "file_type_not_allowed", "file_name_invalid", "note_not_found", "note_archived", "note_content_invalid", "note_title_invalid", "note_tags_invalid", "note_flags_invalid", "note_list_not_found", "note_list_name_invalid", "note_list_position_invalid", "note_list_not_empty", "invalid_note_filter", "append_request_conflict", "notification_encryption_unavailable", "pushover_not_configured", "pushover_test_failed", "search_query_invalid", "invalid_credentials", "local_username_taken", "credential_conflict", "password_change_required", "invalid_password", "password_mismatch", "tag_not_found", "tag_name_taken", "tag_name_invalid", "task_list_not_found", "task_list_name_invalid", "task_list_position_invalid", "kanban_column_not_found", "kanban_column_name_invalid", "kanban_column_position_invalid", "kanban_column_not_in_list", "task_list_not_empty", "task_not_found", "task_archived", "task_not_active", "task_not_reorderable", "task_position_invalid", "task_title_invalid", "task_description_invalid", "task_zone_invalid", "task_tags_too_many", "invalid_task_filter", "invalid_schedule", "invalid_schedule_range", "recurrence_requires_schedule", "recurrence_not_allowed_for_multi_day_range", "recurrence_weekdays_anchor_invalid", "invalid_occurrence_window", "occurrence_not_in_series", "task_not_recurring", "occurrence_status_invalid", "invalid_reminder", "reminder_requires_schedule", "reminder_not_allowed_for_range", "bad_request", "validation_failed", "invalid_body", "unknown_field", "invalid_sort", "valid_time_zone", "unauthenticated", "forbidden", "not_found", "method_not_allowed", "not_acceptable", "unsupported_media_type", "payload_too_large", "too_many_requests", "internal_error", "token_not_found", "token_name_invalid", "token_expiry_invalid" ],
             "type" : "string"
           },
           "detail" : {
@@ -68,6 +68,70 @@
         "required" : [ "code", "params", "pointer" ],
         "type" : "object"
       },
+      "ApiTokenRequest" : {
+        "properties" : {
+          "expiresAt" : {
+            "description" : "The optional future expiry moment; null means it never expires",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "description" : "The token name shown on the list",
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "scope" : {
+            "$ref" : "#/components/schemas/TokenScope",
+            "description" : "The operation scope; READ allows reads, WRITE allows reads and approved writes"
+          }
+        },
+        "required" : [ "name", "scope" ],
+        "type" : "object"
+      },
+      "ApiTokenResponse" : {
+        "properties" : {
+          "createdAt" : {
+            "description" : "When the token was created",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "description" : "When the token expires; null means never",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "description" : "The API token id",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastUsedAt" : {
+            "description" : "When the token was last used; null before the first use",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "description" : "The token name",
+            "type" : "string"
+          },
+          "prefix" : {
+            "description" : "The short display prefix of the token value",
+            "type" : "string"
+          },
+          "revokedAt" : {
+            "description" : "When the token was revoked; null means active",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "scope" : {
+            "$ref" : "#/components/schemas/TokenScope",
+            "description" : "The operation scope"
+          }
+        },
+        "required" : [ "createdAt", "id", "name", "prefix", "scope" ],
+        "type" : "object"
+      },
       "ChangePasswordRequest" : {
         "properties" : {
           "currentPassword" : {
@@ -80,6 +144,53 @@
           }
         },
         "required" : [ "currentPassword", "newPassword" ],
+        "type" : "object"
+      },
+      "CreatedApiTokenResponse" : {
+        "properties" : {
+          "createdAt" : {
+            "description" : "When the token was created",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "description" : "When the token expires; null means never",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "description" : "The API token id",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastUsedAt" : {
+            "description" : "When the token was last used; null before the first use",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "description" : "The token name",
+            "type" : "string"
+          },
+          "prefix" : {
+            "description" : "The short display prefix of the token value",
+            "type" : "string"
+          },
+          "revokedAt" : {
+            "description" : "When the token was revoked; null means active",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "scope" : {
+            "$ref" : "#/components/schemas/TokenScope",
+            "description" : "The operation scope"
+          },
+          "token" : {
+            "description" : "The full token value, returned only once at creation",
+            "type" : "string"
+          }
+        },
+        "required" : [ "createdAt", "id", "name", "prefix", "scope", "token" ],
         "type" : "object"
       },
       "KanbanCardRequest" : {
@@ -1360,6 +1471,10 @@
       "TimeZoneSource" : {
         "enum" : [ "PERSON", "DEFAULT" ],
         "type" : "string"
+      },
+      "TokenScope" : {
+        "enum" : [ "READ", "WRITE" ],
+        "type" : "string"
       }
     }
   },
@@ -1900,6 +2015,146 @@
         },
         "summary" : "End one session of the authenticated person",
         "tags" : [ "me" ]
+      }
+    },
+    "/api/v1/me/tokens" : {
+      "get" : {
+        "operationId" : "listApiTokens",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ApiTokenResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "The person's API tokens, newest first."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          }
+        },
+        "summary" : "List the API tokens of the authenticated person",
+        "tags" : [ "tokens" ]
+      },
+      "post" : {
+        "operationId" : "createApiToken",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ApiTokenRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatedApiTokenResponse"
+                }
+              }
+            },
+            "description" : "The created token with its full value."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The token name, scope or expiry is invalid."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          }
+        },
+        "summary" : "Create an API token and return its full value once",
+        "tags" : [ "tokens" ]
+      }
+    },
+    "/api/v1/me/tokens/{id}" : {
+      "delete" : {
+        "operationId" : "revokeApiToken",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "The token was revoked."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The API token was not found."
+          }
+        },
+        "summary" : "Revoke one API token of the authenticated person",
+        "tags" : [ "tokens" ]
       }
     },
     "/api/v1/note-lists" : {

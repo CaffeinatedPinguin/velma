@@ -69,6 +69,9 @@ export const ErrorCode = {
   TASK_TAGS_TOO_MANY: 'task_tags_too_many',
   TASK_TITLE_INVALID: 'task_title_invalid',
   TASK_ZONE_INVALID: 'task_zone_invalid',
+  TOKEN_EXPIRY_INVALID: 'token_expiry_invalid',
+  TOKEN_NAME_INVALID: 'token_name_invalid',
+  TOKEN_NOT_FOUND: 'token_not_found',
   TOO_MANY_REQUESTS: 'too_many_requests',
   UNAUTHENTICATED: 'unauthenticated',
   UNKNOWN_FIELD: 'unknown_field',
@@ -132,3 +135,10 @@ export const TimeZoneSource = {
 } as const
 
 export type TimeZoneSource = (typeof TimeZoneSource)[keyof typeof TimeZoneSource]
+
+export const TokenScope = {
+  READ: 'READ',
+  WRITE: 'WRITE',
+} as const
+
+export type TokenScope = (typeof TokenScope)[keyof typeof TokenScope]

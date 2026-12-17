@@ -37,4 +37,16 @@ public final class UnauthorizedRequestLog implements AuthenticationEntryPoint {
                 request.getRequestURI());
         responder.render(request, response, exception);
     }
+
+    /** Logs a rejected bearer token without its value and renders the generic 401 body. */
+    public void invalidToken(
+            HttpServletRequest request, HttpServletResponse response, AuthenticationException exception) {
+        log.info(
+                "request rejected: reason={} method={} path={} client={}",
+                RejectReason.INVALID_TOKEN.getWireName(),
+                request.getMethod(),
+                request.getRequestURI(),
+                request.getRemoteAddr());
+        responder.render(request, response, exception);
+    }
 }

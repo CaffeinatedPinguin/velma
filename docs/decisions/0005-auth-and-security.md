@@ -84,8 +84,12 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
   bez przekierowania. `GET /logout` nie istnieje.
 
 ### Łańcuchy filtrów
-- `@Order(1)` — miejsce na **bezstanowy łańcuch tokenów API** (`Authorization: Bearer vl_…`), pusty
-  do etapu 6 (D17). Nigdy nie tworzy sesji i nie używa CSRF.
+- `@Order(1)` — **bezstanowy łańcuch tokenów API** (`Authorization: Bearer vl_…`). Filtr
+  wyciąga bearer, `AuthenticationProvider` weryfikuje token przez publiczną operację `tokens`
+  (wyszukanie po SHA-256, nie po wartości jawnej), a `ApiTokenAuthorizationManager` stosuje
+  jawną listę dozwolonych operacji READ/WRITE z odmową domyślną. Łańcuch nie tworzy sesji,
+  nie używa CSRF i nigdy nie sięga do ciasteczka sesji. Zarządzanie tokenami, sesjami,
+  kontami, administracja i sejf pozostają wyłącznie w sesji przeglądarki.
 - `@Order(2)` — **użytkownik**: `/api/v1/**`, `/oauth2/**`, `/login/oauth2/**`, `/logout`. `csrf.spa()`
   (ciasteczko `XSRF-TOKEN`, nagłówek `X-XSRF-TOKEN`); `/api/v1/**` bez sesji dostaje 401 zamiast
   przekierowania.
@@ -121,12 +125,31 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
 - Błąd zapisu audytu nie zmienia odpowiedzi 401/403.
 
 ### Tokeny API i MCP (D17)
-- Tokeny API to ostatni etap (6a): `vl_` + 32 losowe bajty, w bazie tylko SHA-256, zakres odczyt
-  albo zapis, lista i unieważnianie, audyt użycia. MCP to osobna decyzja po tokenach (6b).
-- Łańcuch tokenów jest w `security` i sprawdza token przez publiczną operację modułu `tokens`
-  (krawędź `security → tokens`, [0002](0002-server-architecture.md)).
-- „Limit użyć” tokenu (limit żądań na token, 429 z `Retry-After`) wymaga limitera żądań, którego etap 1
-  nie zawiera; decyzja o nim zapada przed 6a razem z limitami logowania.
+- Token to `vl_` + 32 losowe bajty `SecureRandom` w URL-safe Base64 bez dopełnienia, pokazany
+  w pełni tylko przy utworzeniu. W bazie (`api_token`) siedzi wyłącznie SHA-256 pełnej wartości,
+  krótki prefiks do rozpoznania, nazwa, zakres `READ`/`WRITE`, czas utworzenia i ostatniego użycia
+  (zapisywany najwyżej raz na minutę), opcjonalne wygaśnięcie (musi być w przyszłości) i unieważnienie;
+  unikalny jest skrót. Weryfikacja wyszukuje po skrócie
+  (bez porównywania jawnych wartości), odrzuca unieważnione, wygasłe i należące do konta
+  z hasłem tymczasowym.
+- Zakresy: `READ` obejmuje jawną listę odczytów bez zmian biznesowych (notatki, listy notatek,
+  zadania, listy zadań, kolumny kanban, tagi, ustawienia powiadomień, pobranie pliku, profil);
+  `WRITE` obejmuje także jawną listę zatwierdzonych zapisów tych modułów. Brak wpisu = 403;
+  nowa trasa nie rozszerza uprawnień sama. Zarządzanie tokenami (`/api/v1/me/tokens`), sesjami,
+  kontami, administracją i sejfem jest tylko w sesji. GET-y z efektami ubocznymi (historia usług
+  #31, dashboard #33) nie są dopisywane do `READ`, dopóki zmieniają dane.
+- `GET /api/v1/me/tokens` zwraca listę (bez skrótu i pełnej wartości), `POST` tworzy (201, pełny
+  token w odpowiedzi jeden raz), `DELETE /api/v1/me/tokens/{id}` unieważnia (204, idempotentnie).
+- Limit żądań per token działa przez port `RateLimiter` (klucz = niejawny odcisk SHA-256
+  prezentowanego tokenu, niezależny od bazy i sprawdzany przed weryfikacją; nieudane próby mają
+  osobny kubełek po adresie klienta; okno w pamięci procesu, wartości w
+  `velma.security.token-rate-limit`), przekroczenie daje 429 z `Retry-After`.
+- Audyt zapisuje utworzenie (`API_TOKEN_CREATED`), unieważnienie (`API_TOKEN_REVOKED`) i odrzucenie
+  (`API_TOKEN_REJECTED` z powodem `INVALID_TOKEN` dla 401 lub `ACCESS_DENIED`/`FORBIDDEN` dla 403),
+  zawsze z osobą i adresem klienta, nigdy z wartością tokenu ani hashem. Logi też nie zawierają
+  wartości tokenu. Każda zmiana hasła lokalnego (reset administratora lub zmiana własna) unieważnia
+  tokeny osoby w tej samej transakcji.
+- MCP to osobna decyzja po tokenach (6b).
 
 ### Nagłówki
 - Na wszystkich odpowiedziach: domyślne Springa plus
@@ -146,8 +169,10 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
   nigdy nie dotyczy. Czcionki są plikami z `'self'` (build bez wstawiania `data:`).
 
 ### Adres klienta i limity żądań
-- Limitów żądań (rate limit) nie ma: właściciel wycofał je z etapu 1 (2026-12-01). Brute force na
-  logowanie lokalne ogranicza dziś tylko koszt bcrypt; limity wracają jako osobna decyzja.
+- Limitów żądań logowania nadal nie ma: brute force na logowanie lokalne ogranicza dziś tylko koszt
+  bcrypt; limity logowania wracają jako osobna decyzja. Tokeny API mają limit żądań per token
+  (`RateLimiter`, klucz = odcisk SHA-256 tokenu sprawdzany przed weryfikacją, 429 z `Retry-After`,
+  wartości w `velma.security.token-rate-limit`).
 - IP klienta (lista „Moje sesje”, audyt) tylko zza jawnie zaufanego proxy (obsługa nagłówków przekazywanych przez serwer WWW,
   lista zaufanych proxy w konfiguracji). Domyślnie zaufany jest tylko loopback; inne adresy proxy
   trzeba wpisać jawnie. Nazwy właściwości sprawdź w dokumentacji zainstalowanej wersji Spring

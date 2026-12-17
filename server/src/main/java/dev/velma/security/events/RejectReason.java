@@ -12,7 +12,8 @@ public enum RejectReason {
     INVALID_CSRF_TOKEN("invalid-csrf-token"),
     STALE_CREDENTIALS("stale-credentials"),
     FORBIDDEN("forbidden"),
-    PASSWORD_CHANGE_REQUIRED("password-change-required");
+    PASSWORD_CHANGE_REQUIRED("password-change-required"),
+    INVALID_TOKEN("invalid-token");
 
     private final String wireName;
 }

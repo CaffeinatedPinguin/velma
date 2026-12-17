@@ -43,13 +43,14 @@ class ArchitectureTest {
             dependencyEntry("audit", "web"),
             dependencyEntry("identity", "web", "persistence"),
             dependencyEntry("files", "web", "identity", "persistence"),
-            dependencyEntry("security", "web", "identity", "audit"),
+            dependencyEntry("security", "web", "identity", "audit", "tokens"),
             dependencyEntry("background"),
             dependencyEntry("notifications", "identity", "background", "web", "persistence"),
             dependencyEntry("tags", "web", "identity", "persistence"),
             dependencyEntry("search", "web", "notes", "tags"),
             dependencyEntry("notes", "web", "identity", "persistence", "tags", "files"),
-            dependencyEntry("tasks", "web", "identity", "persistence", "tags", "notifications", "background"));
+            dependencyEntry("tasks", "web", "identity", "persistence", "tags", "notifications", "background"),
+            dependencyEntry("tokens", "web", "identity", "audit", "persistence"));
 
     /**
      * A module is visible to the others through its main package and the subpackages listed here; a new public
@@ -73,7 +74,8 @@ class ArchitectureTest {
             ROOT_PACKAGE + ".tags",
             ROOT_PACKAGE + ".notes",
             ROOT_PACKAGE + ".tasks",
-            ROOT_PACKAGE + ".search");
+            ROOT_PACKAGE + ".search",
+            ROOT_PACKAGE + ".tokens");
 
     /**
      * The model of a module: a class of a feature module's main package (nested types included) or

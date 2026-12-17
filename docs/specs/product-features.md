@@ -48,6 +48,16 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
   W aplikacji nie ma publicznej rejestracji ani odzyskiwania hasła przez e-mail.
   Pierwsze logowanie tworzy osobę z rolą USER. Skrzynka jest listą wirtualną, a ustawienia
   płatności nie powstają (brak ich wiersza oznacza wartości domyślne).
+- **Tokeny API:** każda osoba zarządza własnymi tokenami wyłącznie z sesji przeglądarki
+  (`/api/v1/me/tokens`): lista, utworzenie z jednorazowym pokazaniem pełnej wartości `vl_…`
+  i unieważnienie. W bazie jest tylko SHA-256, prefiks, nazwa, zakres READ/WRITE i daty; opcjonalna
+  data wygaśnięcia musi być w przyszłości.
+  Token działa w nagłówku `Authorization: Bearer vl_…` w bezstanowym łańcuchu (bez sesji i CSRF),
+  w zakresie jawnie dozwolonych operacji (READ lub WRITE z odmową domyślną); zarządzanie kontem,
+  sesjami, tokenami, administracja i sejf wymagają sesji. Odrzucenie (zły, wygasły, unieważniony
+  token albo konto z hasłem tymczasowym) to 401, operacja poza zakresem to 403, a przekroczenie
+  limitu żądań per token to 429 z `Retry-After`. Każda zmiana hasła lokalnego (reset administratora
+  lub zmiana własna) unieważnia tokeny osoby.
 
 ## 3. Tagi
 

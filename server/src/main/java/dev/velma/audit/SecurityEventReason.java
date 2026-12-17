@@ -12,5 +12,6 @@ public enum SecurityEventReason {
     FORBIDDEN,
     STALE_CREDENTIALS,
     ADMIN_ACTION,
-    USER_ACTION
+    USER_ACTION,
+    INVALID_TOKEN
 }
