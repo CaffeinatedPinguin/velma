@@ -21,25 +21,25 @@ export interface SearchApiOptions {
 
 interface SearchQueryParams {
   readonly q: string
-  readonly inbox?: boolean
-  readonly listId?: string
+  readonly noteInbox?: boolean
+  readonly noteListId?: string
 }
 
 function paramsOf(request: ApiRequest): SearchQueryParams {
   const raw = (request.params ?? {}) as Record<string, unknown>
   return {
     q: typeof raw.q === 'string' ? raw.q : '',
-    ...(raw.inbox === true ? { inbox: true } : {}),
-    ...(typeof raw.listId === 'string' ? { listId: raw.listId } : {}),
+    ...(raw.noteInbox === true ? { noteInbox: true } : {}),
+    ...(typeof raw.noteListId === 'string' ? { noteListId: raw.noteListId } : {}),
   }
 }
 
 function matchesScope(note: NoteResponse, params: SearchQueryParams): boolean {
-  if (params.inbox === true) {
+  if (params.noteInbox === true) {
     return note.listId === null || note.listId === undefined
   }
-  if (params.listId !== undefined) {
-    return note.listId === params.listId
+  if (params.noteListId !== undefined) {
+    return note.listId === params.noteListId
   }
   return true
 }

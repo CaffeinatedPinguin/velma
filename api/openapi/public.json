@@ -3958,7 +3958,7 @@
           }
         }, {
           "in" : "query",
-          "name" : "listId",
+          "name" : "noteListId",
           "required" : false,
           "schema" : {
             "format" : "uuid",
@@ -3966,10 +3966,18 @@
           }
         }, {
           "in" : "query",
-          "name" : "inbox",
+          "name" : "noteInbox",
           "required" : false,
           "schema" : {
             "type" : [ "boolean", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "taskListId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
           }
         } ],
         "responses" : {

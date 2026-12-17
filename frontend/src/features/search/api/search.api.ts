@@ -13,16 +13,16 @@ const TAG_PAGE_SIZE = 100
 
 interface SearchParams {
   q: string
-  inbox?: boolean
-  listId?: string
+  noteInbox?: boolean
+  noteListId?: string
 }
 
-function scopeParams(scope: SearchScope): Pick<SearchParams, 'inbox' | 'listId'> {
+function scopeParams(scope: SearchScope): Pick<SearchParams, 'noteInbox' | 'noteListId'> {
   if (scope.kind === NoteScopeKind.INBOX) {
-    return { inbox: true }
+    return { noteInbox: true }
   }
   if (scope.kind === NoteScopeKind.LIST) {
-    return { listId: scope.listId }
+    return { noteListId: scope.listId }
   }
   return {}
 }

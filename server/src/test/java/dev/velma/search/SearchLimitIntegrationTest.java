@@ -29,7 +29,7 @@ class SearchLimitIntegrationTest {
         List<String> tagNames = query.tagNames();
         List<UUID> resolved = List.of(UUID.randomUUID());
         NoteSearch expected = new NoteSearch("match", resolved, null, null, 2);
-        TaskSearch expectedTasks = new TaskSearch("match", resolved, null, 2);
+        TaskSearch expectedTasks = new TaskSearch("match", resolved, null, false, 2);
         TaskSearchResult emptyTasks = new TaskSearchResult(List.of(), List.of());
         when(tags.resolveIds(person, tagNames)).thenReturn(resolved);
         when(notes.search(person, expected)).thenReturn(List.of());

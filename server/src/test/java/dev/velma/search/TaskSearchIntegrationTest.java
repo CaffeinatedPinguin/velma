@@ -3,6 +3,8 @@ package dev.velma.search;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.velma.identity.Person;
+import dev.velma.notes.Note;
+import dev.velma.notes.NoteList;
 import dev.velma.tags.Tag;
 import dev.velma.tasks.Task;
 import dev.velma.tasks.TaskDraft;
@@ -160,7 +162,7 @@ class TaskSearchIntegrationTest extends SearchTestSupport {
 
         // when
         JsonNode text = search(owner, "q", "needle");
-        JsonNode byForeignList = search(owner, "q", "needle", "listId", taskListId(otherList));
+        JsonNode byForeignList = search(owner, "q", "needle", "taskListId", taskListId(otherList));
         JsonNode byForeignTag = search(owner, "q", "#obcy");
 
         // then
@@ -187,12 +189,61 @@ class TaskSearchIntegrationTest extends SearchTestSupport {
         }
 
         // when
-        JsonNode scoped = search(owner, "q", "trafienie", "listId", taskListId(ownList));
+        JsonNode scoped = search(owner, "q", "trafienie", "taskListId", taskListId(ownList));
         JsonNode unlimited = search(owner, "q", "trafienie");
 
         // then
         assertThat(taskIds(scoped)).containsExactly(taskId(local));
         assertThat(taskIds(unlimited)).hasSize(20);
+    }
+
+    @Test
+    void keepsNoteAndTaskListScopesIndependentWithMatchingTextInBothModules() throws Exception {
+        // given
+        Person owner = person("task-search-scopes-" + UUID.randomUUID());
+        NoteList noteList = list(owner, "Notatki");
+        Note listedNote = note(owner, "Wspólne", "notatka w liście", List.of(), noteList.id());
+        Note inboxNote = note(owner, "Wspólne", "notatka w skrzynce");
+        TaskList taskList = taskList(owner, "Zadania");
+        Task listedTask = task(owner, "Wspólne", "zadanie w liście", taskList.id(), List.of(), null);
+        Task inboxTask = task(owner, "Wspólne", "zadanie w skrzynce", null, List.of(), null);
+
+        // when
+        JsonNode noteScoped = search(owner, "q", "wspólne", "noteListId", idOf(noteList));
+        JsonNode inboxScoped = search(owner, "q", "wspólne", "noteInbox", "true");
+        JsonNode taskScoped = search(owner, "q", "wspólne", "taskListId", taskListId(taskList));
+        JsonNode bothScoped =
+                search(owner, "q", "wspólne", "noteListId", idOf(noteList), "taskListId", taskListId(taskList));
+
+        // then
+        assertThat(noteIds(noteScoped)).containsExactly(idOf(listedNote));
+        assertThat(taskIds(noteScoped)).containsExactlyInAnyOrder(taskId(listedTask), taskId(inboxTask));
+        assertThat(noteIds(inboxScoped)).containsExactly(idOf(inboxNote));
+        assertThat(taskIds(inboxScoped)).containsExactlyInAnyOrder(taskId(listedTask), taskId(inboxTask));
+        assertThat(taskIds(taskScoped)).containsExactly(taskId(listedTask));
+        assertThat(noteIds(taskScoped)).containsExactlyInAnyOrder(idOf(listedNote), idOf(inboxNote));
+        assertThat(noteIds(bothScoped)).containsExactly(idOf(listedNote));
+        assertThat(taskIds(bothScoped)).containsExactly(taskId(listedTask));
+    }
+
+    @Test
+    void unknownTagSkipsTaskQueryButKeepsTaskListTextMatchesAndTagsSection() throws Exception {
+        // given
+        Person owner = person("task-search-unknown-" + UUID.randomUUID());
+        Tag matchingTag = tag(owner, "Wspólny");
+        TaskList matchingList = taskList(owner, "Wspólny projekt");
+        taskList(owner, "Inny");
+        task(owner, "Wspólny", "z opisem", matchingList.id(), tagIdsOf(matchingTag), null);
+        note(owner, "Wspólny", "treść", tagIdsOf(matchingTag));
+
+        // when
+        JsonNode result = search(owner, "q", "wspólny #nieznany");
+
+        // then
+        assertThat(noteIds(result)).isEmpty();
+        assertThat(taskIds(result)).isEmpty();
+        assertThat(taskListIds(result)).containsExactly(taskListId(matchingList));
+        assertThat(tagIds(result)).containsExactly(idOf(matchingTag));
     }
 
     @Test

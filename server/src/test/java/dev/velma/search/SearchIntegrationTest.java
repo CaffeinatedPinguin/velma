@@ -65,7 +65,7 @@ class SearchIntegrationTest extends SearchTestSupport {
         JsonNode text = search(owner, "q", "needle");
         JsonNode ownTagResult = search(owner, "q", "#moj");
         JsonNode foreignTagResult = search(owner, "q", "#obcy");
-        JsonNode foreignListResult = search(owner, "q", "needle", "listId", idOf(foreignList));
+        JsonNode foreignListResult = search(owner, "q", "needle", "noteListId", idOf(foreignList));
         JsonNode combined = search(owner, "q", "#moj #obcy");
 
         // then

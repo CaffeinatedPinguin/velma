@@ -146,11 +146,11 @@ class SearchApiIntegrationTest extends SearchTestSupport {
 
         // when
         JsonNode all = search(owner, "q", "same");
-        JsonNode onlyFirst = search(owner, "q", "same", "listId", idOf(first));
-        JsonNode inbox = search(owner, "q", "same", "inbox", "true");
+        JsonNode onlyFirst = search(owner, "q", "same", "noteListId", idOf(first));
+        JsonNode inbox = search(owner, "q", "same", "noteInbox", "true");
         String unknownListId = UUID.randomUUID().toString();
-        JsonNode foreign = search(owner, "q", "same", "listId", unknownListId);
-        MvcResult invalid = callSearch(owner, "q", "same", "listId", idOf(first), "inbox", "true");
+        JsonNode foreign = search(owner, "q", "same", "noteListId", unknownListId);
+        MvcResult invalid = callSearch(owner, "q", "same", "noteListId", idOf(first), "noteInbox", "true");
 
         // then
         assertThat(noteIds(all)).containsExactlyInAnyOrder(idOf(inFirst), idOf(inSecond), idOf(inInbox));

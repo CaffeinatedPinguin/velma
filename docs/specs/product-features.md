@@ -109,19 +109,22 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 ## 5. Wyszukiwanie
 
 - `GET /api/v1/search?q=` z `q` o długości 1–200 znaków; pusty `q` zwraca puste sekcje, a dłuższy
-  niż 200 znaków = 400. Zakres notatek wybierają `listId` albo `inbox=true` (razem = 400, brak =
-  wszystkie listy i Skrzynka).
+  niż 200 znaków = 400. Zakres notatek wybierają `noteListId` albo `noteInbox=true` (razem = 400,
+  brak = wszystkie listy i Skrzynka). Zakres zadań wybiera `taskListId` (brak = wszystkie listy
+  i Skrzynka). Parametry zakresu są niezależne: identyfikator notatek trafia tylko do sekcji
+  notatek, a identyfikator zadań tylko do sekcji zadań.
 - Wynik ma sekcje: notatki (tytuł, treść), tagi (nazwa), zadania (tytuł, opis, lista, dzień terminu,
   znacznik przeterminowania i archiwizacji) i listy zadań (nazwa, znacznik archiwizacji). Każda
   sekcja jest ograniczona limitem z konfiguracji serwera i posortowana stabilnie (notatki i zadania
   po czasie zmiany malejąco, tagi i listy po nazwie rosnąco, remisy rozstrzyga id).
-- Zadania dopasowują `lower(title)` i `lower(description)`, a `listId` ogranicza sekcję zadań do
-  jednej listy jeszcze przed sortowaniem i limitem; listy zadań dopasowują `lower(name)`.
+- Zadania dopasowują `lower(title)` i `lower(description)`, a `taskListId` ogranicza sekcję zadań
+  do jednej listy jeszcze przed sortowaniem i limitem; listy zadań dopasowują `lower(name)`.
 - Dopasowanie bez rozróżniania wielkości liter, „zawiera”. Znaki `%`, `_`, ukośnik wsteczny i apostrof w zapytaniu są
   zwykłymi znakami.
 - Tokeny `#nazwa` w zapytaniu to filtry tagów łączone AND (porównywane po `lower(trim)`, powtórzenia
   znormalizowanych filtrów są usuwane); reszta tekstu to dopasowanie treści. Nieznany albo cudzy
-  `#tag` daje pustą sekcję notatek bez błędu.
+  `#tag` daje puste sekcje notatek i zadań bez błędu; sekcje tagów i list zadań nadal dopasowują
+  sam tekst.
 - Kontekst w UI: w module zadań szukamy zadań, list i tagów (na stronie listy tylko zadań tej
   listy); w module notatek tytułów, treści i tagów notatek. Adres strony wyników zapisuje zakres,
   więc odświeżenie i „Wstecz” zachowują kontekst.

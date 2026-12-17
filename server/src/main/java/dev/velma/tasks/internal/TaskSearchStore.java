@@ -50,7 +50,7 @@ public class TaskSearchStore {
     }
 
     private List<Task> searchTasks(PersonId owner, TaskSearch search) {
-        if ((search.text().isEmpty() && search.tagIds().isEmpty()) || search.limit() < 1) {
+        if (search.unmatchedTag() || (search.text().isEmpty() && search.tagIds().isEmpty()) || search.limit() < 1) {
             return List.of();
         }
         String pattern = LikePattern.contains(search.text());

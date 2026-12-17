@@ -3761,8 +3761,9 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string | null;
-                listId?: string | null;
-                inbox?: boolean | null;
+                noteListId?: string | null;
+                noteInbox?: boolean | null;
+                taskListId?: string | null;
             };
             header?: never;
             path?: never;
