@@ -1,5 +1,5 @@
 import { Title } from '@mantine/core'
-import { IconArrowLeft, IconPencil, IconPlus, IconX } from '@tabler/icons-react'
+import { IconArrowLeft, IconEye, IconPencil, IconPlus, IconX } from '@tabler/icons-react'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { NoteResponse } from '../../../shared/api/generated/types'
@@ -27,6 +27,7 @@ function HeaderMenu({ note, actions }: HeaderMenuProps): ReactElement {
 }
 
 interface HeaderProps {
+  readonly preview?: boolean | undefined
   readonly title: string
   readonly note: NoteResponse | null
   readonly actions: NoteActions | undefined
@@ -68,9 +69,11 @@ function HeaderMeta({ note }: { readonly note: NoteResponse }): ReactElement {
   )
 }
 
-export function DesktopHeader({ title, note, actions, onClose }: HeaderProps): ReactElement {
+export function DesktopHeader(props: HeaderProps): ReactElement {
+  const { title, note, actions, preview, onClose } = props
   const { t } = useTranslation()
-  const KindIcon = note === null ? IconPlus : IconPencil
+  const editIcon = preview === true ? IconEye : IconPencil
+  const KindIcon = note === null ? IconPlus : editIcon
   return (
     <div className={inspectorStyles.header}>
       <span className={inspectorStyles.headerIcon} title={title}>

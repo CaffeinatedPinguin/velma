@@ -1,5 +1,5 @@
 import { Title } from '@mantine/core'
-import { IconArrowLeft, IconPencil, IconPlus, IconTrash, IconX } from '@tabler/icons-react'
+import { IconArrowLeft, IconEye, IconPencil, IconPlus, IconTrash, IconX } from '@tabler/icons-react'
 import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TOUCH_TARGET_REM, TooltipActionIcon } from '../../../shared/ui'
@@ -12,6 +12,8 @@ interface EditorHeaderProps {
   readonly title: string
   readonly isPhone: boolean
   readonly create: boolean
+  /** A read-only look at a task, before "Edytuj". */
+  readonly preview?: boolean | undefined
   /** The id and age of an edited task, or the note that a new one is unsaved. */
   readonly meta?: ReactNode
   readonly onClose: () => void
@@ -57,11 +59,13 @@ function PhoneHeader({
 function DesktopHeader({
   title,
   create,
+  preview,
   meta,
   onClose,
 }: Omit<EditorHeaderProps, 'isPhone' | 'onDelete'>): ReactElement {
   const { t } = useTranslation()
-  const KindIcon = create ? IconPlus : IconPencil
+  const editIcon = preview === true ? IconEye : IconPencil
+  const KindIcon = create ? IconPlus : editIcon
   return (
     <div className={styles.header}>
       <span className={styles.headerIcon} title={title}>

@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { startEditing } from '../../test/startEditing'
 import type { ApiResponder } from '../../test/apiAdapter'
 import { LIST_WORK, ME_PATH, PERSON, internalFailure } from '../../test/taskListsApi'
 import { TAG_HOME } from '../../test/tagsApi'
@@ -66,6 +67,7 @@ describe('the merged task row', () => {
     expect((await screen.findByRole('tooltip')).textContent).toBe('Priorytet wysoki')
 
     fireEvent.click(title)
+    await startEditing()
     expect(await screen.findByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })).toBeTruthy()
   })
 })
@@ -261,6 +263,7 @@ describe('the property tooltips', () => {
     renderTaskScreen('/today', responder)
     await screen.findByRole('heading', { level: 1, name: 'Today' })
     fireEvent.click(await screen.findByRole('button', { name: EDIT_TASK.title }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
     await screen.findByRole<HTMLInputElement>('textbox', { name: 'Title' })
     const button = await screen.findByRole('button', { name: 'Due: Today 18:00' })
     fireEvent.focusIn(button)

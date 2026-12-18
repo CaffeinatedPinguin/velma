@@ -1,3 +1,4 @@
+import { startEditing } from './startEditing'
 import { fireEvent, screen } from '@testing-library/react'
 import type { TaskResponse } from '../shared/api/generated/types'
 import type { ApiReply, ApiRequest, ApiResponder } from './apiAdapter'
@@ -54,6 +55,7 @@ export async function openEditor(
     await findTodayHeading()
   }
   fireEvent.click(await screen.findByRole('button', { name: title }))
+  await startEditing()
   await screen.findByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
   return requests
 }

@@ -152,8 +152,8 @@ function AttachmentDeletePrompt({
 
 interface AttachmentsViewProps {
   readonly className: string | undefined
-  readonly canAdd: boolean
-  readonly addDisabledReason: string | undefined
+  /** Missing for a preview, which only lists and downloads. */
+  readonly adding: { readonly allowed: boolean; readonly reason: string | undefined } | null
   readonly list: AttachmentListState
   readonly upload: AttachmentUploadState
   readonly removal: AttachmentDeleteState
@@ -163,8 +163,7 @@ interface AttachmentsViewProps {
 
 function AttachmentsView({
   className,
-  canAdd,
-  addDisabledReason,
+  adding,
   list,
   upload,
   removal,
@@ -186,16 +185,18 @@ function AttachmentsView({
         list={list}
         language={i18n.language}
         onDownload={download}
-        onRemove={requestRemove}
+        onRemove={adding === null ? undefined : requestRemove}
       />
       <AttachmentError message={error} />
-      <AttachmentUpload
-        uploading={upload.uploading}
-        progress={upload.progress}
-        canAdd={canAdd}
-        disabledReason={addDisabledReason}
-        onFile={upload.upload}
-      />
+      {adding === null ? null : (
+        <AttachmentUpload
+          uploading={upload.uploading}
+          progress={upload.progress}
+          canAdd={adding.allowed}
+          disabledReason={adding.reason}
+          onFile={upload.upload}
+        />
+      )}
       <AttachmentDeletePrompt state={removal} />
     </section>
   )
@@ -203,6 +204,7 @@ function AttachmentsView({
 
 export function Attachments({
   operations,
+  readOnly = false,
   canAdd = true,
   addDisabledReason,
   className,
@@ -215,8 +217,7 @@ export function Attachments({
   return (
     <AttachmentsView
       className={className}
-      canAdd={canAdd}
-      addDisabledReason={addDisabledReason}
+      adding={readOnly ? null : { allowed: canAdd, reason: addDisabledReason }}
       list={list}
       upload={upload}
       removal={removal}

@@ -1,9 +1,13 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { expect } from 'vitest'
 
-/** Waits for the note inspector to show the note of this title. */
+/** Waits for the note of this title, leaving the preview for the editor. */
 export async function findNoteEditor(title: string): Promise<HTMLInputElement> {
   return waitFor(() => {
+    const edit = screen.queryByRole('button', { name: 'Edytuj' })
+    if (edit !== null) {
+      fireEvent.click(edit)
+    }
     const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
     expect(input.value).toBe(title)
     return input
@@ -19,8 +23,7 @@ export function noteContent(): HTMLTextAreaElement {
   return screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Treść' })
 }
 
-/** The part of the content the editor selects to show what was appended. */
+/** The part of the preview marked to show what was appended. */
 export function appendedFragment(): string {
-  const field = noteContent()
-  return field.value.slice(field.selectionStart, field.selectionEnd)
+  return screen.getByTestId('appended-fragment').textContent
 }

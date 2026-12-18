@@ -18,7 +18,7 @@ import {
 import { renderApp } from './renderApp'
 import { DESKTOP_WIDTH, viewport } from './viewport'
 import { utf16Offset } from '../features/notes/model'
-import { appendedFragment, findNoteEditor, noteContent } from './noteEditor'
+import { appendedFragment } from './noteEditor'
 
 const FAILURE: ApiReply = {
   status: 500,
@@ -59,7 +59,7 @@ function listParams(request: ApiRequest): NoteListParams {
 
 async function openDetail(title: string): Promise<void> {
   fireEvent.click(await screen.findByText(title))
-  await findNoteEditor(title)
+  await screen.findByRole('button', { name: 'Edytuj' })
 }
 
 async function openAppendDialog(): Promise<HTMLElement> {
@@ -153,7 +153,7 @@ describe('append highlight', () => {
       expect(appendedFragment()).toBe('nowy')
     })
     expect(utf16Offset('😀 start', 7)).toBe(8)
-    expect(noteContent().value).toBe('😀 start\n\nnowy')
+    expect(screen.getByTestId('note-content').textContent).toBe('😀 start\n\nnowy')
   })
 })
 

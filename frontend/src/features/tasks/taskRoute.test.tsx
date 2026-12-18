@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { startEditing } from '../../test/startEditing'
 import { apiKey, mockApi } from '../../test/apiAdapter'
 import type { ApiReply, ApiRequest, ApiResponder } from '../../test/apiAdapter'
 import { ME_PATH, PERSON, internalFailure } from '../../test/taskListsApi'
@@ -20,6 +21,7 @@ const NOT_FOUND: ApiReply = {
 }
 
 async function editorTitle(): Promise<HTMLInputElement> {
+  await startEditing()
   return screen.findByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
 }
 
@@ -44,9 +46,9 @@ describe('the addressed task route', () => {
     mockApi(taskRead())
     renderApp(`/tasks/${TODAY_ID}`)
 
-    const phoneTitle = await screen.findByText('Edytuj zadanie')
-    expect(phoneTitle.closest('[data-editor-open="true"]')).not.toBeNull()
     expect((await editorTitle()).value).toBe(TASK_TODAY.title)
+    const phoneTitle = screen.getByText('Edytuj zadanie')
+    expect(phoneTitle.closest('[data-editor-open="true"]')).not.toBeNull()
   })
 })
 

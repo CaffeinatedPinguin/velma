@@ -117,6 +117,7 @@ export const enTasks = {
   editor: {
     title: 'Edit task',
     unsaved: 'Not saved yet',
+    previewTitle: 'Task',
     createTitle: 'New task',
     phoneTitle: 'Edit task',
     id: 'ID {{id}}',

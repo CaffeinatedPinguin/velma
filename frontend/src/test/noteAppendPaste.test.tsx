@@ -4,7 +4,6 @@ import i18n from '../app/i18n'
 import { Language } from '../shared/i18n/language'
 import { mockApi, restoreApi } from './apiAdapter'
 import type { ApiRequest } from './apiAdapter'
-import { openNote } from './noteEditor'
 import { createNotesApi, jsonBody, NOTE_1_ID } from './notesApi'
 import { renderApp } from './renderApp'
 import { DESKTOP_WIDTH, viewport } from './viewport'
@@ -26,8 +25,8 @@ function withClipboard(readText: () => Promise<string>): void {
 
 async function openPasteButton(): Promise<HTMLElement> {
   renderApp('/notes')
-  await openNote('Plan na kwartał')
-  fireEvent.click(screen.getByRole('button', { name: 'Doklej' }))
+  fireEvent.click(await screen.findByText('Plan na kwartał'))
+  fireEvent.click(await screen.findByRole('button', { name: 'Doklej' }))
   const dialog = await screen.findByRole('dialog', { name: 'Doklej do notatki' })
   return within(dialog).getByRole('button', { name: 'Wklej ze schowka' })
 }

@@ -49,19 +49,17 @@ const PropertyButton = forwardRef<HTMLButtonElement, PropertyButtonProps>(functi
   )
 })
 
-interface ListPropertyProps {
+interface PropertyProps {
   readonly model: NoteEditorModel
-  readonly note: NoteResponse | null
-  readonly onMove: ((note: NoteResponse) => void) | undefined
+  readonly disabled: boolean
 }
 
-interface ListChoiceProps {
-  readonly model: NoteEditorModel
+interface ListChoiceProps extends PropertyProps {
   readonly name: string
 }
 
-/** A new note picks its list here and saves it with the draft. */
-function ListChoice({ model, name }: ListChoiceProps): ReactElement {
+/** The menu of the lists; picking one changes only the draft. */
+function ListChoice({ model, name, disabled }: ListChoiceProps): ReactElement {
   const { t } = useTranslation()
   const lists = useNoteLists()
   const options = [
@@ -76,6 +74,7 @@ function ListChoice({ model, name }: ListChoiceProps): ReactElement {
           icon={<IconList size={ICON_SIZE} aria-hidden />}
           label={t('notes.editor.listLabel')}
           text={name}
+          disabled={disabled}
         />
       </Menu.Target>
       <Menu.Dropdown>
@@ -97,35 +96,16 @@ function ListChoice({ model, name }: ListChoiceProps): ReactElement {
   )
 }
 
-/** A stored note moves through the move dialog, at once. */
-function ListProperty({ model, note, onMove }: ListPropertyProps): ReactElement {
+/** The chosen list belongs to the draft, so it is saved with "Zapisz". */
+function ListProperty({ model, disabled }: PropertyProps): ReactElement {
   const { t } = useTranslation()
   const lists = useNoteLists()
-  const listId = note === null ? model.listId : (note.listId ?? null)
-  const name = lists.data?.find((list) => list.id === listId)?.name ?? t('notes.detail.inboxName')
-  if (note === null) {
-    return <ListChoice model={model} name={name} />
-  }
-  return (
-    <PropertyButton
-      property={PropertyKind.LIST}
-      icon={<IconList size={ICON_SIZE} aria-hidden />}
-      label={t('notes.editor.listLabel')}
-      text={name}
-      disabled={note.archived || onMove === undefined}
-      onClick={() => {
-        onMove?.(note)
-      }}
-    />
-  )
+  const name =
+    lists.data?.find((list) => list.id === model.listId)?.name ?? t('notes.detail.inboxName')
+  return <ListChoice model={model} name={name} disabled={disabled} />
 }
 
-interface TagsPropertyProps {
-  readonly model: NoteEditorModel
-  readonly disabled: boolean
-}
-
-function TagsProperty({ model, disabled }: TagsPropertyProps): ReactElement {
+function TagsProperty({ model, disabled }: PropertyProps): ReactElement {
   const { t } = useTranslation()
   const [opened, { open, close }] = useDisclosure(false)
   const tags = useNoteTags()
@@ -161,13 +141,20 @@ function TagsProperty({ model, disabled }: TagsPropertyProps): ReactElement {
   )
 }
 
-export function NoteEditorProperties({ model, note, onMove }: ListPropertyProps): ReactElement {
+export function NoteEditorProperties({
+  model,
+  note,
+}: {
+  readonly model: NoteEditorModel
+  readonly note: NoteResponse | null
+}): ReactElement {
   const { t } = useTranslation()
+  const disabled = note?.archived === true || model.pending
   return (
     <>
       <div className={inspectorStyles.propertyBar}>
-        <ListProperty model={model} note={note} onMove={onMove} />
-        <TagsProperty model={model} disabled={note?.archived === true || model.pending} />
+        <ListProperty model={model} disabled={disabled} />
+        <TagsProperty model={model} disabled={disabled} />
       </div>
       {model.errors.tags === null ? null : (
         <Text size="sm" c="red" px="md">

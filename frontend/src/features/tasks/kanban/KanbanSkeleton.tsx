@@ -5,7 +5,7 @@ import styles from './kanban.module.css'
 /** The loading state is the board shape, not a spinner on an empty page (mockup). */
 export function KanbanSkeleton(): ReactElement {
   return (
-    <div className={styles.board} aria-busy>
+    <div className={styles.board} aria-busy data-wide>
       {['one', 'two', 'three'].map((key) => (
         <div key={key} className={styles.column}>
           <Skeleton height="1.5rem" width="60%" />

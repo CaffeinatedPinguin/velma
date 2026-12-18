@@ -1,6 +1,6 @@
-import { Alert, Button, Stack, Text, Tooltip } from '@mantine/core'
+import { Alert, Button, Stack, Text } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
-import type { ReactElement, RefObject, SyntheticEvent } from 'react'
+import type { ReactElement, SyntheticEvent } from 'react'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { NoteResponse } from '../../../shared/api/generated/types'
@@ -8,13 +8,12 @@ import {
   DiscardChangesDialog,
   inspectorStyles,
   MOBILE_QUERY,
-  TOOLTIP_EVENTS,
+  useOpenFocus,
   useHidePhoneFooter,
 } from '../../../shared/ui'
 import { NoteAttachments } from '../components/NoteAttachments'
 import { NoteDeleteDialog } from '../components/NoteDeleteDialog'
 import type { NoteActions } from '../components/noteActions'
-import type { AppendHighlight } from '../components/useNoteModes'
 import { draftFromNote, EMPTY_NOTE_DRAFT } from '../model'
 import styles from '../notes.module.css'
 import { NoteEditorFields } from './NoteEditorFields'
@@ -29,7 +28,6 @@ interface NoteEditorProps {
   readonly listId: string | null
   /** The row actions of the open note; a new note has none. */
   readonly actions?: NoteActions | undefined
-  readonly highlight?: AppendHighlight | null | undefined
   readonly onClose: () => void
   readonly onDirtyChange?: ((dirty: boolean) => void) | undefined
 }
@@ -53,51 +51,9 @@ function useDirtyReport(
   )
 }
 
-/** An opened note takes the focus, unless something inside it already has it. */
-function useOpenFocus(opened: boolean): RefObject<HTMLElement | null> {
-  const section = useRef<HTMLElement>(null)
-  useEffect(() => {
-    if (opened && section.current?.contains(document.activeElement) === false) {
-      section.current.focus()
-    }
-  }, [opened])
-  return section
-}
-
-interface AppendButtonProps {
-  readonly blocked: boolean
-  readonly onClick: () => void
-}
-
-/** Appending saves on the server, so unsaved content has to go first. */
-function AppendButton({ blocked, onClick }: AppendButtonProps): ReactElement {
-  const { t } = useTranslation()
-  return (
-    <Tooltip
-      label={t('notes.editor.appendBlocked')}
-      events={TOOLTIP_EVENTS}
-      disabled={!blocked}
-      withArrow
-    >
-      <Button
-        variant="subtle"
-        {...(blocked ? { 'data-disabled': true, 'aria-disabled': true } : {})}
-        onClick={() => {
-          if (!blocked) {
-            onClick()
-          }
-        }}
-      >
-        {t('notes.actions.append')}
-      </Button>
-    </Tooltip>
-  )
-}
-
 interface FooterProps {
   readonly model: NoteEditorModel
   readonly note: NoteResponse | null
-  readonly actions: NoteActions | undefined
 }
 
 function saveLabelOf(pending: boolean, create: boolean): string {
@@ -107,19 +63,11 @@ function saveLabelOf(pending: boolean, create: boolean): string {
   return create ? 'notes.editor.create' : 'notes.editor.save'
 }
 
-function FooterActions({ model, note, actions }: FooterProps): ReactElement {
+function FooterActions({ model, note }: FooterProps): ReactElement {
   const { t } = useTranslation()
   const archived = note?.archived === true
   return (
     <div className={inspectorStyles.footerActions}>
-      {note === null || archived || actions === undefined ? null : (
-        <AppendButton
-          blocked={model.contentDirty}
-          onClick={() => {
-            actions.onAppend(note)
-          }}
-        />
-      )}
       <Button variant="default" onClick={model.requestClose}>
         {t('common.cancel')}
       </Button>
@@ -132,7 +80,7 @@ function FooterActions({ model, note, actions }: FooterProps): ReactElement {
   )
 }
 
-function EditorFooter({ model, note, actions }: FooterProps): ReactElement {
+function EditorFooter({ model, note }: FooterProps): ReactElement {
   const { t } = useTranslation()
   return (
     <div className={inspectorStyles.footer}>
@@ -142,7 +90,7 @@ function EditorFooter({ model, note, actions }: FooterProps): ReactElement {
           {t('notes.editor.deleteButton')}
         </Button>
       )}
-      <FooterActions model={model} note={note} actions={actions} />
+      <FooterActions model={model} note={note} />
     </div>
   )
 }
@@ -186,11 +134,7 @@ function SaveError({ onRetry }: { readonly onRetry: () => void }): ReactElement 
   )
 }
 
-interface EditorFormProps extends FooterProps {
-  readonly highlight: AppendHighlight | null
-}
-
-function EditorForm({ model, note, actions, highlight }: EditorFormProps): ReactElement {
+function EditorForm({ model, note }: FooterProps): ReactElement {
   const { t } = useTranslation()
   const archived = note?.archived === true
   const submit = (event: SyntheticEvent): void => {
@@ -205,16 +149,16 @@ function EditorForm({ model, note, actions, highlight }: EditorFormProps): React
             {t('notes.detail.archivedHint')}
           </Text>
         ) : null}
-        <NoteEditorFields model={model} archived={archived} highlight={highlight} />
+        <NoteEditorFields model={model} archived={archived} />
         {note === null ? null : (
           <Stack gap="0" className={styles.editorAttachments}>
             <NoteAttachments key={note.id} note={note} />
           </Stack>
         )}
       </div>
-      <NoteEditorProperties model={model} note={note} onMove={actions?.onMove} />
+      <NoteEditorProperties model={model} note={note} />
       {model.saveError === null ? null : <SaveError onRetry={model.submit} />}
-      <EditorFooter model={model} note={note} actions={actions} />
+      <EditorFooter model={model} note={note} />
     </form>
   )
 }
@@ -228,7 +172,6 @@ export function NoteEditor({
   note,
   listId,
   actions,
-  highlight = null,
   onClose,
   onDirtyChange,
 }: NoteEditorProps): ReactElement {
@@ -239,12 +182,12 @@ export function NoteEditor({
   const model = useNoteEditorModel({ note, initial, listId, onClose, onSaved: onClose })
   useDirtyReport(model.dirty, onDirtyChange)
   const title = t(note === null ? 'notes.editor.createTitle' : 'notes.editor.editTitle')
-  const section = useOpenFocus(note !== null)
+  const section = useOpenFocus()
   const Header = isPhone ? PhoneHeader : DesktopHeader
   return (
     <section ref={section} tabIndex={-1} className={inspectorStyles.editor} aria-label={title}>
       <Header title={title} note={note} actions={actions} onClose={model.requestClose} />
-      <EditorForm model={model} note={note} actions={actions} highlight={highlight} />
+      <EditorForm model={model} note={note} />
       <EditorDialogs model={model} note={note} onClose={onClose} />
     </section>
   )

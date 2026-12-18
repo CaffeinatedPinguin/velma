@@ -154,7 +154,7 @@ describe('the phone quick-add sheet', () => {
 })
 
 describe('phone bottom bar', () => {
-  it('shows exactly Today, Add and More and keeps Upcoming in the More sheet', async () => {
+  it('shows Today, Lists, Add and More and keeps Upcoming in the Lists sheet', async () => {
     viewport(PHONE_WIDTH)
     mockApi(tasksResponder())
     renderApp('/upcoming')
@@ -162,13 +162,15 @@ describe('phone bottom bar', () => {
     const footer = await screen.findByRole('contentinfo')
     expect(within(footer).getByRole('link', { name: 'Dziś' })).toBeTruthy()
     expect(within(footer).getByRole('button', { name: 'Dodaj' })).toBeTruthy()
-    const more = within(footer).getByRole('button', { name: 'Więcej' })
-    expect(more.hasAttribute('data-active')).toBe(true)
-    expect(more.hasAttribute('aria-current')).toBe(false)
-    expect(within(footer).queryByRole('link', { name: 'Nadchodzące' })).toBeNull()
+    const lists = within(footer).getByRole('button', { name: 'Listy' })
+    expect(within(footer).getByRole('button', { name: 'Więcej' }).hasAttribute('data-active')).toBe(
+      false,
+    )
+    expect(lists.hasAttribute('data-active')).toBe(true)
+    expect(lists.hasAttribute('aria-current')).toBe(false)
 
-    fireEvent.click(more)
-    const sheet = await screen.findByRole('dialog', { name: 'Więcej' })
+    fireEvent.click(lists)
+    const sheet = await screen.findByRole('dialog', { name: 'Listy' })
     const upcoming = within(sheet).getByRole('link', { name: 'Nadchodzące' })
     expect(upcoming.getAttribute('aria-current')).toBe('page')
     expect(within(sheet).getByRole('link', { name: 'Dziś' })).toBeTruthy()

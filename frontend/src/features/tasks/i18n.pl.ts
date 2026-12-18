@@ -116,6 +116,7 @@ export const plTasks = {
   },
   editor: {
     title: 'Edycja zadania',
+    previewTitle: 'Zadanie',
     unsaved: 'Jeszcze niezapisane',
     createTitle: 'Nowe zadanie',
     phoneTitle: 'Edytuj zadanie',

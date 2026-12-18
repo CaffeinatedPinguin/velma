@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import i18n from '../app/i18n'
 import type { NoteResponse } from '../shared/api/generated/types'
 import { Language } from '../shared/i18n/language'
+import { startEditing } from './startEditing'
 import { mockApi, restoreApi } from './apiAdapter'
 import type { ApiRequest } from './apiAdapter'
 import { createNotesApi, jsonBody, NOTE_INBOX, NOTE_LIST_WORK_ID, NOTES_PATH } from './notesApi'
@@ -75,8 +76,8 @@ describe('note content safety', () => {
     expect(await screen.findByText('<script>alert(1)</script>')).toBeTruthy()
     expect(document.querySelector('script')).toBeNull()
     fireEvent.click(screen.getByText('<script>alert(1)</script>'))
-    const content = await screen.findByRole<HTMLTextAreaElement>('textbox', { name: 'Treść' })
-    expect(content.value).toBe(dangerous.content)
+    const content = await screen.findByTestId('note-content')
+    expect(content.textContent).toBe(dangerous.content)
     expect(document.querySelector('script')).toBeNull()
     expect(document.querySelector('img')).toBeNull()
   })
@@ -109,6 +110,7 @@ describe('the note editor draft', () => {
     })
 
     fireEvent.click(screen.getByText('Lista zakupów'))
+    await startEditing()
     const again = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
     fireEvent.change(again, { target: { value: 'Nie zapisuj' } })
     fireEvent.click(screen.getByRole('button', { name: 'Anuluj' }))
@@ -158,6 +160,7 @@ describe('switching a changed note edit to another note', () => {
     renderApp('/notes')
     await screen.findByRole('heading', { level: 1, name: 'Wszystkie notatki' })
     fireEvent.click(await screen.findByText('Plan na kwartał'))
+    await startEditing()
     const title = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
     fireEvent.change(title, { target: { value: 'szkic notatki A' } })
 
@@ -170,6 +173,7 @@ describe('switching a changed note edit to another note', () => {
 
     fireEvent.click(await screen.findByText('Lista zakupów'))
     await answerDiscard('Odrzuć')
+    await startEditing()
     await waitFor(() => {
       expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Tytuł' }).value).toBe(
         'Lista zakupów',
