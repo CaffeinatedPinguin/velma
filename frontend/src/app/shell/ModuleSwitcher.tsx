@@ -1,10 +1,9 @@
 import { Menu, Tooltip, UnstyledButton } from '@mantine/core'
-import { IconCheck, IconLayoutList, IconListCheck, IconNote } from '@tabler/icons-react'
+import { IconCheck, IconLayoutList } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { NoteRoutePath } from '../../features/notes'
-import { RoutePath } from '../../shared/routing/paths'
+import { isNotesPath, MODULES } from './modules'
 import { BrandMark, TOOLTIP_EVENTS } from '../../shared/ui'
 import styles from './shell.module.css'
 
@@ -34,7 +33,7 @@ function ModuleItem({ to, icon, label, active }: ModuleItemProps): ReactElement 
 /** The logo is the switch between the modules: it opens the list of them. */
 export function ModuleSwitcher({ pathname }: { readonly pathname: string }): ReactElement {
   const { t } = useTranslation()
-  const notesActive = pathname.startsWith(NoteRoutePath.NOTES)
+  const notesActive = isNotesPath(pathname)
   const current = t(notesActive ? 'shell.modules.notes' : 'shell.modules.tasks')
   const label = t('shell.switchModule', { module: current })
   return (
@@ -48,18 +47,15 @@ export function ModuleSwitcher({ pathname }: { readonly pathname: string }): Rea
         </Menu.Target>
       </Tooltip>
       <Menu.Dropdown>
-        <ModuleItem
-          to={RoutePath.TODAY}
-          icon={<IconListCheck size={ICON_SIZE} aria-hidden />}
-          label={t('shell.modules.tasks')}
-          active={!notesActive}
-        />
-        <ModuleItem
-          to={NoteRoutePath.NOTES}
-          icon={<IconNote size={ICON_SIZE} aria-hidden />}
-          label={t('shell.modules.notes')}
-          active={notesActive}
-        />
+        {MODULES.map((module) => (
+          <ModuleItem
+            key={module.to}
+            to={module.to}
+            icon={<module.icon size={ICON_SIZE} aria-hidden />}
+            label={t(module.label)}
+            active={module.isActive(pathname)}
+          />
+        ))}
       </Menu.Dropdown>
     </Menu>
   )

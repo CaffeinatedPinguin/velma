@@ -175,7 +175,24 @@ describe('phone bottom bar', () => {
     expect(upcoming.getAttribute('aria-current')).toBe('page')
     expect(within(sheet).getByRole('link', { name: 'Dziś' })).toBeTruthy()
   })
+})
 
+describe('the phone More sheet', () => {
+  it('lists every module in the More sheet', async () => {
+    viewport(PHONE_WIDTH)
+    mockApi(tasksResponder())
+    renderApp('/upcoming')
+
+    const footer = await screen.findByRole('contentinfo')
+    fireEvent.click(within(footer).getByRole('button', { name: 'Więcej' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Więcej' })
+    const tasks = within(sheet).getByRole('link', { name: 'Zadania' })
+    expect(tasks.getAttribute('data-active')).toBe('true')
+    expect(within(sheet).getByRole('link', { name: 'Notatki' })).toBeTruthy()
+  })
+})
+
+describe('the phone More button', () => {
   it('highlights More on a screen that lives in its sheet without claiming a page', async () => {
     viewport(PHONE_WIDTH)
     mockApi(respondWith())

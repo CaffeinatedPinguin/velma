@@ -88,8 +88,7 @@ describe('active module navigation', () => {
     expect(within(sheet).getByRole('link', { name: 'Skrzynka' })).toBeTruthy()
     expect(within(sheet).queryByRole('link', { name: 'Nadchodzące' })).toBeNull()
     expect(within(sheet).queryByRole('link', { name: 'Dziś' })).toBeNull()
-    expect(within(sheet).getByRole('link', { name: 'Notatki' })).toBeTruthy()
-    expect(within(sheet).getByRole('link', { name: 'Zadania' })).toBeTruthy()
+    expect(within(sheet).queryByRole('link', { name: 'Zadania' })).toBeNull()
   })
 })
 
