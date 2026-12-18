@@ -32,6 +32,9 @@ class NoteEntity extends BaseEntity {
     @Column(name = "content", nullable = false, length = NoteDraft.CONTENT_MAX_LENGTH)
     private String content;
 
+    @Column(name = "list_id")
+    private @Nullable UUID listId;
+
     @Column(name = "pinned", nullable = false)
     private boolean pinned;
 
@@ -43,12 +46,17 @@ class NoteEntity extends BaseEntity {
         this.personId = owner.value();
         this.title = draft.title();
         this.content = draft.content();
+        this.listId = draft.listId();
     }
 
-    /** Replaces the editable fields; the flags, tags and append history stay untouched. */
+    /** Replaces the editable fields; the list, flags, tags and append history stay untouched. */
     void apply(NoteDraft draft) {
         this.title = draft.title();
         this.content = draft.content();
+    }
+
+    void moveToList(@Nullable UUID targetListId) {
+        this.listId = targetListId;
     }
 
     void pin(boolean value) {

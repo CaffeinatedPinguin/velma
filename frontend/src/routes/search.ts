@@ -30,6 +30,11 @@ export const listsSearchSchema = z
   .object({ new: searchFlag })
   .transform((search) => (search.new === undefined ? {} : { new: '1' }))
 
+// The note list catalog opens its editor from the same `?new=1` navigation flag.
+export const noteListsSearchSchema = z
+  .object({ new: searchFlag })
+  .transform((search) => (search.new === undefined ? {} : { new: '1' }))
+
 // The list detail switch lives in the address, so a reload keeps the chosen view;
 // the explicit parameter wins over the remembered list preference, and an
 // unknown value is dropped instead of failing the route.
@@ -40,4 +45,44 @@ export const listDetailSearchSchema = z
       return { view: search.view }
     }
     return {}
+  })
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+function isUuid(value: string): boolean {
+  return UUID.test(value)
+}
+
+// The note detail opened from search names its note in the address, so a reload
+// keeps the panel open; an unknown shape is dropped instead of failing the route.
+export const noteViewSearchSchema = z
+  .object({ note: z.string().optional().catch(undefined) })
+  .transform((search) => {
+    if (search.note !== undefined && isUuid(search.note)) {
+      return { note: search.note }
+    }
+    return {}
+  })
+
+function inboxFlag(value: unknown): boolean {
+  return value === '1' || value === 1 || value === true || value === 'true'
+}
+
+// The search address carries the query and the note scope; a list wins over the
+// inbox so the API never receives both, and malformed values are dropped.
+export const searchPageSearchSchema = z
+  .object({
+    q: z.string().optional().catch(undefined),
+    listId: z.string().optional().catch(undefined),
+    inbox: z.unknown().optional(),
+  })
+  .transform((search) => {
+    const q = search.q !== undefined && search.q.trim() !== '' ? search.q : undefined
+    const listId = search.listId !== undefined && isUuid(search.listId) ? search.listId : undefined
+    const inbox = inboxFlag(search.inbox)
+    return {
+      ...(q === undefined ? {} : { q }),
+      ...(listId === undefined ? {} : { listId }),
+      ...(listId === undefined && inbox ? { inbox: '1' as const } : {}),
+    }
   })

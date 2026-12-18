@@ -2,10 +2,13 @@ package dev.velma.tasks.internal;
 
 import dev.velma.identity.PersonId;
 import dev.velma.tasks.Task;
+import dev.velma.tasks.TaskFilter;
 import dev.velma.tasks.TaskReminder;
 import dev.velma.web.PageQuery;
+import dev.velma.web.PageResponse;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +30,15 @@ public class TaskPageStore {
     private final TaskReminderStore reminders;
 
     private final Clock clock;
+
+    /** One page of the person's tasks under the validated filters; a plain read logs nothing. */
+    @Transactional(readOnly = true)
+    public PageResponse<Task> list(PersonId owner, TaskFilter filter, ZoneId zone, PageQuery query) {
+        TaskListing listing = TaskListing.of(owner, filter, zone);
+        Page<Task> page = page(owner, listing, query);
+        return new PageResponse<>(
+                page.getContent(), page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages());
+    }
 
     @Transactional(readOnly = true)
     public Page<Task> page(PersonId owner, TaskListing listing, PageQuery query) {

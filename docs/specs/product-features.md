@@ -48,6 +48,16 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
   W aplikacji nie ma publicznej rejestracji ani odzyskiwania hasła przez e-mail.
   Pierwsze logowanie tworzy osobę z rolą USER. Skrzynka jest listą wirtualną, a ustawienia
   płatności nie powstają (brak ich wiersza oznacza wartości domyślne).
+- **Tokeny API:** każda osoba zarządza własnymi tokenami wyłącznie z sesji przeglądarki
+  (`/api/v1/me/tokens`): lista, utworzenie z jednorazowym pokazaniem pełnej wartości `vl_…`
+  i unieważnienie. W bazie jest tylko SHA-256, prefiks, nazwa, zakres READ/WRITE i daty; opcjonalna
+  data wygaśnięcia musi być w przyszłości.
+  Token działa w nagłówku `Authorization: Bearer vl_…` w bezstanowym łańcuchu (bez sesji i CSRF),
+  w zakresie jawnie dozwolonych operacji (READ lub WRITE z odmową domyślną); zarządzanie kontem,
+  sesjami, tokenami, administracja i sejf wymagają sesji. Odrzucenie (zły, wygasły, unieważniony
+  token albo konto z hasłem tymczasowym) to 401, operacja poza zakresem to 403, a przekroczenie
+  limitu żądań per token to 429 z `Retry-After`. Każda zmiana hasła lokalnego (reset administratora
+  lub zmiana własna) unieważnia tokeny osoby.
 
 ## 3. Tagi
 
@@ -66,13 +76,22 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - Notatka to ciągły dokument w **czystym tekście**. Treści nie interpretujemy jako Markdown ani
   HTML.
 - **Pola:** tytuł opcjonalny (pusty albo z samych spacji = brak; najwyżej 180 znaków), treść 1-10 000
-  znaków **bez przycinania** (pusta albo z samych białych znaków = 400), najwyżej 20 różnych tagów, flagi `pinned`
-  i `archived`, czasy utworzenia i zmiany.
-- **Akcje:** otwarcie (tylko odczyt), edycja, dopisanie, przypięcie, archiwizacja, skasowanie.
+  znaków **bez przycinania** (pusta albo z samych białych znaków = 400), najwyżej 20 różnych tagów, lista
+  (`listId`; puste = Skrzynka), flagi `pinned` i `archived`, czasy utworzenia i zmiany.
+- **Akcje:** otwarcie (tylko odczyt), edycja, przeniesienie do listy, dopisanie, przypięcie,
+  archiwizacja, skasowanie.
 - **Flagi:** `PATCH` przyjmuje dokładnie jedno z `{pinned}` albo `{archived}`; oba albo żadne = 400.
-- **Archiwum:** archiwalna notatka nie pozwala na edycję, dopisywanie ani dodanie załącznika (409);
-  można ją przywrócić i skasować.
-- **Lista:** filtr aktywne / archiwalne; przypięte zawsze na górze; domyślne sortowanie po czasie
+- **Archiwum:** archiwalna notatka nie pozwala na edycję, przeniesienie, dopisywanie ani dodanie
+  załącznika (409); można ją przywrócić i skasować.
+- **Listy notatek:** każda osoba ma własny katalog list (`/api/v1/note-lists`): odczyt, tworzenie,
+  zmiana nazwy (1–120 znaków po przycięciu), kolejność i usunięcie pustej listy. Skrzynka jest
+  wirtualna, zawsze pierwsza i oznacza `listId = null`; nie ma wiersza w bazie ani akcji zarządzania.
+  Niepusta lista (także z samymi archiwalnymi notatkami) = 409, cudza lub nieistniejąca = 404.
+  `PUT /api/v1/notes/{id}/list` z wymaganym `listId` (UUID albo null) zmienia tylko przypisanie
+  notatki; edycja, dopisanie, przypięcie i archiwizacja zachowują listę, a archiwalna notatka
+  wymaga najpierw przywrócenia.
+- **Lista:** filtr aktywne / archiwalne, opcjonalnie lista albo Skrzynka (`listId` albo `inbox=true`;
+  razem = 400, brak filtra = wszystkie); przypięte zawsze na górze; domyślne sortowanie po czasie
   zmiany malejąco. Filtry w UI: wszystkie, przypięte, zmienione w ostatnich 7 dniach. Sortowania
   w UI: ostatnio zmienione, najstarsze utworzenie, tytuł rosnąco.
 - **Dopisywanie (idempotentne):** `POST /api/v1/notes/{id}/append` z `{content, requestId}`.
@@ -89,12 +108,23 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 
 ## 5. Wyszukiwanie
 
-- `GET /api/v1/search?q=` z `q` o długości 1–200 znaków; pusty `q` zwraca puste sekcje.
-- Wynik ma sekcje: notatki (tytuł, treść), tagi (nazwa), od fali 4e także zadania (tytuł, opis,
-  znacznik przeterminowania) i listy (nazwa).
+- `GET /api/v1/search?q=` z `q` o długości 1–200 znaków; pusty `q` zwraca puste sekcje, a dłuższy
+  niż 200 znaków = 400. Zakres notatek wybierają `noteListId` albo `noteInbox=true` (razem = 400,
+  brak = wszystkie listy i Skrzynka). Zakres zadań wybiera `taskListId` (brak = wszystkie listy
+  i Skrzynka). Parametry zakresu są niezależne: identyfikator notatek trafia tylko do sekcji
+  notatek, a identyfikator zadań tylko do sekcji zadań.
+- Wynik ma sekcje: notatki (tytuł, treść), tagi (nazwa), zadania (tytuł, opis, lista, dzień terminu,
+  znacznik przeterminowania i archiwizacji) i listy zadań (nazwa, znacznik archiwizacji). Każda
+  sekcja jest ograniczona limitem z konfiguracji serwera i posortowana stabilnie (notatki i zadania
+  po czasie zmiany malejąco, tagi i listy po nazwie rosnąco, remisy rozstrzyga id).
+- Zadania dopasowują `lower(title)` i `lower(description)`, a `taskListId` ogranicza sekcję zadań
+  do jednej listy jeszcze przed sortowaniem i limitem; listy zadań dopasowują `lower(name)`.
 - Dopasowanie bez rozróżniania wielkości liter, „zawiera”. Znaki `%`, `_`, ukośnik wsteczny i apostrof w zapytaniu są
   zwykłymi znakami.
-- Tokeny `#nazwa` w zapytaniu to filtry tagów łączone AND; reszta tekstu to dopasowanie treści.
+- Tokeny `#nazwa` w zapytaniu to filtry tagów łączone AND (porównywane po `lower(trim)`, powtórzenia
+  znormalizowanych filtrów są usuwane); reszta tekstu to dopasowanie treści. Nieznany albo cudzy
+  `#tag` daje puste sekcje notatek i zadań bez błędu; sekcje tagów i list zadań nadal dopasowują
+  sam tekst.
 - Kontekst w UI: w module zadań szukamy zadań, list i tagów (na stronie listy tylko zadań tej
   listy); w module notatek tytułów, treści i tagów notatek. Adres strony wyników zapisuje zakres,
   więc odświeżenie i „Wstecz” zachowują kontekst.
@@ -425,6 +455,20 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 ## 12. Załączniki
 
 - Notatki, zadania, usługi i wystąpienia płatności mają załączniki: dodaj, pobierz, odłącz.
+- Notatka przyjmuje `POST /api/v1/notes/{id}/attachments` (multipart, 201 + `Location`), listuje
+  metadane przez `GET /api/v1/notes/{id}/attachments` i odłącza plik przez
+  `DELETE /api/v1/notes/{id}/attachments/{fileId}` (204). Plik pobiera się przez
+  `GET /api/v1/files/{fileId}`.
+- Zarchiwizowana notatka odmawia dodania załącznika (409 `NOTE_ARCHIVED`); pobranie, lista
+  i odłączenie działają. Plik niepowiązany z daną notatką albo cudza notatka = 404.
+- Przeniesienie notatki między listami lub do Skrzynki zachowuje załączniki i ich pobieranie.
+  Skasowanie notatki kasuje powiązania i pliki.
+- Zadanie przyjmuje `POST /api/v1/tasks/{id}/attachments` (multipart, 201 + `Location`), listuje
+  metadane przez `GET /api/v1/tasks/{id}/attachments` i odłącza plik przez
+  `DELETE /api/v1/tasks/{id}/attachments/{fileId}` (204). Zarchiwizowane zadanie odmawia dodania
+  załącznika (409 `TASK_ARCHIVED`); pobranie, lista i odłączenie działają. Plik niepowiązany z danym
+  zadaniem, na przykład przypisany do innego zadania tej samej osoby, albo cudze zadanie = 404
+  i plik zostaje przy właściwym zadaniu. Skasowanie zadania kasuje powiązania i pliki.
 - Pobranie tylko dla właściciela; plik zawsze jako załącznik do pobrania, nigdy renderowany
   w aplikacji. Limit rozmiaru domyślnie 20 MB; płatności przyjmują PDF, JPEG, PNG i WEBP.
 - Jeden wspólny komponent UI. Szczegóły: [0011](../decisions/0011-files.md).

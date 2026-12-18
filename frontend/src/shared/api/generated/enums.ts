@@ -12,6 +12,7 @@ export const ErrorCode = {
   INTERNAL_ERROR: 'internal_error',
   INVALID_BODY: 'invalid_body',
   INVALID_CREDENTIALS: 'invalid_credentials',
+  INVALID_NOTE_FILTER: 'invalid_note_filter',
   INVALID_OCCURRENCE_WINDOW: 'invalid_occurrence_window',
   INVALID_PASSWORD: 'invalid_password',
   INVALID_REMINDER: 'invalid_reminder',
@@ -30,6 +31,10 @@ export const ErrorCode = {
   NOTE_ARCHIVED: 'note_archived',
   NOTE_CONTENT_INVALID: 'note_content_invalid',
   NOTE_FLAGS_INVALID: 'note_flags_invalid',
+  NOTE_LIST_NAME_INVALID: 'note_list_name_invalid',
+  NOTE_LIST_NOT_EMPTY: 'note_list_not_empty',
+  NOTE_LIST_NOT_FOUND: 'note_list_not_found',
+  NOTE_LIST_POSITION_INVALID: 'note_list_position_invalid',
   NOTE_NOT_FOUND: 'note_not_found',
   NOTE_TAGS_INVALID: 'note_tags_invalid',
   NOTE_TITLE_INVALID: 'note_title_invalid',
@@ -46,6 +51,7 @@ export const ErrorCode = {
   RECURRENCE_WEEKDAYS_ANCHOR_INVALID: 'recurrence_weekdays_anchor_invalid',
   REMINDER_NOT_ALLOWED_FOR_RANGE: 'reminder_not_allowed_for_range',
   REMINDER_REQUIRES_SCHEDULE: 'reminder_requires_schedule',
+  SEARCH_QUERY_INVALID: 'search_query_invalid',
   TAG_NAME_INVALID: 'tag_name_invalid',
   TAG_NAME_TAKEN: 'tag_name_taken',
   TAG_NOT_FOUND: 'tag_not_found',
@@ -63,6 +69,9 @@ export const ErrorCode = {
   TASK_TAGS_TOO_MANY: 'task_tags_too_many',
   TASK_TITLE_INVALID: 'task_title_invalid',
   TASK_ZONE_INVALID: 'task_zone_invalid',
+  TOKEN_EXPIRY_INVALID: 'token_expiry_invalid',
+  TOKEN_NAME_INVALID: 'token_name_invalid',
+  TOKEN_NOT_FOUND: 'token_not_found',
   TOO_MANY_REQUESTS: 'too_many_requests',
   UNAUTHENTICATED: 'unauthenticated',
   UNKNOWN_FIELD: 'unknown_field',
@@ -126,3 +135,10 @@ export const TimeZoneSource = {
 } as const
 
 export type TimeZoneSource = (typeof TimeZoneSource)[keyof typeof TimeZoneSource]
+
+export const TokenScope = {
+  READ: 'READ',
+  WRITE: 'WRITE',
+} as const
+
+export type TokenScope = (typeof TokenScope)[keyof typeof TokenScope]

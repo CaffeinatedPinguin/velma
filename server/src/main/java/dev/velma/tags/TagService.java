@@ -3,6 +3,7 @@ package dev.velma.tags;
 import dev.velma.identity.PersonId;
 import dev.velma.tags.internal.TagStore;
 import dev.velma.web.ApiException;
+import dev.velma.web.LikePattern;
 import dev.velma.web.PageQuery;
 import dev.velma.web.PageResponse;
 import java.util.Collection;
@@ -91,6 +92,33 @@ public class TagService {
         List<Tag> tags = store.findAll(person, tagIds);
         Map<UUID, Long> counts = usage.counts(person, idsOf(tags));
         return tags.stream().map(tag -> withUsage(tag, counts)).toList();
+    }
+
+    /** The person's tags whose name contains the trimmed text, sorted by name and id. */
+    public List<Tag> search(PersonId person, String text, int limit) {
+        String stripped = text.strip();
+        if (stripped.isEmpty() || limit < 1) {
+            return List.of();
+        }
+        String pattern = LikePattern.contains(stripped);
+        List<Tag> tags = store.search(person, pattern, limit);
+        Map<UUID, Long> counts = usage.counts(person, idsOf(tags));
+        return tags.stream().map(tag -> withUsage(tag, counts)).toList();
+    }
+
+    /** The same tag search for a caller that carries only the person id. */
+    public List<Tag> search(UUID person, String text, int limit) {
+        return search(new PersonId(person), text, limit);
+    }
+
+    /** The ids of the person's tags with the given normalized names; unknown names are absent. */
+    public List<UUID> resolveIds(PersonId person, Collection<String> normalizedNames) {
+        return store.resolveIds(person, Set.copyOf(normalizedNames));
+    }
+
+    /** The same tag-name resolution for a caller that carries only the person id. */
+    public List<UUID> resolveIds(UUID person, Collection<String> normalizedNames) {
+        return resolveIds(new PersonId(person), normalizedNames);
     }
 
     /** Requires that every id belongs to a tag of the person; otherwise the tag is not found. */

@@ -71,4 +71,45 @@ interface TaskRepository extends JpaRepository<TaskEntity, UUID>, JpaSpecificati
     List<TaskEntity> findActiveCards(@Param("personId") UUID personId, @Param("columnId") UUID columnId);
 
     long countByPersonIdAndListId(UUID personId, UUID listId);
+
+    @Query("select link.fileId from TaskAttachmentEntity link"
+            + " where link.taskId = :taskId and link.personId = :personId"
+            + " order by link.createdAt asc, link.id asc")
+    List<UUID> findAttachmentFileIdsByTaskIdAndPersonId(@Param("taskId") UUID taskId, @Param("personId") UUID personId);
+
+    /** Active and archived tasks matching the text pattern inside the list scope. */
+    @Query("""
+            select task from TaskEntity task
+            where task.personId = :personId
+              and (:#{#scope.listId} is null or task.listId = :#{#scope.listId})
+              and (lower(task.title) like lower(:pattern) escape '\\'
+                   or lower(task.description) like lower(:pattern) escape '\\')
+            order by task.updatedAt desc, task.id asc
+            """)
+    List<TaskEntity> searchText(
+            @Param("personId") UUID personId,
+            @Param("pattern") String pattern,
+            @Param("scope") TaskSearchScope scope,
+            Pageable pageable);
+
+    /** Active and archived tasks matching the text pattern and every requested tag. */
+    @Query("""
+            select task from TaskEntity task
+            where task.personId = :personId
+              and (:#{#scope.listId} is null or task.listId = :#{#scope.listId})
+              and (lower(task.title) like lower(:pattern) escape '\\'
+                   or lower(task.description) like lower(:pattern) escape '\\')
+              and task.id in (
+                  select assignment.taskId from TaskTagEntity assignment
+                  where assignment.personId = :personId
+                    and assignment.tagId in :#{#scope.tagIds}
+                  group by assignment.taskId
+                  having count(distinct assignment.tagId) = :#{#scope.tagCount})
+            order by task.updatedAt desc, task.id asc
+            """)
+    List<TaskEntity> searchTagged(
+            @Param("personId") UUID personId,
+            @Param("pattern") String pattern,
+            @Param("scope") TaskSearchScope scope,
+            Pageable pageable);
 }

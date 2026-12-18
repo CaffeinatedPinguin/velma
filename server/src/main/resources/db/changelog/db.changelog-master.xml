@@ -36,4 +36,11 @@
   <include file="db/changelog/changes/0027-local-account-bcrypt-cost.xml"/>
   <include file="db/changelog/changes/0028-reset-sessions.xml"/>
   <include file="db/changelog/changes/0029-task-day-order.xml"/>
+  <include file="db/changelog/changes/0030-note-list.xml"/>
+  <include file="db/changelog/changes/0031-search-indexes.xml"/>
+  <include file="db/changelog/changes/0031-note-attachment.xml"/>
+  <include file="db/changelog/changes/0031-api-token.xml"/>
+  <include file="db/changelog/changes/0032-revoke-tokens-on-reset.xml"/>
+  <include file="db/changelog/changes/0033-task-attachment.xml"/>
+  <include file="db/changelog/changes/0034-task-search-indexes.xml"/>
 </databaseChangeLog>

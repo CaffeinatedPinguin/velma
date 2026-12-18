@@ -45,6 +45,23 @@ public class PersonService {
         return store.find(id);
     }
 
+    /**
+     * Checks in the database that the person exists and no local account of the person still uses a
+     * temporary password; no local credentials are loaded.
+     */
+    public boolean isAccountActive(PersonId id) {
+        return localAccounts.isAccountActive(id);
+    }
+
+    /**
+     * Locks the local account row of the session until the caller's transaction ends and checks that
+     * the account belongs to the person, its credential version matches the session and neither side
+     * uses a temporary password. The caller must already run in a transaction.
+     */
+    public boolean lockLocalAccountCurrent(PersonId person, LocalSessionCredentials session) {
+        return localAccounts.lockLocalAccountCurrent(person, session);
+    }
+
     public Optional<LocalAccount> findLocalAccountByUsername(String username) {
         return localAccounts.findLocalAccountByUsername(username);
     }

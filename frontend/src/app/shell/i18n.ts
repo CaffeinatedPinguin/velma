@@ -1,11 +1,12 @@
 // Shell texts that the shared bundle does not own: the global "Add" control,
-// its phone quick-add sheet and the one place that opens a new task.
+// its phone quick-add sheet and the module entries.
 export const resources = {
   pl: {
     shell: {
       add: 'Dodaj',
       quickAdd: 'Szybkie dodawanie',
-      section: { tasks: 'Zadania', global: 'Globalne' },
+      section: { modules: 'Moduły', tasks: 'Zadania', notes: 'Notatki', global: 'Globalne' },
+      modules: { tasks: 'Zadania', notes: 'Notatki' },
       state: {
         errorTitle: 'Nie udało się wczytać strony',
         errorText: 'Sprawdź połączenie i spróbuj ponownie.',
@@ -16,6 +17,10 @@ export const resources = {
       addMenu: {
         task: 'Zadanie',
         taskHint: 'Tytuł, termin, lista, tagi',
+        note: 'Nowa notatka',
+        noteHint: 'Tytuł, treść, tagi',
+        append: 'Doklej do notatki',
+        appendHint: 'Dopisz tekst na końcu notatki',
       },
     },
   },
@@ -23,7 +28,8 @@ export const resources = {
     shell: {
       add: 'Add',
       quickAdd: 'Quick add',
-      section: { tasks: 'Tasks', global: 'General' },
+      section: { modules: 'Modules', tasks: 'Tasks', notes: 'Notes', global: 'General' },
+      modules: { tasks: 'Tasks', notes: 'Notes' },
       state: {
         errorTitle: 'Could not load the page',
         errorText: 'Check the connection and try again.',
@@ -34,6 +40,10 @@ export const resources = {
       addMenu: {
         task: 'Task',
         taskHint: 'Title, due date, list, tags',
+        note: 'New note',
+        noteHint: 'Title, content, tags',
+        append: 'Append to note',
+        appendHint: 'Add text at the end of a note',
       },
     },
   },

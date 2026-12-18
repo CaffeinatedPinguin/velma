@@ -4,6 +4,7 @@ import dev.velma.audit.SecurityEvent;
 import dev.velma.audit.SecurityEventKind;
 import dev.velma.audit.SecurityEventLog;
 import dev.velma.audit.SecurityEventReason;
+import dev.velma.security.ApiTokenPrincipal;
 import dev.velma.security.local.LocalPersonUser;
 import dev.velma.security.oidc.PersonOidcUser;
 import jakarta.servlet.http.HttpServletRequest;
@@ -88,6 +89,7 @@ public final class SecurityEventRecorder {
         return switch (principal) {
             case PersonOidcUser oidc -> oidc.personId();
             case LocalPersonUser local -> local.personId();
+            case ApiTokenPrincipal token -> token.personId().value();
             default -> null;
         };
     }

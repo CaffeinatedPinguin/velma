@@ -90,6 +90,22 @@ public class TagStore {
         return tags.countByPersonIdAndIdIn(owner.value(), ids);
     }
 
+    @Transactional(readOnly = true)
+    public List<Tag> search(PersonId owner, String pattern, int limit) {
+        Pageable pageable = PageRequest.of(0, limit);
+        return tags.search(owner.value(), pattern, pageable).stream()
+                .map(TagMapper::toTag)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<UUID> resolveIds(PersonId owner, Collection<String> normalizedNames) {
+        if (normalizedNames.isEmpty()) {
+            return List.of();
+        }
+        return tags.findIdsByPersonIdAndNormalizedNameIn(owner.value(), normalizedNames);
+    }
+
     private static Pageable pageableOf(PageQuery query) {
         Pageable pageable = query.toPageable(SORTABLE_FIELDS);
         List<Sort.Order> orders = new ArrayList<>();

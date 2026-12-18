@@ -4,6 +4,7 @@ import {
   IconClock,
   IconDots,
   IconLogout,
+  IconNote,
   IconPlus,
   IconSettings,
   IconTag,
@@ -11,6 +12,7 @@ import {
 import { Link } from '@tanstack/react-router'
 import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { NoteRoutePath, NotesNav } from '../../features/notes'
 import { TaskListsNav } from '../../features/tasks'
 import { RoutePath } from '../../shared/routing/paths'
 import { SHEET_CONTENT_STYLES, TOUCH_TARGET_REM, TooltipActionIcon } from '../../shared/ui'
@@ -64,9 +66,9 @@ function MoreButton({ active, onOpen }: MoreButtonProps): ReactElement {
 }
 
 interface MoreSheetNavProps {
-  readonly to: RoutePath
+  readonly to: string
   readonly label: string
-  readonly icon: ReactNode
+  readonly icon?: ReactNode
   readonly active: boolean
   readonly onClose: () => void
 }
@@ -112,10 +114,46 @@ function MoreSheetLogout({ onLogout }: { readonly onLogout: () => void }): React
   )
 }
 
-function MoreSheetContent({ pathname, onClose, onLogout }: MoreSheetContentProps): ReactElement {
+function ModuleSwitch({
+  pathname,
+  onClose,
+}: {
+  readonly pathname: string
+  readonly onClose: () => void
+}): ReactElement {
+  const { t } = useTranslation()
+  const notesActive = pathname.startsWith(NoteRoutePath.NOTES)
+  return (
+    <>
+      <Text className={styles.sheetSection}>{t('shell.section.modules')}</Text>
+      <MoreSheetNav
+        to={RoutePath.TODAY}
+        label={t('shell.modules.tasks')}
+        icon={<IconCalendar className={styles.icon} aria-hidden />}
+        active={!notesActive}
+        onClose={onClose}
+      />
+      <MoreSheetNav
+        to={NoteRoutePath.NOTES}
+        label={t('shell.modules.notes')}
+        icon={<IconNote className={styles.icon} aria-hidden />}
+        active={notesActive}
+        onClose={onClose}
+      />
+    </>
+  )
+}
+
+function TaskSheetNav({
+  pathname,
+  onClose,
+}: {
+  readonly pathname: string
+  readonly onClose: () => void
+}): ReactElement {
   const { t } = useTranslation()
   return (
-    <Stack gap="0" className={styles.sheet}>
+    <>
       <Text className={styles.sheetSection}>{t('shell.section.tasks')}</Text>
       <MoreSheetNav
         to={RoutePath.UPCOMING}
@@ -132,6 +170,24 @@ function MoreSheetContent({ pathname, onClose, onLogout }: MoreSheetContentProps
         onClose={onClose}
       />
       <TaskListsNav pathname={pathname} touch onNavigate={onClose} />
+    </>
+  )
+}
+
+function MoreSheetContent({ pathname, onClose, onLogout }: MoreSheetContentProps): ReactElement {
+  const { t } = useTranslation()
+  const notesActive = pathname.startsWith(NoteRoutePath.NOTES)
+  return (
+    <Stack gap="0" className={styles.sheet}>
+      <ModuleSwitch pathname={pathname} onClose={onClose} />
+      {notesActive ? (
+        <>
+          <Text className={styles.sheetSection}>{t('shell.section.notes')}</Text>
+          <NotesNav pathname={pathname} touch onNavigate={onClose} />
+        </>
+      ) : (
+        <TaskSheetNav pathname={pathname} onClose={onClose} />
+      )}
       <Text className={styles.sheetSection}>{t('shell.section.global')}</Text>
       <MoreSheetNav
         to={RoutePath.TAGS}

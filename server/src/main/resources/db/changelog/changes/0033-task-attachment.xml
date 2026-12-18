@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="task-attachment" author="velma">
+    <!-- postgres-only: the identifiers, owner reference and audit columns use PostgreSQL UUID and TIMESTAMPTZ. -->
+    <createTable tableName="task_attachment">
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="task_attachment_pk" nullable="false"/>
+      </column>
+      <column name="person_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="task_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="file_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="created_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+      <column name="updated_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+
+    <!-- One file can be attached to a task only once. -->
+    <addUniqueConstraint tableName="task_attachment"
+                         columnNames="task_id, file_id"
+                         constraintName="task_attachment_task_file_uk"/>
+
+    <createIndex tableName="task_attachment" indexName="task_attachment_person_task_idx">
+      <column name="person_id"/>
+      <column name="task_id"/>
+    </createIndex>
+
+    <!-- Deleting a task deletes its attachment links; the application removes the files next. -->
+    <addForeignKeyConstraint baseTableName="task_attachment"
+                             baseColumnNames="person_id, task_id"
+                             referencedTableName="task"
+                             referencedColumnNames="person_id, id"
+                             constraintName="task_attachment_task_fk"
+                             onDelete="CASCADE"/>
+
+    <addForeignKeyConstraint baseTableName="task_attachment"
+                             baseColumnNames="person_id, file_id"
+                             referencedTableName="stored_file"
+                             referencedColumnNames="person_id, id"
+                             constraintName="task_attachment_file_fk"
+                             onDelete="CASCADE"/>
+  </changeSet>
+</databaseChangeLog>

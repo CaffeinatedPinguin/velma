@@ -8,6 +8,7 @@ export interface ApiRequest {
   readonly xsrf: string | null
   readonly data: unknown
   readonly params: unknown
+  readonly signal: AbortSignal | null
 }
 
 export interface ApiReply {
@@ -26,12 +27,14 @@ export function mockApi(respond: ApiResponder): ApiRequest[] {
   const requests: ApiRequest[] = []
   serverClient.defaults.adapter = async (config): Promise<AxiosResponse> => {
     const xsrfHeader = config.headers.get('X-XSRF-TOKEN')
+    const rawSignal = config.signal
     const request: ApiRequest = {
       method: (config.method ?? 'get').toUpperCase(),
       url: config.url ?? '',
       xsrf: typeof xsrfHeader === 'string' ? xsrfHeader : null,
       data: config.data,
       params: config.params,
+      signal: rawSignal !== undefined && rawSignal instanceof AbortSignal ? rawSignal : null,
     }
     requests.push(request)
     const reply = await respond(request)

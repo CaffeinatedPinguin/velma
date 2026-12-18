@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="note-list" author="velma">
+    <createTable tableName="note_list">
+      <!-- postgres-only: native PostgreSQL UUID identifiers and owner reference. -->
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="note_list_pk" nullable="false"/>
+      </column>
+      <column name="person_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="name" type="VARCHAR(120)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="list_position" type="INTEGER">
+        <constraints nullable="false"/>
+      </column>
+      <!-- postgres-only: native PostgreSQL TIMESTAMPTZ audit columns. -->
+      <column name="created_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+      <column name="updated_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+
+    <!-- The composite owner key lets note rows reference the list and its owner together. -->
+    <addUniqueConstraint tableName="note_list"
+                         columnNames="person_id, id"
+                         constraintName="note_list_person_id_id_uk"/>
+
+    <!-- postgres-only: the unique position constraint is deferred to commit, so one transaction may renumber through duplicates. -->
+    <addUniqueConstraint tableName="note_list"
+                         columnNames="person_id, list_position"
+                         constraintName="note_list_person_position_uk"
+                         deferrable="true"
+                         initiallyDeferred="true"/>
+
+    <addColumn tableName="note">
+      <!-- postgres-only: native PostgreSQL UUID column for the note list reference. -->
+      <column name="list_id" type="uuid">
+        <constraints nullable="true"/>
+      </column>
+    </addColumn>
+
+    <!-- A note may point only at a list of the same person; existing notes keep a null list (the Inbox). -->
+    <addForeignKeyConstraint baseTableName="note"
+                             baseColumnNames="person_id, list_id"
+                             referencedTableName="note_list"
+                             referencedColumnNames="person_id, id"
+                             constraintName="note_note_list_fk"
+                             onDelete="RESTRICT"/>
+
+    <createIndex tableName="note" indexName="note_person_list_archived_pinned_updated_idx">
+      <column name="person_id"/>
+      <column name="list_id"/>
+      <column name="archived_at"/>
+      <column name="pinned"/>
+      <column name="updated_at"/>
+    </createIndex>
+  </changeSet>
+</databaseChangeLog>

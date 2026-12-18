@@ -11,7 +11,7 @@ import java.lang.annotation.Target;
 /** The OpenAPI operation of replacing a note (ADR 0004). */
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
-@Operation(operationId = "updateNote", summary = "Replace the title, content and tags of one note")
+@Operation(operationId = "updateNote", summary = "Replace the title, content and tags of one note; the list stays")
 @ApiResponses({
     @ApiResponse(responseCode = "200", description = "The updated note."),
     @ApiResponse(responseCode = "400", description = "The title, content or tag count is invalid."),

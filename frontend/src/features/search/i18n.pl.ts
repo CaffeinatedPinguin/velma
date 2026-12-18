@@ -1,0 +1,20 @@
+export const plSearch = {
+  label: 'Szukaj zadań, notatek, tagów…',
+  clear: 'Wyczyść pole',
+  close: 'Zamknij wyszukiwanie',
+  empty: 'Wpisz frazę, aby wyszukać notatki i tagi.',
+  tooLong: 'Zapytanie może mieć najwyżej {{max}} znaków.',
+  noResults: 'Nic nie znaleziono dla „{{query}}”.',
+  loadError: 'Nie udało się wczytać wyników wyszukiwania.',
+  resultsRegion: 'Wyniki wyszukiwania',
+  resultsCount: 'Notatki: {{notes}}, tagi: {{tags}}',
+  notes: 'Notatki',
+  tags: 'Tagi',
+  archived: 'Zarchiwizowana',
+  suggestions: 'Podpowiedzi tagów',
+  scopeLabel: 'Zakres wyszukiwania',
+  scope: {
+    all: 'Wszystkie notatki',
+    inbox: 'Skrzynka',
+  },
+} as const

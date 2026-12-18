@@ -2,8 +2,8 @@
 # Manual deployment regression test: bash ops/app/verify-deploy.sh.
 #
 # It renders the real compose model, builds the real server image, starts the real PostgreSQL image
-# with the init script, and checks the roles, the two passwords, the grants and the nonroot write to
-# the attachment volume.
+# with the init script, and checks the roles, the two passwords, the grants, the provisioned pg_trgm
+# extension and the nonroot write to the attachment volume.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -160,6 +160,16 @@ app_sql() {
     || fail "the administrative role has no password"
 [ "$(admin_sql "SELECT rolpassword IS NOT NULL FROM pg_authid WHERE rolname = '$app_user'")" = t ] \
     || fail "the application role has no password"
+[ "$(admin_sql "SELECT count(*) FROM pg_extension WHERE extname = 'pg_trgm'")" = 1 ] \
+    || fail "the fresh database does not have the pg_trgm extension provisioned"
+[ "$(admin_sql "SELECT has_database_privilege('$app_user', 'velma', 'CREATE')")" = f ] \
+    || fail "the application role has database-wide CREATE"
+[ "$(admin_sql "SELECT has_database_privilege('$app_user', 'velma', 'CONNECT')")" = t ] \
+    || fail "the application role cannot connect to its database"
+[ "$(admin_sql "SELECT has_schema_privilege('$app_user', 'public', 'USAGE')")" = t ] \
+    || fail "the application role cannot use the public schema"
+[ "$(admin_sql "SELECT has_schema_privilege('$app_user', 'public', 'CREATE')")" = t ] \
+    || fail "the application role cannot create tables in the public schema"
 
 # The two roles use two different secrets: each password only works for its own role.
 if ! docker exec -i -e PGPASSWORD="$admin_password" "$client" \
@@ -179,6 +189,8 @@ app_sql "CREATE TABLE deploy_verify (id integer)" >/dev/null
 app_sql "INSERT INTO deploy_verify VALUES (1)" >/dev/null
 [ "$(app_sql "SELECT count(*) FROM deploy_verify")" = 1 ] \
     || fail "the application role cannot use the public schema"
+app_sql "CREATE EXTENSION IF NOT EXISTS pg_trgm" >/dev/null \
+    || fail "the application role cannot run the search migration extension statement"
 app_sql "DROP TABLE deploy_verify" >/dev/null
 
 if app_sql "CREATE DATABASE deploy_verify_denied" >/dev/null 2>&1; then

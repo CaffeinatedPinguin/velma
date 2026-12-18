@@ -9,6 +9,7 @@ interface CreatePanelProps {
   readonly listId: string | null
   readonly timeZone: string
   readonly onClose: () => void
+  readonly onDirtyChange: (dirty: boolean) => void
 }
 
 /**
@@ -16,7 +17,7 @@ interface CreatePanelProps {
  * mode; the empty draft is fixed at the moment it opens, so a later navigation
  * does not move its default list.
  */
-function CreatePanel({ listId, timeZone, onClose }: CreatePanelProps): ReactElement {
+function CreatePanel({ listId, timeZone, onClose, onDirtyChange }: CreatePanelProps): ReactElement {
   const today = useBusinessDate(timeZone)
   const [draft] = useState(() => newTaskDraft(listId))
   return (
@@ -28,7 +29,7 @@ function CreatePanel({ listId, timeZone, onClose }: CreatePanelProps): ReactElem
         today={today}
         onClose={onClose}
         onMissing={() => undefined}
-        onDirtyChange={() => undefined}
+        onDirtyChange={onDirtyChange}
       />
     </div>
   )
@@ -39,6 +40,7 @@ interface TaskCreateEditorProps {
   readonly listId: string | null
   readonly timeZone: string
   readonly onClose: () => void
+  readonly onDirtyChange: (dirty: boolean) => void
   /** The routed page; it shares the editor layout, so the inspector reserves its space. */
   readonly children: ReactNode
 }
@@ -53,12 +55,20 @@ export function TaskCreateEditor({
   listId,
   timeZone,
   onClose,
+  onDirtyChange,
   children,
 }: TaskCreateEditorProps): ReactElement {
   return (
     <div className={styles.layout} data-editor-open={creating ? true : undefined}>
       <div className={styles.content}>{children}</div>
-      {creating ? <CreatePanel listId={listId} timeZone={timeZone} onClose={onClose} /> : null}
+      {creating ? (
+        <CreatePanel
+          listId={listId}
+          timeZone={timeZone}
+          onClose={onClose}
+          onDirtyChange={onDirtyChange}
+        />
+      ) : null}
     </div>
   )
 }

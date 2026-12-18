@@ -1,6 +1,7 @@
 package dev.velma.security.local;
 
 import dev.velma.identity.LocalAccount;
+import dev.velma.identity.LocalSessionCredentials;
 import dev.velma.identity.PersonService;
 import dev.velma.security.events.ForbiddenRequestLog;
 import dev.velma.security.events.UnauthorizedRequestLog;
@@ -56,6 +57,9 @@ public final class LocalCredentialGuardFilter extends OncePerRequestFilter {
         } else if (current.get().mustChangePassword() && !TEMPORARY_ACCESS.matches(request)) {
             forbidden.passwordChangeRequired(request, response);
         } else {
+            LocalSessionCredentials session =
+                    new LocalSessionCredentials(user.accountId(), user.credentialVersion(), user.mustChangePassword());
+            request.setAttribute(LocalSessionCredentials.REQUEST_ATTRIBUTE, session);
             chain.doFilter(request, response);
         }
     }

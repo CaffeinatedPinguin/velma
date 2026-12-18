@@ -157,6 +157,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the API tokens of the authenticated person */
+        get: operations["listApiTokens"];
+        put?: never;
+        /** Create an API token and return its full value once */
+        post: operations["createApiToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/tokens/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke one API token of the authenticated person */
+        delete: operations["revokeApiToken"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/note-lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the note lists of the authenticated person */
+        get: operations["getNoteLists"];
+        put?: never;
+        /** Create a note list of the authenticated person */
+        post: operations["createNoteList"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/note-lists/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Return one note list of the authenticated person */
+        get: operations["getNoteList"];
+        /** Rename one note list of the authenticated person */
+        put: operations["updateNoteList"];
+        post?: never;
+        /** Delete an empty note list of the authenticated person */
+        delete: operations["deleteNoteList"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/note-lists/{id}/position": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Move one note list of the authenticated person */
+        put: operations["moveNoteList"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notes": {
         parameters: {
             query?: never;
@@ -184,7 +273,7 @@ export interface paths {
         };
         /** Read one note of the authenticated person */
         get: operations["getNote"];
-        /** Replace the title, content and tags of one note */
+        /** Replace the title, content and tags of one note; the list stays */
         put: operations["updateNote"];
         post?: never;
         /** Delete one note of the authenticated person */
@@ -206,6 +295,58 @@ export interface paths {
         put?: never;
         /** Append a fragment to one note; a repeated request never duplicates the text */
         post: operations["appendNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notes/{id}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the attachments of a note */
+        get: operations["listNoteAttachments"];
+        put?: never;
+        /** Attach a file to a note of the authenticated person */
+        post: operations["uploadNoteAttachment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notes/{id}/attachments/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Detach a file from a note */
+        delete: operations["deleteNoteAttachment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notes/{id}/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Move one note to a note list or the Inbox */
+        put: operations["moveNoteToList"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -297,6 +438,23 @@ export interface paths {
         post?: never;
         /** Remove the time zone of the authenticated person */
         delete: operations["resetTimeZone"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search notes, tags, tasks and task lists of the authenticated person */
+        get: operations["searchAll"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -535,6 +693,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tasks/{id}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the attachments of a task */
+        get: operations["listTaskAttachments"];
+        put?: never;
+        /** Attach a file to a task of the authenticated person */
+        post: operations["uploadTaskAttachment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/{id}/attachments/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Detach a file from a task */
+        delete: operations["deleteTaskAttachment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tasks/{id}/complete": {
         parameters: {
             query?: never;
@@ -644,7 +837,7 @@ export interface components {
     schemas: {
         ApiException: {
             /** @enum {string} */
-            code: "file_too_large" | "file_type_not_allowed" | "file_name_invalid" | "note_not_found" | "note_archived" | "note_content_invalid" | "note_title_invalid" | "note_tags_invalid" | "note_flags_invalid" | "append_request_conflict" | "notification_encryption_unavailable" | "pushover_not_configured" | "pushover_test_failed" | "invalid_credentials" | "local_username_taken" | "credential_conflict" | "password_change_required" | "invalid_password" | "password_mismatch" | "tag_not_found" | "tag_name_taken" | "tag_name_invalid" | "task_list_not_found" | "task_list_name_invalid" | "task_list_position_invalid" | "kanban_column_not_found" | "kanban_column_name_invalid" | "kanban_column_position_invalid" | "kanban_column_not_in_list" | "task_list_not_empty" | "task_not_found" | "task_archived" | "task_not_active" | "task_not_reorderable" | "task_position_invalid" | "task_title_invalid" | "task_description_invalid" | "task_zone_invalid" | "task_tags_too_many" | "invalid_task_filter" | "invalid_schedule" | "invalid_schedule_range" | "recurrence_requires_schedule" | "recurrence_not_allowed_for_multi_day_range" | "recurrence_weekdays_anchor_invalid" | "invalid_occurrence_window" | "occurrence_not_in_series" | "task_not_recurring" | "occurrence_status_invalid" | "invalid_reminder" | "reminder_requires_schedule" | "reminder_not_allowed_for_range" | "bad_request" | "validation_failed" | "invalid_body" | "unknown_field" | "invalid_sort" | "valid_time_zone" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "not_acceptable" | "unsupported_media_type" | "payload_too_large" | "too_many_requests" | "internal_error";
+            code: "file_too_large" | "file_type_not_allowed" | "file_name_invalid" | "note_not_found" | "note_archived" | "note_content_invalid" | "note_title_invalid" | "note_tags_invalid" | "note_flags_invalid" | "note_list_not_found" | "note_list_name_invalid" | "note_list_position_invalid" | "note_list_not_empty" | "invalid_note_filter" | "append_request_conflict" | "notification_encryption_unavailable" | "pushover_not_configured" | "pushover_test_failed" | "search_query_invalid" | "invalid_credentials" | "local_username_taken" | "credential_conflict" | "password_change_required" | "invalid_password" | "password_mismatch" | "tag_not_found" | "tag_name_taken" | "tag_name_invalid" | "task_list_not_found" | "task_list_name_invalid" | "task_list_position_invalid" | "kanban_column_not_found" | "kanban_column_name_invalid" | "kanban_column_position_invalid" | "kanban_column_not_in_list" | "task_list_not_empty" | "task_not_found" | "task_archived" | "task_not_active" | "task_not_reorderable" | "task_position_invalid" | "task_title_invalid" | "task_description_invalid" | "task_zone_invalid" | "task_tags_too_many" | "invalid_task_filter" | "invalid_schedule" | "invalid_schedule_range" | "recurrence_requires_schedule" | "recurrence_not_allowed_for_multi_day_range" | "recurrence_weekdays_anchor_invalid" | "invalid_occurrence_window" | "occurrence_not_in_series" | "task_not_recurring" | "occurrence_status_invalid" | "invalid_reminder" | "reminder_requires_schedule" | "reminder_not_allowed_for_range" | "token_not_found" | "token_name_invalid" | "token_expiry_invalid" | "bad_request" | "validation_failed" | "invalid_body" | "unknown_field" | "invalid_sort" | "valid_time_zone" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "not_acceptable" | "unsupported_media_type" | "payload_too_large" | "too_many_requests" | "internal_error";
             detail: string;
             errors: {
                 code: string;
@@ -671,9 +864,88 @@ export interface components {
             };
             pointer: string;
         };
+        ApiTokenRequest: {
+            /**
+             * Format: date-time
+             * @description The optional future expiry moment; null means it never expires
+             */
+            expiresAt?: string | null;
+            /** @description The token name shown on the list */
+            name: string;
+            /** @description The operation scope; READ allows reads, WRITE allows reads and approved writes */
+            scope: components["schemas"]["TokenScope"];
+        };
+        ApiTokenResponse: {
+            /**
+             * Format: date-time
+             * @description When the token was created
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When the token expires; null means never
+             */
+            expiresAt?: string | null;
+            /**
+             * Format: uuid
+             * @description The API token id
+             */
+            id: string;
+            /**
+             * Format: date-time
+             * @description When the token was last used; null before the first use
+             */
+            lastUsedAt?: string | null;
+            /** @description The token name */
+            name: string;
+            /** @description The short display prefix of the token value */
+            prefix: string;
+            /**
+             * Format: date-time
+             * @description When the token was revoked; null means active
+             */
+            revokedAt?: string | null;
+            /** @description The operation scope */
+            scope: components["schemas"]["TokenScope"];
+        };
         ChangePasswordRequest: {
             currentPassword: string;
             newPassword: string;
+        };
+        CreatedApiTokenResponse: {
+            /**
+             * Format: date-time
+             * @description When the token was created
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When the token expires; null means never
+             */
+            expiresAt?: string | null;
+            /**
+             * Format: uuid
+             * @description The API token id
+             */
+            id: string;
+            /**
+             * Format: date-time
+             * @description When the token was last used; null before the first use
+             */
+            lastUsedAt?: string | null;
+            /** @description The token name */
+            name: string;
+            /** @description The short display prefix of the token value */
+            prefix: string;
+            /**
+             * Format: date-time
+             * @description When the token was revoked; null means active
+             */
+            revokedAt?: string | null;
+            /** @description The operation scope */
+            scope: components["schemas"]["TokenScope"];
+            /** @description The full token value, returned only once at creation */
+            token: string;
         };
         KanbanCardRequest: {
             /**
@@ -805,6 +1077,67 @@ export interface components {
             /** @description true archives the note */
             archived: boolean;
         };
+        NoteAttachmentResponse: {
+            /** @description The detected content type */
+            contentType: string;
+            /**
+             * Format: date-time
+             * @description The moment the file was stored
+             */
+            createdAt: string;
+            /**
+             * Format: uuid
+             * @description The id of the stored file
+             */
+            fileId: string;
+            /** @description The original file name */
+            name: string;
+            /**
+             * Format: int64
+             * @description The file size in bytes
+             */
+            sizeBytes: number;
+        };
+        NoteListAssignmentRequest: {
+            /**
+             * Format: uuid
+             * @description The target note list; null means the Inbox
+             */
+            listId: string | null;
+        };
+        NoteListPositionRequest: {
+            /**
+             * Format: int32
+             * @description The 1-based target position; a value above the catalog size is clamped to the last position
+             * @example 3
+             */
+            targetPosition: number;
+        };
+        NoteListRequest: {
+            /**
+             * @description The note list name; edges are trimmed
+             * @example Praca
+             */
+            name: string;
+        };
+        NoteListResponse: {
+            /**
+             * Format: uuid
+             * @description The note list id
+             */
+            id: string;
+            /**
+             * @description The stored note list name
+             * @example Praca
+             */
+            name: string;
+            /**
+             * Format: int32
+             * @description The dense 1-based position in the person's catalog
+             * @example 1
+             */
+            position: number;
+        };
         NotePinnedFlagsRequest: {
             /** @description true pins the note */
             pinned: boolean;
@@ -812,6 +1145,11 @@ export interface components {
         NoteRequest: {
             /** @description The plain-text content, stored exactly as sent including whitespace */
             content: string;
+            /**
+             * Format: uuid
+             * @description The note list on creation; a missing value means the Inbox
+             */
+            listId?: string | null;
             tagIds?: string[] | null;
             /** @description The optional title; blank means none */
             title?: string | null;
@@ -831,6 +1169,11 @@ export interface components {
              * @description The note id
              */
             id: string;
+            /**
+             * Format: uuid
+             * @description The note list; null means the Inbox
+             */
+            listId?: string | null;
             /** @description Whether the note is pinned */
             pinned: boolean;
             /** @description The ids of the attached tags */
@@ -847,6 +1190,17 @@ export interface components {
         OccurrenceStatus: "OPEN" | "COMPLETED" | "SKIPPED";
         PageResponseKanbanColumnResponse: {
             items: components["schemas"]["KanbanColumnResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        PageResponseNoteListResponse: {
+            items: components["schemas"]["NoteListResponse"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -917,6 +1271,125 @@ export interface components {
         ResetPasswordRequest: {
             temporaryPassword: string;
         };
+        SearchNoteResponse: {
+            /** @description Whether the note is archived */
+            archived: boolean;
+            /** @description The stored plain-text content */
+            content: string;
+            /**
+             * Format: date-time
+             * @description The moment the note was created
+             */
+            createdAt: string;
+            /**
+             * Format: uuid
+             * @description The note id
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description The note list; null means the Inbox
+             */
+            listId?: string | null;
+            /** @description Whether the note is pinned */
+            pinned: boolean;
+            /** @description The ids of the attached tags */
+            tagIds: string[];
+            /** @description The stored note title; null means no title */
+            title?: string | null;
+            /**
+             * Format: date-time
+             * @description The moment the note was last changed
+             */
+            updatedAt: string;
+        };
+        SearchResponse: {
+            /** @description The matching notes of the person */
+            notes: components["schemas"]["SearchNoteResponse"][];
+            /** @description The matching tags of the person */
+            tags: components["schemas"]["SearchTagResponse"][];
+            /** @description The matching task lists of the person */
+            taskLists: components["schemas"]["SearchTaskListResponse"][];
+            /** @description The matching tasks of the person */
+            tasks: components["schemas"]["SearchTaskResponse"][];
+        };
+        SearchTagResponse: {
+            /** @description The palette token of the tag; null means no color */
+            color?: components["schemas"]["TagColor"] | null;
+            /**
+             * Format: uuid
+             * @description The tag id
+             */
+            id: string;
+            /**
+             * @description The stored tag name
+             * @example Praca
+             */
+            name: string;
+            /**
+             * Format: int64
+             * @description The number of notes, tasks and payments using the tag
+             * @example 4
+             */
+            usageCount: number;
+        };
+        SearchTaskListResponse: {
+            /** @description Whether the list is archived */
+            archived: boolean;
+            /**
+             * Format: uuid
+             * @description The task list id
+             */
+            id: string;
+            /**
+             * @description The stored task list name
+             * @example Praca
+             */
+            name: string;
+            /**
+             * Format: int32
+             * @description The dense 1-based position in the person's catalog
+             * @example 1
+             */
+            position: number;
+        };
+        SearchTaskResponse: {
+            /** @description Whether the task is archived */
+            archived: boolean;
+            /**
+             * Format: date-time
+             * @description The moment the task was archived; null means not archived
+             */
+            archivedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description The moment the task was created
+             */
+            createdAt: string;
+            /** @description The stored plain-text description */
+            description?: string | null;
+            /**
+             * Format: date
+             * @description The day the deadline falls on; null when the task has no deadline
+             */
+            dueDay?: string | null;
+            /**
+             * Format: uuid
+             * @description The task id
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description The owning task list; null means the Inbox
+             */
+            listId?: string | null;
+            /** @description Whether the deadline has passed, computed on every read */
+            overdue: boolean;
+            /** @description The ids of the attached tags */
+            tagIds: string[];
+            /** @description The stored task title */
+            title: string;
+        };
         SessionResponse: {
             /** Format: date-time */
             createdAt: string;
@@ -957,6 +1430,27 @@ export interface components {
              * @example 4
              */
             usageCount: number;
+        };
+        TaskAttachmentResponse: {
+            /** @description The detected content type */
+            contentType: string;
+            /**
+             * Format: date-time
+             * @description The moment the file was stored
+             */
+            createdAt: string;
+            /**
+             * Format: uuid
+             * @description The id of the stored file
+             */
+            fileId: string;
+            /** @description The original file name */
+            name: string;
+            /**
+             * Format: int64
+             * @description The file size in bytes
+             */
+            sizeBytes: number;
         };
         TaskCreateRequest: {
             /** @description The plain-text description; edges are trimmed */
@@ -1252,6 +1746,8 @@ export interface components {
         };
         /** @enum {string} */
         TimeZoneSource: "PERSON" | "DEFAULT";
+        /** @enum {string} */
+        TokenScope: "READ" | "WRITE";
     };
     responses: never;
     parameters: never;
@@ -1732,6 +2228,458 @@ export interface operations {
             };
         };
     };
+    listApiTokens: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The person's API tokens, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiTokenResponse"][];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    createApiToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description The created token with its full value. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedApiTokenResponse"];
+                };
+            };
+            /** @description The token name, scope or expiry is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    revokeApiToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The token was revoked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The API token was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    getNoteLists: {
+        parameters: {
+            query?: {
+                /**
+                 * @description The zero-based page number
+                 * @example 0
+                 */
+                page?: number;
+                /**
+                 * @description The page size, between 1 and 100
+                 * @example 50
+                 */
+                size?: number;
+                /**
+                 * @description The sort key: field,asc or field,desc
+                 * @example name,asc
+                 */
+                sort?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of the person's note lists. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageResponseNoteListResponse"];
+                };
+            };
+            /** @description The paging or sort parameters are invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    createNoteList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteListRequest"];
+            };
+        };
+        responses: {
+            /** @description The created note list. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteListResponse"];
+                };
+            };
+            /** @description The note list name is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    getNoteList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The note list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteListResponse"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The note list was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    updateNoteList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteListRequest"];
+            };
+        };
+        responses: {
+            /** @description The renamed note list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteListResponse"];
+                };
+            };
+            /** @description The note list name is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The note list was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    deleteNoteList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The note list was removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The note list was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The note list still contains notes. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    moveNoteList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteListPositionRequest"];
+            };
+        };
+        responses: {
+            /** @description The whole ordered note-list catalog after the move. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteListResponse"][];
+                };
+            };
+            /** @description The target position is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The note list was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
     listNotes: {
         parameters: {
             query?: {
@@ -1756,6 +2704,10 @@ export interface operations {
                 pinned?: boolean | null;
                 /** @description only notes changed after this ISO-8601 instant */
                 updatedAfter?: string | null;
+                /** @description only notes of this note list; a missing value means all notes */
+                listId?: string | null;
+                /** @description true lists only notes of the Inbox; cannot be combined with listId */
+                inbox?: boolean | null;
             };
             header?: never;
             path?: never;
@@ -1841,7 +2793,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ApiException"];
                 };
             };
-            /** @description A tag was not found. */
+            /** @description A tag or note list was not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2133,6 +3085,248 @@ export interface operations {
                 };
             };
             /** @description The note is archived or the request key was reused. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    listNoteAttachments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The attachment metadata of the note. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteAttachmentResponse"][];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The note was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    uploadNoteAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The stored attachment metadata. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteAttachmentResponse"];
+                };
+            };
+            /** @description The file type or file name is not allowed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The note was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The note is archived. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The file is too large. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    deleteNoteAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The attachment was detached. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The note or the attachment was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    moveNoteToList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteListAssignmentRequest"];
+            };
+        };
+        responses: {
+            /** @description The note with its new list assignment. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteResponse"];
+                };
+            };
+            /** @description The listId field is missing or invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The note or the target note list was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The note is archived. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2554,6 +3748,49 @@ export interface operations {
             };
             /** @description Access is denied. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    searchAll: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                noteListId?: string | null;
+                noteInbox?: boolean | null;
+                taskListId?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The matching notes, tags, tasks and task lists of the person. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResponse"];
+                };
+            };
+            /** @description The search query or note filter is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3930,6 +5167,177 @@ export interface operations {
                 };
             };
             /** @description The task was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    listTaskAttachments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The attachment metadata of the task. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskAttachmentResponse"][];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The task was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    uploadTaskAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The stored attachment metadata. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskAttachmentResponse"];
+                };
+            };
+            /** @description The file type or file name is not allowed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The task was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The task is archived. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The file is too large. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    deleteTaskAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The attachment was detached. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The task or the attachment was not found. */
             404: {
                 headers: {
                     [name: string]: unknown;

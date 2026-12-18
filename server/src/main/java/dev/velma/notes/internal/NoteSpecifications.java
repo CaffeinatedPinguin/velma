@@ -16,7 +16,22 @@ final class NoteSpecifications {
         Specification<NoteEntity> archive = archived(filter.archived());
         Specification<NoteEntity> pin = pinned(filter.pinned());
         Specification<NoteEntity> changedAfter = updatedAfter(filter.updatedAfter());
-        return owner.and(archive).and(pin).and(changedAfter);
+        Specification<NoteEntity> list = listOf(filter);
+        return owner.and(archive).and(pin).and(changedAfter).and(list);
+    }
+
+    private static Specification<NoteEntity> listOf(NoteFilter filter) {
+        UUID listId = filter.listId();
+        if (listId != null) {
+            return (root, query, builder) -> builder.equal(root.get("listId"), listId);
+        }
+        return inboxOf(filter);
+    }
+
+    private static Specification<NoteEntity> inboxOf(NoteFilter filter) {
+        return Boolean.TRUE.equals(filter.inbox())
+                ? (root, query, builder) -> builder.isNull(root.get("listId"))
+                : (root, query, builder) -> builder.conjunction();
     }
 
     private static Specification<NoteEntity> ownedBy(UUID personId) {

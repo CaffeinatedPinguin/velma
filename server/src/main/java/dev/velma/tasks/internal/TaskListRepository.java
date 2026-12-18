@@ -28,4 +28,13 @@ interface TaskListRepository extends JpaRepository<TaskListEntity, UUID> {
     List<TaskListEntity> findAllByPersonIdOrderByPositionAsc(UUID personId);
 
     long countByPersonId(UUID personId);
+
+    /** Active and archived task lists whose lower-cased name contains the pattern. */
+    @Query("""
+            select taskList from TaskListEntity taskList
+            where taskList.personId = :personId
+              and lower(taskList.name) like lower(:pattern) escape '\\'
+            order by lower(taskList.name) asc, taskList.id asc
+            """)
+    List<TaskListEntity> search(@Param("personId") UUID personId, @Param("pattern") String pattern, Pageable pageable);
 }

@@ -2,11 +2,13 @@ package dev.velma.notes;
 
 import dev.velma.identity.PersonId;
 import dev.velma.notes.internal.NotePageStore;
+import dev.velma.notes.internal.NoteSearchStore;
 import dev.velma.notes.internal.NoteStore;
 import dev.velma.web.ApiException;
 import dev.velma.web.CommonError;
 import dev.velma.web.PageQuery;
 import dev.velma.web.PageResponse;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +35,10 @@ public class NoteService {
 
     private final NotePageStore pages;
 
+    private final NoteSearchStore searchStore;
+
+    private final NoteDeletionService deletion;
+
     /** Creates a note in the active state with the title, content and tags of the draft. */
     public Note create(PersonId person, NoteDraft draft) {
         NoteDraft valid = requireValid(draft);
@@ -44,9 +50,36 @@ public class NoteService {
 
     /** One page of the person's notes under the validated filters. */
     public PageResponse<Note> list(PersonId person, NoteFilter filter, PageQuery query) {
+        requireValidFilter(filter);
         Page<Note> page = pages.page(person, filter, query);
         return new PageResponse<>(
                 page.getContent(), page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages());
+    }
+
+    /** The active and archived notes matching the text and every tag, across every list. */
+    public List<Note> search(PersonId person, String text, List<UUID> tagIds, int limit) {
+        return search(person, new NoteSearch(text, tagIds, null, null, limit));
+    }
+
+    /** The same search for a caller that carries only the person id. */
+    public List<Note> search(UUID person, String text, List<UUID> tagIds, int limit) {
+        return search(new PersonId(person), text, tagIds, limit);
+    }
+
+    /** The active and archived notes matching the text and every tag inside the list scope. */
+    public List<Note> search(PersonId person, NoteSearch search) {
+        if (search.listId() != null && Boolean.TRUE.equals(search.inbox())) {
+            throw new ApiException(NoteError.INVALID_NOTE_FILTER);
+        }
+        if (search.limit() < 1) {
+            return List.of();
+        }
+        return searchStore.search(person, search);
+    }
+
+    /** The same scoped search for a caller that carries only the person id. */
+    public List<Note> search(UUID person, NoteSearch search) {
+        return search(new PersonId(person), search);
     }
 
     /** The note of the person; empty for a missing or another person's note. */
@@ -72,6 +105,16 @@ public class NoteService {
         int tagCount = updated.tagIds().size();
         log.info("Updated note {} of person {} with {} tags.", updated.id(), person.value(), tagCount);
         return updated;
+    }
+
+    /** Moves the note to a list or the Inbox; an archived note refuses the move. */
+    public Note moveToList(PersonId person, UUID id, @Nullable UUID listId) {
+        Note moved = store.moveToList(person, id, listId).orElseThrow(() -> {
+            log.info("Rejected a note move: note {} of person {} does not exist.", id, person.value());
+            return NoteError.NOTE_NOT_FOUND.exception();
+        });
+        log.info("Moved note {} of person {} to list {}.", id, person.value(), listId);
+        return moved;
     }
 
     /** Changes exactly one flag; an archived note can still be pinned, restored, read or deleted. */
@@ -107,13 +150,19 @@ public class NoteService {
         return result;
     }
 
-    /** Removes the note physically; its tag assignments go through the database cascade. */
+    /**
+     * Removes the note physically; its tag and attachment links go through the database cascade and
+     * its attachment metadata is removed in the same transaction, with the stored content cleaned
+     * after commit.
+     */
     public void delete(PersonId person, UUID id) {
-        if (!store.delete(person, id)) {
-            log.info("Rejected a delete: note {} of person {} does not exist.", id, person.value());
-            throw NoteError.NOTE_NOT_FOUND.exception();
+        deletion.delete(person, id);
+    }
+
+    private static void requireValidFilter(NoteFilter filter) {
+        if (filter.listId() != null && Boolean.TRUE.equals(filter.inbox())) {
+            throw new ApiException(NoteError.INVALID_NOTE_FILTER);
         }
-        log.info("Deleted note {} of person {}.", id, person.value());
     }
 
     private static NoteDraft requireValid(NoteDraft draft) {

@@ -14,6 +14,8 @@ final class NotePaths {
 
     static final String APPEND = NOTE + "/append";
 
+    static final String NOTE_LIST = NOTE + "/list";
+
     static final String JSON = MediaType.APPLICATION_JSON_VALUE;
 
     private NotePaths() {}

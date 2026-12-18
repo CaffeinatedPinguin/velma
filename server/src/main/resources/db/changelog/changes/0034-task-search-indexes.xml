@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="task-search-trgm-indexes" author="velma">
+    <!-- postgres-only: GIN trigram index on lower(title) accelerates task title substring search. -->
+    <sql>CREATE INDEX task_title_trgm_idx ON task USING GIN (lower(title) gin_trgm_ops)</sql>
+
+    <!-- postgres-only: GIN trigram index on lower(description) accelerates task description substring search. -->
+    <sql>CREATE INDEX task_description_trgm_idx ON task USING GIN (lower(description) gin_trgm_ops)</sql>
+
+    <!-- postgres-only: GIN trigram index on lower(name) accelerates task list name substring search. -->
+    <sql>CREATE INDEX task_list_name_trgm_idx ON task_list USING GIN (lower(name) gin_trgm_ops)</sql>
+  </changeSet>
+</databaseChangeLog>

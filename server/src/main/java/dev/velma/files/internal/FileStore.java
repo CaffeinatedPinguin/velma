@@ -2,6 +2,7 @@ package dev.velma.files.internal;
 
 import dev.velma.files.StoredFile;
 import dev.velma.identity.PersonId;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -33,6 +34,18 @@ public class FileStore {
         unlink.run();
         files.deleteById(file.id());
         return entity.map(FileStore::toStoredFile);
+    }
+
+    /** Removes the owner's metadata rows in the caller's transaction; foreign rows are ignored. */
+    @Transactional
+    public List<StoredFile> removeAll(PersonId owner, List<UUID> fileIds) {
+        if (fileIds.isEmpty()) {
+            return List.of();
+        }
+        List<StoredFileEntity> removed = files.findAllByIdInAndPersonId(fileIds, owner.value());
+        files.deleteAll(removed);
+        files.flush();
+        return removed.stream().map(FileStore::toStoredFile).toList();
     }
 
     @Transactional(readOnly = true)

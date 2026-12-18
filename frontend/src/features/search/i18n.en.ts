@@ -1,0 +1,20 @@
+export const enSearch = {
+  label: 'Search tasks, notes and tags…',
+  clear: 'Clear the field',
+  close: 'Close search',
+  empty: 'Type a phrase to search notes and tags.',
+  tooLong: 'The query can have at most {{max}} characters.',
+  noResults: 'Nothing was found for “{{query}}”.',
+  loadError: 'Could not load the search results.',
+  resultsRegion: 'Search results',
+  resultsCount: 'Notes: {{notes}}, tags: {{tags}}',
+  notes: 'Notes',
+  tags: 'Tags',
+  archived: 'Archived',
+  suggestions: 'Tag suggestions',
+  scopeLabel: 'Search scope',
+  scope: {
+    all: 'All notes',
+    inbox: 'Inbox',
+  },
+} as const
