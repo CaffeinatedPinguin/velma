@@ -1,4 +1,4 @@
-# Thin caller for the shared workflows in CaffeinatedPinguin/templates, pinned to one SHA.
+# Thin caller for the shared workflows in CaffeinatedPinguin/templates on main.
 # One job = one required check: the ruleset on main waits for "ci-required".
 name: ci
 
@@ -28,7 +28,7 @@ jobs:
   changes:
     permissions:
       contents: read
-    uses: CaffeinatedPinguin/templates/.github/workflows/changes.yml@c258bcd6cc1b4ae6e531df692102599d3d738ff4
+    uses: CaffeinatedPinguin/templates/.github/workflows/changes.yml@main
     with:
       groups: |
         server: server/* api/* pom.xml lombok.config mvnw mvnw.cmd .mvn/* config/* ops/app/*
@@ -40,7 +40,7 @@ jobs:
     if: contains(fromJSON(needs.changes.outputs.groups), 'server')
     permissions:
       contents: read
-    uses: CaffeinatedPinguin/templates/.github/workflows/maven-ci.yml@c258bcd6cc1b4ae6e531df692102599d3d738ff4
+    uses: CaffeinatedPinguin/templates/.github/workflows/maven-ci.yml@main
     with:
       ref: ${{ github.event.inputs.pr && format('refs/pull/{0}/head', github.event.inputs.pr) || '' }}
       check-release-tag: false
@@ -51,7 +51,7 @@ jobs:
     if: contains(fromJSON(needs.changes.outputs.groups), 'frontend')
     permissions:
       contents: read
-    uses: CaffeinatedPinguin/templates/.github/workflows/node-ci.yml@c258bcd6cc1b4ae6e531df692102599d3d738ff4
+    uses: CaffeinatedPinguin/templates/.github/workflows/node-ci.yml@main
     with:
       ref: ${{ github.event.inputs.pr && format('refs/pull/{0}/head', github.event.inputs.pr) || '' }}
       working-directory: frontend
@@ -87,7 +87,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: CaffeinatedPinguin/templates/.github/workflows/docker-compose.yml@c258bcd6cc1b4ae6e531df692102599d3d738ff4
+    uses: CaffeinatedPinguin/templates/.github/workflows/docker-compose.yml@main
     with:
       ref: ${{ github.event.inputs.pr && format('refs/pull/{0}/head', github.event.inputs.pr) || '' }}
       compose-file: ops/app/compose.yaml
@@ -101,7 +101,7 @@ jobs:
     if: github.event_name == 'push' && github.ref_type == 'tag'
     permissions:
       contents: write
-    uses: CaffeinatedPinguin/templates/.github/workflows/release.yml@c258bcd6cc1b4ae6e531df692102599d3d738ff4
+    uses: CaffeinatedPinguin/templates/.github/workflows/release.yml@main
     with:
       title-prefix: "Velma "
       image-names: ${{ needs.smoke.outputs.image-names }}
@@ -123,13 +123,13 @@ jobs:
   conventions:
     if: github.event_name == 'pull_request'
     permissions: {}
-    uses: CaffeinatedPinguin/templates/.github/workflows/conventions.yml@c258bcd6cc1b4ae6e531df692102599d3d738ff4
+    uses: CaffeinatedPinguin/templates/.github/workflows/conventions.yml@main
 
   dependency-review:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
-    uses: CaffeinatedPinguin/templates/.github/workflows/dependency-review.yml@c258bcd6cc1b4ae6e531df692102599d3d738ff4
+    uses: CaffeinatedPinguin/templates/.github/workflows/dependency-review.yml@main
     with:
       fail-on-severity: high
 
