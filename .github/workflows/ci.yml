@@ -1,4 +1,4 @@
-# Thin caller for the shared workflows in CaffeinatedPinguin/templates, pinned to one SHA.
+# Thin caller for the shared workflows in CaffeinatedPinguin/templates on main.
 # One job = one required check: the ruleset on main waits for "ci-required".
 name: ci
 
@@ -7,6 +7,7 @@ on:
     types: [opened, synchronize, reopened, edited]   # edited = PR title changed
   push:
     branches: [main]
+    tags: ["v*.*.*"]
   workflow_dispatch:
     inputs:
       pr:
@@ -27,7 +28,7 @@ jobs:
   changes:
     permissions:
       contents: read
-    uses: CaffeinatedPinguin/templates/.github/workflows/changes.yml@a69893e7e66de1704d65312252ae3ed77d1b066c
+    uses: CaffeinatedPinguin/templates/.github/workflows/changes.yml@main
     with:
       groups: |
         server: server/* api/* pom.xml lombok.config mvnw mvnw.cmd .mvn/* config/* ops/app/*
@@ -39,7 +40,7 @@ jobs:
     if: contains(fromJSON(needs.changes.outputs.groups), 'server')
     permissions:
       contents: read
-    uses: CaffeinatedPinguin/templates/.github/workflows/maven-ci.yml@a69893e7e66de1704d65312252ae3ed77d1b066c
+    uses: CaffeinatedPinguin/templates/.github/workflows/maven-ci.yml@main
     with:
       ref: ${{ github.event.inputs.pr && format('refs/pull/{0}/head', github.event.inputs.pr) || '' }}
       check-release-tag: false
@@ -50,7 +51,7 @@ jobs:
     if: contains(fromJSON(needs.changes.outputs.groups), 'frontend')
     permissions:
       contents: read
-    uses: CaffeinatedPinguin/templates/.github/workflows/node-ci.yml@a69893e7e66de1704d65312252ae3ed77d1b066c
+    uses: CaffeinatedPinguin/templates/.github/workflows/node-ci.yml@main
     with:
       ref: ${{ github.event.inputs.pr && format('refs/pull/{0}/head', github.event.inputs.pr) || '' }}
       working-directory: frontend
@@ -74,146 +75,36 @@ jobs:
       - name: Tooling tests
         run: bash ops/dev/test.sh
 
-  # Builds the real image and exercises the whole stack from the host. The shared docker.yml
-  # assumes a shell and an HTTP client inside the image, which a distroless image does not have.
   smoke:
-    needs: changes
-    if: contains(fromJSON(needs.changes.outputs.groups), 'server') || contains(fromJSON(needs.changes.outputs.groups), 'frontend')
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    needs: [changes, server, frontend, tooling, docs]
+    if: >-
+      always() && !cancelled() && !failure() &&
+      (contains(fromJSON(needs.changes.outputs.groups), 'server') ||
+       contains(fromJSON(needs.changes.outputs.groups), 'frontend')) &&
+      (github.ref_type != 'tag' ||
+       (needs.server.result == 'success' && needs.frontend.result == 'success' &&
+        needs.tooling.result == 'success' && needs.docs.result == 'success'))
     permissions:
       contents: read
-    env:
-      VELMA_DB_USER: velma
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ github.event.inputs.pr && format('refs/pull/{0}/head', github.event.inputs.pr) || '' }}
+      packages: write
+    uses: CaffeinatedPinguin/templates/.github/workflows/docker-compose.yml@main
+    with:
+      ref: ${{ github.event.inputs.pr && format('refs/pull/{0}/head', github.event.inputs.pr) || '' }}
+      compose-file: ops/app/compose.yaml
+      images: velma=velma nginx=velma-nginx
+      setup-script: ops/app/ci-setup.sh
+      smoke-script: ops/app/ci-smoke.sh
+      push: ${{ github.event_name == 'push' && github.ref_type == 'tag' }}
 
-      # The database passwords exist only for this run; it is never a repository secret. It is set
-      # first so the log and cleanup steps can read compose.yaml even when an early step fails.
-      - name: Generate throwaway database passwords
-        run: |
-          echo "VELMA_DB_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
-          echo "VELMA_DB_ADMIN_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
-
-      - name: Build both images from source
-        run: docker compose -f ops/app/compose.yaml build
-
-      - name: Start the edge before the server exists
-        run: |
-          set -euo pipefail
-          # --no-deps skips the velma service from depends_on: the edge must start even when its
-          # upstream name does not resolve yet (dynamic upstream with the Docker resolver).
-          docker compose -f ops/app/compose.yaml up -d --no-build --no-deps postgres nginx
-          container=$(docker compose -f ops/app/compose.yaml ps -q nginx)
-          [[ -n "$container" ]]
-          [[ "$(docker inspect -f '{{.State.Running}}' "$container")" == "true" ]]
-
-      - name: Start the built images and check the published endpoint
-        run: |
-          docker compose -f ops/app/compose.yaml up -d --no-build --wait --wait-timeout 120
-          curl -fsS http://localhost:8080/healthz >/dev/null
-
-      - name: Check the SPA, static assets and the API 404 through nginx
-        run: |
-          set -euo pipefail
-          index=$(curl -fsS http://localhost:8080/)
-          route=$(curl -fsS http://localhost:8080/notes/x)
-          [[ "$index" == "$route" ]]
-          [[ "$index" == *'<div id="root"'* ]]
-          asset=$(grep -oE '/assets/[^"]+' <<<"$index" | head -n 1)
-          [[ -n "$asset" ]]
-          [[ "$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:8080$asset")" == "200" ]]
-          [[ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/assets/missing-file.js)" == "404" ]]
-          [[ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/nothing)" == "404" ]]
-
-      - name: Check the security headers and the cache
-        run: |
-          set -euo pipefail
-          index_headers=$(curl -sSI http://localhost:8080/)
-          asset=$(curl -fsS http://localhost:8080/ | grep -oE '/assets/[^"]+' | head -n 1)
-          asset_headers=$(curl -sSI "http://localhost:8080$asset")
-          missing_headers=$(curl -sSI http://localhost:8080/assets/missing-file.js)
-          api_headers=$(curl -sSI http://localhost:8080/api/nothing)
-          # The edge writes the static headers and the server writes the same set itself. Compare
-          # their complete values, so a change on one side cannot silently drift from the other.
-          for header in \
-            content-security-policy \
-            referrer-policy \
-            permissions-policy \
-            x-content-type-options \
-            x-frame-options \
-            x-xss-protection; do
-            index_value=$(grep -i "^${header}:" <<<"$index_headers" | sed 's/^[^:]*: *//')
-            asset_value=$(grep -i "^${header}:" <<<"$asset_headers" | sed 's/^[^:]*: *//')
-            missing_value=$(grep -i "^${header}:" <<<"$missing_headers" | sed 's/^[^:]*: *//')
-            api_value=$(grep -i "^${header}:" <<<"$api_headers" | sed 's/^[^:]*: *//')
-            [[ -n "$index_value" ]]
-            [[ "$index_value" == "$asset_value" ]]
-            [[ "$index_value" == "$missing_value" ]]
-            [[ "$index_value" == "$api_value" ]]
-          done
-          grep -qi '^cache-control: no-cache' <<<"$index_headers"
-          grep -qi '^cache-control: .*immutable' <<<"$asset_headers"
-          ! grep -qi '^cache-control: .*immutable' <<<"$missing_headers"
-          [[ "$(grep -ci '^x-frame-options:' <<<"$api_headers")" == "1" ]]
-          [[ "$(grep -ci '^content-security-policy:' <<<"$api_headers")" == "1" ]]
-
-      - name: Check the edge errors and the recreated server
-        run: |
-          set -euo pipefail
-          # 21m is 22,020,096 bytes; this body is larger, so nginx rejects it before the server.
-          head -c 23000000 /dev/zero > /tmp/oversized
-          status=$(curl -s -D /tmp/edge-413.headers -o /tmp/edge-413.json -w '%{http_code}' \
-            --data-binary @/tmp/oversized -H 'Content-Type: application/octet-stream' \
-            http://localhost:8080/api/v1/files)
-          [[ "$status" == "413" ]]
-          grep -qi '^content-type: application/problem+json' /tmp/edge-413.headers
-          grep -qi '^content-security-policy: default-src' /tmp/edge-413.headers
-          grep -qi '^x-frame-options: DENY' /tmp/edge-413.headers
-          grep -q '"code":"payload_too_large"' /tmp/edge-413.json
-
-          # A stopped server answers through the edge with the same headers and error shape: 502 when
-          # its old address refuses the connection, 504 when nothing answers there at all.
-          docker compose -f ops/app/compose.yaml stop velma
-          status=$(curl -s -D /tmp/edge-502.headers -o /tmp/edge-502.json -w '%{http_code}' http://localhost:8080/healthz)
-          [[ "$status" == "502" || "$status" == "504" ]]
-          grep -qi '^content-type: application/problem+json' /tmp/edge-502.headers
-          grep -qi '^content-security-policy: default-src' /tmp/edge-502.headers
-          grep -q '"code":"internal_error"' /tmp/edge-502.json
-
-          # A recreated container may get a new address; the edge must re-resolve it.
-          docker compose -f ops/app/compose.yaml up -d --force-recreate --no-deps velma
-          for _ in $(seq 1 90); do
-            if curl -fsS http://localhost:8080/healthz >/dev/null; then
-              echo "velma is healthy after recreate"
-              exit 0
-            fi
-            sleep 1
-          done
-          echo "::error::velma did not become healthy after recreate within 90s"
-          exit 1
-
-      - name: Verify the container user is not root
-        run: |
-          set -euo pipefail
-          for service in velma nginx; do
-            container=$(docker compose -f ops/app/compose.yaml ps -q "$service")
-            user=$(docker inspect -f '{{.Config.User}}' "$container")
-            echo "$service container user: '${user}'"
-            [[ -n "$user" && "$user" != "root" && "$user" != "0" ]]
-          done
-
-      - name: Show logs on failure
-        if: failure()
-        run: docker compose -f ops/app/compose.yaml logs
-
-      - name: Stop the stack
-        if: always()
-        run: docker compose -f ops/app/compose.yaml down -v
+  release:
+    needs: smoke
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    permissions:
+      contents: write
+    uses: CaffeinatedPinguin/templates/.github/workflows/release.yml@main
+    with:
+      title-prefix: "Velma "
+      image-names: ${{ needs.smoke.outputs.image-names }}
 
   docs:
     runs-on: ubuntu-latest
@@ -232,20 +123,20 @@ jobs:
   conventions:
     if: github.event_name == 'pull_request'
     permissions: {}
-    uses: CaffeinatedPinguin/templates/.github/workflows/conventions.yml@a69893e7e66de1704d65312252ae3ed77d1b066c
+    uses: CaffeinatedPinguin/templates/.github/workflows/conventions.yml@main
 
   dependency-review:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
-    uses: CaffeinatedPinguin/templates/.github/workflows/dependency-review.yml@a69893e7e66de1704d65312252ae3ed77d1b066c
+    uses: CaffeinatedPinguin/templates/.github/workflows/dependency-review.yml@main
     with:
       fail-on-severity: high
 
   # The baseline required check: passes when every needed job is green or skipped.
   ci-required:
     if: always()
-    needs: [changes, server, frontend, tooling, smoke, docs, conventions, dependency-review]
+    needs: [changes, server, frontend, tooling, smoke, release, docs, conventions, dependency-review]
     runs-on: ubuntu-latest
     timeout-minutes: 1
     permissions: {}
