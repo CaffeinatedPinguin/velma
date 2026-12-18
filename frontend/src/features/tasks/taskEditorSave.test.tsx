@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { startEditing } from '../../test/startEditing'
 import type { ApiReply, ApiRequest } from '../../test/apiAdapter'
 import { mockApi } from '../../test/apiAdapter'
 import { TASKS_PATH, TOMORROW, tasksResponder } from '../../test/tasksApi'
@@ -31,6 +32,7 @@ function lastPutBody(requests: readonly ApiRequest[]): Record<string, unknown> {
 
 async function openEditorAndSaveTitle(title: string): Promise<void> {
   fireEvent.click(await screen.findByRole('button', { name: EDIT_TASK.title }))
+  await startEditing()
   fireEvent.change(await screen.findByRole<HTMLInputElement>('textbox', { name: 'Tytuł' }), {
     target: { value: title },
   })
@@ -101,6 +103,7 @@ describe('reopening a task right after its save', () => {
     })
 
     fireEvent.click(await screen.findByRole('button', { name: 'Nowy tytuł' }))
+    await startEditing()
     const reopened = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
     expect(reopened.value).toBe('Nowy tytuł')
     act(() => {

@@ -8,7 +8,7 @@ import { createNotesApi, jsonBody, NOTE_1_ID, NOTE_LISTS_PATH, NOTES_PATH } from
 import { renderApp } from './renderApp'
 import { tasksResponder } from './tasksApi'
 import { DESKTOP_WIDTH, viewport } from './viewport'
-import { appendedFragment, findNoteEditor, noteContent } from './noteEditor'
+import { appendedFragment, noteContent } from './noteEditor'
 
 beforeEach(async () => {
   await i18n.changeLanguage(Language.PL)
@@ -73,7 +73,7 @@ function appendRequests(requests: readonly ApiRequest[]): ApiRequest[] {
 
 async function openNoteDetail(title: string): Promise<void> {
   fireEvent.click(await screen.findByText(title))
-  await findNoteEditor(title)
+  await screen.findByRole('button', { name: 'Edytuj' })
 }
 
 async function openAppendDialog(): Promise<HTMLElement> {

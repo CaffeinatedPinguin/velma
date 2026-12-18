@@ -1,11 +1,14 @@
 import { Alert, Button, Skeleton, Stack, Text } from '@mantine/core'
 import type { ReactElement } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isNotFoundException } from '../../../shared/api'
+import type { NoteResponse } from '../../../shared/api/generated/types'
 import { useNote } from '../api/notes.queries'
 import type { NoteActions } from '../components/noteActions'
 import type { AppendHighlight } from '../components/useNoteModes'
 import { NoteEditor } from './NoteEditor'
+import { NotePreview } from './NotePreview'
 
 interface NoteInspectorProps {
   readonly noteId: string
@@ -41,26 +44,41 @@ function InspectorError({ error, onRetry, onClose }: InspectorErrorProps): React
   )
 }
 
-/** Loads the open note and hands it to the editor, which follows later changes of it. */
-export function NoteInspector({
-  noteId,
-  highlight,
-  actions,
-  onClose,
-  onDirtyChange,
-}: NoteInspectorProps): ReactElement {
-  const note = useNote(noteId)
-  if (note.data !== undefined) {
+type OpenNoteProps = Omit<NoteInspectorProps, 'noteId'> & { readonly note: NoteResponse }
+
+/** A preview first, the editor after "Edytuj". */
+function OpenNote({ note, highlight, actions, onClose, onDirtyChange }: OpenNoteProps) {
+  const [editing, setEditing] = useState(false)
+  if (editing) {
     return (
       <NoteEditor
-        note={note.data}
-        listId={note.data.listId ?? null}
+        note={note}
+        listId={note.listId ?? null}
         actions={actions}
-        highlight={highlight?.noteId === noteId ? highlight : null}
         onClose={onClose}
         onDirtyChange={onDirtyChange}
       />
     )
+  }
+  return (
+    <NotePreview
+      note={note}
+      actions={actions}
+      highlight={highlight?.noteId === note.id ? highlight : null}
+      onClose={onClose}
+      onEdit={() => {
+        setEditing(true)
+      }}
+    />
+  )
+}
+
+/** Loads the open note and follows later changes of it. */
+export function NoteInspector({ noteId, ...rest }: NoteInspectorProps): ReactElement {
+  const note = useNote(noteId)
+  const { onClose } = rest
+  if (note.data !== undefined) {
+    return <OpenNote note={note.data} {...rest} />
   }
   if (note.isError) {
     return (

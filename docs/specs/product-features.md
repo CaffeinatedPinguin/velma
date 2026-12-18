@@ -105,6 +105,8 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
     notatki i dopisuje się do treści po poprzednim.
 - Dopisywanie, edycja i nowa notatka to trzy osobne akcje; UI zawsze jasno mówi, która jest
   wykonywana.
+- Otwarta notatka i otwarte zadanie to podgląd tylko do odczytu; formularz otwiera „Edytuj”.
+  Lista wybrana w edytorze jest zapisywana dopiero przyciskiem „Zapisz”.
 - „Doklej” przyjmuje tekst wpisany w polu albo od razu dopisuje zawartość schowka. Gdy
   przeglądarka nie pozwala odczytać schowka, przycisk schowka jest wyłączony z wyjaśnieniem.
 
@@ -481,8 +483,8 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
   i celami aktywnego modułu; Zadania mają Dziś, Nadchodzące i sekcję „Moje listy” z zarządzaniem
   listami. „Tagi” i „Ustawienia” są globalne. Górny pasek obszaru roboczego ma jedno pole
   wyszukiwania. Panel inspektora nie przesuwa paska bocznego ani górnego.
-- Mobile: dolny pasek ma dokładnie „Dziś”, „Dodaj” i „Więcej”. „Więcej” zawiera przełącznik
-  modułu, cele modułu, „Tagi” i „Ustawienia”.
+- Mobile: dolny pasek ma dokładnie „Dziś”, „Listy”, „Dodaj” i „Więcej”. „Listy” zawierają
+  przełącznik modułu i cele aktywnego modułu; „Więcej” tylko „Tagi”, „Ustawienia” i wylogowanie.
 - „Dodaj” ma dokładnie trzy akcje: Zadanie, Notatka, Dopisz do notatki. Desktop: zakotwiczony
   popover; mobile: arkusz nad dolnym paskiem.
 - Ostatni moduł i bezpieczne miejsce są zapamiętane; gdy zapamiętana lista nie istnieje, nawigacja

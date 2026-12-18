@@ -1,10 +1,11 @@
 import { Alert } from '@mantine/core'
-import { useReducer } from 'react'
+import { useReducer, useState } from 'react'
 import type { Dispatch, ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TaskResponse } from '../../../shared/api/generated/types'
 import { DiscardChangesDialog } from '../../../shared/ui'
 import { TaskEditor } from './TaskEditor'
+import { TaskPreview } from './TaskPreview'
 import { inspectorStyles as styles } from '../../../shared/ui'
 
 type OpenTask = (task: TaskResponse) => void
@@ -88,34 +89,55 @@ function openTaskAction(state: HostState, task: TaskResponse): HostAction {
   return { type: HostActionType.OPEN, task }
 }
 
-function EditorPanel({
-  task,
-  timeZone,
-  today,
-  dispatch,
-  onClosed,
-}: EditorPanelProps): ReactElement {
+type EditingPanelProps = Omit<EditorPanelProps, 'onClosed'> & { readonly onClose: () => void }
+
+function EditingPanel({ task, timeZone, today, dispatch, onClose }: EditingPanelProps) {
+  return (
+    <TaskEditor
+      task={task}
+      create={false}
+      timeZone={timeZone}
+      today={today}
+      onClose={onClose}
+      onMissing={() => {
+        dispatch({ type: HostActionType.MISSING })
+      }}
+      onDirtyChange={(dirty) => {
+        dispatch({ type: HostActionType.DIRTY, dirty })
+      }}
+    />
+  )
+}
+
+/** Shows the task read-only until "Edytuj"; another task starts read-only again. */
+function EditorPanel({ onClosed, ...props }: EditorPanelProps): ReactElement {
+  const [editing, setEditing] = useState(false)
+  const close = (): void => {
+    props.dispatch({ type: HostActionType.CLOSE })
+    onClosed?.()
+  }
   return (
     <div className={styles.panel}>
-      <TaskEditor
-        key={task.id}
-        task={task}
-        create={false}
-        timeZone={timeZone}
-        today={today}
-        onClose={() => {
-          dispatch({ type: HostActionType.CLOSE })
-          onClosed?.()
-        }}
-        onMissing={() => {
-          dispatch({ type: HostActionType.MISSING })
-        }}
-        onDirtyChange={(dirty) => {
-          dispatch({ type: HostActionType.DIRTY, dirty })
-        }}
-      />
+      {editing ? (
+        <EditingPanel {...props} onClose={close} />
+      ) : (
+        <TaskPreview
+          task={props.task}
+          timeZone={props.timeZone}
+          today={props.today}
+          onClose={close}
+          onEdit={() => {
+            setEditing(true)
+          }}
+        />
+      )}
     </div>
   )
+}
+
+function Notice({ text }: { readonly text: string | null }): ReactElement | null {
+  const { t } = useTranslation()
+  return text === null ? null : <Alert color="orange">{t(text)}</Alert>
 }
 
 /**
@@ -130,7 +152,6 @@ export function TaskEditorHost({
   onClosed,
   children,
 }: TaskEditorHostProps): ReactElement {
-  const { t } = useTranslation()
   const [state, dispatch] = useReducer(hostReducer, initialTask, initialState)
   const openTask = (task: TaskResponse): void => {
     dispatch(openTaskAction(state, task))
@@ -138,11 +159,12 @@ export function TaskEditorHost({
   return (
     <div className={styles.layout} data-editor-open={state.editing === null ? undefined : true}>
       <div className={styles.content}>
-        {state.notice === null ? null : <Alert color="orange">{t(state.notice)}</Alert>}
+        <Notice text={state.notice} />
         {children(openTask)}
       </div>
       {state.editing === null ? null : (
         <EditorPanel
+          key={state.editing.id}
           task={state.editing}
           timeZone={timeZone}
           today={today}

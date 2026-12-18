@@ -15,6 +15,8 @@ export { PhoneFooterContext, useHidePhoneFooter, usePhoneFooterHidden } from './
 export { MOBILE_QUERY, SHEET_CONTENT_STYLES, TOOLTIP_EVENTS, TOUCH_TARGET_REM } from './tokens'
 export { TooltipActionIcon } from './TooltipActionIcon'
 export { EmptyState } from './EmptyState'
+export { PreviewFooter } from './InspectorPreview'
+export { useOpenFocus } from './useOpenFocus'
 export { default as inspectorStyles } from './inspector.module.css'
 export { PageHeader } from './PageHeader'
 export type { QuickAddModel } from './quickAdd'

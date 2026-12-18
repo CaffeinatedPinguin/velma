@@ -5,7 +5,6 @@ import type { NoteDraftErrors, NoteDraftValues } from '../model'
 export interface NoteDraftState {
   readonly values: NoteDraftValues
   readonly dirty: boolean
-  readonly contentDirty: boolean
   readonly contentTouched: boolean
   readonly errors: NoteDraftErrors
   readonly valid: boolean
@@ -49,7 +48,6 @@ export function useNoteDraft(initial: NoteDraftValues): NoteDraftState {
   return {
     values,
     dirty,
-    contentDirty: values.content !== base.content,
     contentTouched,
     errors,
     valid,

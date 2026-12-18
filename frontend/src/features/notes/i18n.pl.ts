@@ -140,7 +140,6 @@ export const plNotes = {
     titlePlaceholder: 'Tytuł (opcjonalny)',
     none: 'brak',
     done: 'Gotowe',
-    appendBlocked: 'Zapisz zmiany przed doklejeniem.',
     listLabel: 'Lista',
     tagsLabel: 'Tagi',
     contentLabel: 'Treść',

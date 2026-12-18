@@ -72,16 +72,21 @@ function useDialogs(onClose: () => void, dirty: boolean): NoteDialogs {
 
 export function useNoteEditorModel(options: NoteEditorOptions): NoteEditorModel {
   const draft = useNoteDraft(options.initial)
-  const [listId, setListId] = useState<string | null>(options.listId)
+  // Undefined while untouched, so a move made elsewhere still shows up here.
+  const [picked, setListId] = useState<string | null | undefined>(undefined)
+  const listId = picked === undefined ? options.listId : picked
+  const listChanged = options.note !== null && listId !== options.listId
+  const dirty = draft.dirty || listChanged
   const create = options.note === null
   const save = useNoteSave({
     note: options.note,
-    create,
     listId,
     values: draft.values,
-    canSave: draft.valid && (create || draft.dirty),
+    contentChanged: draft.dirty,
+    listChanged,
+    canSave: draft.valid && (create || dirty),
     onSaved: options.onSaved,
   })
-  const dialogs = useDialogs(options.onClose, draft.dirty)
-  return { ...draft, ...save, ...dialogs, create, listId, setListId }
+  const dialogs = useDialogs(options.onClose, dirty)
+  return { ...draft, ...save, ...dialogs, dirty, create, listId, setListId }
 }

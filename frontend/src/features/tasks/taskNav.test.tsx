@@ -17,7 +17,7 @@ describe('the task destinations in the shell', () => {
     expect(screen.getByRole('link', { name: 'Nadchodzące' }).getAttribute('href')).toBe('/upcoming')
   })
 
-  it('keeps Upcoming in the More sheet on the phone and Today in the footer', async () => {
+  it('keeps Upcoming in the Lists sheet on the phone and Today in the footer', async () => {
     viewport(PHONE_WIDTH)
     mockApi(tasksResponder())
     renderTaskRoute('/')
@@ -25,9 +25,9 @@ describe('the task destinations in the shell', () => {
     const today = await screen.findByRole('link', { name: 'Dziś' })
     expect(today.getAttribute('href')).toBe('/today')
     expect(screen.queryByRole('link', { name: 'Nadchodzące' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Więcej' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Listy' }))
 
-    const sheet = await screen.findByRole('dialog', { name: 'Więcej' })
+    const sheet = await screen.findByRole('dialog', { name: 'Listy' })
     expect(within(sheet).getByRole('link', { name: 'Nadchodzące' }).getAttribute('href')).toBe(
       '/upcoming',
     )

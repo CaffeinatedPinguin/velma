@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { startEditing } from '../../test/startEditing'
 import type { ApiReply, ApiRequest } from '../../test/apiAdapter'
 import { mockApi } from '../../test/apiAdapter'
 import { TASK_TODAY, TASKS_PATH, TODAY, TOMORROW, tasksResponder } from '../../test/tasksApi'
@@ -62,10 +63,12 @@ async function expectStoredDueForm(name: string, endDateExclusive: string | null
   const requests = renderTaskScreen('/today', responder)
   await findTodayHeading()
   fireEvent.click(await screen.findByRole('button', { name: stored.title }))
+  await startEditing()
   await saveChangedTitle('Po tytule')
   expect(sentPutBody(requests).endDateExclusive).toBe(endDateExclusive)
 
   fireEvent.click(await screen.findByRole('button', { name: 'Po tytule' }))
+  await startEditing()
   fireEvent.click(await screen.findByRole('button', { name: 'Termin: Dziś' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Gotowe' }))
   await saveChangedTitle('Po gotowe')
@@ -84,6 +87,7 @@ describe('switching to another task with a changed draft', () => {
     renderTaskScreen('/today', tasksResponder(TWO_TASKS))
     await findTodayHeading()
     fireEvent.click(await screen.findByRole('button', { name: EDIT_TASK.title }))
+    await startEditing()
     const draft = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
     fireEvent.change(draft, { target: { value: 'Niedokończony szkic' } })
 
@@ -97,6 +101,7 @@ describe('switching to another task with a changed draft', () => {
     fireEvent.click(
       within(await screen.findByRole('dialog')).getByRole('button', { name: 'Odrzuć' }),
     )
+    await startEditing()
     await waitFor(() => {
       expect(titleInput().value).toBe(SECOND_TASK.title)
     })
@@ -129,12 +134,14 @@ async function switchToSecondTask(): Promise<void> {
   renderTaskRoute('/today')
   await findTodayHeading()
   fireEvent.click(await screen.findByRole('button', { name: EDIT_TASK.title }))
+  await startEditing()
   const title = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
   fireEvent.change(title, { target: { value: 'Zapis w locie' } })
   fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }))
   fireEvent.click(screen.getByRole('button', { name: SECOND_TASK.title }))
   const dialog = await screen.findByRole('dialog')
   fireEvent.click(within(dialog).getByRole('button', { name: 'Odrzuć' }))
+  await startEditing()
   await waitFor(() => {
     expect(titleInput().value).toBe(SECOND_TASK.title)
   })

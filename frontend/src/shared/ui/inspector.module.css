@@ -3,9 +3,24 @@
      44vw keeps the mockup proportion while `position: fixed` resolves against
      the viewport, not the main area. */
   --editor-panel-width: clamp(20rem, 44vw, 40rem);
+  --list-max-width: 72rem;
   display: flex;
   align-items: flex-start;
   gap: var(--mantine-spacing-md);
+}
+
+/* 1920 px and up, then 2560 px and up: a wider editor. */
+@media (min-width: 120em) {
+  .layout {
+    --editor-panel-width: 48rem;
+  }
+}
+
+@media (min-width: 160em) {
+  .layout {
+    --editor-panel-width: 56rem;
+    --list-max-width: 80rem;
+  }
 }
 
 .content {
@@ -268,6 +283,21 @@
     opacity: 0.65;
   }
 
+  /* A list stays a readable column in the middle of a wide screen. A shell
+     layout wrapping another one and a kanban board keep the whole width. */
+  .layout > .content:not(:has(.layout)):not(:has([data-wide])) {
+    max-width: var(--list-max-width);
+    margin-inline: auto;
+  }
+
+  /* Centred in what the editor column leaves free. */
+  .layout[data-editor-open='true'] > .content:not(:has(.layout)):not(:has([data-wide])) {
+    --list-side-space: max(0px, (100% - var(--editor-panel-width) - var(--list-max-width)) / 2);
+
+    margin-left: var(--list-side-space);
+    margin-right: calc(var(--editor-panel-width) + var(--list-side-space));
+  }
+
   .panel {
     position: fixed;
     inset: 0 0 0 auto;
@@ -380,4 +410,47 @@
 /* The phone keeps the line under its back bar. */
 .editor > .meta {
   padding: var(--mantine-spacing-xs) var(--mantine-spacing-md) 0;
+}
+
+/* The read-only look at a task or a note. */
+.previewTitle {
+  margin: 0 0 var(--mantine-spacing-sm);
+  color: var(--app-color-text-heading);
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.previewText {
+  margin: 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.previewProperties {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  margin: var(--mantine-spacing-lg) 0 0;
+  padding-top: var(--mantine-spacing-md);
+  border-top: 1px solid var(--app-color-border-soft);
+}
+
+.previewProperty {
+  display: flex;
+  gap: var(--mantine-spacing-sm);
+}
+
+.previewProperty dt {
+  display: flex;
+  flex: 0 0 9rem;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  color: var(--app-color-text-muted);
+}
+
+.previewProperty dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
 }

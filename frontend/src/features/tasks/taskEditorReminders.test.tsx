@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { TaskResponse } from '../../shared/api/generated/types'
+import { startEditing } from '../../test/startEditing'
 import { TODAY, TASK_TODAY, tasksResponder } from '../../test/tasksApi'
 import { findTodayHeading, renderTaskScreen, setUpTaskScreens } from '../../test/tasksScreen'
 
@@ -37,6 +38,7 @@ async function openReminderDialog(task: TaskResponse): Promise<HTMLElement> {
   renderTaskScreen('/today', tasksResponder({ tasks: [task], occurrences: [] }))
   await findTodayHeading()
   fireEvent.click(await screen.findByRole('button', { name: task.title }))
+  await startEditing()
   fireEvent.click(await screen.findByRole('button', { name: 'Przypomnienia: brak' }))
   const dialog = await screen.findByRole('dialog')
   return dialog

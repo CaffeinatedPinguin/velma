@@ -16,6 +16,7 @@ import { TaskCreateEditor } from '../../features/tasks'
 import { RoutePath } from '../../shared/routing/paths'
 import { DiscardChangesDialog, PhoneFooterContext, usePhoneFooterHidden } from '../../shared/ui'
 import { DesktopAddAction, DesktopSidebar } from './DesktopShell'
+import { MobileNavSheet } from './MobileNavSheet'
 import { MobileFooter, MoreSheet } from './MobileShell'
 import { AddSheet } from './QuickAddSheet'
 import { useGlobalEditors } from './useGlobalEditors'
@@ -100,14 +101,21 @@ function PhoneChrome({
   ...props
 }: PhoneChromeProps): ReactElement {
   const [addOpened, { open: openAdd, close: closeAdd }] = useDisclosure(false)
+  const [listsOpened, { open: openLists, close: closeLists }] = useDisclosure(false)
   const footerHidden = usePhoneFooterHidden()
   return (
     <>
       {footerHidden ? null : (
         <AppShell.Footer className={styles.footer}>
-          <MobileFooter pathname={props.pathname} onOpen={props.onOpen} onAdd={openAdd} />
+          <MobileFooter
+            pathname={props.pathname}
+            onLists={openLists}
+            onOpen={props.onOpen}
+            onAdd={openAdd}
+          />
         </AppShell.Footer>
       )}
+      <MobileNavSheet opened={listsOpened} pathname={props.pathname} onClose={closeLists} />
       <MoreSheet
         opened={props.opened}
         pathname={props.pathname}

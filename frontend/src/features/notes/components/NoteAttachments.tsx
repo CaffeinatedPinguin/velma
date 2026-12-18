@@ -7,14 +7,16 @@ import { useNoteAttachmentOperations } from '../api/noteAttachments.queries'
 interface NoteAttachmentsProps {
   readonly note: NoteResponse
   readonly className?: string | undefined
+  readonly readOnly?: boolean | undefined
 }
 
-export function NoteAttachments({ note, className }: NoteAttachmentsProps): ReactElement {
+export function NoteAttachments({ note, className, readOnly }: NoteAttachmentsProps): ReactElement {
   const { t } = useTranslation()
   const operations = useNoteAttachmentOperations(note.id)
   return (
     <Attachments
       operations={operations}
+      readOnly={readOnly}
       canAdd={!note.archived}
       addDisabledReason={t('notes.detail.archivedHint')}
       className={className}

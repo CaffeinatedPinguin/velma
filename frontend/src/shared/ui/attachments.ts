@@ -23,6 +23,8 @@ export interface AttachmentOperations {
 
 export interface AttachmentsProps {
   readonly operations: AttachmentOperations
+  /** A preview only lists and downloads. */
+  readonly readOnly?: boolean | undefined
   readonly canAdd?: boolean | undefined
   readonly addDisabledReason?: string | undefined
   readonly className?: string | undefined

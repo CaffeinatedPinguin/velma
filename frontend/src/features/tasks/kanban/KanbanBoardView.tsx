@@ -98,7 +98,7 @@ function BoardOverlay({ active, tagNames, today }: BoardOverlayProps): ReactElem
 /** One row of droppable columns; the card list of every column is sortable. */
 function BoardGrid({ view, handlers, noColumn }: BoardGridProps): ReactElement {
   return (
-    <div className={styles.board}>
+    <div className={styles.board} data-wide>
       {view.columns.map((column, index) =>
         column.system && !noColumn.shown ? null : (
           <KanbanColumn

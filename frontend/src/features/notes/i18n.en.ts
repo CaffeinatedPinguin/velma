@@ -140,7 +140,6 @@ export const enNotes = {
     titlePlaceholder: 'Title (optional)',
     none: 'none',
     done: 'Done',
-    appendBlocked: 'Save your changes before appending.',
     listLabel: 'List',
     tagsLabel: 'Tags',
     contentLabel: 'Content',

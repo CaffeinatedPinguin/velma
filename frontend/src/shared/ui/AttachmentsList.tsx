@@ -33,7 +33,7 @@ function AttachmentTypeIcon({ contentType }: { readonly contentType: string }): 
 interface AttachmentRowActionsProps {
   readonly item: AttachmentItem
   readonly onDownload: (item: AttachmentItem) => void
-  readonly onRemove: (item: AttachmentItem) => void
+  readonly onRemove: ((item: AttachmentItem) => void) | undefined
 }
 
 function AttachmentRowActions({
@@ -57,19 +57,21 @@ function AttachmentRowActions({
         <IconDownload size="1rem" aria-hidden />
         {t('attachments.download')}
       </button>
-      <button
-        type="button"
-        className={styles.rowAction}
-        data-danger="true"
-        aria-label={t('attachments.removeLabel', { name: item.name })}
-        title={t('attachments.removeLabel', { name: item.name })}
-        onClick={() => {
-          onRemove(item)
-        }}
-      >
-        <IconTrash size="1rem" aria-hidden />
-        {t('attachments.remove')}
-      </button>
+      {onRemove === undefined ? null : (
+        <button
+          type="button"
+          className={styles.rowAction}
+          data-danger="true"
+          aria-label={t('attachments.removeLabel', { name: item.name })}
+          title={t('attachments.removeLabel', { name: item.name })}
+          onClick={() => {
+            onRemove(item)
+          }}
+        >
+          <IconTrash size="1rem" aria-hidden />
+          {t('attachments.remove')}
+        </button>
+      )}
     </span>
   )
 }
@@ -78,7 +80,7 @@ interface AttachmentRowProps {
   readonly item: AttachmentItem
   readonly language: string
   readonly onDownload: (item: AttachmentItem) => void
-  readonly onRemove: (item: AttachmentItem) => void
+  readonly onRemove: ((item: AttachmentItem) => void) | undefined
 }
 
 function AttachmentRow({ item, language, onDownload, onRemove }: AttachmentRowProps): ReactElement {
@@ -98,7 +100,7 @@ interface AttachmentListProps {
   readonly list: AttachmentListState
   readonly language: string
   readonly onDownload: (item: AttachmentItem) => void
-  readonly onRemove: (item: AttachmentItem) => void
+  readonly onRemove: ((item: AttachmentItem) => void) | undefined
 }
 
 export function AttachmentList({

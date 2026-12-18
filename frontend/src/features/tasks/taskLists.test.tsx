@@ -67,13 +67,13 @@ describe('the navigation catalog and the phone sheet', () => {
     expect(pages).toEqual([0, 1])
   })
 
-  it('shows the same section in the phone More sheet', async () => {
+  it('shows the same section in the phone Lists sheet', async () => {
     viewport(PHONE_WIDTH)
     mockApi(taskListsResponder())
     renderApp('/')
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Więcej' }))
-    const sheet = await screen.findByRole('dialog', { name: 'Więcej' })
+    fireEvent.click(await screen.findByRole('button', { name: 'Listy' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Listy' })
     expect(await within(sheet).findByRole('link', { name: 'Skrzynka' })).toBeTruthy()
     expect(within(sheet).getByRole('link', { name: 'Praca' })).toBeTruthy()
     expect(within(sheet).getByRole('link', { name: 'Dom' })).toBeTruthy()

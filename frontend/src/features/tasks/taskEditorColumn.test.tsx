@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { startEditing } from '../../test/startEditing'
 import type { ApiRequest } from '../../test/apiAdapter'
 import { mockApi } from '../../test/apiAdapter'
 import {
@@ -70,6 +71,7 @@ describe('the stored kanban column', () => {
     renderApp(`/lists/${LIST_WORK.id}`)
     await screen.findByRole('heading', { level: 1, name: LIST_WORK.name })
     fireEvent.click(await screen.findByRole('button', { name: task.title }))
+    await startEditing()
 
     expect(
       await screen.findByRole('button', { name: `Kolumna: ${COLUMN_DOING.name}` }),
@@ -94,6 +96,7 @@ describe('the column of an edited task', () => {
     renderApp(`/lists/${LIST_WORK.id}`)
     await screen.findByRole('heading', { level: 1, name: LIST_WORK.name })
     fireEvent.click(await screen.findByRole('button', { name: task.title }))
+    await startEditing()
     expect(await screen.findByRole('button', { name: `Kolumna: ${COLUMN_TODO.name}` })).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: `Lista: ${LIST_WORK.name}` }))

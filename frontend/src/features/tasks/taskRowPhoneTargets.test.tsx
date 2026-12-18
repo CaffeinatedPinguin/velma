@@ -59,11 +59,11 @@ describe('the touch drag activator name', () => {
 })
 
 describe('the touch keyboard on a title', () => {
-  it('opens the editor when the title is tapped', async () => {
+  it('opens the preview when the title is tapped', async () => {
     await renderPhone()
 
     const title = screen.getByRole('button', { name: TASK.title })
     fireEvent.click(title)
-    expect(await screen.findByRole('textbox', { name: 'Tytuł' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Edytuj' })).toBeTruthy()
   })
 })

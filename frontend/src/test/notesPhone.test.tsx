@@ -8,7 +8,6 @@ import { createNotesApi, NOTES_PATH } from './notesApi'
 import { renderApp } from './renderApp'
 import { tasksResponder } from './tasksApi'
 import { DESKTOP_WIDTH, PHONE_WIDTH, viewport } from './viewport'
-import { openNote } from './noteEditor'
 
 beforeEach(async () => {
   await i18n.changeLanguage(Language.PL)
@@ -41,12 +40,13 @@ describe('the note screen on the phone', () => {
     viewport(PHONE_WIDTH)
     mockApi(createNotesApi().respond)
     renderApp('/notes')
-    await openNote('Plan na kwartał')
+    fireEvent.click(await screen.findByText('Plan na kwartał'))
+    await screen.findByRole('button', { name: 'Edytuj' })
 
     expect(screen.queryByRole('contentinfo')).toBeNull()
     expect(screen.getByRole('button', { name: 'Doklej' })).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Anuluj' }))
+    fireEvent.click(screen.getByText('Zamknij'))
     await waitFor(() => {
       expect(screen.getByRole('contentinfo')).toBeTruthy()
     })
@@ -75,14 +75,14 @@ describe('active module navigation', () => {
     expect(screen.queryByRole('link', { name: 'Wszystkie notatki' })).toBeNull()
   })
 
-  it('shows only the notes navigation in the phone More sheet', async () => {
+  it('shows only the notes navigation in the phone Lists sheet', async () => {
     viewport(PHONE_WIDTH)
     mockApi(createNotesApi().respond)
     renderApp('/notes')
     await screen.findByRole('heading', { level: 1, name: 'Wszystkie notatki' })
     const footer = await screen.findByRole('contentinfo')
-    fireEvent.click(within(footer).getByRole('button', { name: 'Więcej' }))
-    const sheet = await screen.findByRole('dialog', { name: 'Więcej' })
+    fireEvent.click(within(footer).getByRole('button', { name: 'Listy' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Listy' })
 
     expect(await within(sheet).findByRole('link', { name: 'Wszystkie notatki' })).toBeTruthy()
     expect(within(sheet).getByRole('link', { name: 'Skrzynka' })).toBeTruthy()

@@ -252,3 +252,10 @@
     font-size: 1rem;
   }
 }
+
+.previewLabels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+  margin: var(--mantine-spacing-lg) 0 0;
+}
