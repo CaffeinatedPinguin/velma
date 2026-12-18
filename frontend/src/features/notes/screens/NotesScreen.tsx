@@ -139,7 +139,7 @@ export function NotesScreen({ scope, initialNoteId }: NotesScreenProps): ReactEl
         <NotesMain model={model} scope={scope} actions={actions} />
       </div>
       {openId === null ? null : (
-        <div className={inspectorStyles.panel} data-full>
+        <div className={inspectorStyles.panel}>
           <NoteInspector
             key={openId}
             noteId={openId}

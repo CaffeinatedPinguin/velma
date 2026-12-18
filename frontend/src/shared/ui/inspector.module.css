@@ -315,11 +315,6 @@
     display: none;
   }
 
-  /* An editor that hides the bottom bar takes its place too. */
-  .panel[data-full] {
-    bottom: 0;
-  }
-
   /* The editor takes the screen between the window top and the shell bottom
      bar, so its own footer is always visible above the bar. */
   .panel {
@@ -336,26 +331,15 @@
   }
 
   .footer {
-    min-height: 4.5rem;
     padding-block: var(--mantine-spacing-xs);
     padding-inline: calc(var(--mantine-spacing-md) + env(safe-area-inset-left))
       calc(var(--mantine-spacing-md) + env(safe-area-inset-right));
   }
 
-  /* Inside the padded scroll area the bar needs no padding or line of its own. */
+  /* Inside the padded scroll area the bar still spans the editor, so its line
+     separates the properties like the bar of the note editor. */
   .scroll .propertyBar {
-    padding-inline: 0;
-    border-top: 0;
-  }
-
-  .footerActions {
-    flex: 1;
-    flex-wrap: wrap;
-  }
-
-  .footerActions > * {
-    /* Sized by its label first, so a long one is never cut. */
-    flex: 1 0 auto;
+    margin-inline: calc(-1 * var(--mantine-spacing-md));
   }
 
   /* Six 44 px chips with a short value still fit in two lines on 390 px; the

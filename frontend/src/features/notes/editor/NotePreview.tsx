@@ -4,13 +4,7 @@ import type { ReactElement } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { NoteResponse } from '../../../shared/api/generated/types'
-import {
-  inspectorStyles,
-  MOBILE_QUERY,
-  PreviewFooter,
-  useHidePhoneFooter,
-  useOpenFocus,
-} from '../../../shared/ui'
+import { inspectorStyles, MOBILE_QUERY, PreviewFooter, useOpenFocus } from '../../../shared/ui'
 import { NoteAttachments } from '../components/NoteAttachments'
 import { NoteDeleteDialog } from '../components/NoteDeleteDialog'
 import type { NoteActions } from '../components/noteActions'
@@ -73,7 +67,6 @@ export function NotePreview(props: NotePreviewProps): ReactElement {
   const { note, actions, onClose } = props
   const { t } = useTranslation()
   const isPhone = useMediaQuery(MOBILE_QUERY, false, { getInitialValueInEffect: false })
-  useHidePhoneFooter(isPhone)
   const section = useOpenFocus()
   const [deleting, setDeleting] = useState(false)
   const title = t('notes.editor.editTitle')

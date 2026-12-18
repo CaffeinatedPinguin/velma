@@ -9,7 +9,6 @@ import {
   inspectorStyles,
   MOBILE_QUERY,
   useOpenFocus,
-  useHidePhoneFooter,
 } from '../../../shared/ui'
 import { NoteAttachments } from '../components/NoteAttachments'
 import { NoteDeleteDialog } from '../components/NoteDeleteDialog'
@@ -177,7 +176,6 @@ export function NoteEditor({
 }: NoteEditorProps): ReactElement {
   const { t } = useTranslation()
   const isPhone = useMediaQuery(MOBILE_QUERY, false, { getInitialValueInEffect: false })
-  useHidePhoneFooter(isPhone)
   const initial = note === null ? EMPTY_NOTE_DRAFT : draftFromNote(note)
   const model = useNoteEditorModel({ note, initial, listId, onClose, onSaved: onClose })
   useDirtyReport(model.dirty, onDirtyChange)

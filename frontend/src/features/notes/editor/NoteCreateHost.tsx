@@ -25,7 +25,7 @@ export function NoteCreateHost({
     <div className={inspectorStyles.layout} data-editor-open={creating || undefined}>
       <div className={inspectorStyles.content}>{children}</div>
       {creating ? (
-        <div className={inspectorStyles.panel} data-full data-editor-open="true">
+        <div className={inspectorStyles.panel} data-editor-open="true">
           <NoteEditor note={null} listId={listId} onClose={onClose} onDirtyChange={onDirtyChange} />
         </div>
       ) : null}
