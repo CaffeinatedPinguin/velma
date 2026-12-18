@@ -1,4 +1,4 @@
-import { Alert, Button, Skeleton, Text } from '@mantine/core'
+import { Alert, Button, Skeleton } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TOUCH_TARGET_REM } from '../../../shared/ui'
@@ -6,22 +6,6 @@ import styles from '../screens.module.css'
 
 const SKELETON_ROW_COUNT = 3
 const SKELETON_ROWS = Array.from({ length: SKELETON_ROW_COUNT }, (_value, index) => index)
-
-interface TaskEmptyStateProps {
-  readonly title: string
-  readonly message: string
-}
-
-export function TaskEmptyState({ title, message }: TaskEmptyStateProps): ReactElement {
-  return (
-    <div className={styles.empty}>
-      <Text fw={600}>{title}</Text>
-      <Text size="sm" c="dimmed">
-        {message}
-      </Text>
-    </div>
-  )
-}
 
 interface TaskLoadErrorProps {
   readonly message: string

@@ -5,7 +5,7 @@ import { compareNotes, codePointLength, filterNote, NoteScopeKind, recentCutoff 
 import type { NoteFlag, NoteListFilters, NoteScope } from '../model'
 import { useNotesFiltersState } from './useNotesFiltersState'
 import type { NotesFiltersState } from './useNotesFiltersState'
-import { useNoteEditorModes, useNoteOverlays, useSelectedNote } from './useNoteModes'
+import { useNoteEditorModes, useNoteOverlays } from './useNoteModes'
 
 export interface NotesScreenModel {
   readonly notes: readonly NoteResponse[]
@@ -18,8 +18,6 @@ export interface NotesScreenModel {
   readonly listTitle: string | null
   readonly tagNames: ReadonlyMap<string, string>
   readonly filters: NotesFiltersState
-  readonly selectedId: string | null
-  readonly setSelectedId: (id: string | null) => void
   readonly editor: ReturnType<typeof useNoteEditorModes>
   readonly overlays: ReturnType<typeof useNoteOverlays>
   readonly refetch: () => void
@@ -110,8 +108,7 @@ export function useNotesScreenModel(
 ): NotesScreenModel {
   const { t } = useTranslation()
   const filters = useNotesFiltersState()
-  const [selectedId, setSelectedId] = useSelectedNote(initialNoteId)
-  const editor = useNoteEditorModes()
+  const editor = useNoteEditorModes(initialNoteId)
   const overlays = useNoteOverlays()
   const source = useNotesSource(scope, filters.filters)
   const lists = useNoteLists()
@@ -124,8 +121,6 @@ export function useNotesScreenModel(
     ...heading,
     tagNames,
     filters,
-    selectedId,
-    setSelectedId,
     editor,
     overlays,
     patchNote,

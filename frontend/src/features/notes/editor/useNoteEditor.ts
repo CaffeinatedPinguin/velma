@@ -8,7 +8,6 @@ import type { NoteSaveModel } from './useNoteSave'
 
 interface NoteEditorOptions {
   readonly note: NoteResponse | null
-  readonly create: boolean
   readonly initial: NoteDraftValues
   readonly listId: string | null
   readonly onClose: () => void
@@ -74,14 +73,15 @@ function useDialogs(onClose: () => void, dirty: boolean): NoteDialogs {
 export function useNoteEditorModel(options: NoteEditorOptions): NoteEditorModel {
   const draft = useNoteDraft(options.initial)
   const [listId, setListId] = useState<string | null>(options.listId)
+  const create = options.note === null
   const save = useNoteSave({
     note: options.note,
-    create: options.create,
+    create,
     listId,
     values: draft.values,
-    canSave: draft.valid && (options.create || draft.dirty),
+    canSave: draft.valid && (create || draft.dirty),
     onSaved: options.onSaved,
   })
   const dialogs = useDialogs(options.onClose, draft.dirty)
-  return { ...draft, ...save, ...dialogs, create: options.create, listId, setListId }
+  return { ...draft, ...save, ...dialogs, create, listId, setListId }
 }

@@ -1,7 +1,5 @@
-import { useMediaQuery } from '@mantine/hooks'
 import type { ReactElement, ReactNode } from 'react'
-import { MOBILE_QUERY } from '../../../shared/ui'
-import styles from '../notes.module.css'
+import { inspectorStyles } from '../../../shared/ui'
 import { NoteEditor } from './NoteEditor'
 
 interface NoteCreateHostProps {
@@ -13,8 +11,8 @@ interface NoteCreateHostProps {
 }
 
 /**
- * The shell's global "Nowa notatka" editor. The draft lives above the desktop
- * and phone presentations, so changing the viewport keeps it.
+ * The shell's global "Nowa notatka" editor in the same inspector column as the
+ * global task editor. The draft survives a change of the viewport.
  */
 export function NoteCreateHost({
   creating,
@@ -23,25 +21,12 @@ export function NoteCreateHost({
   onDirtyChange,
   children,
 }: NoteCreateHostProps): ReactElement {
-  const isPhone = useMediaQuery(MOBILE_QUERY, false, { getInitialValueInEffect: false })
   return (
-    <div className={styles.globalLayout} data-open={creating || undefined}>
-      <div className={styles.globalContent} data-hidden={creating && isPhone ? true : undefined}>
-        {children}
-      </div>
+    <div className={inspectorStyles.layout} data-editor-open={creating || undefined}>
+      <div className={inspectorStyles.content}>{children}</div>
       {creating ? (
-        <div
-          className={isPhone ? styles.globalOverlay : styles.globalPanel}
-          data-editor-open="true"
-        >
-          <NoteEditor
-            note={null}
-            create
-            listId={listId}
-            onClose={onClose}
-            onSaved={onClose}
-            onDirtyChange={onDirtyChange}
-          />
+        <div className={inspectorStyles.panel} data-full data-editor-open="true">
+          <NoteEditor note={null} listId={listId} onClose={onClose} onDirtyChange={onDirtyChange} />
         </div>
       ) : null}
     </div>

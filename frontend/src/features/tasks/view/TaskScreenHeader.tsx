@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode } from 'react'
 import { TaskListsStatus } from '../model'
 import { TaskCountText } from '../rows/TaskCountText'
-import { TaskPageHeader } from './TaskPageHeader'
+import { PageHeader } from '../../../shared/ui'
 import type { TaskScreenModel } from './taskScreenModel'
 
 interface TaskScreenHeaderProps {
@@ -14,7 +14,7 @@ interface TaskScreenHeaderProps {
 export function TaskScreenHeader({ title, model, action }: TaskScreenHeaderProps): ReactElement {
   const ready = model.status === TaskListsStatus.READY
   return (
-    <TaskPageHeader
+    <PageHeader
       title={title}
       meta={ready ? <TaskCountText count={model.open.length} /> : null}
       action={action}

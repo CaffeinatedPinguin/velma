@@ -1,9 +1,10 @@
 import { Text } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
+import { EmptyState } from '../../../shared/ui'
 import type { TaskResponse } from '../../../shared/api/generated/types'
 import { TaskListsStatus } from '../model'
-import { TaskEmptyState, TaskLoadingRows, TaskLoadError } from '../rows/TaskScreenStates'
+import { TaskLoadingRows, TaskLoadError } from '../rows/TaskScreenStates'
 import type { TaskRowActions, TaskRowScreen } from './taskRowView'
 import { TaskArchivedCard } from './TaskArchivedCard'
 import { TaskCompletedCard } from './TaskCompletedCard'
@@ -38,7 +39,7 @@ function OpenSection({ model, screen, emptyTitle }: OpenSectionProps): ReactElem
     return null
   }
   if (model.completed.total === 0) {
-    return <TaskEmptyState title={emptyTitle} message={t('tasks.list.emptyText')} />
+    return <EmptyState title={emptyTitle} message={t('tasks.list.emptyText')} />
   }
   return (
     <Text size="sm" c="dimmed">

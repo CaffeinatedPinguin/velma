@@ -8,6 +8,7 @@ import { createNotesApi, jsonBody, NOTE_1_ID, NOTE_LISTS_PATH, NOTES_PATH } from
 import { renderApp } from './renderApp'
 import { tasksResponder } from './tasksApi'
 import { DESKTOP_WIDTH, viewport } from './viewport'
+import { appendedFragment, findNoteEditor, noteContent } from './noteEditor'
 
 beforeEach(async () => {
   await i18n.changeLanguage(Language.PL)
@@ -55,10 +56,6 @@ async function answerDiscard(name: string): Promise<void> {
   fireEvent.click(within(dialog).getByRole('button', { name }))
 }
 
-function noteContent(): HTMLTextAreaElement {
-  return screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Treść' })
-}
-
 function taskTitle(): HTMLInputElement {
   return screen.getByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
 }
@@ -76,7 +73,7 @@ function appendRequests(requests: readonly ApiRequest[]): ApiRequest[] {
 
 async function openNoteDetail(title: string): Promise<void> {
   fireEvent.click(await screen.findByText(title))
-  await screen.findByRole('heading', { level: 2, name: title })
+  await findNoteEditor(title)
 }
 
 async function openAppendDialog(): Promise<HTMLElement> {
@@ -152,7 +149,7 @@ describe('appending with a delayed response', () => {
       expect(screen.queryByRole('dialog', { name: 'Doklej do notatki' })).toBeNull()
     })
     expect(jsonBody(appendRequests(requests)[0]).content).toBe('tekst w trakcie')
-    expect(screen.getByTestId('appended-fragment').textContent).toBe('tekst w trakcie')
+    expect(appendedFragment()).toBe('tekst w trakcie')
   })
 })
 

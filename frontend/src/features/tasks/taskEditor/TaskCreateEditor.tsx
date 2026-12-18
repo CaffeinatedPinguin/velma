@@ -2,7 +2,7 @@ import type { ReactElement, ReactNode } from 'react'
 import { useState } from 'react'
 import { useBusinessDate } from '../../../shared/date'
 import { TaskEditor } from './TaskEditor'
-import styles from './taskEditor.module.css'
+import { inspectorStyles as styles } from '../../../shared/ui'
 import { newTaskDraft } from './taskEditorCreateModel'
 
 interface CreatePanelProps {

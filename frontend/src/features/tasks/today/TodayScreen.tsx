@@ -5,6 +5,7 @@ import { useBusinessDate } from '../../../shared/date'
 import { TaskListsStatus } from '../model'
 import styles from '../screens.module.css'
 import { TaskEditorHost } from '../taskEditor/TaskEditorHost'
+import { useTaskDeletion } from '../view/useTaskDeletion'
 import { QuickAddTask } from './QuickAddTask'
 import { TodayAlerts } from './TodayAlerts'
 import { TodayContent } from './TodayContent'
@@ -25,6 +26,7 @@ export interface TodayScreenProps {
 export function TodayScreen({ timeZone, initialTask, onClosed }: TodayScreenProps): ReactElement {
   const today = useBusinessDate(timeZone)
   const model = useTodayScreen(today)
+  const deletion = useTaskDeletion()
   return (
     <TaskEditorHost timeZone={timeZone} today={today} initialTask={initialTask} onClosed={onClosed}>
       {(openTask) => (
@@ -35,7 +37,8 @@ export function TodayScreen({ timeZone, initialTask, onClosed }: TodayScreenProp
           />
           <QuickAddTask today={today} />
           <TodayAlerts model={model} />
-          <TodayContent model={model} today={today} onOpen={openTask} />
+          <TodayContent model={model} today={today} onOpen={openTask} onDelete={deletion.request} />
+          {deletion.dialog}
         </Stack>
       )}
     </TaskEditorHost>

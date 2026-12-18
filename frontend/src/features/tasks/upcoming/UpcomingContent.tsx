@@ -1,11 +1,12 @@
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
+import { EmptyState } from '../../../shared/ui'
 import type { TaskResponse } from '../../../shared/api/generated/types'
 import { formatDayHeading } from '../due/dueFormat'
 import { TaskListsStatus } from '../model'
 import { DayTaskCard } from '../rows/DayTaskCard'
 import { TaskOccurrenceItemRow } from '../rows/TaskOccurrenceItemRow'
-import { TaskEmptyState, TaskLoadingRows, TaskLoadError } from '../rows/TaskScreenStates'
+import { TaskLoadingRows, TaskLoadError } from '../rows/TaskScreenStates'
 import { occurrenceKey } from '../rows/useTaskRowToggles'
 import type { UpcomingDay } from './groupUpcoming'
 import type { UpcomingScreenModel } from './useUpcomingScreen'
@@ -14,16 +15,17 @@ interface UpcomingDayCardProps {
   readonly day: UpcomingDay
   readonly model: UpcomingScreenModel
   readonly onOpen: (task: TaskResponse) => void
+  readonly onDelete: (task: TaskResponse) => void
 }
 
-function UpcomingDayCard({ day, model, onOpen }: UpcomingDayCardProps): ReactElement {
+function UpcomingDayCard({ day, model, onOpen, onDelete }: UpcomingDayCardProps): ReactElement {
   const { i18n } = useTranslation()
   return (
     <DayTaskCard
       title={formatDayHeading(day.date, i18n.language)}
       count={day.count}
       tasks={day.tasks}
-      row={{ today: day.date, onOpen, toggles: model.toggles }}
+      row={{ today: day.date, onOpen, onDelete, toggles: model.toggles }}
     >
       {day.occurrences.map(({ occurrence, task }) => (
         <TaskOccurrenceItemRow
@@ -33,6 +35,7 @@ function UpcomingDayCard({ day, model, onOpen }: UpcomingDayCardProps): ReactEle
           pending={model.toggles.pending}
           onToggle={model.toggles.toggleOccurrence}
           onOpen={onOpen}
+          onDelete={onDelete}
         />
       ))}
     </DayTaskCard>
@@ -42,9 +45,10 @@ function UpcomingDayCard({ day, model, onOpen }: UpcomingDayCardProps): ReactEle
 interface UpcomingContentProps {
   readonly model: UpcomingScreenModel
   readonly onOpen: (task: TaskResponse) => void
+  readonly onDelete: (task: TaskResponse) => void
 }
 
-export function UpcomingContent({ model, onOpen }: UpcomingContentProps): ReactElement {
+export function UpcomingContent({ model, onOpen, onDelete }: UpcomingContentProps): ReactElement {
   const { t } = useTranslation()
   if (model.status === TaskListsStatus.ERROR) {
     return <TaskLoadError message={t('tasks.taskLoadError')} onRetry={model.retry} />
@@ -54,16 +58,19 @@ export function UpcomingContent({ model, onOpen }: UpcomingContentProps): ReactE
   }
   if (model.days.length === 0) {
     return (
-      <TaskEmptyState
-        title={t('tasks.upcoming.emptyTitle')}
-        message={t('tasks.upcoming.emptyText')}
-      />
+      <EmptyState title={t('tasks.upcoming.emptyTitle')} message={t('tasks.upcoming.emptyText')} />
     )
   }
   return (
     <>
       {model.days.map((day) => (
-        <UpcomingDayCard key={day.date} day={day} model={model} onOpen={onOpen} />
+        <UpcomingDayCard
+          key={day.date}
+          day={day}
+          model={model}
+          onOpen={onOpen}
+          onDelete={onDelete}
+        />
       ))}
     </>
   )

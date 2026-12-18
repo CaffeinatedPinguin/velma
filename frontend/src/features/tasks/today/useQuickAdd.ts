@@ -1,16 +1,8 @@
 import type { SyntheticEvent } from 'react'
 import { useState } from 'react'
 import type { CreateTaskRequest } from '../../../shared/api/generated/types'
+import type { QuickAddModel } from '../../../shared/ui'
 import { useCreateTask } from '../api/tasks.queries'
-
-export interface QuickAddModel {
-  readonly title: string
-  readonly pending: boolean
-  readonly failed: CreateTaskRequest | undefined
-  readonly onChange: (title: string) => void
-  readonly submit: (event: SyntheticEvent) => void
-  readonly retry: (request: CreateTaskRequest) => void
-}
 
 /**
  * The quick add state. Only the title comes from the field; the caller decides
@@ -19,7 +11,9 @@ export interface QuickAddModel {
  * it still holds the sent title, so a title typed while the request was in
  * flight survives (spec 3).
  */
-export function useQuickAdd(extra: Omit<CreateTaskRequest, 'title'>): QuickAddModel {
+export function useQuickAdd(
+  extra: Omit<CreateTaskRequest, 'title'>,
+): QuickAddModel<CreateTaskRequest> {
   const create = useCreateTask()
   const [title, setTitle] = useState('')
 

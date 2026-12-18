@@ -15,6 +15,7 @@ import {
 } from '../../../test/notesApi'
 import { renderApp } from '../../../test/renderApp'
 import { DESKTOP_WIDTH, viewport } from '../../../test/viewport'
+import { findNoteEditor } from '../../../test/noteEditor'
 
 const MISSING_NOTE_LIST_ID = '99999999-9999-4999-8999-999999999999'
 
@@ -45,7 +46,7 @@ function openListMenu(name: string): void {
 
 async function openMoveDialog(title: string): Promise<HTMLElement> {
   fireEvent.click(await screen.findByText(title))
-  await screen.findByRole('heading', { level: 2, name: title })
+  await findNoteEditor(title)
   const menus = screen.getAllByRole('button', { name: `Akcje notatki „${title}”` })
   const menu = menus[menus.length - 1]
   if (menu !== undefined) {

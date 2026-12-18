@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import type { TaskResponse } from '../../../shared/api/generated/types'
 import { DiscardChangesDialog } from '../../../shared/ui'
 import { TaskEditor } from './TaskEditor'
-import styles from './taskEditor.module.css'
+import { inspectorStyles as styles } from '../../../shared/ui'
 
 type OpenTask = (task: TaskResponse) => void
 

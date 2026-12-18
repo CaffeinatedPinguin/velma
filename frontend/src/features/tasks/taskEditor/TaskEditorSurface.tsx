@@ -9,7 +9,7 @@ import { EditorHeader } from './TaskEditorHeader'
 import type { TaskEditorProperty, TaskEditorValues } from './taskEditorModel'
 import { TaskEditorProperties } from './TaskEditorProperties'
 import type { TaskEditorModel } from './useTaskEditor'
-import styles from './taskEditor.module.css'
+import { inspectorStyles as styles } from '../../../shared/ui'
 
 function saveLabelOf(isPhone: boolean, create: boolean): string {
   if (create) {

@@ -11,6 +11,7 @@ import { renderApp } from '../../test/renderApp'
 import { SEARCH_PATH, searchResponder } from '../../test/searchApi'
 import { TAGS, TAG_HOME } from '../../test/tagsApi'
 import { DESKTOP_WIDTH, PHONE_WIDTH, viewport } from '../../test/viewport'
+import { findNoteEditor } from '../../test/noteEditor'
 
 const SAME_TITLE = 'Wspólny tytuł'
 const HOME_NOTE_ID = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
@@ -114,7 +115,7 @@ describe('the desktop top bar search', () => {
     expect(screen.getByRole('status').textContent).toContain('Notatki: 1')
 
     fireEvent.click(result)
-    expect(await screen.findByRole('heading', { level: 2, name: SAME_TITLE })).toBeTruthy()
+    await findNoteEditor(SAME_TITLE)
   })
 })
 

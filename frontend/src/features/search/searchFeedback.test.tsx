@@ -187,15 +187,15 @@ describe('search note snippets', () => {
 })
 
 describe('search result focus', () => {
-  it('moves focus to the opened note heading', async () => {
+  it('moves focus to the opened note', async () => {
     mockApi(searchResponder({ notes: [NOTE_WORK], tags: [] }))
     renderApp('/search?q=plan')
 
     const link = await screen.findByRole('link', { name: /Plan na kwartał/ })
     fireEvent.click(link)
-    const heading = await screen.findByRole('heading', { level: 2, name: 'Plan na kwartał' })
+    const opened = await screen.findByRole('region', { name: 'Notatka' })
     await waitFor(() => {
-      expect(document.activeElement).toBe(heading)
+      expect(document.activeElement).toBe(opened)
     })
   })
 })

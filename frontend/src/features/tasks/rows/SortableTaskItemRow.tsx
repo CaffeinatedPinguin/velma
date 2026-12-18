@@ -29,6 +29,7 @@ export function SortableTaskItemRow({
       pending={row.toggles.pending}
       onToggle={row.toggles.toggleTask}
       onOpen={row.onOpen}
+      onDelete={row.onDelete}
       drag={{
         ...sortable,
         label: t('tasks.taskDragHandle', { name: task.title }),

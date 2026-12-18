@@ -3,7 +3,7 @@ import { IconArrowLeft, IconPencil, IconPlus, IconTrash, IconX } from '@tabler/i
 import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TOUCH_TARGET_REM, TooltipActionIcon } from '../../../shared/ui'
-import styles from './taskEditor.module.css'
+import { inspectorStyles as styles } from '../../../shared/ui'
 
 const ITEM_ICON_SIZE = '1rem'
 const FORM_TITLE_ORDER = 3

@@ -1,6 +1,7 @@
 import { Alert, Button, Skeleton } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
+import { EmptyState } from '../../../shared/ui'
 import styles from '../notes.module.css'
 
 const SKELETON_ROW_COUNT = 5
@@ -39,33 +40,21 @@ interface NotesEmptyProps {
   readonly archived: boolean
   readonly filtered: boolean
   readonly onShowAll: () => void
-  readonly onCreate: () => void
 }
 
-export function NotesEmpty({
-  archived,
-  filtered,
-  onShowAll,
-  onCreate,
-}: NotesEmptyProps): ReactElement {
+export function NotesEmpty({ archived, filtered, onShowAll }: NotesEmptyProps): ReactElement {
   const { t } = useTranslation()
   if (archived) {
-    return <p className={styles.empty}>{t('notes.list.emptyArchived')}</p>
+    return <EmptyState title={t('notes.list.emptyArchived')} />
   }
   if (filtered) {
     return (
-      <div className={styles.empty}>
-        <p>{t('notes.list.emptyFilter')}</p>
+      <EmptyState title={t('notes.list.emptyFilter')}>
         <Button variant="default" onClick={onShowAll}>
           {t('notes.list.showAll')}
         </Button>
-      </div>
+      </EmptyState>
     )
   }
-  return (
-    <div className={styles.empty}>
-      <p>{t('notes.list.empty')}</p>
-      <Button onClick={onCreate}>{t('notes.list.newNote')}</Button>
-    </div>
-  )
+  return <EmptyState title={t('notes.list.emptyTitle')} message={t('notes.list.emptyText')} />
 }

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { TaskResponse } from '../../../shared/api/generated/types'
 import { formatTaskDue } from '../due/dueFormat'
 import { useTaskRowTag } from '../view/useTaskRowTag'
+import { TaskDeleteMenu } from './TaskDeleteMenu'
 import { TaskRow } from './TaskRow'
 import type { TaskRowDrag } from './TaskRow'
 import { TaskRowMetaLine } from './TaskRowMetaLine'
@@ -17,6 +18,7 @@ interface TaskItemRowProps {
   readonly pending: boolean
   readonly onToggle: (task: TaskResponse, completed: boolean) => void
   readonly onOpen: (task: TaskResponse) => void
+  readonly onDelete: (task: TaskResponse) => void
 }
 
 /** A task row wired to the completion mutation of its screen. */
@@ -28,6 +30,7 @@ export function TaskItemRow({
   pending,
   onToggle,
   onOpen,
+  onDelete,
 }: TaskItemRowProps): ReactElement {
   const { i18n } = useTranslation()
   const completed = task.completedAt !== undefined && task.completedAt !== null
@@ -44,6 +47,7 @@ export function TaskItemRow({
       overdue={task.overdue}
       state={completed ? TaskRowState.COMPLETED : TaskRowState.OPEN}
       drag={drag}
+      action={<TaskDeleteMenu task={task} onDelete={onDelete} />}
       toggle={{
         pending,
         onToggle: () => {

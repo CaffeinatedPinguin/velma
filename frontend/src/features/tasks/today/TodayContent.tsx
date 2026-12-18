@@ -1,12 +1,13 @@
 import { Button, Text } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
+import { EmptyState } from '../../../shared/ui'
 import type { TaskResponse } from '../../../shared/api/generated/types'
 import { DayTaskCard } from '../rows/DayTaskCard'
 import { TaskItemRow } from '../rows/TaskItemRow'
 import { TaskOccurrenceItemRow } from '../rows/TaskOccurrenceItemRow'
 import { occurrenceKey } from '../rows/useTaskRowToggles'
-import { TaskEmptyState, TaskLoadingRows, TaskLoadError } from '../rows/TaskScreenStates'
+import { TaskLoadingRows, TaskLoadError } from '../rows/TaskScreenStates'
 import { TaskListsStatus } from '../model'
 import { CollapsibleHeader } from '../rows/CollapsibleHeader'
 import styles from '../screens.module.css'
@@ -16,16 +17,17 @@ interface TodayGroupProps {
   readonly model: TodayScreenModel
   readonly today: string
   readonly onOpen: (task: TaskResponse) => void
+  readonly onDelete: (task: TaskResponse) => void
 }
 
-function OverdueGroup({ model, today, onOpen }: TodayGroupProps): ReactElement {
+function OverdueGroup({ model, today, onOpen, onDelete }: TodayGroupProps): ReactElement {
   const { t } = useTranslation()
   return (
     <DayTaskCard
       title={t('tasks.today.overdue')}
       count={model.overdue.length}
       tasks={model.overdue}
-      row={{ today, onOpen, toggles: model.toggles }}
+      row={{ today, onOpen, onDelete, toggles: model.toggles }}
       overdue
       action={
         model.movableOverdue.length === 0 ? undefined : (
@@ -45,7 +47,7 @@ function OverdueGroup({ model, today, onOpen }: TodayGroupProps): ReactElement {
   )
 }
 
-function CurrentDayGroup({ model, today, onOpen }: TodayGroupProps): ReactElement {
+function CurrentDayGroup({ model, today, onOpen, onDelete }: TodayGroupProps): ReactElement {
   const { t } = useTranslation()
   const undated = new Set(model.undated.map((task) => task.id))
   return (
@@ -53,7 +55,7 @@ function CurrentDayGroup({ model, today, onOpen }: TodayGroupProps): ReactElemen
       title={t('tasks.today.dueToday')}
       count={model.dueToday.length + model.undated.length + model.occurrenceCount}
       tasks={[...model.dueToday, ...model.undated]}
-      row={{ today, onOpen, toggles: model.toggles, undated }}
+      row={{ today, onOpen, onDelete, toggles: model.toggles, undated }}
     >
       {model.occurrences.map(({ occurrence, task }) => (
         <TaskOccurrenceItemRow
@@ -63,13 +65,14 @@ function CurrentDayGroup({ model, today, onOpen }: TodayGroupProps): ReactElemen
           pending={model.toggles.pending}
           onToggle={model.toggles.toggleOccurrence}
           onOpen={onOpen}
+          onDelete={onDelete}
         />
       ))}
     </DayTaskCard>
   )
 }
 
-function CompletedTodayBody({ model, today, onOpen }: TodayGroupProps): ReactElement {
+function CompletedTodayBody({ model, today, onOpen, onDelete }: TodayGroupProps): ReactElement {
   const { t } = useTranslation()
   if (model.completed.status === TaskListsStatus.ERROR) {
     return <TaskLoadError message={t('tasks.taskLoadError')} onRetry={model.completed.retry} />
@@ -94,13 +97,14 @@ function CompletedTodayBody({ model, today, onOpen }: TodayGroupProps): ReactEle
           pending={model.toggles.pending}
           onToggle={model.toggles.toggleTask}
           onOpen={onOpen}
+          onDelete={onDelete}
         />
       ))}
     </>
   )
 }
 
-function CompletedTodayGroup({ model, today, onOpen }: TodayGroupProps): ReactElement {
+function CompletedTodayGroup({ model, today, onOpen, onDelete }: TodayGroupProps): ReactElement {
   const { t } = useTranslation()
   const title = t('tasks.today.completedToday')
   return (
@@ -113,7 +117,7 @@ function CompletedTodayGroup({ model, today, onOpen }: TodayGroupProps): ReactEl
       />
       {model.completed.shown ? (
         <ul className={styles.groupRows}>
-          <CompletedTodayBody model={model} today={today} onOpen={onOpen} />
+          <CompletedTodayBody model={model} today={today} onOpen={onOpen} onDelete={onDelete} />
         </ul>
       ) : null}
     </section>
@@ -124,9 +128,10 @@ export interface TodayContentProps {
   readonly model: TodayScreenModel
   readonly today: string
   readonly onOpen: (task: TaskResponse) => void
+  readonly onDelete: (task: TaskResponse) => void
 }
 
-export function TodayContent({ model, today, onOpen }: TodayContentProps): ReactElement {
+export function TodayContent({ model, today, onOpen, onDelete }: TodayContentProps): ReactElement {
   const { t } = useTranslation()
   if (model.status === TaskListsStatus.ERROR) {
     return <TaskLoadError message={t('tasks.taskLoadError')} onRetry={model.retry} />
@@ -138,18 +143,18 @@ export function TodayContent({ model, today, onOpen }: TodayContentProps): React
   const dayCount = model.overdue.length + todayCount
   const completedCount = model.completed.total ?? 0
   if (dayCount + completedCount === 0) {
-    return (
-      <TaskEmptyState title={t('tasks.today.emptyTitle')} message={t('tasks.today.emptyText')} />
-    )
+    return <EmptyState title={t('tasks.today.emptyTitle')} message={t('tasks.today.emptyText')} />
   }
   return (
     <>
       {model.overdue.length === 0 ? null : (
-        <OverdueGroup model={model} today={today} onOpen={onOpen} />
+        <OverdueGroup model={model} today={today} onOpen={onOpen} onDelete={onDelete} />
       )}
-      {todayCount === 0 ? null : <CurrentDayGroup model={model} today={today} onOpen={onOpen} />}
+      {todayCount === 0 ? null : (
+        <CurrentDayGroup model={model} today={today} onOpen={onOpen} onDelete={onDelete} />
+      )}
       {completedCount === 0 ? null : (
-        <CompletedTodayGroup model={model} today={today} onOpen={onOpen} />
+        <CompletedTodayGroup model={model} today={today} onOpen={onOpen} onDelete={onDelete} />
       )}
     </>
   )

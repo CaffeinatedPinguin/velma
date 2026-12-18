@@ -18,6 +18,7 @@ import {
 import { renderApp } from './renderApp'
 import { DESKTOP_WIDTH, viewport } from './viewport'
 import { utf16Offset } from '../features/notes/model'
+import { appendedFragment, findNoteEditor, noteContent } from './noteEditor'
 
 const FAILURE: ApiReply = {
   status: 500,
@@ -58,7 +59,7 @@ function listParams(request: ApiRequest): NoteListParams {
 
 async function openDetail(title: string): Promise<void> {
   fireEvent.click(await screen.findByText(title))
-  await screen.findByRole('heading', { level: 2, name: title })
+  await findNoteEditor(title)
 }
 
 async function openAppendDialog(): Promise<HTMLElement> {
@@ -106,7 +107,9 @@ describe('append retry', () => {
     const [first, second] = appendRequests(requests).map((request) => jsonBody(request))
     expect([first?.content, second?.content]).toEqual(['dopisany tekst', 'dopisany tekst'])
     expect(first?.requestId).toBe(second?.requestId)
-    expect(await screen.findByTestId('appended-fragment')).toBeTruthy()
+    await waitFor(() => {
+      expect(appendedFragment()).toBe('dopisany tekst')
+    })
   })
 })
 
@@ -146,10 +149,11 @@ describe('append highlight', () => {
     const dialog = await openAppendDialog()
     submitFragment(dialog, 'nowy')
 
-    const mark = await screen.findByTestId('appended-fragment')
-    expect(mark.textContent).toBe('nowy')
+    await waitFor(() => {
+      expect(appendedFragment()).toBe('nowy')
+    })
     expect(utf16Offset('😀 start', 7)).toBe(8)
-    expect(screen.getByTestId('note-content').textContent).toBe('😀 start\n\nnowy')
+    expect(noteContent().value).toBe('😀 start\n\nnowy')
   })
 })
 
