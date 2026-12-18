@@ -14,7 +14,7 @@ import {
 import { DesktopSearch } from '../../features/search'
 import { TaskCreateEditor } from '../../features/tasks'
 import { RoutePath } from '../../shared/routing/paths'
-import { DiscardChangesDialog, PhoneFooterContext, usePhoneFooterHidden } from '../../shared/ui'
+import { DiscardChangesDialog } from '../../shared/ui'
 import { DesktopAddAction, DesktopSidebar } from './DesktopShell'
 import { MobileNavSheet } from './MobileNavSheet'
 import { MobileFooter, MoreSheet } from './MobileShell'
@@ -32,14 +32,14 @@ const NOTE_PREFIX = `${NoteRoutePath.NOTES}/`
 const INBOX_SEGMENT = 'inbox'
 const NOTE_LISTS_SEGMENT = 'lists'
 
-function edgeLayout(isMobile: boolean, footerHidden: boolean) {
+function edgeLayout(isMobile: boolean) {
   if (!isMobile) {
     return {
       header: { height: 'var(--shell-header-height)' },
       navbar: { width: 'var(--shell-navbar-width)', breakpoint: 'sm' as const },
     }
   }
-  return footerHidden ? {} : { footer: { height: 'var(--shell-footer-height)' } }
+  return { footer: { height: 'var(--shell-footer-height)' } }
 }
 
 /** The list the page shows now, so the create editor starts on it; the Inbox has no id. */
@@ -102,19 +102,16 @@ function PhoneChrome({
 }: PhoneChromeProps): ReactElement {
   const [addOpened, { open: openAdd, close: closeAdd }] = useDisclosure(false)
   const [listsOpened, { open: openLists, close: closeLists }] = useDisclosure(false)
-  const footerHidden = usePhoneFooterHidden()
   return (
     <>
-      {footerHidden ? null : (
-        <AppShell.Footer className={styles.footer}>
-          <MobileFooter
-            pathname={props.pathname}
-            onLists={openLists}
-            onOpen={props.onOpen}
-            onAdd={openAdd}
-          />
-        </AppShell.Footer>
-      )}
+      <AppShell.Footer className={styles.footer}>
+        <MobileFooter
+          pathname={props.pathname}
+          onLists={openLists}
+          onOpen={props.onOpen}
+          onAdd={openAdd}
+        />
+      </AppShell.Footer>
       <MobileNavSheet opened={listsOpened} pathname={props.pathname} onClose={closeLists} />
       <MoreSheet
         opened={props.opened}
@@ -259,13 +256,12 @@ export function AppShellLayout(): ReactElement {
   // This is a SPA without SSR: read the media query in the first render instead
   // of rendering the desktop variant until an effect flips the layout.
   const chrome = useShellChrome()
-  const [footerHidden, setFooterHidden] = useState(false)
   return (
-    <PhoneFooterContext.Provider value={{ hidden: footerHidden, setHidden: setFooterHidden }}>
+    <>
       <AppShell
         layout={chrome.isMobile ? 'default' : 'alt'}
         padding="md"
-        {...edgeLayout(chrome.isMobile, footerHidden)}
+        {...edgeLayout(chrome.isMobile)}
       >
         <DesktopChrome chrome={chrome} />
         <ShellMain chrome={chrome} />
@@ -274,6 +270,6 @@ export function AppShellLayout(): ReactElement {
       {chrome.pendingSwitch === null ? null : (
         <DiscardChangesDialog onCancel={chrome.cancelSwitch} onDiscard={chrome.confirmSwitch} />
       )}
-    </PhoneFooterContext.Provider>
+    </>
   )
 }

@@ -1,4 +1,5 @@
-import { Button, Menu } from '@mantine/core'
+import { Menu } from '@mantine/core'
+import { IconArrowsSort } from '@tabler/icons-react'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NoteFilter, NoteSort } from '../model'
@@ -62,6 +63,7 @@ function FilterChips({ filter, phone, onChange }: FilterChipsProps): ReactElemen
 
 interface SortMenuProps {
   readonly sort: NoteSort
+  readonly phone: boolean
   readonly onChange: (value: NoteSort) => void
 }
 
@@ -75,16 +77,21 @@ function sortLabelKey(sort: NoteSort): string {
   return 'notes.filters.sort.updated'
 }
 
-function SortMenu({ sort, onChange }: SortMenuProps): ReactElement {
+function SortMenu({ sort, phone, onChange }: SortMenuProps): ReactElement {
   const { t } = useTranslation()
   const label = t('notes.filters.sortButton', { sort: t(sortLabelKey(sort)) })
   const options = [NoteSort.UPDATED, NoteSort.CREATED, NoteSort.TITLE]
   return (
     <Menu withinPortal position="bottom-end">
       <Menu.Target>
-        <Button variant="default" className={styles.sortControl}>
-          {label}
-        </Button>
+        <button
+          type="button"
+          className={[styles.filterChip, styles.sortControl].join(' ')}
+          aria-label={label}
+          title={label}
+        >
+          {phone ? <IconArrowsSort size="1rem" aria-hidden /> : label}
+        </button>
       </Menu.Target>
       <Menu.Dropdown>
         {options.map((option) => (
@@ -114,7 +121,7 @@ export function NotesFilters(props: NotesFiltersProps): ReactElement {
   return (
     <div className={styles.filters}>
       <FilterChips filter={props.filter} phone={props.phone} onChange={props.onFilterChange} />
-      <SortMenu sort={props.sort} onChange={props.onSortChange} />
+      <SortMenu sort={props.sort} phone={props.phone} onChange={props.onSortChange} />
     </div>
   )
 }

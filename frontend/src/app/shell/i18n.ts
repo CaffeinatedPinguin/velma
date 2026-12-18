@@ -5,7 +5,7 @@ export const resources = {
     shell: {
       add: 'Dodaj',
       quickAdd: 'Szybkie dodawanie',
-      section: { modules: 'Moduły', tasks: 'Zadania', notes: 'Notatki', global: 'Globalne' },
+      section: { modules: 'Moduły', global: 'Globalne' },
       modules: { tasks: 'Zadania', notes: 'Notatki' },
       switchModule: '{{module}} — zmień moduł',
       state: {
@@ -29,7 +29,7 @@ export const resources = {
     shell: {
       add: 'Add',
       quickAdd: 'Quick add',
-      section: { modules: 'Modules', tasks: 'Tasks', notes: 'Notes', global: 'General' },
+      section: { modules: 'Modules', global: 'General' },
       modules: { tasks: 'Tasks', notes: 'Notes' },
       switchModule: '{{module}} — switch module',
       state: {

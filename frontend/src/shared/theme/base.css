@@ -88,6 +88,23 @@ a {
   border: var(--button-bd, none);
 }
 
+/* Phone buttons look compact; the pseudo-element keeps the 44 px touch target
+   (ADR 0009). */
+@media (max-width: 47.99em) {
+  html .mantine-Button-root:not([data-size^='compact']) {
+    position: relative;
+    overflow: visible;
+    height: 2.25rem;
+    font-size: var(--app-type-body-size);
+  }
+
+  html .mantine-Button-root:not([data-size^='compact'])::after {
+    position: absolute;
+    inset: -0.25rem 0;
+    content: '';
+  }
+}
+
 /* Mobile and touch: every control is at least 44 px and fields use 16 px text,
    so iOS does not zoom the view when a field gets focus. */
 @media (max-width: 47.99em), (pointer: coarse) {

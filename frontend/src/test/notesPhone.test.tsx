@@ -36,19 +36,19 @@ describe('note list filters', () => {
 })
 
 describe('the note screen on the phone', () => {
-  it('opens a note full screen without the bottom bar and returns to the list', async () => {
+  it('opens a note above the bottom bar and returns to the list', async () => {
     viewport(PHONE_WIDTH)
     mockApi(createNotesApi().respond)
     renderApp('/notes')
     fireEvent.click(await screen.findByText('Plan na kwartał'))
     await screen.findByRole('button', { name: 'Edytuj' })
 
-    expect(screen.queryByRole('contentinfo')).toBeNull()
+    expect(screen.getByRole('contentinfo')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Doklej' })).toBeTruthy()
 
     fireEvent.click(screen.getByText('Zamknij'))
     await waitFor(() => {
-      expect(screen.getByRole('contentinfo')).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Doklej' })).toBeNull()
     })
     expect(screen.getByRole('heading', { level: 1, name: 'Wszystkie notatki' })).toBeTruthy()
   })
@@ -88,8 +88,7 @@ describe('active module navigation', () => {
     expect(within(sheet).getByRole('link', { name: 'Skrzynka' })).toBeTruthy()
     expect(within(sheet).queryByRole('link', { name: 'Nadchodzące' })).toBeNull()
     expect(within(sheet).queryByRole('link', { name: 'Dziś' })).toBeNull()
-    expect(within(sheet).getByRole('link', { name: 'Notatki' })).toBeTruthy()
-    expect(within(sheet).getByRole('link', { name: 'Zadania' })).toBeTruthy()
+    expect(within(sheet).queryByRole('link', { name: 'Zadania' })).toBeNull()
   })
 })
 

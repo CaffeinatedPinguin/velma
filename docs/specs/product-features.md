@@ -483,8 +483,9 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
   i celami aktywnego modułu; Zadania mają Dziś, Nadchodzące i sekcję „Moje listy” z zarządzaniem
   listami. „Tagi” i „Ustawienia” są globalne. Górny pasek obszaru roboczego ma jedno pole
   wyszukiwania. Panel inspektora nie przesuwa paska bocznego ani górnego.
-- Mobile: dolny pasek ma dokładnie „Dziś”, „Listy”, „Dodaj” i „Więcej”. „Listy” zawierają
-  przełącznik modułu i cele aktywnego modułu; „Więcej” tylko „Tagi”, „Ustawienia” i wylogowanie.
+- Mobile: dolny pasek ma dokładnie „Dziś”, „Listy”, „Dodaj” i „Więcej”. „Listy” to kontekst
+  aktywnego modułu (jego cele i listy). „Więcej” wymienia wszystkie moduły jeden pod drugim, a pod
+  nimi „Tagi”, „Ustawienia” i wylogowanie.
 - „Dodaj” ma dokładnie trzy akcje: Zadanie, Notatka, Dopisz do notatki. Desktop: zakotwiczony
   popover; mobile: arkusz nad dolnym paskiem.
 - Ostatni moduł i bezpieczne miejsce są zapamiętane; gdy zapamiętana lista nie istnieje, nawigacja

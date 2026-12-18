@@ -51,7 +51,16 @@
   border-top: 1px solid var(--app-color-border-soft);
 }
 
-/* The "More" sheet: a few global entries, rows separated by lines. */
+/* The "More" sheet: every module, then the global entries, rows separated by lines. */
+.sheetSection {
+  padding: 0.875rem 0.5rem 0.375rem;
+  color: var(--app-color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .sheet :global(.mantine-NavLink-root) {
   min-height: var(--app-size-control-touch);
   border-bottom: 1px solid var(--app-color-border-soft);
@@ -66,34 +75,6 @@
 .navSheet :global(.mantine-NavLink-root) {
   min-height: var(--app-size-control-touch);
   border-radius: var(--app-radius-control);
-}
-
-.moduleTabs {
-  display: flex;
-  flex: none;
-  gap: 0.25rem;
-  margin-bottom: var(--mantine-spacing-sm);
-  padding: 0.25rem;
-  border-radius: var(--app-radius-control);
-  background: var(--app-color-subtle);
-}
-
-.moduleTab {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  gap: var(--mantine-spacing-xs);
-  min-height: var(--app-size-control-touch);
-  border-radius: var(--app-radius-control);
-  color: var(--app-color-text-muted);
-  font-size: 0.875rem;
-}
-
-.moduleTab[aria-current='page'] {
-  background: var(--app-color-surface);
-  color: var(--app-color-accent-text);
-  font-weight: 600;
 }
 
 .navHalf {

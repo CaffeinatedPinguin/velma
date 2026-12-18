@@ -1,7 +1,6 @@
 import { Button } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import { TOUCH_TARGET_REM } from '../../../../shared/ui'
 import styles from '../../due.module.css'
 
 interface DueSheetFooterProps {
@@ -22,24 +21,15 @@ export function DueSheetFooter(props: DueSheetFooterProps): ReactElement {
     <div className={styles.footer}>
       {props.isPhone ? (
         <div className={styles.footerStart}>
-          <Button
-            variant="subtle"
-            onClick={props.onClear}
-            disabled={!props.canClear}
-            style={{ minHeight: TOUCH_TARGET_REM }}
-          >
+          <Button variant="subtle" onClick={props.onClear} disabled={!props.canClear}>
             {t('tasks.due.clear')}
           </Button>
         </div>
       ) : null}
-      <Button variant="default" onClick={props.onCancel} style={{ minHeight: TOUCH_TARGET_REM }}>
+      <Button variant="default" onClick={props.onCancel}>
         {t('common.cancel')}
       </Button>
-      <Button
-        onClick={props.onConfirm}
-        disabled={!props.canConfirm || props.panelOpen}
-        style={{ minHeight: TOUCH_TARGET_REM }}
-      >
+      <Button onClick={props.onConfirm} disabled={!props.canConfirm || props.panelOpen}>
         {t('tasks.due.done')}
       </Button>
     </div>

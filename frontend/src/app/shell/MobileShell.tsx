@@ -13,6 +13,7 @@ import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RoutePath } from '../../shared/routing/paths'
 import { SHEET_CONTENT_STYLES, TOUCH_TARGET_REM, TooltipActionIcon } from '../../shared/ui'
+import { MODULES } from './modules'
 import styles from './shell.module.css'
 
 const ADD_ICON_SIZE = '1.25rem'
@@ -121,6 +122,26 @@ function MoreSheetLogout({ onLogout }: { readonly onLogout: () => void }): React
   )
 }
 
+/** The only place that lists every module on the phone, so it can grow. */
+function MoreSheetModules({ pathname, onClose }: Omit<MoreSheetProps, 'opened' | 'onLogout'>) {
+  const { t } = useTranslation()
+  return (
+    <>
+      <Text className={styles.sheetSection}>{t('shell.section.modules')}</Text>
+      {MODULES.map((module) => (
+        <MoreSheetNav
+          key={module.to}
+          to={module.to}
+          label={t(module.label)}
+          icon={<module.icon className={styles.icon} aria-hidden />}
+          active={module.isActive(pathname)}
+          onClose={onClose}
+        />
+      ))}
+    </>
+  )
+}
+
 function MoreSheetContent({
   pathname,
   onClose,
@@ -129,6 +150,8 @@ function MoreSheetContent({
   const { t } = useTranslation()
   return (
     <Stack gap="0" className={styles.sheet}>
+      <MoreSheetModules pathname={pathname} onClose={onClose} />
+      <Text className={styles.sheetSection}>{t('shell.section.global')}</Text>
       <MoreSheetNav
         to={RoutePath.TAGS}
         label={t('shell.nav.tags')}
