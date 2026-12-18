@@ -85,16 +85,8 @@ set -euo pipefail
   grep -q '"code":"internal_error"' /tmp/edge-502.json
 
   # A recreated container may get a new address; the edge must re-resolve it.
-  docker compose up -d --force-recreate --no-deps velma
-  for _ in $(seq 1 90); do
-    if curl -fsS http://localhost:8080/healthz >/dev/null; then
-      echo "velma is healthy after recreate"
-      exit 0
-    fi
-    sleep 1
-  done
-  echo "::error::velma did not become healthy after recreate within 90s"
-  exit 1
+  docker compose up -d --force-recreate --no-deps --no-build --wait --wait-timeout 90 velma
+  curl -fsS --max-time 5 http://localhost:8080/healthz >/dev/null
 )
 
 # Verify the container user is not root

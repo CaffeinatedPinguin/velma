@@ -56,7 +56,6 @@ services:
       postgres:
         condition: service_healthy
     restart: unless-stopped
-    # nginx probes the API through /healthz. The distroless server needs no HTTP client.
 
   nginx:
     build:
@@ -65,11 +64,6 @@ services:
     container_name: nginx
     ports:
       - "${VELMA_BIND:-0.0.0.0}:${VELMA_PORT:-8080}:8080"
-    healthcheck:
-      test: ["CMD", "wget", "-q", "-T", "3", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
-      interval: 5s
-      timeout: 4s
-      retries: 18
     networks:
       backend:
         # The server trusts this exact address as its only non-loopback proxy.

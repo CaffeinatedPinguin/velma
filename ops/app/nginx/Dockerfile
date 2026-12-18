@@ -19,3 +19,5 @@ COPY --from=build /build/frontend/dist/ /usr/share/nginx/html/
 # The base image already runs as the nginx user; the explicit UID makes the container user checkable.
 USER 101
 EXPOSE 8080
+HEALTHCHECK --interval=15s --start-period=75s --start-interval=5s --timeout=4s --retries=3 \
+    CMD ["wget", "-q", "-T", "3", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
