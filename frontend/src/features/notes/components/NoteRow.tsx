@@ -15,7 +15,6 @@ export interface NoteRowActions extends NoteActions {
 interface NoteRowProps {
   readonly note: NoteResponse
   readonly selected: boolean
-  readonly phone: boolean
   readonly tagNames: ReadonlyMap<string, string>
   readonly actions: NoteRowActions
 }
@@ -41,17 +40,17 @@ function NoteTags({ tagIds, names }: NoteTagsProps): ReactElement | null {
   )
 }
 
-export function NoteRow({ note, selected, phone, tagNames, actions }: NoteRowProps): ReactElement {
+/** One compact row, built like a task row: the title opens the editor, the menu ends it. */
+export function NoteRow({ note, selected, tagNames, actions }: NoteRowProps): ReactElement {
   const { t, i18n } = useTranslation()
   const title = noteTitleText(note, t('notes.list.noTitle'))
   const preview = note.title?.trim() ? notePreview(note) : ''
   const items = useNoteMenuItems(note, actions)
   return (
-    <li className={styles.row} data-phone={phone || undefined}>
+    <li className={styles.row} data-selected={selected || undefined}>
       <button
         type="button"
         className={styles.rowBody}
-        data-selected={selected || undefined}
         aria-current={selected ? 'true' : undefined}
         onClick={() => {
           actions.onOpen(note)

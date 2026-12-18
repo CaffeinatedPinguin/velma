@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import type { NoteListResponse } from '../../../shared/api/generated/types'
 import { useNoteLists } from '../api/notes.queries'
 import { sortNoteLists } from '../model'
-import type { NoteEditorModel } from '../editor/useNoteEditor'
 
 const INBOX_VALUE = ''
 
@@ -43,11 +42,5 @@ export function NoteListSelect({ listId, disabled, onChange }: NoteListSelectPro
         }
       }}
     />
-  )
-}
-
-export function NoteListField({ model }: { readonly model: NoteEditorModel }): ReactElement {
-  return (
-    <NoteListSelect listId={model.listId} disabled={model.pending} onChange={model.setListId} />
   )
 }

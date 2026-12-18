@@ -9,6 +9,7 @@ import { createNotesApi, jsonBody, NOTE_1_ID, NOTE_WORK, NOTES_PATH } from './no
 import type { NotesApi } from './notesApi'
 import { renderApp } from './renderApp'
 import { DESKTOP_WIDTH, viewport } from './viewport'
+import { appendedFragment, findNoteEditor, noteContent } from './noteEditor'
 
 const DETAIL_URL = `${NOTES_PATH}/${NOTE_1_ID}`
 
@@ -35,12 +36,11 @@ function detailRequests(requests: readonly ApiRequest[]): ApiRequest[] {
 
 async function openDetail(title: string): Promise<void> {
   fireEvent.click(await screen.findByText(title))
-  await screen.findByRole('heading', { level: 2, name: title })
+  await findNoteEditor(title)
 }
 
 async function openEditor(): Promise<HTMLInputElement> {
   await openDetail('Plan na kwartał')
-  fireEvent.click(screen.getByRole('button', { name: 'Edytuj' }))
   return screen.findByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
 }
 
@@ -132,12 +132,14 @@ describe('a stale detail refresh after append', () => {
     const dialog = await openAppendDialog()
     submitFragment(dialog, 'nowy fragment')
 
-    expect((await screen.findByTestId('appended-fragment')).textContent).toBe('nowy fragment')
+    await waitFor(() => {
+      expect(appendedFragment()).toBe('nowy fragment')
+    })
     await waitFor(() => {
       expect(detailRequests(requests).length).toBeGreaterThanOrEqual(2)
     })
-    expect(screen.getByTestId('note-content').textContent).toContain('nowy fragment')
-    expect(screen.getByTestId('appended-fragment').textContent).toBe('nowy fragment')
+    expect(noteContent().value).toContain('nowy fragment')
+    expect(appendedFragment()).toBe('nowy fragment')
   })
 })
 
@@ -160,7 +162,7 @@ describe('an older append response over a newer detail', () => {
     const requests = mockApi(respond)
     renderApp('/notes')
     await openDetail('Plan na kwartał')
-    expect(screen.getByTestId('note-content').textContent).toBe('najnowsza treść')
+    expect(noteContent().value).toBe('najnowsza treść')
     const dialog = await openAppendDialog()
     submitFragment(dialog, 'stary fragment')
 
@@ -168,11 +170,11 @@ describe('an older append response over a newer detail', () => {
       expect(screen.queryByRole('dialog', { name: 'Doklej do notatki' })).toBeNull()
     })
     expect(appendRequests(requests)).toHaveLength(1)
-    expect(screen.getByTestId('note-content').textContent).toBe('najnowsza treść')
+    expect(noteContent().value).toBe('najnowsza treść')
     await waitFor(() => {
       expect(detailRequests(requests).length).toBeGreaterThanOrEqual(2)
     })
-    expect(screen.getByTestId('note-content').textContent).toBe('najnowsza treść')
+    expect(noteContent().value).toBe('najnowsza treść')
   })
 })
 

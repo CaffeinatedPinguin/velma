@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import { QuickAddForm } from '../rows/QuickAddForm'
+import { TASK_CREATE_REQUEST_TITLE_MAX_LENGTH } from '../../../shared/api/generated/limits'
+import { QuickAddForm } from '../../../shared/ui'
 import { useQuickAdd } from '../today/useQuickAdd'
 import type { TaskScreenFilter } from './taskScreenModel'
 
@@ -19,6 +20,8 @@ export function TaskQuickAdd({ filter }: TaskQuickAddProps): ReactElement {
   return (
     <QuickAddForm
       add={add}
+      maxLength={TASK_CREATE_REQUEST_TITLE_MAX_LENGTH}
+      retryLabel={t('tasks.retry')}
       label={t('tasks.list.quickLabel')}
       placeholder={
         'inbox' in filter ? t('tasks.list.inboxQuickPlaceholder') : t('tasks.list.quickPlaceholder')

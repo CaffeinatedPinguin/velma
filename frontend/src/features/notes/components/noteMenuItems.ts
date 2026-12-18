@@ -25,9 +25,6 @@ export function useNoteMenuItems(note: NoteResponse, actions: NoteActions): Note
     menuItem('pin', pinLabel, false, () => {
       actions.onPatch(note, NoteFlag.PINNED, !note.pinned)
     }),
-    menuItem('edit', t('notes.actions.edit'), false, () => {
-      actions.onEdit(note)
-    }),
     menuItem('append', t('notes.actions.append'), false, () => {
       actions.onAppend(note)
     }),

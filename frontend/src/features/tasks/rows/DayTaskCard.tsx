@@ -17,6 +17,7 @@ export interface DayRowContext {
   readonly today: string
   readonly toggles: TaskRowToggles
   readonly onOpen: (task: TaskResponse) => void
+  readonly onDelete: (task: TaskResponse) => void
   /** The ids marked as waiting on the day without any date. */
   readonly undated?: ReadonlySet<string>
 }

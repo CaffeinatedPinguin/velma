@@ -88,7 +88,6 @@ export const enTasks = {
     heading: 'Today',
     quickLabel: 'New task title',
     quickPlaceholder: 'A task title for today…',
-    add: 'Add',
     addError: 'Could not add the task.',
     overdue: 'Overdue',
     dueToday: 'Today',

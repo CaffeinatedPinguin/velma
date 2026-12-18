@@ -1,25 +1,36 @@
-import { Alert, Button } from '@mantine/core'
+import { Alert, Button, Stack, Text, Tooltip } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
-import type { ReactElement } from 'react'
-import { useEffect, useRef, useState } from 'react'
+import type { ReactElement, RefObject, SyntheticEvent } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { NoteResponse } from '../../../shared/api/generated/types'
-import { DiscardChangesDialog, MOBILE_QUERY, useHidePhoneFooter } from '../../../shared/ui'
+import {
+  DiscardChangesDialog,
+  inspectorStyles,
+  MOBILE_QUERY,
+  TOOLTIP_EVENTS,
+  useHidePhoneFooter,
+} from '../../../shared/ui'
 import { NoteAttachments } from '../components/NoteAttachments'
 import { NoteDeleteDialog } from '../components/NoteDeleteDialog'
+import type { NoteActions } from '../components/noteActions'
+import type { AppendHighlight } from '../components/useNoteModes'
 import { draftFromNote, EMPTY_NOTE_DRAFT } from '../model'
 import styles from '../notes.module.css'
 import { NoteEditorFields } from './NoteEditorFields'
+import { DesktopHeader, PhoneHeader } from './NoteEditorHeader'
+import { NoteEditorProperties } from './NoteEditorProperties'
 import { useNoteEditorModel } from './useNoteEditor'
 import type { NoteEditorModel } from './useNoteEditor'
 
 interface NoteEditorProps {
+  /** Null while a new note is being written. */
   readonly note: NoteResponse | null
-  readonly create: boolean
   readonly listId: string | null
+  /** The row actions of the open note; a new note has none. */
+  readonly actions?: NoteActions | undefined
+  readonly highlight?: AppendHighlight | null | undefined
   readonly onClose: () => void
-  readonly onSaved: (note: NoteResponse) => void
-  readonly onDeleted?: (() => void) | undefined
   readonly onDirtyChange?: ((dirty: boolean) => void) | undefined
 }
 
@@ -42,74 +53,96 @@ function useDirtyReport(
   )
 }
 
-interface SaveErrorProps {
-  readonly onRetry: () => void
+/** An opened note takes the focus, unless something inside it already has it. */
+function useOpenFocus(opened: boolean): RefObject<HTMLElement | null> {
+  const section = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (opened && section.current?.contains(document.activeElement) === false) {
+      section.current.focus()
+    }
+  }, [opened])
+  return section
 }
 
-function SaveError({ onRetry }: SaveErrorProps): ReactElement {
+interface AppendButtonProps {
+  readonly blocked: boolean
+  readonly onClick: () => void
+}
+
+/** Appending saves on the server, so unsaved content has to go first. */
+function AppendButton({ blocked, onClick }: AppendButtonProps): ReactElement {
   const { t } = useTranslation()
   return (
-    <Alert color="red" title={t('notes.editor.saveError')}>
-      <Button variant="default" onClick={onRetry}>
-        {t('notes.editor.retry')}
+    <Tooltip
+      label={t('notes.editor.appendBlocked')}
+      events={TOOLTIP_EVENTS}
+      disabled={!blocked}
+      withArrow
+    >
+      <Button
+        variant="subtle"
+        {...(blocked ? { 'data-disabled': true, 'aria-disabled': true } : {})}
+        onClick={() => {
+          if (!blocked) {
+            onClick()
+          }
+        }}
+      >
+        {t('notes.actions.append')}
       </Button>
-    </Alert>
+    </Tooltip>
   )
 }
 
-interface EditorHeaderProps {
-  readonly model: ReturnType<typeof useNoteEditorModel>
-  readonly phone: boolean
+interface FooterProps {
+  readonly model: NoteEditorModel
+  readonly note: NoteResponse | null
+  readonly actions: NoteActions | undefined
 }
 
-function headerKey(create: boolean, phone: boolean): string {
-  if (create) {
-    return phone ? 'notes.editor.phoneCreateTitle' : 'notes.editor.createTitle'
+function saveLabelOf(pending: boolean, create: boolean): string {
+  if (pending) {
+    return 'notes.editor.saving'
   }
-  return phone ? 'notes.editor.phoneEditTitle' : 'notes.editor.editTitle'
+  return create ? 'notes.editor.create' : 'notes.editor.save'
 }
 
-function EditorHeader({ model, phone }: EditorHeaderProps): ReactElement {
+function FooterActions({ model, note, actions }: FooterProps): ReactElement {
   const { t } = useTranslation()
-  const key = headerKey(model.create, phone)
+  const archived = note?.archived === true
   return (
-    <div className={styles.paneHeader}>
-      <span className={styles.paneHeaderTitle}>{t(key)}</span>
-      <Button variant="subtle" size="compact-sm" onClick={model.requestClose}>
-        {t('notes.editor.close')}
+    <div className={inspectorStyles.footerActions}>
+      {note === null || archived || actions === undefined ? null : (
+        <AppendButton
+          blocked={model.contentDirty}
+          onClick={() => {
+            actions.onAppend(note)
+          }}
+        />
+      )}
+      <Button variant="default" onClick={model.requestClose}>
+        {t('common.cancel')}
       </Button>
+      {archived ? null : (
+        <Button type="submit" loading={model.pending} disabled={!model.canSubmit}>
+          {t(saveLabelOf(model.pending, note === null))}
+        </Button>
+      )}
     </div>
   )
 }
 
-interface EditorFooterProps {
-  readonly model: ReturnType<typeof useNoteEditorModel>
-}
-
-function saveLabelOf(model: NoteEditorModel, t: (key: string) => string): string {
-  if (model.pending) {
-    return t('notes.editor.saving')
-  }
-  return model.create ? t('notes.editor.create') : t('notes.editor.save')
-}
-
-function EditorFooter({ model }: EditorFooterProps): ReactElement {
+function EditorFooter({ model, note, actions }: FooterProps): ReactElement {
   const { t } = useTranslation()
-  const saveLabel = saveLabelOf(model, t)
   return (
-    <div className={styles.editorFooter}>
-      {model.create ? null : (
-        <Button variant="subtle" color="red" onClick={model.requestDelete}>
+    <div className={inspectorStyles.footer}>
+      {note === null ? null : (
+        /* The phone footer has no room for it; the "⋯" menu deletes there. */
+        <Button variant="subtle" color="red" visibleFrom="sm" onClick={model.requestDelete}>
           {t('notes.editor.deleteButton')}
         </Button>
       )}
-      <span className={styles.editorSpacer} />
-      <Button variant="default" onClick={model.requestClose}>
-        {t('common.cancel')}
-      </Button>
-      <Button loading={model.pending} disabled={!model.canSubmit} onClick={model.submit}>
-        {saveLabel}
-      </Button>
+      <FooterActions model={model} note={note} actions={actions} />
     </div>
   )
 }
@@ -118,10 +151,9 @@ interface EditorDialogsProps {
   readonly model: NoteEditorModel
   readonly note: NoteResponse | null
   readonly onClose: () => void
-  readonly onDeleted?: (() => void) | undefined
 }
 
-function EditorDialogs({ model, note, onClose, onDeleted }: EditorDialogsProps): ReactElement {
+function EditorDialogs({ model, note, onClose }: EditorDialogsProps): ReactElement {
   return (
     <>
       {model.discardOpened ? (
@@ -134,7 +166,6 @@ function EditorDialogs({ model, note, onClose, onDeleted }: EditorDialogsProps):
           onDeleted={() => {
             model.deleted()
             onClose()
-            onDeleted?.()
           }}
         />
       ) : null}
@@ -142,43 +173,79 @@ function EditorDialogs({ model, note, onClose, onDeleted }: EditorDialogsProps):
   )
 }
 
-/** One draft owner over the desktop and phone presentations of the note editor. */
+function SaveError({ onRetry }: { readonly onRetry: () => void }): ReactElement {
+  const { t } = useTranslation()
+  return (
+    <div className={inspectorStyles.errors}>
+      <Alert color="red" title={t('notes.editor.saveError')}>
+        <Button variant="default" onClick={onRetry}>
+          {t('notes.editor.retry')}
+        </Button>
+      </Alert>
+    </div>
+  )
+}
+
+interface EditorFormProps extends FooterProps {
+  readonly highlight: AppendHighlight | null
+}
+
+function EditorForm({ model, note, actions, highlight }: EditorFormProps): ReactElement {
+  const { t } = useTranslation()
+  const archived = note?.archived === true
+  const submit = (event: SyntheticEvent): void => {
+    event.preventDefault()
+    model.submit()
+  }
+  return (
+    <form className={inspectorStyles.body} onSubmit={submit} noValidate>
+      <div className={inspectorStyles.scroll}>
+        {archived ? (
+          <Text size="xs" c="dimmed">
+            {t('notes.detail.archivedHint')}
+          </Text>
+        ) : null}
+        <NoteEditorFields model={model} archived={archived} highlight={highlight} />
+        {note === null ? null : (
+          <Stack gap="0" className={styles.editorAttachments}>
+            <NoteAttachments key={note.id} note={note} />
+          </Stack>
+        )}
+      </div>
+      <NoteEditorProperties model={model} note={note} onMove={actions?.onMove} />
+      {model.saveError === null ? null : <SaveError onRetry={model.submit} />}
+      <EditorFooter model={model} note={note} actions={actions} />
+    </form>
+  )
+}
+
+/**
+ * The note inspector, built like the task editor: title and content without
+ * boxes, the list and the tags in the bar above the footer. A new and an
+ * existing note share it.
+ */
 export function NoteEditor({
   note,
-  create,
   listId,
+  actions,
+  highlight = null,
   onClose,
-  onSaved,
-  onDeleted,
   onDirtyChange,
 }: NoteEditorProps): ReactElement {
-  const [initial] = useState(() => (note === null ? EMPTY_NOTE_DRAFT : draftFromNote(note)))
+  const { t } = useTranslation()
   const isPhone = useMediaQuery(MOBILE_QUERY, false, { getInitialValueInEffect: false })
   useHidePhoneFooter(isPhone)
-  const model = useNoteEditorModel({
-    note,
-    create,
-    initial,
-    listId,
-    onClose,
-    onSaved: (saved) => {
-      onSaved(saved)
-      onClose()
-    },
-  })
+  const initial = note === null ? EMPTY_NOTE_DRAFT : draftFromNote(note)
+  const model = useNoteEditorModel({ note, initial, listId, onClose, onSaved: onClose })
   useDirtyReport(model.dirty, onDirtyChange)
+  const title = t(note === null ? 'notes.editor.createTitle' : 'notes.editor.editTitle')
+  const section = useOpenFocus(note !== null)
+  const Header = isPhone ? PhoneHeader : DesktopHeader
   return (
-    <div className={styles.editorPanel}>
-      <EditorHeader model={model} phone={isPhone} />
-      <NoteEditorFields model={model} />
-      {model.saveError === null ? null : <SaveError onRetry={model.submit} />}
-      {note === null || create ? null : (
-        <div className={styles.editorAttachments}>
-          <NoteAttachments key={note.id} note={note} />
-        </div>
-      )}
-      <EditorFooter model={model} />
-      <EditorDialogs model={model} note={note} onClose={onClose} onDeleted={onDeleted} />
-    </div>
+    <section ref={section} tabIndex={-1} className={inspectorStyles.editor} aria-label={title}>
+      <Header title={title} note={note} actions={actions} onClose={model.requestClose} />
+      <EditorForm model={model} note={note} actions={actions} highlight={highlight} />
+      <EditorDialogs model={model} note={note} onClose={onClose} />
+    </section>
   )
 }

@@ -8,7 +8,7 @@ import { useTaskColumns } from '../kanban/api/kanban.queries'
 import { propertyDescriptors } from './propertyDescriptors'
 import type { PropertyDescriptor } from './propertyDescriptors'
 import type { TaskEditorProperty, TaskEditorValues } from './taskEditorModel'
-import styles from './taskEditor.module.css'
+import { inspectorStyles as styles } from '../../../shared/ui'
 
 const PROPERTY_LABEL_SEPARATOR = ': '
 

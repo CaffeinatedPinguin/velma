@@ -46,10 +46,6 @@
   height: 1.125rem;
 }
 
-.brand {
-  padding: 0.25rem 0.5rem;
-}
-
 .sidebarFoot {
   padding-top: 0.5rem;
   border-top: 1px solid var(--app-color-border-soft);
@@ -199,4 +195,26 @@
   border-radius: var(--app-radius-control);
   background: var(--app-color-selected);
   color: var(--app-color-accent-text);
+}
+
+/* The logo row is one button: brand on the left, the list mark on the right. */
+.switcher {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: var(--app-size-control-touch);
+  padding-inline: 0.5rem;
+  border: 1px solid var(--app-color-border-soft);
+  border-radius: var(--app-radius-control);
+  color: var(--app-color-text-muted);
+}
+
+.switcher:hover {
+  background: var(--app-color-subtle);
+}
+
+.switcher:focus-visible {
+  outline: 2px solid var(--app-color-focus);
+  outline-offset: 2px;
 }

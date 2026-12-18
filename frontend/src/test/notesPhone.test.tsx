@@ -8,6 +8,7 @@ import { createNotesApi, NOTES_PATH } from './notesApi'
 import { renderApp } from './renderApp'
 import { tasksResponder } from './tasksApi'
 import { DESKTOP_WIDTH, PHONE_WIDTH, viewport } from './viewport'
+import { openNote } from './noteEditor'
 
 beforeEach(async () => {
   await i18n.changeLanguage(Language.PL)
@@ -36,39 +37,20 @@ describe('note list filters', () => {
 })
 
 describe('the note screen on the phone', () => {
-  it('opens details as a separate screen with the bottom bar and the two actions', async () => {
+  it('opens a note full screen without the bottom bar and returns to the list', async () => {
     viewport(PHONE_WIDTH)
     mockApi(createNotesApi().respond)
     renderApp('/notes')
-    fireEvent.click(await screen.findByText('Plan na kwartał'))
-    await screen.findByRole('heading', { level: 2, name: 'Plan na kwartał' })
+    await openNote('Plan na kwartał')
 
-    expect(screen.queryByRole('heading', { level: 1, name: 'Wszystkie notatki' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Przypięte' })).toBeNull()
-    expect(screen.getByRole('contentinfo')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Doklej' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Edytuj' })).toBeTruthy()
-  })
-
-  it('opens the editor full screen without the bottom bar and returns to details', async () => {
-    viewport(PHONE_WIDTH)
-    mockApi(createNotesApi().respond)
-    renderApp('/notes')
-    fireEvent.click(await screen.findByText('Plan na kwartał'))
-    await screen.findByRole('heading', { level: 2, name: 'Plan na kwartał' })
-    fireEvent.click(screen.getByRole('button', { name: 'Edytuj' }))
-    await screen.findByRole('textbox', { name: 'Tytuł' })
-
-    expect(screen.getByText('Edytuj notatkę')).toBeTruthy()
-    expect(screen.queryByRole('heading', { level: 1, name: 'Wszystkie notatki' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Przypięte' })).toBeNull()
     expect(screen.queryByRole('contentinfo')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Doklej' })).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Anuluj' }))
     await waitFor(() => {
       expect(screen.getByRole('contentinfo')).toBeTruthy()
     })
-    expect(screen.getByRole('heading', { level: 2, name: 'Plan na kwartał' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'Wszystkie notatki' })).toBeTruthy()
   })
 })
 
@@ -78,8 +60,9 @@ describe('active module navigation', () => {
     renderApp('/notes')
 
     expect(await screen.findByRole('link', { name: 'Wszystkie notatki' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Zadania' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Notatki' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Notatki — zmień moduł' }))
+    expect(await screen.findByRole('menuitem', { name: 'Zadania' })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: 'Notatki' })).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Nadchodzące' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Dziś' })).toBeNull()
   })

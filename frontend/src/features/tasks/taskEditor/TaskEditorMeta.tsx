@@ -4,7 +4,7 @@ import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TaskResponse } from '../../../shared/api/generated/types'
 import { TooltipActionIcon } from '../../../shared/ui'
-import styles from './taskEditor.module.css'
+import { inspectorStyles as styles } from '../../../shared/ui'
 
 const ICON_SIZE = '0.875rem'
 const SHORT_ID_LENGTH = 8

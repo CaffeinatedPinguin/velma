@@ -18,7 +18,7 @@ import { useLogout } from '../../features/auth'
 import { NoteRoutePath, NotesNav } from '../../features/notes'
 import { TaskListsNav } from '../../features/tasks'
 import { RoutePath } from '../../shared/routing/paths'
-import { BrandMark } from '../../shared/ui'
+import { ModuleSwitcher } from './ModuleSwitcher'
 import styles from './shell.module.css'
 
 const ADD_ICON_SIZE = '1rem'
@@ -85,27 +85,6 @@ export function DesktopAddAction({
         />
       </Menu.Dropdown>
     </Menu>
-  )
-}
-
-function ModuleNavigation({ pathname }: { readonly pathname: string }): ReactElement {
-  const { t } = useTranslation()
-  const notesActive = pathname.startsWith(NoteRoutePath.NOTES)
-  return (
-    <Stack gap="0" component="nav" aria-label={t('shell.modules.tasks')}>
-      <NavLink
-        component={Link}
-        to={RoutePath.TODAY}
-        active={!notesActive}
-        label={t('shell.modules.tasks')}
-      />
-      <NavLink
-        component={Link}
-        to={NoteRoutePath.NOTES}
-        active={notesActive}
-        label={t('shell.modules.notes')}
-      />
-    </Stack>
   )
 }
 
@@ -179,10 +158,7 @@ export function DesktopSidebar({ pathname }: { readonly pathname: string }): Rea
   const notesActive = pathname.startsWith(NoteRoutePath.NOTES)
   return (
     <Stack h="100%" gap="sm">
-      <div className={styles.brand}>
-        <BrandMark />
-      </div>
-      <ModuleNavigation pathname={pathname} />
+      <ModuleSwitcher pathname={pathname} />
       {notesActive ? <NotesNav pathname={pathname} /> : <TaskNavigation pathname={pathname} />}
       <GlobalNavigation pathname={pathname} />
     </Stack>

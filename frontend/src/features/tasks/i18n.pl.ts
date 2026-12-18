@@ -88,7 +88,6 @@ export const plTasks = {
     heading: 'Dziś',
     quickLabel: 'Tytuł nowego zadania',
     quickPlaceholder: 'Tytuł zadania na dziś…',
-    add: 'Dodaj',
     addError: 'Nie udało się dodać zadania.',
     overdue: 'Przeterminowane',
     dueToday: 'Dziś',

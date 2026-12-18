@@ -10,6 +10,7 @@ import { ATTACHMENT_1, createAttachmentApi, FILES_PATH } from './noteAttachments
 import { createNotesApi, NOTE_1_ID, NOTE_ARCHIVED_ID, NOTES_PATH } from './notesApi'
 import { renderApp } from './renderApp'
 import { DESKTOP_WIDTH, viewport } from './viewport'
+import { findNoteEditor } from './noteEditor'
 
 const ATTACHMENTS_URL = `${NOTES_PATH}/${NOTE_1_ID}/attachments`
 
@@ -39,7 +40,7 @@ function pickFile(input: HTMLElement, file: File): void {
 
 async function openDetail(title: string): Promise<void> {
   fireEvent.click(await screen.findByText(title))
-  await screen.findByRole('heading', { level: 2, name: new RegExp(title) })
+  await findNoteEditor(title)
 }
 
 function attachmentResponder(
@@ -170,7 +171,7 @@ describe('attachments of an archived note', () => {
     renderApp('/notes')
     fireEvent.click(await screen.findByRole('radio', { name: 'Archiwalne' }))
     fireEvent.click(await screen.findByText('Stary plan'))
-    await screen.findByRole('heading', { level: 2, name: /Stary plan/ })
+    await findNoteEditor('Stary plan')
 
     expect(await screen.findByText('paragon-zakupy.pdf')).toBeTruthy()
     const add = screen.getByRole<HTMLButtonElement>('button', { name: 'Dodaj załącznik' })
@@ -188,14 +189,16 @@ describe('attachments in the note editor', () => {
     mockApi(api.respond)
     renderApp('/notes')
     await openDetail('Plan na kwartał')
-    fireEvent.click(screen.getByRole('button', { name: 'Edytuj' }))
 
     expect(await screen.findByText('paragon-zakupy.pdf')).toBeTruthy()
     const attachments = screen.getByTestId('attachments')
     const save = screen.getByRole('button', { name: 'Zapisz zmiany' })
     const position = attachments.compareDocumentPosition(save)
     expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(attachments.parentElement?.nextElementSibling?.textContent).toContain('Anuluj')
+    expect(
+      attachments.compareDocumentPosition(screen.getByRole('button', { name: 'Anuluj' })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
   })
 })
 
@@ -210,7 +213,6 @@ describe('closing the note editor during an upload', () => {
     })
     renderApp('/notes')
     await openDetail('Plan na kwartał')
-    fireEvent.click(screen.getByRole('button', { name: 'Edytuj' }))
     await screen.findByRole('textbox', { name: 'Tytuł' })
 
     pickFile(addInput(), new File(['x'], 'notatka.txt', { type: 'text/plain' }))

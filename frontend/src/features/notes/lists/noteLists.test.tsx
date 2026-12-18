@@ -15,6 +15,7 @@ import {
 } from '../../../test/notesApi'
 import { renderApp } from '../../../test/renderApp'
 import { DESKTOP_WIDTH, PHONE_WIDTH, viewport } from '../../../test/viewport'
+import { findNoteEditor } from '../../../test/noteEditor'
 
 beforeEach(async () => {
   await i18n.changeLanguage(Language.PL)
@@ -157,7 +158,7 @@ function sentBody(requests: readonly ApiRequest[], method: string): unknown {
 
 async function openMoveDialog(title: string): Promise<HTMLElement> {
   fireEvent.click(await screen.findByText(title))
-  await screen.findByRole('heading', { level: 2, name: title })
+  await findNoteEditor(title)
   const menus = screen.getAllByRole('button', { name: `Akcje notatki „${title}”` })
   const menu = menus[menus.length - 1]
   if (menu !== undefined) {
@@ -211,8 +212,8 @@ describe('choosing a list for a new note', () => {
     fireEvent.change(await screen.findByRole('textbox', { name: 'Treść' }), {
       target: { value: 'Notatka z wyborem listy' },
     })
-    fireEvent.click(screen.getByRole('combobox', { name: 'Lista' }))
-    fireEvent.click(await screen.findByRole('option', { name: 'Dom' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Lista:/ }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Dom' }))
     fireEvent.click(screen.getByRole('button', { name: 'Utwórz notatkę' }))
     await waitFor(() => {
       expect(

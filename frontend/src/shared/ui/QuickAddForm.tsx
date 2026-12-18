@@ -1,22 +1,23 @@
 import { Button, Text, TextInput } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import { TASK_CREATE_REQUEST_TITLE_MAX_LENGTH } from '../../../shared/api/generated/limits'
-import styles from '../screens.module.css'
-import type { QuickAddModel } from '../today/useQuickAdd'
+import type { QuickAddModel } from './quickAdd'
+import styles from './page.module.css'
 
-interface QuickAddFormProps {
-  readonly add: QuickAddModel
+interface QuickAddFormProps<Request> {
+  readonly add: QuickAddModel<Request>
   readonly label: string
   readonly placeholder: string
   readonly errorText: string
+  readonly maxLength: number
+  readonly retryLabel: string
 }
 
-function QuickAddFailure({
+function QuickAddFailure<Request>({
   add,
   errorText,
-}: Pick<QuickAddFormProps, 'add' | 'errorText'>): ReactElement | null {
-  const { t } = useTranslation()
+  retryLabel,
+}: Pick<QuickAddFormProps<Request>, 'add' | 'errorText' | 'retryLabel'>): ReactElement | null {
   const { failed } = add
   if (failed === undefined) {
     return null
@@ -31,19 +32,21 @@ function QuickAddFailure({
           add.retry(failed)
         }}
       >
-        {t('tasks.retry')}
+        {retryLabel}
       </Button>
     </Text>
   )
 }
 
-/** The quick add of the mockup: a title field and "Dodaj"; screens differ only in texts. */
-export function QuickAddForm({
+/** The quick add of the mockup: one field and "Dodaj"; screens differ only in texts. */
+export function QuickAddForm<Request>({
   add,
   label,
   placeholder,
   errorText,
-}: QuickAddFormProps): ReactElement {
+  maxLength,
+  retryLabel,
+}: QuickAddFormProps<Request>): ReactElement {
   const { t } = useTranslation()
   return (
     <>
@@ -51,7 +54,7 @@ export function QuickAddForm({
         <TextInput
           className={styles.quickInput}
           value={add.title}
-          maxLength={TASK_CREATE_REQUEST_TITLE_MAX_LENGTH}
+          maxLength={maxLength}
           aria-label={label}
           placeholder={placeholder}
           onChange={(event) => {
@@ -65,10 +68,10 @@ export function QuickAddForm({
           loading={add.pending}
           disabled={add.title.trim() === ''}
         >
-          {t('tasks.today.add')}
+          {t('common.add')}
         </Button>
       </form>
-      <QuickAddFailure add={add} errorText={errorText} />
+      <QuickAddFailure add={add} errorText={errorText} retryLabel={retryLabel} />
     </>
   )
 }

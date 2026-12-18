@@ -105,6 +105,8 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
     notatki i dopisuje się do treści po poprzednim.
 - Dopisywanie, edycja i nowa notatka to trzy osobne akcje; UI zawsze jasno mówi, która jest
   wykonywana.
+- „Doklej” przyjmuje tekst wpisany w polu albo od razu dopisuje zawartość schowka. Gdy
+  przeglądarka nie pozwala odczytać schowka, przycisk schowka jest wyłączony z wyjaśnieniem.
 
 ## 5. Wyszukiwanie
 

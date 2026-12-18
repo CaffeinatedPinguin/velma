@@ -2,42 +2,6 @@
   width: 100%;
 }
 
-/* The title block and the optional switch share a row on desktop; the phone
-   gives the switch its own row below the title (mockup task-list.html). */
-.screenHeader {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.25rem var(--mantine-spacing-sm);
-  align-items: center;
-}
-
-.screenHeaderTitle {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 0.625rem;
-  min-width: 0;
-}
-
-.screenHeaderMeta {
-  color: var(--app-color-text-muted);
-  font-size: 0.8125rem;
-}
-
-.screenHeaderAction {
-  justify-self: end;
-}
-
-.quickAdd {
-  display: flex;
-  align-items: center;
-  gap: var(--mantine-spacing-sm);
-}
-
-.quickInput {
-  flex: 1;
-}
-
 /* One card per group: a header strip with the count, then the rows. */
 .group {
   overflow: hidden;
@@ -363,37 +327,7 @@
   border-bottom: 1px solid var(--app-color-border-soft);
 }
 
-.empty {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mantine-spacing-xs);
-  padding: var(--mantine-spacing-lg);
-  border: 1px solid var(--app-color-border-soft);
-  border-radius: var(--app-radius-card);
-  background: var(--app-color-surface);
-  text-align: center;
-}
-
 @media (max-width: 47.99em) {
-  /* The title line becomes the sticky top bar, so its wrapper takes no box. */
-  .screenHeader {
-    display: contents;
-  }
-
-  .screenHeaderTitle {
-    flex-wrap: nowrap;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .screenHeaderAction {
-    justify-self: stretch;
-  }
-
-  .quickSubmit {
-    display: none;
-  }
-
   /* The phone row has two tight lines under the title: the title block itself
      is centred vertically and the metadata line starts at the title's left
      edge with the priority mark first. Fixed block padding keeps the text off
@@ -464,10 +398,6 @@
 
   .skeletonRow {
     min-height: 3.5rem;
-  }
-
-  .quickInput input {
-    font-size: var(--app-type-field-touch-size);
   }
 }
 

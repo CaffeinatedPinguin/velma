@@ -1,132 +1,80 @@
 import { useReducer, useState } from 'react'
 import type { NoteResponse } from '../../../shared/api/generated/types'
-import type { AppendHighlight } from './NoteDetail'
 
-const SwitchKind = { EDIT: 'edit', CREATE: 'create' } as const
-type SwitchKind = (typeof SwitchKind)[keyof typeof SwitchKind]
+export interface AppendHighlight {
+  readonly noteId: string
+  readonly start: number
+  readonly fragmentLength: number
+}
 
-type SwitchTarget =
-  | { readonly kind: typeof SwitchKind.EDIT; readonly note: NoteResponse }
-  | { readonly kind: typeof SwitchKind.CREATE }
+interface ModeState {
+  readonly openId: string | null
+  readonly pendingId: string | null
+  readonly dirty: boolean
+}
 
 const ModeActionType = {
-  EDIT: 'edit',
-  CREATE: 'create',
-  STOP_EDIT: 'stopEdit',
-  STOP_CREATE: 'stopCreate',
+  OPEN: 'open',
+  CLOSE: 'close',
   DIRTY: 'dirty',
   CANCEL_SWITCH: 'cancelSwitch',
   CONFIRM_SWITCH: 'confirmSwitch',
 } as const
-type ModeActionType = (typeof ModeActionType)[keyof typeof ModeActionType]
 
 type ModeAction =
-  | { readonly type: typeof ModeActionType.EDIT; readonly note: NoteResponse }
-  | { readonly type: typeof ModeActionType.CREATE }
-  | { readonly type: typeof ModeActionType.STOP_EDIT }
-  | { readonly type: typeof ModeActionType.STOP_CREATE }
+  | { readonly type: typeof ModeActionType.OPEN; readonly id: string }
+  | { readonly type: typeof ModeActionType.CLOSE }
   | { readonly type: typeof ModeActionType.DIRTY; readonly dirty: boolean }
   | { readonly type: typeof ModeActionType.CANCEL_SWITCH }
   | { readonly type: typeof ModeActionType.CONFIRM_SWITCH }
 
-interface ModeState {
-  readonly editingNote: NoteResponse | null
-  readonly creating: boolean
-  readonly pending: SwitchTarget | null
-  readonly dirty: boolean
+function opened(openId: string | null): ModeState {
+  return { openId, pendingId: null, dirty: false }
 }
 
-const EMPTY_MODE_STATE: ModeState = {
-  editingNote: null,
-  creating: false,
-  pending: null,
-  dirty: false,
-}
-
-function applyTarget(target: SwitchTarget): ModeState {
-  return {
-    editingNote: target.kind === SwitchKind.EDIT ? target.note : null,
-    creating: target.kind === SwitchKind.CREATE,
-    pending: null,
-    dirty: false,
+// Opening another note over a changed draft asks first, like the task editor.
+function modeReducer(state: ModeState, action: ModeAction): ModeState {
+  switch (action.type) {
+    case ModeActionType.OPEN:
+      if (state.openId === action.id) {
+        return state
+      }
+      return state.dirty ? { ...state, pendingId: action.id } : opened(action.id)
+    case ModeActionType.CLOSE:
+      return opened(null)
+    case ModeActionType.DIRTY:
+      return state.dirty === action.dirty ? state : { ...state, dirty: action.dirty }
+    case ModeActionType.CANCEL_SWITCH:
+      return { ...state, pendingId: null }
+    case ModeActionType.CONFIRM_SWITCH:
+      return state.pendingId === null ? state : opened(state.pendingId)
   }
-}
-
-function requestTarget(state: ModeState, target: SwitchTarget): ModeState {
-  if (target.kind === SwitchKind.EDIT && state.editingNote?.id === target.note.id) {
-    return state
-  }
-  if (target.kind === SwitchKind.CREATE && state.creating) {
-    return state
-  }
-  if ((state.creating || state.editingNote !== null) && state.dirty) {
-    return { ...state, pending: target }
-  }
-  return applyTarget(target)
-}
-
-function noteSwitchReducer(state: ModeState, action: ModeAction): ModeState {
-  if (action.type === ModeActionType.EDIT) {
-    return requestTarget(state, { kind: SwitchKind.EDIT, note: action.note })
-  }
-  if (action.type === ModeActionType.CREATE) {
-    return requestTarget(state, { kind: SwitchKind.CREATE })
-  }
-  if (action.type === ModeActionType.CANCEL_SWITCH) {
-    return state.pending === null ? state : { ...state, pending: null }
-  }
-  if (action.type === ModeActionType.CONFIRM_SWITCH) {
-    return state.pending === null ? state : applyTarget(state.pending)
-  }
-  return state
-}
-
-function modeStateReducer(state: ModeState, action: ModeAction): ModeState {
-  if (action.type === ModeActionType.STOP_EDIT) {
-    return { ...state, editingNote: null, pending: null, dirty: false }
-  }
-  if (action.type === ModeActionType.STOP_CREATE) {
-    return { ...state, creating: false, pending: null, dirty: false }
-  }
-  if (action.type === ModeActionType.DIRTY) {
-    return state.dirty === action.dirty ? state : { ...state, dirty: action.dirty }
-  }
-  return noteSwitchReducer(state, action)
 }
 
 export interface NoteEditorModeState {
-  readonly editingNote: NoteResponse | null
-  readonly creating: boolean
+  readonly openId: string | null
   readonly pendingSwitch: boolean
+  readonly open: (id: string) => void
+  readonly close: () => void
   readonly setDirty: (dirty: boolean) => void
-  readonly startEdit: (note: NoteResponse) => void
-  readonly startCreate: () => void
-  readonly stopEdit: () => void
-  readonly stopCreate: () => void
   readonly cancelSwitch: () => void
   readonly confirmSwitch: () => void
 }
 
-export function useNoteEditorModes(): NoteEditorModeState {
-  const [state, dispatch] = useReducer(modeStateReducer, EMPTY_MODE_STATE)
+/** Which note the inspector shows and whether its draft blocks a switch. */
+export function useNoteEditorModes(initialId: string | null): NoteEditorModeState {
+  const [state, dispatch] = useReducer(modeReducer, initialId, opened)
   return {
-    editingNote: state.editingNote,
-    creating: state.creating,
-    pendingSwitch: state.pending !== null,
+    openId: state.openId,
+    pendingSwitch: state.pendingId !== null,
+    open: (id) => {
+      dispatch({ type: ModeActionType.OPEN, id })
+    },
+    close: () => {
+      dispatch({ type: ModeActionType.CLOSE })
+    },
     setDirty: (dirty) => {
       dispatch({ type: ModeActionType.DIRTY, dirty })
-    },
-    startEdit: (note) => {
-      dispatch({ type: ModeActionType.EDIT, note })
-    },
-    startCreate: () => {
-      dispatch({ type: ModeActionType.CREATE })
-    },
-    stopEdit: () => {
-      dispatch({ type: ModeActionType.STOP_EDIT })
-    },
-    stopCreate: () => {
-      dispatch({ type: ModeActionType.STOP_CREATE })
     },
     cancelSwitch: () => {
       dispatch({ type: ModeActionType.CANCEL_SWITCH })
@@ -180,11 +128,4 @@ export function useNoteOverlays(): NoteOverlayState {
     setHighlight,
     setActionError,
   }
-}
-
-export function useSelectedNote(
-  initialId: string | null = null,
-): readonly [string | null, (id: string | null) => void] {
-  const [selectedId, setSelectedId] = useState<string | null>(initialId)
-  return [selectedId, setSelectedId] as const
 }

@@ -3,7 +3,9 @@ import type { KeyboardEvent, ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { NoteAppendResponse, NoteResponse } from '../../../shared/api/generated/types'
 import styles from '../notes.module.css'
+import { ClipboardAppendButton } from './ClipboardAppendButton'
 import { useAppendAction } from './useAppendAction'
+import type { AppendAction } from './useAppendAction'
 
 interface NoteAppendFormProps {
   readonly note: NoteResponse
@@ -49,9 +51,14 @@ function isSubmitShortcut(event: KeyboardEvent<HTMLTextAreaElement>): boolean {
   return event.key === 'Enter' && (event.ctrlKey || event.metaKey)
 }
 
-export function NoteAppendForm({ note, onCancel, onAppended }: NoteAppendFormProps): ReactElement {
+interface FragmentFieldProps {
+  readonly action: AppendAction
+  readonly onCancel: () => void
+}
+
+/** Ctrl+Enter appends and Escape leaves the composer. */
+function FragmentField({ action, onCancel }: FragmentFieldProps): ReactElement {
   const { t } = useTranslation()
-  const action = useAppendAction({ note, onAppended })
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
     if (event.nativeEvent.isComposing) {
       return
@@ -67,17 +74,24 @@ export function NoteAppendForm({ note, onCancel, onAppended }: NoteAppendFormPro
     }
   }
   return (
+    <Textarea
+      label={t('notes.append.fragmentLabel')}
+      placeholder={t('notes.append.fragmentPlaceholder')}
+      value={action.text}
+      readOnly={action.pending}
+      onChange={(event) => {
+        action.setText(event.currentTarget.value)
+      }}
+      onKeyDown={onKeyDown}
+    />
+  )
+}
+
+export function NoteAppendForm({ note, onCancel, onAppended }: NoteAppendFormProps): ReactElement {
+  const action = useAppendAction({ note, onAppended })
+  return (
     <Stack gap="sm">
-      <Textarea
-        label={t('notes.append.fragmentLabel')}
-        placeholder={t('notes.append.fragmentPlaceholder')}
-        value={action.text}
-        readOnly={action.pending}
-        onChange={(event) => {
-          action.setText(event.currentTarget.value)
-        }}
-        onKeyDown={onKeyDown}
-      />
+      <FragmentField action={action} onCancel={onCancel} />
       <AppendFooter
         blank={action.blank}
         tooLong={action.tooLong}
@@ -85,6 +99,11 @@ export function NoteAppendForm({ note, onCancel, onAppended }: NoteAppendFormPro
         failed={action.failed}
         pending={action.pending}
         onSubmit={action.submit}
+      />
+      <ClipboardAppendButton
+        hasText={action.text !== ''}
+        pending={action.pending}
+        onText={action.submitText}
       />
     </Stack>
   )

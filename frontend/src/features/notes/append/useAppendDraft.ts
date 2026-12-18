@@ -5,6 +5,8 @@ export interface AppendDraft {
   readonly text: string
   readonly requestId: string
   readonly setText: (next: string) => void
+  /** Puts a ready text into the draft and returns its key, to send it at once. */
+  readonly load: (next: string) => string
   readonly reset: () => void
 }
 
@@ -30,6 +32,11 @@ export function useAppendDraft(): AppendDraft {
       setState((current) =>
         current.text === next ? current : { text: next, requestId: newAppendRequestId() },
       )
+    },
+    load: (next) => {
+      const requestId = newAppendRequestId()
+      setState({ text: next, requestId })
+      return requestId
     },
     reset: () => {
       setState(emptyState())
