@@ -1,0 +1,1099 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Makieta: płatności — metody płatności (etap 5a, szkic)</title>
+    <style>
+      /* Tokeny: docs/specs/theme.md. Lista metod i formularz zależny od typu; użyta w historii blokuje 4 cyfry i ważność. */
+      .t-dark {
+        --page: #121316;
+        --surface: #1B1B1F;
+        --raised: #232328;
+        --subtle: #17171B;
+        --sidebar: #18191D;
+        --heading: #EDEDF1;
+        --body: #C6C6CE;
+        --muted: #93939F;
+        --soft: #2D2D34;
+        --border: #74747F;
+        --chip: #26272E;
+        --accent: #7367F0;
+        --accent-text: #8E84F5;
+        --primary: #665AD8;
+        --on-primary: #FFFFFF;
+        --selected: rgba(115, 103, 240, 0.12);
+        --danger: #FF8586;
+        --danger-bg: rgba(244, 63, 94, 0.16);
+        --warning: #F59E0B;
+        --warning-bg: rgba(245, 158, 11, 0.16);
+        --up: #10B981;
+        --up-bg: rgba(16, 185, 129, 0.16);
+        --focus: #8E84F5;
+        --scrim: rgba(0, 0, 0, 0.56);
+      }
+      .t-light {
+        --page: #F6F6F8;
+        --surface: #FFFFFF;
+        --raised: #FFFFFF;
+        --subtle: #F1F1F4;
+        --sidebar: #FBFBFC;
+        --heading: #1C1C23;
+        --body: #3D3D48;
+        --muted: #62626F;
+        --soft: #E3E3E9;
+        --border: #8A8A97;
+        --chip: #EEF0F4;
+        --accent: #7367F0;
+        --accent-text: #5B4FD3;
+        --primary: #665AD8;
+        --on-primary: #FFFFFF;
+        --selected: rgba(115, 103, 240, 0.08);
+        --danger: #B22F31;
+        --danger-bg: #FEE2E2;
+        --warning: #854D0E;
+        --warning-bg: #FEF3C7;
+        --up: #166534;
+        --up-bg: #DCFCE7;
+        --focus: #5B4FD3;
+        --scrim: rgba(16, 16, 24, 0.32);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 24px;
+        background: #e9e9ee;
+        font:
+          14px/20px Geist,
+          Inter,
+          "Segoe UI",
+          sans-serif;
+        color: #1c1c23;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0 0 4px;
+      }
+      .note {
+        color: #444;
+        margin: 0 0 20px;
+        max-width: 1080px;
+      }
+      .lbl {
+        font-weight: 600;
+        margin: 0 0 8px;
+        color: #333;
+      }
+      .frame {
+        border: 1px solid #c9c9d1;
+        border-radius: 10px;
+        overflow: hidden;
+        background: var(--page);
+        color: var(--body);
+        position: relative;
+        margin-bottom: 24px;
+      }
+      .t-dark.frame,
+      .t-dark.phone {
+        border-color: #000;
+      }
+      .desk {
+        height: 700px;
+      }
+      .phones {
+        display: flex;
+        gap: 24px;
+        flex-wrap: wrap;
+        align-items: flex-start;
+      }
+      .phone {
+        width: 390px;
+        height: 820px;
+        position: relative;
+        overflow: hidden;
+        background: var(--page);
+        color: var(--body);
+        border: 1px solid #c9c9d1;
+        border-radius: 24px;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      .seg span:focus-visible,
+      [role="switch"]:focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+      }
+      .app {
+        display: grid;
+        grid-template-columns: 240px 1fr;
+        height: 100%;
+      }
+      .side {
+        background: var(--sidebar);
+        border-right: 1px solid var(--soft);
+        padding: 12px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        overflow: hidden;
+      }
+      .brandbtn {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 44px;
+        padding: 0 10px;
+        border-radius: 8px;
+        background: var(--subtle);
+        border: 1px solid var(--soft);
+        margin-bottom: 10px;
+        color: var(--heading);
+        font-weight: 600;
+      }
+      .logo {
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        background: var(--accent);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 13px;
+      }
+      .nav {
+        height: 34px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 10px;
+        border-radius: 6px;
+        color: var(--body);
+        font-size: 14px;
+      }
+      .nav.on {
+        background: var(--selected);
+        color: var(--accent-text);
+        font-weight: 600;
+      }
+      .sec {
+        font:
+          600 11px/16px "JetBrains Mono",
+          Consolas,
+          monospace;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        margin: 14px 10px 6px;
+      }
+      .side .foot {
+        margin-top: auto;
+        border-top: 1px solid var(--soft);
+        padding-top: 8px;
+      }
+      .main {
+        display: grid;
+        grid-template-rows: 56px 1fr;
+        min-width: 0;
+        min-height: 0;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--soft);
+        background: var(--surface);
+      }
+      .search {
+        flex: 0 1 420px;
+        height: 34px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--page);
+        display: flex;
+        align-items: center;
+        padding: 0 10px;
+        color: var(--muted);
+        font-size: 13px;
+        margin-left: auto;
+      }
+      .btn {
+        height: 32px;
+        padding: 0 12px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--heading);
+        font-weight: 500;
+        font-size: 13px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        white-space: nowrap;
+      }
+      .btn.primary {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--on-primary);
+      }
+      .btn.ghost {
+        border-color: transparent;
+        color: var(--accent-text);
+      }
+      .btn.danger {
+        border-color: var(--danger);
+        color: var(--danger);
+      }
+      .btn[disabled] {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .body {
+        padding: 18px 20px;
+        overflow: hidden;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .ph {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .ph h2 {
+        margin: 0;
+        font-size: 20px;
+        color: var(--heading);
+      }
+      .ph .btn {
+        margin-left: auto;
+        height: 36px;
+      }
+      .split {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 440px;
+        gap: 14px;
+        min-height: 0;
+        flex: 1;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--soft);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      .mrow {
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr) auto;
+        gap: 10px;
+        align-items: center;
+        padding: 11px 14px;
+        border-top: 1px solid var(--soft);
+      }
+      .mrow:first-child {
+        border-top: 0;
+      }
+      .mrow.on {
+        background: var(--selected);
+      }
+      .mico {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        background: var(--chip);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--accent-text);
+        font-weight: 700;
+        font-size: 13px;
+      }
+      .mrow b {
+        color: var(--heading);
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .mrow small {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        font-weight: 600;
+        border-radius: 999px;
+        padding: 1px 8px;
+        white-space: nowrap;
+      }
+      .tag.ok {
+        color: var(--up);
+        background: var(--up-bg);
+      }
+      .tag.warn {
+        color: var(--warning);
+        background: var(--warning-bg);
+      }
+      .tag.off {
+        color: var(--muted);
+        background: var(--chip);
+      }
+      .form {
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+      }
+      .form h3 {
+        margin: 0;
+        font-size: 16px;
+        color: var(--heading);
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .field > label,
+      .field > .lab {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--heading);
+      }
+      .inp {
+        height: 36px;
+        width: 100%;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--page);
+        color: var(--heading);
+        padding: 0 10px;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .inp[aria-disabled="true"] {
+        background: var(--subtle);
+        color: var(--body);
+      }
+      .inp.err {
+        border-color: var(--danger);
+      }
+      .inp input {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        background: transparent;
+        font-size: 14px;
+        color: var(--heading);
+      }
+      .inp input:focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+      }
+      .help {
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 17px;
+      }
+      .errt {
+        color: var(--danger);
+        font-size: 12px;
+      }
+      .seg {
+        display: flex;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        overflow: hidden;
+      }
+      .seg span {
+        flex: 1;
+        min-height: 34px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 4px 6px;
+        gap: 5px;
+        font-size: 12px;
+        color: var(--body);
+        background: var(--surface);
+      }
+      .seg span.on {
+        background: var(--selected);
+        color: var(--accent-text);
+        font-weight: 600;
+      }
+      .alert {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+        padding: 9px 11px;
+        border-radius: 8px;
+        background: var(--danger-bg);
+        color: var(--danger);
+        font-size: 12px;
+        line-height: 17px;
+      }
+      .okbox {
+        padding: 9px 11px;
+        border-radius: 8px;
+        background: var(--subtle);
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 17px;
+      }
+      .typegrid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .typecard {
+        background: var(--surface);
+        border: 1px solid var(--soft);
+        border-radius: 8px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .typecard h3 {
+        margin: 0;
+        font-size: 13px;
+        color: var(--heading);
+      }
+      .states {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-bottom: 24px;
+      }
+      .statebox {
+        background: #fff;
+        border: 1px solid #c9c9d1;
+        border-radius: 8px;
+        padding: 12px 14px;
+        color: #1c1c23;
+        font-size: 13px;
+        line-height: 19px;
+      }
+      .statebox b {
+        display: block;
+        margin-bottom: 4px;
+      }
+      /* Telefon */
+      .status {
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 22px;
+        font-size: 13px;
+        color: var(--heading);
+        font-weight: 600;
+      }
+      .ptop {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 16px 10px;
+      }
+      .ptop h2 {
+        margin: 0;
+        font-size: 22px;
+        color: var(--heading);
+      }
+      .ptop .btn {
+        margin-left: auto;
+        height: 44px;
+      }
+      .pmrow {
+        min-height: 68px;
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr) auto;
+        gap: 10px;
+        align-items: center;
+        padding: 10px 16px;
+        border-top: 1px solid var(--soft);
+        background: var(--surface);
+      }
+      .pmrow b {
+        color: var(--heading);
+        font-size: 15px;
+      }
+      .pmrow small {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .psheet {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 64px;
+        background: var(--surface);
+        border-top: 1px solid var(--soft);
+        border-radius: 16px 16px 0 0;
+        padding: 10px 16px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.3);
+      }
+      .psheet .grab {
+        width: 36px;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--border);
+        margin: 0 auto 2px;
+      }
+      .psheet h3 {
+        margin: 0;
+        font-size: 18px;
+        color: var(--heading);
+      }
+      .pform {
+        padding: 12px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+      }
+      .pform .inp {
+        height: 46px;
+        font-size: 16px;
+      }
+      .pform .inp input {
+        font-size: 16px;
+      }
+      .pform .seg span {
+        min-height: 44px;
+      }
+      .phone .btn {
+        height: 44px;
+      }
+      .phone .inp {
+        height: 44px;
+        font-size: 16px;
+      }
+      .phone .inp input {
+        font-size: 16px;
+      }
+      .phone .seg span {
+        min-height: 44px;
+      }
+      .pfoot {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 110px;
+        padding: 14px 16px 40px;
+        display: flex;
+        gap: 10px;
+        background: var(--surface);
+        border-top: 1px solid var(--soft);
+      }
+      .pfoot .btn {
+        flex: 1;
+        height: 48px;
+        font-size: 15px;
+      }
+      .pbar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 64px;
+        background: var(--sidebar);
+        border-top: 1px solid var(--soft);
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+      }
+      .pbar span {
+        width: 96px;
+        height: 44px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .pbar .on {
+        color: var(--accent-text);
+        font-weight: 600;
+      }
+      .pbar .addb {
+        width: 44px;
+        height: 44px;
+        border-radius: 22px;
+        background: var(--primary);
+        color: var(--on-primary);
+        font-size: 22px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Płatności — metody płatności: lista i formularze per typ (etap 5a)</h1>
+    <p class="note">
+      Lista metod z typami Karta / Konto bankowe / PayPal / Gotówka / Inne oraz formularz zależny od
+      typu: karta ma nazwę, ostatnie 4 cyfry i ważność; konto — bank; PayPal — e-mail; gotówka i
+      inne — nazwę (i opcjonalny opis). Metoda użyta w historii rozliczeń blokuje zmianę czterech
+      cyfr i daty ważności (409). Skasowanie używanej metody oznacza wycofanie: znika z wyboru,
+      historia zostaje. Formularz karty pokazuje przypomnienie CARD_EXPIRY: dziedziczenie z
+      ustawień, własne 0 dni albo wyłączenie. Kwoty w formacie „1 234,56 PLN”. Tekst PL.
+    </p>
+
+    <p class="lbl">
+      1. Desktop, ciemny: lista metod i formularz karty z przypomnieniem CARD_EXPIRY
+    </p>
+    <div class="frame desk t-dark">
+      <div class="app">
+        <aside class="side">
+          <div class="brandbtn">
+            <span class="logo">V</span>Velma
+            <span style="margin-left: auto; color: var(--muted); font-weight: 400">▾ Płatności</span>
+          </div>
+          <nav class="nav"><span>▦</span>Pulpit</nav>
+          <nav class="nav"><span>▤</span>Usługi</nav>
+          <nav class="nav on" aria-current="page"><span>▭</span>Metody płatności</nav>
+          <nav class="nav"><span>◷</span>Ustawienia przypomnień</nav>
+          <div class="sec">Ogólne</div>
+          <nav class="nav"><span>◇</span>Tagi</nav>
+          <nav class="nav"><span>⚙</span>Ustawienia</nav>
+        </aside>
+        <div class="main">
+          <header class="top">
+            <div class="search">Szukaj usług, notatek, tagów…</div>
+            <button class="btn primary">+ Dodaj</button>
+          </header>
+          <div class="body">
+            <div class="ph">
+              <h2>Metody płatności</h2>
+              <button class="btn primary">+ Nowa metoda</button>
+            </div>
+            <div class="split">
+              <div class="card" aria-label="Lista metod płatności">
+                <div class="mrow on">
+                  <span class="mico">▭</span>
+                  <div>
+                    <b>Karta firmowa</b>
+                    <small>Karta · •••• 4821 · ważna do 04/2027</small>
+                  </div>
+                  <span class="tag ok">● Aktywna</span>
+                </div>
+                <div class="mrow">
+                  <span class="mico">▤</span>
+                  <div>
+                    <b>Konto domowe</b>
+                    <small>Konto bankowe · Bank Przykładowy</small>
+                  </div>
+                  <span class="tag ok">● Aktywna</span>
+                </div>
+                <div class="mrow">
+                  <span class="mico">P</span>
+                  <div>
+                    <b>PayPal osobisty</b>
+                    <small>PayPal · jan@example.com</small>
+                  </div>
+                  <span class="tag ok">● Aktywna</span>
+                </div>
+                <div class="mrow">
+                  <span class="mico">✦</span>
+                  <div>
+                    <b>Gotówka</b>
+                    <small>Gotówka · płatność przy odbiorze</small>
+                  </div>
+                  <span class="tag ok">● Aktywna</span>
+                </div>
+                <div class="mrow">
+                  <span class="mico">…</span>
+                  <div>
+                    <b>Bony podarunkowe</b>
+                    <small>Inne · zbliżeniowe i kupony</small>
+                  </div>
+                  <span class="tag ok">● Aktywna</span>
+                </div>
+                <div class="mrow">
+                  <span class="mico">▭</span>
+                  <div>
+                    <b>Stara karta</b>
+                    <small>Karta · •••• 1002 · ważna do 01/2026 · wycofana</small>
+                  </div>
+                  <span class="tag off">■ Wycofana</span>
+                </div>
+              </div>
+              <section class="card form" aria-label="Formularz karty">
+                <div style="display: flex; align-items: center; gap: 8px">
+                  <h3>Edytuj metodę — karta</h3>
+                  <button class="btn ghost" style="margin-left: auto" aria-label="Więcej akcji">
+                    ···
+                  </button>
+                </div>
+                <div class="field">
+                  <label for="cname">Nazwa</label>
+                  <div class="inp"><input id="cname" value="Karta firmowa" /></div>
+                  <span class="help">1–120 znaków.</span>
+                </div>
+                <div class="seg" role="radiogroup" aria-label="Typ metody">
+                  <span class="on" role="radio" aria-checked="true">Karta</span>
+                  <span role="radio" aria-checked="false">Konto bankowe</span>
+                  <span role="radio" aria-checked="false">PayPal</span>
+                  <span role="radio" aria-checked="false">Gotówka</span>
+                  <span role="radio" aria-checked="false">Inne</span>
+                </div>
+                <div class="field">
+                  <label for="c4">Ostatnie 4 cyfry</label>
+                  <div class="inp"><input id="c4" value="4821" /></div>
+                  <span class="help">Dokładnie cztery cyfry.</span>
+                </div>
+                <div class="field">
+                  <label for="cexp">Ważność (miesiąc/rok)</label>
+                  <div class="inp"><input id="cexp" value="04/2027" /></div>
+                </div>
+                <div class="field">
+                  <span class="lab">Przypomnienie o końcu ważności karty (CARD_EXPIRY)</span>
+                  <div class="seg" role="radiogroup" aria-label="Ustawienie CARD_EXPIRY">
+                    <span class="on" role="radio" aria-checked="true">Dziedzicz z ustawień</span>
+                    <span role="radio" aria-checked="false">Własne dni 0–365</span>
+                    <span role="radio" aria-checked="false">Wyłączone</span>
+                  </div>
+                  <span class="help"
+                    >Dziedziczy ustawienie osoby: obecnie wyłączone. Własne dni (także 0 dni — w
+                    dniu wygaśnięcia) albo wyłączenie tylko dla tej karty.</span
+                  >
+                </div>
+                <div style="display: flex; gap: 8px; justify-content: flex-end">
+                  <button class="btn ghost">Anuluj</button>
+                  <button class="btn primary">Zapisz zmiany</button>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="lbl">
+      2. Desktop, jasny: metoda użyta w historii (blokada 4 cyfr i ważności) oraz wycofana metoda
+    </p>
+    <div class="frame desk t-light" style="height: 680px">
+      <div class="app">
+        <aside class="side">
+          <div class="brandbtn"><span class="logo">V</span>Velma▾ Płatności</div>
+          <nav class="nav">Pulpit</nav>
+          <nav class="nav">Usługi</nav>
+          <nav class="nav on" aria-current="page">Metody płatności</nav>
+          <nav class="nav">Ustawienia przypomnień</nav>
+          <div class="sec">Ogólne</div>
+          <nav class="nav">Tagi</nav>
+          <nav class="nav">Ustawienia</nav>
+        </aside>
+        <div class="main">
+          <header class="top">
+            <div class="search">Szukaj usług, notatek, tagów…</div>
+            <button class="btn primary">+ Dodaj</button>
+          </header>
+          <div class="body">
+            <div class="ph">
+              <h2>Metody płatności</h2>
+              <button class="btn primary">+ Nowa metoda</button>
+            </div>
+            <div class="split">
+              <div class="card" aria-label="Metody z historią i wycofane">
+                <div class="mrow on">
+                  <span class="mico">▭</span>
+                  <div>
+                    <b>Karta firmowa</b>
+                    <small
+                      >Karta · •••• 4821 · ważna do 04/2027 · użyta w historii: 14 rozliczeń,
+                      ostatnio 89,00 PLN</small
+                    >
+                  </div>
+                  <span class="tag warn">◷ Użyta w historii</span>
+                </div>
+                <div class="mrow">
+                  <span class="mico">▭</span>
+                  <div>
+                    <b>Stara karta</b>
+                    <small>Karta · •••• 1002 · ważna do 01/2026 · wycofana 02/2026</small>
+                  </div>
+                  <span class="tag off">■ Wycofana</span>
+                </div>
+              </div>
+              <section class="card form" aria-label="Formularz karty użytej w historii">
+                <div style="display: flex; align-items: center; gap: 8px">
+                  <h3>Karta firmowa</h3>
+                  <span class="tag warn" style="margin-left: auto">Użyta w historii</span>
+                </div>
+                <div class="alert" role="alert">
+                  <span>⚠</span>
+                  <span
+                    >Metoda jest użyta w historii rozliczeń, więc nie można zmienić czterech
+                    cyfr ani daty ważności (409). Nazwę nadal można zmienić.</span
+                  >
+                </div>
+                <div class="field">
+                  <label for="cname2">Nazwa</label>
+                  <div class="inp"><input id="cname2" value="Karta firmowa" /></div>
+                </div>
+                <div class="field">
+                  <span class="lab">Typ</span>
+                  <div class="inp" aria-disabled="true">Karta</div>
+                </div>
+                <div class="field">
+                  <label for="c4b">Ostatnie 4 cyfry</label>
+                  <div class="inp" aria-disabled="true">
+                    <input id="c4b" value="4821" disabled />
+                  </div>
+                  <span class="help">Pole zablokowane, bo metoda jest użyta w historii.</span>
+                </div>
+                <div class="field">
+                  <label for="cexp2">Ważność</label>
+                  <div class="inp" aria-disabled="true">
+                    <input id="cexp2" value="04/2027" disabled />
+                  </div>
+                  <span class="help">Pole zablokowane, bo metoda jest użyta w historii.</span>
+                </div>
+                <div class="field">
+                  <span class="lab">Przypomnienie CARD_EXPIRY</span>
+                  <div class="seg">
+                    <span class="on">Dziedzicz z ustawień</span>
+                    <span>Własne dni 0–365</span>
+                    <span>Wyłączone</span>
+                  </div>
+                  <span class="help">Własne 0 dni = przypomnij w dniu wygaśnięcia karty.</span>
+                </div>
+                <div class="okbox">
+                  Wycofanie usuwa metodę z wyboru w nowych usługach i wystąpieniach; historia
+                  rozliczeń zostaje. Metody użytej w historii nie da się skasować bez wycofania.
+                </div>
+                <div style="display: flex; gap: 8px; justify-content: space-between">
+                  <button class="btn danger">Wycofaj metodę</button>
+                  <div style="display: flex; gap: 8px">
+                    <button class="btn ghost">Anuluj</button>
+                    <button class="btn primary">Zapisz zmiany</button>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="lbl">3. Formularze per typ (desktop, jasny): konto, PayPal, gotówka, inne</p>
+    <div class="frame t-light" style="height: 430px">
+      <div class="body">
+        <h2 style="margin: 0; font-size: 18px; color: var(--heading)">Nowa metoda płatności</h2>
+        <div class="typegrid">
+          <div class="typecard">
+            <h3>Konto bankowe</h3>
+            <div class="field">
+              <label for="bname">Nazwa</label>
+              <div class="inp"><input id="bname" value="Konto domowe" /></div>
+            </div>
+            <div class="field">
+              <label for="bank">Bank</label>
+              <div class="inp"><input id="bank" value="Bank Przykładowy" /></div>
+            </div>
+          </div>
+          <div class="typecard">
+            <h3>PayPal</h3>
+            <div class="field">
+              <label for="pname">Nazwa</label>
+              <div class="inp"><input id="pname" value="PayPal osobisty" /></div>
+            </div>
+            <div class="field">
+              <label for="email">E-mail</label>
+              <div class="inp"><input id="email" value="jan@example.com" /></div>
+            </div>
+          </div>
+          <div class="typecard">
+            <h3>Gotówka</h3>
+            <div class="field">
+              <label for="cashname">Nazwa</label>
+              <div class="inp"><input id="cashname" value="Gotówka" /></div>
+            </div>
+            <span class="help">Bez dodatkowych pól; wybór w usługach i rozliczeniach.</span>
+          </div>
+          <div class="typecard">
+            <h3>Inne</h3>
+            <div class="field">
+              <label for="oname">Nazwa</label>
+              <div class="inp"><input id="oname" value="Bony podarunkowe" /></div>
+            </div>
+            <div class="field">
+              <label for="odesc">Opis (opcjonalny)</label>
+              <div class="inp"><input id="odesc" placeholder="np. kupony i zbliżeniowe" /></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="lbl">4. Stany metod płatności</p>
+    <div class="states">
+      <div class="statebox">
+        <b>Metoda użyta w historii (blokada zmiany 4 cyfr/ważności)</b>
+        Pola „Ostatnie 4 cyfry” i „Ważność” są zablokowane, z komunikatem o 409; zmiana nazwy
+        działa, historia zostaje.
+      </div>
+      <div class="statebox">
+        <b>Metoda wycofana</b>
+        Oznaczona ikoną i tekstem „Wycofana”; znika z wyboru w formularzach usług i rozliczeń,
+        ale jej historia i dane zostają.
+      </div>
+      <div class="statebox">
+        <b>Walidacja</b>
+        Ostatnie 4 cyfry muszą mieć dokładnie 4 cyfry; ważność w formacie MM/RRRR; e-mail PayPala
+        wymagany. Komunikat pod polem, zapis zablokowany.
+      </div>
+      <div class="statebox">
+        <b>Pusty / ładowanie / błąd</b>
+        „Nie masz jeszcze metod płatności.” + „Nowa metoda”; ładowanie to szkielet listy; błąd to
+        „Nie udało się wczytać metod.” + „Spróbuj ponownie”.
+      </div>
+      <div class="statebox">
+        <b>Nie znaleziono / brak uprawnień</b>
+        Cudza lub nieistniejąca metoda: „Nie znaleziono metody płatności.” (404).
+      </div>
+      <div class="statebox">
+        <b>Przypomnienie CARD_EXPIRY</b>
+        Trzy warianty: dziedzicz z ustawień osoby, własne dni 0–365 (0 = w dniu wygaśnięcia),
+        wyłączone dla tej karty.
+      </div>
+    </div>
+
+    <p class="lbl">5. Telefon: lista i formularz karty (ciemny), formularz konta z błędem (jasny)</p>
+    <div class="phones">
+      <div class="phone t-dark">
+        <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+        <header class="ptop">
+          <h2>Metody płatności</h2>
+          <button class="btn primary">+ Nowa</button>
+        </header>
+        <div class="pmrow">
+          <span class="mico">▭</span>
+          <div>
+            <b>Karta firmowa</b>
+            <small>Karta · •••• 4821 · do 04/2027</small>
+          </div>
+          <span class="tag warn">Użyta</span>
+        </div>
+        <div class="pmrow">
+          <span class="mico">▤</span>
+          <div>
+            <b>Konto domowe</b>
+            <small>Konto bankowe · Bank Przykładowy</small>
+          </div>
+          <span class="tag ok">●</span>
+        </div>
+        <div class="pmrow">
+          <span class="mico">P</span>
+          <div>
+            <b>PayPal osobisty</b>
+            <small>PayPal · jan@example.com</small>
+          </div>
+          <span class="tag ok">●</span>
+        </div>
+        <div class="pmrow">
+          <span class="mico">▭</span>
+          <div>
+            <b>Stara karta</b>
+            <small>Karta · •••• 1002 · wycofana</small>
+          </div>
+          <span class="tag off">■</span>
+        </div>
+        <div class="psheet">
+          <div class="grab"></div>
+          <h3>Edytuj kartę</h3>
+          <div class="field">
+            <label for="pcn">Nazwa</label>
+            <div class="inp"><input id="pcn" value="Karta firmowa" /></div>
+          </div>
+          <div class="seg" role="radiogroup" aria-label="Typ metody">
+            <span class="on">Karta</span><span>Konto</span><span>PayPal</span><span>Gotówka</span
+            ><span>Inne</span>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px">
+            <div class="field">
+              <label for="pc4">Ostatnie 4 cyfry</label>
+              <div class="inp" aria-disabled="true"><input id="pc4" value="4821" disabled /></div>
+              <span class="help">Zablokowane — użyta w historii (409).</span>
+            </div>
+            <div class="field">
+              <label for="pce">Ważność</label>
+              <div class="inp" aria-disabled="true"><input id="pce" value="04/2027" disabled /></div>
+              <span class="help">Zablokowane — użyta w historii.</span>
+            </div>
+          </div>
+          <div class="field">
+            <span class="lab">CARD_EXPIRY</span>
+            <div class="seg">
+              <span class="on">Dziedzicz</span><span>Własne 0 dni</span><span>Wyłączone</span>
+            </div>
+            <span class="help">Dziedziczy ustawienie osoby (obecnie wyłączone).</span>
+          </div>
+          <div style="display: flex; gap: 8px">
+            <button class="btn ghost" style="flex: 1; height: 44px">Anuluj</button>
+            <button class="btn primary" style="flex: 1; height: 44px">Zapisz</button>
+          </div>
+        </div>
+        <div class="pbar">
+          <span>▣<br />Dziś</span><span class="addb">+</span><span class="on">⋯<br />Więcej</span>
+        </div>
+      </div>
+
+      <div class="phone t-light">
+        <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+        <header class="ptop">
+          <span style="color: var(--accent-text); font-size: 15px">‹ Metody</span>
+          <h2 style="font-size: 19px">Nowa metoda</h2>
+        </header>
+        <div class="pform">
+          <div class="field">
+            <span class="lab">Typ metody</span>
+            <div class="seg">
+              <span>Karta</span><span class="on">Konto bankowe</span><span>PayPal</span
+              ><span>Gotówka</span><span>Inne</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="pbname">Nazwa</label>
+            <div class="inp"><input id="pbname" value="Konto domowe" /></div>
+          </div>
+          <div class="field">
+            <label for="pbank">Bank</label>
+            <div class="inp err"><input id="pbank" value="" aria-invalid="true" /></div>
+            <span class="errt">Podaj nazwę banku.</span>
+          </div>
+          <div class="okbox">
+            Konto bankowe ma tylko nazwę i bank; przypomnienie CARD_EXPIRY dotyczy wyłącznie
+            kart. „Wycofaj metodę” jest dostępne w menu ···; metoda użyta w historii zostaje w
+            historii.
+          </div>
+        </div>
+        <footer class="pfoot">
+          <button class="btn ghost">Anuluj</button>
+          <button class="btn primary" disabled>Zapisz</button>
+        </footer>
+      </div>
+    </div>
+  </body>
+</html>
