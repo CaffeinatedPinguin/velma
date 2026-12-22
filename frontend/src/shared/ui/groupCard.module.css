@@ -1,0 +1,43 @@
+/* One card per group: a header strip with the count, then the rows. The task
+   screens compose these rules, so a payments table looks like a task group. */
+.group {
+  overflow: hidden;
+  border: 1px solid var(--app-color-border-soft);
+  border-radius: var(--app-radius-panel);
+  background: var(--app-color-surface);
+}
+
+.groupHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  min-height: 2.125rem;
+  padding-inline: var(--mantine-spacing-sm);
+  border-bottom: 1px solid var(--app-color-border-soft);
+  background: var(--app-color-subtle);
+}
+
+.groupTitle {
+  margin: 0;
+  color: var(--app-color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.groupCount {
+  color: var(--app-color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.groupAction {
+  margin-left: auto;
+}
+
+.groupRows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

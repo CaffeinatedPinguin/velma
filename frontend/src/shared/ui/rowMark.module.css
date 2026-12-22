@@ -1,0 +1,18 @@
+/* The leading bar of a row: transparent by default, coloured by its owner
+   (task priority, payment warning). The colour never stands alone (ADR 0009). */
+.rowMark {
+  flex: none;
+  align-self: stretch;
+  width: 0.1875rem;
+  margin-block: 0.5rem;
+  border-radius: 0.125rem;
+  background: transparent;
+}
+
+.rowMark[data-tone='danger'] {
+  background: var(--app-color-danger);
+}
+
+.rowMark[data-tone='warning'] {
+  background: var(--app-color-priority-medium);
+}

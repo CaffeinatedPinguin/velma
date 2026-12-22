@@ -1,0 +1,99 @@
+/* The container is the area the table lives in, so a narrow window and an open
+   inspector both squeeze the table, not only the screen (mockups: container queries). */
+.container {
+  container-type: inline-size;
+  width: 100%;
+}
+
+.head,
+.row {
+  --data-table-gap: var(--mantine-spacing-sm);
+}
+
+.head {
+  padding-inline: var(--mantine-spacing-sm);
+}
+
+.cells {
+  display: grid;
+  flex: 1;
+  grid-template-columns: var(--data-table-columns);
+  gap: var(--data-table-gap);
+  align-items: center;
+  min-width: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-height: 2.5rem;
+  padding-inline: 0 var(--mantine-spacing-sm);
+  border-bottom: 1px solid var(--app-color-border-soft);
+  color: var(--app-color-text-heading);
+  font-size: 0.875rem;
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.cell {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.headCell {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cell[data-align='end'],
+.headCell[data-align='end'] {
+  text-align: right;
+}
+
+/* A group header: the date, the day count and the sums of one term. */
+.groupRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  padding: 0.375rem var(--mantine-spacing-sm);
+  border-bottom: 1px solid var(--app-color-border-soft);
+  background: var(--app-color-subtle);
+  color: var(--app-color-text-heading);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.groupRow[data-tone='danger'] {
+  color: var(--app-color-danger);
+}
+
+.groupMeta {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Only the key columns stay in a narrow container. */
+@container (max-width: 47.5rem) {
+  .cells {
+    grid-template-columns: var(--data-table-columns-narrow);
+  }
+
+  .cell[data-extra='true'],
+  .headCell[data-extra='true'] {
+    display: none;
+  }
+}
+
+@media (max-width: 47.99em) {
+  .row {
+    min-height: 3.5rem;
+  }
+}

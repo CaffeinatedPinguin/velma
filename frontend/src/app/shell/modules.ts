@@ -1,8 +1,8 @@
-import { IconListCheck, IconNote } from '@tabler/icons-react'
+import { IconCreditCard, IconListCheck, IconNote } from '@tabler/icons-react'
 import { NoteRoutePath } from '../../features/notes'
+import { isPaymentsPath, PaymentsRoutePath } from '../../features/payments'
 import { RoutePath } from '../../shared/routing/paths'
 
-/** Tasks own every path that no other module claims. */
 export function isNotesPath(pathname: string): boolean {
   return pathname.startsWith(NoteRoutePath.NOTES)
 }
@@ -13,12 +13,19 @@ export const MODULES = [
     to: RoutePath.TODAY,
     label: 'shell.modules.tasks',
     icon: IconListCheck,
-    isActive: (pathname: string): boolean => !isNotesPath(pathname),
+    // Tasks own every path that no other module claims.
+    isActive: (pathname: string): boolean => !isNotesPath(pathname) && !isPaymentsPath(pathname),
   },
   {
     to: NoteRoutePath.NOTES,
     label: 'shell.modules.notes',
     icon: IconNote,
     isActive: isNotesPath,
+  },
+  {
+    to: PaymentsRoutePath.MONTH,
+    label: 'shell.modules.payments',
+    icon: IconCreditCard,
+    isActive: isPaymentsPath,
   },
 ] as const

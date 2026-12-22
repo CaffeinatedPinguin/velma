@@ -3,7 +3,7 @@ import { IconCheck, IconLayoutList } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { isNotesPath, MODULES } from './modules'
+import { MODULES } from './modules'
 import { BrandMark, TOOLTIP_EVENTS } from '../../shared/ui'
 import styles from './shell.module.css'
 
@@ -33,8 +33,8 @@ function ModuleItem({ to, icon, label, active }: ModuleItemProps): ReactElement 
 /** The logo is the switch between the modules: it opens the list of them. */
 export function ModuleSwitcher({ pathname }: { readonly pathname: string }): ReactElement {
   const { t } = useTranslation()
-  const notesActive = isNotesPath(pathname)
-  const current = t(notesActive ? 'shell.modules.notes' : 'shell.modules.tasks')
+  const active = MODULES.find((module) => module.isActive(pathname)) ?? MODULES[0]
+  const current = t(active.label)
   const label = t('shell.switchModule', { module: current })
   return (
     <Menu position="bottom-start" width="target" withinPortal>

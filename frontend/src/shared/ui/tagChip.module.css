@@ -1,0 +1,15 @@
+/* A tag is a small outlined label; a long name is cut and stays in its title. */
+.tagChip {
+  flex: 0 1 auto;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 0.3125rem;
+  border: 1px solid var(--app-color-border-soft);
+  border-radius: var(--app-radius-control);
+  color: var(--app-color-text-muted);
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NotesNav } from '../../features/notes'
+import { isPaymentsPath, PaymentsNav } from '../../features/payments'
 import { TaskListsNav } from '../../features/tasks'
 import { RoutePath } from '../../shared/routing/paths'
 import { SHEET_CONTENT_STYLES } from '../../shared/ui'
@@ -40,6 +41,16 @@ function TaskSheetNav({ pathname, onClose }: SheetProps): ReactElement {
   )
 }
 
+function ModuleSheetNav({ pathname, onClose }: SheetProps): ReactElement {
+  if (isNotesPath(pathname)) {
+    return <NotesNav pathname={pathname} touch onNavigate={onClose} />
+  }
+  if (isPaymentsPath(pathname)) {
+    return <PaymentsNav pathname={pathname} touch onNavigate={onClose} />
+  }
+  return <TaskSheetNav pathname={pathname} onClose={onClose} />
+}
+
 /** The context of the current module: what the desktop sidebar holds for it. */
 export function MobileNavSheet({
   opened,
@@ -58,11 +69,7 @@ export function MobileNavSheet({
       styles={SHEET_CONTENT_STYLES}
     >
       <Stack gap="0" className={styles.navSheet}>
-        {isNotesPath(pathname) ? (
-          <NotesNav pathname={pathname} touch onNavigate={onClose} />
-        ) : (
-          <TaskSheetNav pathname={pathname} onClose={onClose} />
-        )}
+        <ModuleSheetNav pathname={pathname} onClose={onClose} />
       </Stack>
     </Drawer>
   )
