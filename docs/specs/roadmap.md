@@ -25,7 +25,7 @@ nadrzędne na tablicy GitHub Projects, każda fala to jego sub-issue.
 | **2. Zadania, tagi, kanban** | Katalog tagów, listy i wirtualna Skrzynka, zadania z harmonogramem i strefą, powtarzanie i wystąpienia, przypomnienia, kanban, kolejność. | Zadania zastępują obecną wersję aplikacji. |
 | **3. Kanały powiadomień** | Decyzja właściciela o kanałach, implementacje `NotificationChannel`, ekran konfiguracji kanału. | Przypomnienia trafiają poza log. |
 | **4. Notatki i wyszukiwanie** | Notatki z dopisywaniem i flagami, załączniki notatek i zadań, wyszukiwanie notatek, zadań, list i tagów. | Notatki zastępują obecną wersję aplikacji w codziennym użyciu. |
-| **5. Płatności** | Metody, ustawienia, usługi z harmonogramem, materializacja, wystąpienia i rozliczanie, dashboard i prognoza, sesja rozliczania, przypomnienia płatności. | Przełączenie: obraz wdrożony, obecna wersja aplikacji tylko do odczytu, potem archiwum (bez migracji danych). |
+| **5. Płatności** | Metody, ustawienia, usługi z harmonogramem, materializacja, wystąpienia i rozliczanie, dashboard, sesja rozliczania, przypomnienia płatności, statystyki, na końcu prognoza. | Przełączenie: obraz wdrożony, obecna wersja aplikacji tylko do odczytu, potem archiwum (bez migracji danych). |
 | **6. Tokeny API (i decyzja o MCP)** | Tokeny `vl_` z zakresem, research i ADR o MCP. | Skrypty mają dostęp do API bez sesji przeglądarki. |
 
 ## Zasady dla etapów
@@ -89,13 +89,15 @@ nadrzędne na tablicy GitHub Projects, każda fala to jego sub-issue.
 | 4c | Załączniki notatek i wspólny komponent załączników | |
 | 4d | Wyszukiwanie: `GET /api/v1/search`, `LikePattern`, indeksy `pg_trgm`, filtry `#tag` | |
 | 4e | Załączniki zadań i wyszukiwanie zadań oraz list | |
-| 5a | Makiety etapu 5: dashboard, sesja rozliczania, usługi, metody, ustawienia przypomnień, szczegóły wystąpienia | |
+| 5a | Makiety etapu 5: dashboard, sesja rozliczania, usługi, metody, ustawienia przypomnień, szczegóły wystąpienia, statystyki | |
 | 5b | Metody płatności i ustawienia przypomnień | |
 | 5c | Usługi i harmonogram, materializacja just-in-time, zmiana rytmu, zakończenie i odnowienie | |
 | 5d | Wystąpienia: rozliczenie, auto-rozliczenie, wznowienie, korekta, jednorazowe i dodatkowe | |
-| 5e | Dashboard i prognoza | |
+| 5e | Dashboard | |
 | 5f | Sesja rozliczania i załączniki płatności | |
 | 5g | Przypomnienia płatności | |
+| 5i | Statystyki płatności | |
+| 5h | Prognoza płatności (na końcu) | |
 | 6a | Tokeny API: `vl_` + 32 bajty, SHA-256 w bazie, `Bearer`, bezstanowy łańcuch, zakres, lista i unieważnianie, limit żądań na token (wymaga limitera — decyzja przed 6a), audyt; `OwnerIsolationContractTest` z tokenami | |
 | 6b | Research + ADR: czy i jak wystawić MCP na tych samych serwisach modułów | |
 

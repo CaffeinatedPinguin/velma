@@ -346,13 +346,19 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - Rodzaje `CARD`, `BANK_ACCOUNT`, `PAYPAL`, `CASH`, `OTHER`. Nazwa 1–120 znaków; dla karty cztery
   ostatnie cyfry (dokładnie cztery cyfry) i data ważności; dla PayPala e-mail; dla konta nazwa banku.
 - Metoda użyta w historii rozliczeń nie pozwala zmienić czterech cyfr ani daty ważności (409).
-- Skasowanie używanej metody oznacza wycofanie (znika z wyboru, historia zostaje).
+- Skasowanie metody użytej w historii albo ustawionej jako domyślna na usłudze oznacza wycofanie
+  (znika z wyboru, historia zostaje).
+- **Karta jednorazowa:** po pierwszym rozliczeniu nią sama trafia do wycofanych; nie może być
+  metodą domyślną usługi; bez ostrzeżeń i przypomnień o wygaśnięciu; wznowienie płatności przywraca
+  ją do wyboru.
+- Lista metod ostrzega o ważności karty niezależnie od przypomnień: czerwona kreska, gdy karta
+  wygasła albo wygasa w ciągu miesiąca, pomarańczowa w ciągu 3 miesięcy.
 
 ### Ustawienia przypomnień
 
 - Rodzaje: `DUE_SOON` (N dni przed terminem), `MISSING_INVOICE` (N dni od początku okresu bez
   faktury), `SERVICE_END` (N dni przed końcem usługi), `CARD_EXPIRY` (N dni przed końcem ważności
-  karty). Każdy domyślnie wyłączony; N w zakresie 0–365.
+  karty). Każdy domyślnie wyłączony; N w zakresie 0–365, wartości wstępne kolejno 3, 7, 14 i 14.
 - Usługa może nadpisać ustawienia osoby dla swoich przypomnień.
 - Ustawienia osoby nie są zakładane przy pierwszym logowaniu; brak zapisanych ustawień oznacza
   wartości domyślne, a wiersz powstaje przy pierwszym zapisie.
@@ -361,7 +367,7 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 
 - Typ `SUBSCRIPTION` albo `BILL`; tytuł, opis, tagi, metoda domyślna.
 - Rytm: jednostka `DAYS`, `WEEKS`, `MONTHS`, `YEARS` × interwał, liczony od kotwicy (jak w zadaniach:
-  bez dryfu). Usługa bez rytmu jest jednorazowa.
+  bez dryfu). Każda usługa ma rytm; płatność jednorazowa to osobne wystąpienie bez usługi.
 - Wariant:
   - `FIXED_DAY`: wystąpienie ma termin i kwotę domyślną, startuje w stanie `EXPECTED`;
   - `UNTIL_INVOICE`: bez terminu i kwoty, startuje w stanie `AWAITING_INVOICE`.
@@ -378,12 +384,13 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - Zakres od `effectiveFrom` rytmu do daty końca usługi.
 - Unikalność `(usługa, data oczekiwana)`; każde wstawienie pod blokadą wiersza usługi, więc
   równoległe materializacje nie dublują wystąpień.
-- Materializacja i auto-rozliczenie działają przed każdym odczytem dashboardu i w zadaniu dziennym.
+- Materializacja i auto-rozliczenie działają przed każdym odczytem dashboardu i w zadaniu w tle
+  (przy starcie i co godzinę).
 
 ### Zmiana rytmu
 
-- Nowy rytm obowiązuje od **pierwszego niewygenerowanego okresu w przyszłości**; inna data, data
-  w przeszłości albo usługa jednorazowa = 409.
+- Nowy rytm obowiązuje od **pierwszego niewygenerowanego okresu w przyszłości**; inna data albo data
+  w przeszłości = 409.
 - Przed zmianą historia jest dogenerowana według starego rytmu.
 
 ### Koniec i odnowienie
@@ -413,8 +420,9 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
   albo `AWAITING_INVOICE` (bez terminu).
 - **Korekta:** zmiana kwoty, terminu i notatki. Ustawienie terminu przenosi `AWAITING_INVOICE` →
   `EXPECTED`, usunięcie terminu odwrotnie. Termin wystąpienia nigdy nie zmienia rytmu usługi.
-- **Jednorazowe:** bez usługi, z własnym tytułem i tagami. **Dodatkowe:** w ramach usługi, poza
-  rytmem; dziedziczy tagi usługi.
+- **Jednorazowe:** bez usługi; tytuł, kwota, waluta, termin (opcjonalny), metoda, notatka, tagi.
+  **Dodatkowe:** w ramach usługi, poza rytmem; te same pola bez tagów (dziedziczy tagi usługi).
+  Wybrana metoda jest zapisywana od razu i podpowiadana przy rozliczeniu.
 
 ### Dashboard
 
@@ -426,12 +434,18 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - Sumy osobno dla każdej waluty; nieznane kwoty liczone osobno i oznaczone jako niepełna suma,
   nigdy jako 0.
 - „Do zapłaty teraz” obejmuje należne i przeterminowane, także zaległości z wcześniejszych
-  miesięcy. Postęp miesiąca: rozliczone wśród wszystkich wystąpień miesiąca (z pominiętymi).
+  miesięcy, razem z liczbą zaległych. Postęp miesiąca: rozliczone wśród wszystkich wystąpień miesiąca (z pominiętymi).
 - Średni koszt miesięczny: aktywne usługi z rytmem i znaną kwotą domyślną, przeliczone na miesiąc
   (dni i tygodnie przez średni rok 365,2425 dnia).
 
+### Statystyki
+
+- Osobna strona: rozliczone kwoty według usług w 6 kolejnych miesiącach, z przesuwaniem okresu;
+  płatności jednorazowe w osobnym wierszu; waluty osobno.
+
 ### Prognoza
 
+- Powstaje na końcu etapu 5 (fala 5h).
 - Horyzont 1, 3, 6 albo 12 miesięcy od bieżącego miesiąca.
 - Okresy niewygenerowane rzutowane z kwotą domyślną usługi (bez zapisu w bazie); wystąpienia już
   zapisane liczone z ich kwotą; okres zapisany nie jest liczony drugi raz.
@@ -439,8 +453,9 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 
 ### Sesja rozliczania
 
-- Kolejka należnych i przeterminowanych wystąpień, przechodzona krok po kroku: „Zapłacone”,
-  „Pomiń”, „Odłóż w tej sesji”, „Przypomnij później” (data nie w przeszłości).
+- Kolejka należnych i przeterminowanych wystąpień, przechodzona po kolei albo skokiem do wybranego:
+  „Zapłacone”, „Pomiń”, „Odłóż w tej sesji”, „Przypomnij później” (data nie w przeszłości).
+- Przypomnienie można ustawić i anulować także w szczegółach wystąpienia.
 - Krok pokazuje dane przelewu i link do dostawcy.
 
 ### Przypomnienia płatności
@@ -454,7 +469,8 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - Gdy przypomnienie przekazane już do wysyłki przestaje być potrzebne, moduł płatności sam anuluje
   swoje oczekujące dostawy operacją modułu powiadomień po prefiksie klucza deduplikacji
   ([0010](../decisions/0010-background-and-notifications.md)).
-- Zadanie dzienne: materializacja, auto-rozliczenie, uzupełnienie horyzontu przypomnień.
+- Zadanie w tle (przy starcie i co godzinę): materializacja, auto-rozliczenie, uzupełnienie horyzontu
+  przypomnień. Wysyłka przypomnień co minutę.
 
 ## 12. Załączniki
 
