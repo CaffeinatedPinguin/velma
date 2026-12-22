@@ -7,6 +7,11 @@ export const enTasks = {
   heading: 'My lists',
   inbox: 'Inbox',
   newList: 'New list',
+  search: {
+    open: 'Open the task, list and tag search',
+    archivedTask: 'Archived',
+    archivedList: 'Archived',
+  },
   cardTitle: 'Lists',
   dragHint: 'Drag ⋮⋮ to change the order',
   dragHandle: 'Drag list “{{name}}”',

@@ -2,6 +2,7 @@ export { DesktopSearch } from './DesktopSearch'
 export { SearchScreen } from './SearchScreen'
 export {
   pageSearchFor,
+  pageSearchOf,
   parseSearchString,
   scopeFromPageSearch,
   searchScopeFromPath,

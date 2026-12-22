@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useBusinessDate } from '../../../shared/date'
 import { MOBILE_QUERY, PRECISE_POINTER_QUERY, TaskListsStatus } from '../model'
 import { TaskListRetryAlert } from '../page/TaskListRetryAlert'
+import { TaskSearchLink } from '../rows/TaskSearchLink'
 import { TaskToggleAlert } from '../rows/TaskToggleAlert'
 import { PageHeader } from '../../../shared/ui'
 import { TaskCountText } from '../rows/TaskCountText'
@@ -151,6 +152,7 @@ export function KanbanBoard({
     <Stack gap="md" className={styles.root}>
       <PageHeader
         title={title}
+        titleAction={<TaskSearchLink listId={listId} />}
         meta={
           data.status === TaskListsStatus.READY ? (
             <TaskCountText count={countCards(data.columns)} />

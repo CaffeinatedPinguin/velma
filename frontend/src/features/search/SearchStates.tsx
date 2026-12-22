@@ -5,8 +5,15 @@ import { useTranslation } from 'react-i18next'
 import { ApiException } from '../../shared/api'
 import { ErrorCode } from '../../shared/api/generated/enums'
 import type { SearchResponse } from '../../shared/api/generated/types'
-import { isEmptySearchQuery, isSearchQueryTooLong, SEARCH_QUERY_MAX_LENGTH } from './model'
-import { SearchResults } from './SearchResults'
+import {
+  isEmptySearchQuery,
+  isSearchQueryTooLong,
+  isTaskScope,
+  SEARCH_QUERY_MAX_LENGTH,
+  visibleResults,
+} from './model'
+import type { SearchScope } from './model'
+import { NoteSearchResults, TaskSearchResults } from './SearchResults'
 import styles from './search.module.css'
 
 const SKELETON_ROW_COUNT = 5
@@ -53,10 +60,12 @@ export function SearchError({ error, onRetry }: SearchErrorProps): ReactElement 
 
 interface SearchBodyProps {
   readonly query: string
+  readonly scope: SearchScope
+  readonly timeZone: string
   readonly result: UseQueryResult<SearchResponse>
 }
 
-export function SearchBody({ query, result }: SearchBodyProps): ReactElement {
+export function SearchBody({ query, scope, timeZone, result }: SearchBodyProps): ReactElement {
   const { t } = useTranslation()
   if (isSearchQueryTooLong(query)) {
     return (
@@ -66,7 +75,9 @@ export function SearchBody({ query, result }: SearchBodyProps): ReactElement {
     )
   }
   if (isEmptySearchQuery(query)) {
-    return <p className={styles.empty}>{t('search.empty')}</p>
+    return (
+      <p className={styles.empty}>{t(isTaskScope(scope) ? 'search.emptyTasks' : 'search.empty')}</p>
+    )
   }
   if (result.isPending) {
     return <SearchLoading />
@@ -81,9 +92,13 @@ export function SearchBody({ query, result }: SearchBodyProps): ReactElement {
       />
     )
   }
-  const data = result.data
-  if (data.notes.length === 0 && data.tags.length === 0) {
+  const data = visibleResults(result.data, scope)
+  if (Object.values(data).every((section) => section.length === 0)) {
     return <p className={styles.empty}>{t('search.noResults', { query })}</p>
   }
-  return <SearchResults data={data} />
+  return isTaskScope(scope) ? (
+    <TaskSearchResults data={data} scope={scope} timeZone={timeZone} />
+  ) : (
+    <NoteSearchResults data={data} />
+  )
 }

@@ -32,8 +32,11 @@ export interface TaskRowDrag extends TaskListSortableRow {
   readonly viaBody: boolean
 }
 
+/** What the row draws; a search result has only these fields of a task. */
+export type TaskRowTask = Pick<TaskResponse, 'title' | 'priority' | 'recurrence'>
+
 export interface TaskRowProps {
-  readonly task: TaskResponse
+  readonly task: TaskRowTask
   readonly meta: ReactNode
   readonly overdue: boolean
   readonly state: TaskRowState
@@ -185,7 +188,7 @@ function TaskRowLead({
   state,
   toggle,
 }: {
-  readonly task: TaskResponse
+  readonly task: TaskRowTask
   readonly state: TaskRowState
   readonly toggle: TaskRowToggle | null
 }): ReactElement {

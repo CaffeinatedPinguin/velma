@@ -5,7 +5,7 @@ import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MOBILE_QUERY } from '../../shared/ui'
 import { useSearchResults } from './api/search.queries'
-import { notesPathForScope, pageSearchFor, SEARCH_ROUTE_PATH } from './model'
+import { pageSearchFor, pathForScope, SEARCH_ROUTE_PATH } from './model'
 import type { SearchScope } from './model'
 import { SearchInput } from './SearchInput'
 import { SearchScopeControls } from './SearchScopeControls'
@@ -19,6 +19,7 @@ const CLOSE_ICON_SIZE = '1.25rem'
 interface SearchScreenProps {
   readonly query: string
   readonly scope: SearchScope
+  readonly timeZone: string
 }
 
 interface SearchHeaderProps {
@@ -77,7 +78,7 @@ function SearchHeader({ value, onChange, onCommit, onClose }: SearchHeaderProps)
   )
 }
 
-export function SearchScreen({ query, scope }: SearchScreenProps): ReactElement {
+export function SearchScreen({ query, scope, timeZone }: SearchScreenProps): ReactElement {
   const { t } = useTranslation()
   const phone = useMediaQuery(MOBILE_QUERY, false, { getInitialValueInEffect: false })
   const navigate = useNavigate()
@@ -96,7 +97,7 @@ export function SearchScreen({ query, scope }: SearchScreenProps): ReactElement 
           onChange={draft.change}
           onCommit={draft.commit}
           onClose={() => {
-            void navigate({ to: notesPathForScope(scope) })
+            void navigate({ to: pathForScope(scope) })
           }}
         />
       ) : null}
@@ -107,7 +108,7 @@ export function SearchScreen({ query, scope }: SearchScreenProps): ReactElement 
         aria-label={t('search.resultsRegion')}
         aria-live="polite"
       >
-        <SearchBody query={query} result={result} />
+        <SearchBody query={query} scope={scope} timeZone={timeZone} result={result} />
       </section>
     </div>
   )

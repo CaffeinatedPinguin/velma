@@ -7,6 +7,8 @@ interface PageHeaderProps {
   /** The date or count next to the title; null while it is not known yet. */
   readonly meta: ReactNode
   readonly action?: ReactNode
+  /** A control that stays on the title line, also on the phone. */
+  readonly titleAction?: ReactNode
 }
 
 /**
@@ -14,7 +16,7 @@ interface PageHeaderProps {
  * On the phone the title line is the top bar and the control gets its own row under
  * it (task mockups).
  */
-export function PageHeader({ title, meta, action }: PageHeaderProps): ReactElement {
+export function PageHeader({ title, meta, action, titleAction }: PageHeaderProps): ReactElement {
   return (
     <div className={styles.screenHeader}>
       <div className={`app-page-header ${styles.screenHeaderTitle ?? ''}`}>
@@ -26,6 +28,7 @@ export function PageHeader({ title, meta, action }: PageHeaderProps): ReactEleme
             {meta}
           </Text>
         )}
+        {titleAction}
       </div>
       {action === undefined ? null : <div className={styles.screenHeaderAction}>{action}</div>}
     </div>

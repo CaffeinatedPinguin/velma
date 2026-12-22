@@ -2,6 +2,7 @@ import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchTagCatalog } from './api/search.queries'
 import { activeTagToken, filterTagSuggestions, replaceTagToken } from './model'
+import { TagColorBar } from './TagResults'
 import styles from './search.module.css'
 
 interface SearchSuggestionsProps {
@@ -31,9 +32,7 @@ export function SearchSuggestions({ query, onPick }: SearchSuggestionsProps): Re
               onPick(replaceTagToken(query, token, tag.name))
             }}
           >
-            <span className={styles.hash} aria-hidden>
-              #
-            </span>
+            <TagColorBar color={tag.color} />
             <span>{tag.name}</span>
           </button>
         </li>
