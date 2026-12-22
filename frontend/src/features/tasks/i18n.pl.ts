@@ -7,6 +7,11 @@ export const plTasks = {
   heading: 'Moje listy',
   inbox: 'Skrzynka',
   newList: 'Nowa lista',
+  search: {
+    open: 'Otwórz wyszukiwanie zadań, list i tagów',
+    archivedTask: 'Zarchiwizowane',
+    archivedList: 'Zarchiwizowana',
+  },
   cardTitle: 'Listy',
   dragHint: 'Przeciągnij ⋮⋮, aby zmienić kolejność',
   dragHandle: 'Przeciągnij listę „{{name}}”',

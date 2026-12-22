@@ -5,6 +5,7 @@ import type {
   TagResponse,
 } from '../../../shared/api/generated/types'
 import { NoteScopeKind } from '../../notes'
+import { TaskSearchKind } from '../model'
 import type { SearchScope } from '../model'
 
 const SEARCH_PATH = operationPath('searchAll', {})
@@ -15,9 +16,14 @@ interface SearchParams {
   q: string
   noteInbox?: boolean
   noteListId?: string
+  taskListId?: string
 }
 
-function scopeParams(scope: SearchScope): Pick<SearchParams, 'noteInbox' | 'noteListId'> {
+/** Each id reaches only its own module: a task list never filters notes. */
+function scopeParams(scope: SearchScope): Omit<SearchParams, 'q'> {
+  if (scope.kind === TaskSearchKind.LIST) {
+    return { taskListId: scope.listId }
+  }
   if (scope.kind === NoteScopeKind.INBOX) {
     return { noteInbox: true }
   }
@@ -27,7 +33,7 @@ function scopeParams(scope: SearchScope): Pick<SearchParams, 'noteInbox' | 'note
   return {}
 }
 
-export async function searchNotesAndTags(
+export async function searchAll(
   query: string,
   scope: SearchScope,
   signal?: AbortSignal,

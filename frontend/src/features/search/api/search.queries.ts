@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import type { SearchResponse, TagResponse } from '../../../shared/api/generated/types'
 import { isSearchQueryTooLong, isEmptySearchQuery, searchScopeKey } from '../model'
 import type { SearchScope } from '../model'
-import { listSearchTags, searchNotesAndTags } from './search.api'
+import { listSearchTags, searchAll } from './search.api'
 
 export const searchQueryPrefix = ['search'] as const
 
@@ -29,7 +29,7 @@ export function useSearchResults(
   const enabled = !isEmptySearchQuery(query) && !isSearchQueryTooLong(query)
   return useQuery({
     queryKey: searchResultsQueryKey(query, scope),
-    queryFn: ({ signal }) => searchNotesAndTags(query, scope, signal),
+    queryFn: ({ signal }) => searchAll(query, scope, signal),
     enabled,
   })
 }

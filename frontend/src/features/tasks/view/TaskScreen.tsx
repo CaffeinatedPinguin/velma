@@ -73,7 +73,7 @@ export function TaskScreen({
     <TaskEditorHost timeZone={timeZone} today={today}>
       {(openTask) => (
         <Stack gap="md" className={styles.page}>
-          <TaskScreenHeader title={title} model={model} action={headerAction} />
+          <TaskScreenHeader title={title} model={model} action={headerAction} filter={filter} />
           <TaskQuickAdd filter={filter} />
           <TaskToggleAlert toggles={model.toggles} />
           <TaskScreenAlerts model={model} />

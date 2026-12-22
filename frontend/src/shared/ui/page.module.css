@@ -24,6 +24,17 @@
   justify-self: end;
 }
 
+.searchLink {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--app-size-control-touch);
+  height: var(--app-size-control-touch);
+  border-radius: var(--app-radius-control);
+  color: var(--app-color-text-body);
+}
+
 .quickAdd {
   display: flex;
   align-items: center;
@@ -55,6 +66,11 @@
     flex-wrap: nowrap;
     align-items: center;
     justify-content: space-between;
+  }
+
+  /* The count stays at the right end, next to a control on the title line. */
+  .screenHeaderMeta {
+    margin-inline-start: auto;
   }
 
   .screenHeaderAction {

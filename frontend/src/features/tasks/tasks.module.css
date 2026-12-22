@@ -119,6 +119,16 @@
   touch-action: manipulation;
 }
 
+.rowLink {
+  gap: var(--mantine-spacing-xs);
+  color: inherit;
+  text-decoration: none;
+}
+
+.rowLink:hover .name {
+  text-decoration: underline;
+}
+
 .meta {
   color: var(--app-color-text-muted);
   font-size: 0.75rem;

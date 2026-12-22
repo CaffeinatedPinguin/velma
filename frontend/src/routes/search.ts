@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { pageSearchOf } from '../features/search'
 import { sanitizeInternalRedirect } from '../shared/routing/sanitizeInternalRedirect'
 
 // Search values reach the route as strings, numbers or booleans (the router parses
@@ -64,25 +65,14 @@ export const noteViewSearchSchema = z
     return {}
   })
 
-function inboxFlag(value: unknown): boolean {
-  return value === '1' || value === 1 || value === true || value === 'true'
-}
-
-// The search address carries the query and the note scope; a list wins over the
-// inbox so the API never receives both, and malformed values are dropped.
+// The search feature owns the rules of its address; the schema only drops values
+// of a wrong type instead of failing the route.
 export const searchPageSearchSchema = z
   .object({
     q: z.string().optional().catch(undefined),
     listId: z.string().optional().catch(undefined),
     inbox: z.unknown().optional(),
+    module: z.unknown().optional(),
+    taskListId: z.string().optional().catch(undefined),
   })
-  .transform((search) => {
-    const q = search.q !== undefined && search.q.trim() !== '' ? search.q : undefined
-    const listId = search.listId !== undefined && isUuid(search.listId) ? search.listId : undefined
-    const inbox = inboxFlag(search.inbox)
-    return {
-      ...(q === undefined ? {} : { q }),
-      ...(listId === undefined ? {} : { listId }),
-      ...(listId === undefined && inbox ? { inbox: '1' as const } : {}),
-    }
-  })
+  .transform(pageSearchOf)
