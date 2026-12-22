@@ -1,4 +1,5 @@
 import { dashboardTexts } from './i18n/dashboard'
+import { errorTexts } from './i18n/errors'
 import { methodsTexts } from './i18n/methods'
 import { navTexts } from './i18n/nav'
 import { occurrencesTexts } from './i18n/occurrences'
@@ -13,6 +14,7 @@ import { statisticsTexts } from './i18n/statistics'
 export const resources = {
   pl: {
     payments: {
+      error: errorTexts.pl,
       nav: navTexts.pl,
       shared: sharedTexts.pl,
       dashboard: dashboardTexts.pl,
@@ -26,6 +28,7 @@ export const resources = {
   },
   en: {
     payments: {
+      error: errorTexts.en,
       nav: navTexts.en,
       shared: sharedTexts.en,
       dashboard: dashboardTexts.en,

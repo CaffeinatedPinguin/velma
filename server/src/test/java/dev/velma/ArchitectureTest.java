@@ -73,6 +73,7 @@ class ArchitectureTest {
     private static final Set<String> MODULE_MAIN_PACKAGES = Set.of(
             ROOT_PACKAGE + ".identity",
             ROOT_PACKAGE + ".tags",
+            ROOT_PACKAGE + ".payments",
             ROOT_PACKAGE + ".notes",
             ROOT_PACKAGE + ".tasks",
             ROOT_PACKAGE + ".search",

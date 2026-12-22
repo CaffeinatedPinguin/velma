@@ -134,6 +134,12 @@ bez zmian (D3, D20).
 | Indeks GIN trygramowy na `lower(title)` zadań | `server/src/main/resources/db/changelog/changes/0034-task-search-indexes.xml` | Zastąp indeksem odpowiednim dla wyrażenia lub usuń, jeśli plan zapytań nie z niego korzysta. |
 | Indeks GIN trygramowy na `lower(description)` zadań | `server/src/main/resources/db/changelog/changes/0034-task-search-indexes.xml` | Zastąp indeksem odpowiednim dla wyrażenia lub usuń, jeśli plan zapytań nie z niego korzysta. |
 | Indeks GIN trygramowy na `lower(name)` list zadań | `server/src/main/resources/db/changelog/changes/0034-task-search-indexes.xml` | Zastąp indeksem odpowiednim dla wyrażenia lub usuń, jeśli plan zapytań nie z niego korzysta. |
+| Natywny `UUID` w tabeli metod płatności | `server/src/main/resources/db/changelog/changes/0035-payment-method-settings.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `UUID` właściciela w tabeli metod płatności | `server/src/main/resources/db/changelog/changes/0035-payment-method-settings.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `TIMESTAMPTZ` kolumn audytu w tabeli metod płatności | `server/src/main/resources/db/changelog/changes/0035-payment-method-settings.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
+| Natywny `UUID` w tabeli ustawień płatności | `server/src/main/resources/db/changelog/changes/0035-payment-method-settings.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `UUID` właściciela w tabeli ustawień płatności | `server/src/main/resources/db/changelog/changes/0035-payment-method-settings.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `TIMESTAMPTZ` kolumn audytu w tabeli ustawień płatności | `server/src/main/resources/db/changelog/changes/0035-payment-method-settings.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
 
 ## Migracja na inną bazę
 

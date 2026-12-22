@@ -1,0 +1,33 @@
+package dev.velma.payments;
+
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * One payment method of a person. Only the last four digits and the month of expiry of a card are
+ * kept, never a full number. A retired method is out of every choice but stays in the history.
+ *
+ * @param expiryReminder the card's choice for the expiry reminder; {@code null} for other kinds
+ */
+public record PaymentMethod(
+        UUID id,
+        PaymentMethodType type,
+        String name,
+        boolean retired,
+        boolean singleUse,
+        @Nullable String lastFour,
+        @Nullable YearMonth expiry,
+        @Nullable String bankName,
+        @Nullable String paypalEmail,
+        @Nullable ReminderOverride expiryReminder) {
+
+    /**
+     * The last day the card is valid, the end of its expiry month, or {@code null} without an expiry. The
+     * caller counts the days left against the person's own business date.
+     */
+    public @Nullable LocalDate expiresOn() {
+        return expiry == null ? null : expiry.atEndOfMonth();
+    }
+}
