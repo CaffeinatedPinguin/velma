@@ -88,6 +88,7 @@ export function TaskEditor({
     <>
       <TaskEditorSurface
         model={model}
+        task={task}
         create={create}
         isPhone={isPhone}
         today={today}

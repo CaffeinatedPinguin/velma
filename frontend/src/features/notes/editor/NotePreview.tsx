@@ -9,7 +9,6 @@ import { NoteAttachments } from '../components/NoteAttachments'
 import { NoteDeleteDialog } from '../components/NoteDeleteDialog'
 import type { NoteActions } from '../components/noteActions'
 import type { AppendHighlight } from '../components/useNoteModes'
-import styles from '../notes.module.css'
 import { DesktopHeader, PhoneHeader } from './NoteEditorHeader'
 import { NotePreviewContent } from './NotePreviewContent'
 
@@ -47,7 +46,7 @@ function PreviewBody(props: PreviewBodyProps): ReactElement {
     <div className={inspectorStyles.body}>
       <div className={inspectorStyles.scroll}>
         <NotePreviewContent note={note} highlight={highlight} />
-        <div className={styles.editorAttachments}>
+        <div className={inspectorStyles.attachments}>
           <NoteAttachments key={note.id} note={note} readOnly />
         </div>
       </div>

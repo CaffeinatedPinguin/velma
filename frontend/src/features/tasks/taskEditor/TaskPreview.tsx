@@ -11,6 +11,7 @@ import {
 } from '../../../shared/ui'
 import { TaskDeleteDialog } from '../view/TaskDeleteDialog'
 import { EditorHeader } from './TaskEditorHeader'
+import { TaskAttachments } from './TaskAttachments'
 import { TaskEditorMeta } from './TaskEditorMeta'
 import { taskEditorValues } from './taskEditorModel'
 import { usePropertyDescriptors } from './usePropertyDescriptors'
@@ -71,6 +72,7 @@ function PreviewBody({ task, today, onDelete, onClose, onEdit }: PreviewBodyProp
         <h4 className={styles.previewTitle}>{task.title}</h4>
         {task.description ? <p className={styles.previewText}>{task.description}</p> : null}
         <PreviewProperties task={task} today={today} />
+        <TaskAttachments key={task.id} task={task} readOnly />
       </div>
       <PreviewFooter
         deleteLabel={t('tasks.editor.delete')}

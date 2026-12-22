@@ -93,7 +93,7 @@ export function uploadErrorMessage(error: unknown, t: TFunction): string {
   if (code === ErrorCode.FILE_NAME_INVALID) {
     return t('error.file_name_invalid')
   }
-  if (code === ErrorCode.NOTE_ARCHIVED) {
+  if (code === ErrorCode.NOTE_ARCHIVED || code === ErrorCode.TASK_ARCHIVED) {
     return t('attachments.archivedError')
   }
   return t('attachments.uploadError')

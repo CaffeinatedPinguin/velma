@@ -7,8 +7,10 @@ import { AllProperties } from './AllPropertiesSheet'
 import { errorMessages, fieldErrorText } from './taskEditorErrors'
 import { EditorHeader } from './TaskEditorHeader'
 import type { TaskEditorProperty, TaskEditorValues } from './taskEditorModel'
+import { TaskAttachments } from './TaskAttachments'
 import { TaskEditorProperties } from './TaskEditorProperties'
 import type { TaskEditorModel } from './useTaskEditor'
+import type { TaskResponse } from '../../../shared/api/generated/types'
 import { inspectorStyles as styles } from '../../../shared/ui'
 
 function saveLabelOf(isPhone: boolean, create: boolean): string {
@@ -58,6 +60,7 @@ function EditorFooter({
 
 interface EditorFormProps {
   readonly model: TaskEditorModel
+  readonly task: TaskResponse
   readonly today: string
   readonly isPhone: boolean
   readonly create: boolean
@@ -169,6 +172,7 @@ function FormFooter({
 
 function EditorForm({
   model,
+  task,
   today,
   isPhone,
   create,
@@ -189,6 +193,8 @@ function EditorForm({
             onOpen={onOpen}
           />
         ) : null}
+        {/* A new task has no id yet, so it has nothing to attach to. */}
+        {create ? null : <TaskAttachments key={task.id} task={task} />}
       </div>
       {isPhone ? null : (
         <DesktopProperties
@@ -236,6 +242,7 @@ function EditorAlerts({ model }: { readonly model: TaskEditorModel }): ReactElem
 
 export interface TaskEditorSurfaceProps {
   readonly model: TaskEditorModel
+  readonly task: TaskResponse
   readonly create: boolean
   readonly isPhone: boolean
   readonly today: string
@@ -248,6 +255,7 @@ export interface TaskEditorSurfaceProps {
 /** The desktop inspector and the phone page; both share the one draft. */
 export function TaskEditorSurface({
   model,
+  task,
   create,
   isPhone,
   today,
@@ -272,6 +280,7 @@ export function TaskEditorSurface({
       {isPhone ? meta : null}
       <EditorForm
         model={model}
+        task={task}
         today={today}
         isPhone={isPhone}
         create={create}

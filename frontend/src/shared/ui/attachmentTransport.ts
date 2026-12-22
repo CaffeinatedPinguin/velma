@@ -1,21 +1,15 @@
 import type { AxiosProgressEvent } from 'axios'
-import { operationPath, serverClient } from '../../../shared/api'
-import type { NoteAttachmentResponse } from '../../../shared/api/generated/types'
+import { operationPath, serverClient } from '../api'
+import type { OperationId } from '../api/generated/contract'
+import type { AttachmentItem } from './attachments'
 
 const PERCENT_MAX = 100
 
-export async function listNoteAttachments(noteId: string): Promise<NoteAttachmentResponse[]> {
-  const response = await serverClient.get<NoteAttachmentResponse[] | null>(
-    operationPath('listNoteAttachments', { id: noteId }),
-  )
-  return response.data ?? []
-}
-
-export interface UploadNoteAttachmentInput {
-  readonly noteId: string
-  readonly file: File
-  readonly onProgress: (percent: number) => void
-  readonly signal: AbortSignal
+/** The three operations that address the attachments of one owner (a note, a task). */
+export interface AttachmentRoutes {
+  readonly list: OperationId
+  readonly upload: OperationId
+  readonly remove: OperationId
 }
 
 function progressPercent(event: AxiosProgressEvent): number | null {
@@ -35,13 +29,31 @@ function reportProgress(event: AxiosProgressEvent, onProgress: (percent: number)
   }
 }
 
-export async function uploadNoteAttachment(
-  input: UploadNoteAttachmentInput,
-): Promise<NoteAttachmentResponse> {
+export async function listAttachments(
+  routes: AttachmentRoutes,
+  ownerId: string,
+): Promise<AttachmentItem[]> {
+  const response = await serverClient.get<AttachmentItem[] | null>(
+    operationPath(routes.list, { id: ownerId }),
+  )
+  return response.data ?? []
+}
+
+export interface UploadAttachmentInput {
+  readonly file: File
+  readonly onProgress: (percent: number) => void
+  readonly signal: AbortSignal
+}
+
+export async function uploadAttachment(
+  routes: AttachmentRoutes,
+  ownerId: string,
+  input: UploadAttachmentInput,
+): Promise<AttachmentItem> {
   const body = new FormData()
   body.append('file', input.file)
-  const response = await serverClient.post<NoteAttachmentResponse>(
-    operationPath('uploadNoteAttachment', { id: input.noteId }),
+  const response = await serverClient.post<AttachmentItem>(
+    operationPath(routes.upload, { id: ownerId }),
     body,
     {
       signal: input.signal,
@@ -53,15 +65,12 @@ export async function uploadNoteAttachment(
   return response.data
 }
 
-export interface DeleteNoteAttachmentInput {
-  readonly noteId: string
-  readonly fileId: string
-}
-
-export async function deleteNoteAttachment(input: DeleteNoteAttachmentInput): Promise<void> {
-  await serverClient.delete<unknown>(
-    operationPath('deleteNoteAttachment', { id: input.noteId, fileId: input.fileId }),
-  )
+export async function deleteAttachment(
+  routes: AttachmentRoutes,
+  ownerId: string,
+  fileId: string,
+): Promise<void> {
+  await serverClient.delete<unknown>(operationPath(routes.remove, { id: ownerId, fileId }))
 }
 
 function triggerDownload(blob: Blob, name: string): void {
@@ -85,7 +94,7 @@ function responseBlob(data: unknown): Blob {
   return new Blob([typeof data === 'string' ? data : ''])
 }
 
-export async function downloadNoteAttachment(fileId: string, name: string): Promise<void> {
+export async function downloadAttachment(fileId: string, name: string): Promise<void> {
   const response = await serverClient.get<Blob>(operationPath('downloadFile', { fileId }), {
     responseType: 'blob',
   })

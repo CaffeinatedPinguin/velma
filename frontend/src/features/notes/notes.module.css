@@ -243,12 +243,6 @@
   cursor: pointer;
 }
 
-.editorAttachments {
-  flex: none;
-  padding-top: var(--mantine-spacing-sm);
-  border-top: 1px solid var(--app-color-border-soft);
-}
-
 @media (max-width: 47.99em) {
   .row {
     min-height: 3.5rem;

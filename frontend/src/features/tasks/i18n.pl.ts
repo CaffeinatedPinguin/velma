@@ -117,6 +117,8 @@ export const plTasks = {
   editor: {
     title: 'Edycja zadania',
     previewTitle: 'Zadanie',
+    archivedHint:
+      'Zadanie jest zarchiwizowane. Przywróć je, aby dodać załącznik; pobieranie i usuwanie załączników działa.',
     unsaved: 'Jeszcze niezapisane',
     createTitle: 'Nowe zadanie',
     phoneTitle: 'Edytuj zadanie',
