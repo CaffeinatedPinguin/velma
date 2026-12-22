@@ -95,3 +95,25 @@ Rozstrzygnięcia właściciela z partii 1–4. Każda ma makietę w [screens/](s
 - **Dodaj (telefon):** arkusz „Szybkie dodawanie” bez przycisku „Anuluj”; zamyka się uchwytem albo dotknięciem tła.
 - **Kanban na telefonie:** to podgląd jednej wybranej kolumny, bez przenoszenia kart i bez sekcji ukończonych;
   kolumnę zadania zmienia się w edytorze zadania.
+
+## 10. Decyzje z makiety etapu 4e
+
+Makieta: [task-search.html](screens/task-search.html); zaakceptowana przez właściciela 2026-12-22.
+
+- **Wyszukiwanie w module zadań:** kontekst zależy od modułu. W zadaniach sekcje to `Zadania`, `Listy`, `Tagi`;
+  w notatkach bez zmian `Notatki`, `Tagi`. Układ jak w wyszukiwaniu notatek: pole w górnym pasku na desktopie,
+  ekran `/search` z polem w nagłówku na telefonie, rząd zakresów, sekcje z licznikiem.
+- **Zakres:** `Wszystkie` oraz listy zadań osoby, bez zakresu „Skrzynka” (API go nie ma); zadania ze Skrzynki
+  są w `Wszystkie` z podpisem „Skrzynka”. Wejście ze strony listy ustawia zakres tej listy i pokazuje tylko
+  sekcję `Zadania`.
+- **Wiersze z istniejących komponentów:** sekcje jak w wyszukiwaniu notatek, zadanie to `TaskRow` z
+  `TaskRowMetaLine`, lista ma wiersz z ekranu list; wyszukiwanie nie ma własnych kopii wierszy. Zadanie pokazuje tytuł, nazwę listy
+  lub „Skrzynka”, dzień terminu (API nie zwraca godziny), zaległość jak na liście zadań i znacznik
+  „Zarchiwizowane”; bez opisu, pola wyboru i menu. Klik otwiera podgląd zadania albo listę.
+- **Tagi w wynikach:** jeden zwarty, zawijany blok etykiet zamiast wiersza na tag; etykieta ma pasek koloru
+  tagu z lewej, nazwę i liczbę użyć i jest tak mała jak tagi w wierszach zadań (20 px); na telefonie 44 px ma
+  tylko niewidoczne pole dotyku. Ten sam blok zastępuje wiersze tagów w wyszukiwaniu notatek.
+- **Liczniki:** liczba zwróconych wyników sekcji, bez „X z Y” (API nie mówi, czy limit uciął listę).
+- **Filtr `#tag`:** zawęża zadania (AND); sam nieznany tag daje brak wyników. Podpowiedzi tagów jak w notatkach.
+- **Telefon:** dolny pasek jak w kodzie: `Dziś`, `Listy`, `Dodaj`, `Więcej`; na ekranie wyszukiwania aktywne
+  jest `Listy`. Opis paska w sekcji 1 jest przestarzały względem kodu i wymaga osobnej poprawki.
