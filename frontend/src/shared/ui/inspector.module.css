@@ -396,6 +396,13 @@
   padding: var(--mantine-spacing-xs) var(--mantine-spacing-md) 0;
 }
 
+/* The attachments of the opened note or task, below the text inside the scroll area. */
+.attachments {
+  flex: none;
+  padding-top: var(--mantine-spacing-sm);
+  border-top: 1px solid var(--app-color-border-soft);
+}
+
 /* The read-only look at a task or a note. */
 .previewTitle {
   margin: 0 0 var(--mantine-spacing-sm);

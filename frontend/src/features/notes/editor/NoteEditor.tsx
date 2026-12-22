@@ -14,7 +14,6 @@ import { NoteAttachments } from '../components/NoteAttachments'
 import { NoteDeleteDialog } from '../components/NoteDeleteDialog'
 import type { NoteActions } from '../components/noteActions'
 import { draftFromNote, EMPTY_NOTE_DRAFT } from '../model'
-import styles from '../notes.module.css'
 import { NoteEditorFields } from './NoteEditorFields'
 import { DesktopHeader, PhoneHeader } from './NoteEditorHeader'
 import { NoteEditorProperties } from './NoteEditorProperties'
@@ -150,7 +149,7 @@ function EditorForm({ model, note }: FooterProps): ReactElement {
         ) : null}
         <NoteEditorFields model={model} archived={archived} />
         {note === null ? null : (
-          <Stack gap="0" className={styles.editorAttachments}>
+          <Stack gap="0" className={inspectorStyles.attachments}>
             <NoteAttachments key={note.id} note={note} />
           </Stack>
         )}

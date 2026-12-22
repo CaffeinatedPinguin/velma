@@ -118,6 +118,8 @@ export const enTasks = {
     title: 'Edit task',
     unsaved: 'Not saved yet',
     previewTitle: 'Task',
+    archivedHint:
+      'The task is archived. Restore it to add an attachment; downloading and removing attachments still works.',
     createTitle: 'New task',
     phoneTitle: 'Edit task',
     id: 'ID {{id}}',

@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makieta: Wyszukiwanie w module zadań (etap 4e)</title>
+<style>
+/* Tokeny: docs/specs/theme.md (frontend/src/shared/theme/tokens). Układ i komponenty wyniku jak w działającym
+   wyszukiwaniu notatek (frontend/src/features/search): pole w górnym pasku na desktopie, nagłówek z polem
+   na telefonie, rząd zakresów, sekcje z licznikiem. Powłoka (sidebar, dolny pasek) jak w kodzie. */
+.t-dark{--tag-blue:#3B82F6;--tag-green:#10B981;--tag-orange:#F59E0B;--page:#121316;--surface:#1B1B1F;--sidebar:#18191D;--heading:#EDEDF1;--body:#C6C6CE;--muted:#93939F;--soft:#2D2D34;--border:#74747F;--subtle:#17171B;--accent:#7367F0;--accent-text:#8E84F5;--primary:#665AD8;--on-primary:#FFFFFF;--selected:color-mix(in srgb,#7367F0 12%,#1B1B1F);--danger:#FF8586;--danger-bg:color-mix(in srgb,#F43F5E 16%,#1B1B1F);--focus:#8E84F5;--shadow:0 6px 16px rgba(0,0,0,.5)}
+.t-light{--tag-blue:#2563EB;--tag-green:#059669;--tag-orange:#CC6F05;--page:#F6F6F8;--surface:#FFFFFF;--sidebar:#FBFBFC;--heading:#1C1C23;--body:#3D3D48;--muted:#62626F;--soft:#E3E3E9;--border:#8A8A97;--subtle:#F1F1F4;--accent:#7367F0;--accent-text:#5B4FD3;--primary:#665AD8;--on-primary:#FFFFFF;--selected:color-mix(in srgb,#7367F0 8%,#FFFFFF);--danger:#B22F31;--danger-bg:#FEE2E2;--focus:#5B4FD3;--shadow:0 6px 16px rgba(16,16,24,.16)}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#E9E9EE;font:14px/20px Geist,Inter,-apple-system,"Segoe UI",sans-serif;color:#1C1C23}
+h1{font-size:20px;line-height:28px;margin:0 0 4px}
+.note{color:#333;margin:0 0 20px;max-width:1100px}
+.lbl{font-weight:600;margin:0 0 4px;color:#1C1C23}
+.sub{margin:0 0 10px;color:#444;font-size:13px;max-width:1100px}
+button{font-family:inherit}
+.ic{flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Ramka desktopu: sidebar 240 px na pełną wysokość, pasek 56 px na prawo od niego (layout alt). */
+.frame{border:1px solid #C9C9D1;border-radius:10px;overflow:hidden;background:var(--page);color:var(--body);margin-bottom:28px}
+.t-dark.frame{border-color:#000}
+.app{min-height:660px;display:grid;grid-template-columns:240px minmax(0,1fr)}
+.side{display:flex;flex-direction:column;background:var(--sidebar);border-right:1px solid var(--soft);padding:12px;color:var(--body)}
+.switcher{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 8px;border-radius:5px;color:var(--muted);margin-bottom:12px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--heading);font-size:15px;font-weight:600}
+.logo{display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:6px;background:var(--accent);color:#fff;font-size:13px;font-weight:700}
+.navs{display:flex;flex-direction:column}
+.nav{display:flex;align-items:center;gap:10px;min-height:32px;padding:0 8px;border-radius:5px;color:var(--body);font-size:14px}
+.navHeading{display:flex;align-items:center;min-height:32px;padding:0 8px;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.sideFoot{margin-top:auto;padding-top:8px;border-top:1px solid var(--soft)}
+.col{display:flex;flex-direction:column;min-width:0}
+.top{height:56px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;border-bottom:1px solid var(--soft);background:var(--surface)}
+.topSearch{position:relative;flex:1;max-width:26rem;min-width:0}
+.searchField{display:flex;align-items:center;gap:8px;min-width:0;min-height:36px;padding-inline:10px;border:1px solid var(--border);border-radius:5px;background:var(--subtle);color:var(--muted)}
+.searchField .query{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--heading)}
+.searchField .query.ph{color:var(--muted)}
+.iconButton{display:inline-flex;flex:none;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--muted)}
+.btn{display:inline-flex;flex:none;align-items:center;gap:8px;height:36px;padding:0 14px;border:0;border-radius:5px;background:var(--primary);color:var(--on-primary);font:500 14px/1 Geist,Inter,sans-serif}
+.content{padding:16px;display:flex;flex-direction:column;gap:12px}
+
+/* Wyniki: te same klasy co search.module.css. */
+.scopeRow{display:flex;flex-wrap:wrap;gap:6px}
+.scopeChip{min-height:32px;padding:0 10px;border:1px solid var(--soft);border-radius:5px;background:var(--subtle);color:var(--body);font:500 12px/1 Geist,Inter,sans-serif}
+.scopeChip.on{border-color:var(--accent-text);color:var(--heading)}
+.results{display:flex;flex-direction:column;gap:16px}
+.section{overflow:hidden;border:1px solid var(--soft);border-radius:10px;background:var(--surface)}
+.sectionHeader{display:flex;align-items:center;gap:8px;min-height:34px;padding:0 12px;border-bottom:1px solid var(--soft);background:var(--subtle)}
+.sectionTitle{margin:0;color:var(--muted);font-size:12px;line-height:16px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.count{color:var(--muted);font-size:12px;font-weight:500}
+.list{margin:0;padding:0;list-style:none}
+/* Wiersze istniejących komponentów: TaskRow + TaskRowMetaLine (zadanie), wiersz listy z tasks.module.css. */
+.taskRow,.listRow{border-bottom:1px solid var(--soft);color:var(--heading);font-size:14px}
+.taskRow:last-child,.listRow:last-child{border-bottom:0}
+.taskBody{display:flex;align-items:center;gap:12px;width:100%;min-height:40px;padding:0 16px 0 31px;border:0;background:transparent;color:inherit;font:inherit;text-align:left}
+.taskTitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.taskMeta{display:flex;flex:none;align-items:center;gap:10px;color:var(--muted);font-size:12px;white-space:nowrap}
+.taskMeta.overdue{color:var(--danger);font-weight:600}
+.taskTag{flex:0 1 auto;min-width:0;overflow:hidden;padding:0 5px;border:1px solid var(--soft);border-radius:5px;color:var(--muted);font-size:11px;font-weight:400;line-height:16px;text-overflow:ellipsis;white-space:nowrap}
+.taskDue{flex:none}
+.listLink{display:flex;align-items:center;gap:12px;min-height:42px;padding:0 16px;color:inherit;text-decoration:none}
+.listTitle{flex:1;min-width:0;overflow-wrap:anywhere}
+/* Tagi: jeden zwarty blok etykiet zamiast wiersza na tag; kolor tagu to pasek z lewej (theme.md 1a). */
+.tagCloud{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:8px 12px;list-style:none}
+.tagCloud li{max-width:100%}
+.tagChip{display:inline-flex;align-items:center;max-width:100%;color:var(--body);text-decoration:none}
+.tagLabel{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:0 6px;overflow:hidden;border:1px solid var(--soft);border-radius:4px;font-size:12px;line-height:18px}
+.tagBar{flex:none;align-self:stretch;width:3px;margin-left:-6px}
+.suggestion .tagBar{width:4px;margin-left:-10px}
+.tagName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tagUse{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+
+/* Stany */
+.empty{margin:0;padding:16px;color:var(--muted)}
+.alert{display:flex;align-items:flex-start;gap:10px;padding:12px 16px;border:1px solid transparent;border-radius:8px;background:var(--danger-bg);color:var(--danger);font-size:14px}
+.alert strong{display:block;margin-bottom:4px;font-weight:600}
+.tryButton{display:block;min-height:36px;margin-top:8px;padding:0 14px;border:1px solid var(--border);border-radius:5px;background:var(--surface);color:var(--heading);font:500 14px/1 Geist,Inter,sans-serif}
+.skeletonList{margin:0;padding:0;list-style:none}
+.skeletonRow{display:flex;align-items:center;min-height:56px;padding:0 12px;border-bottom:1px solid var(--soft)}
+.skeletonRow:last-child{border-bottom:0}
+.skeletonBar{display:block;width:60%;height:16px;border-radius:4px;background:var(--soft)}
+.suggestions{position:absolute;z-index:2;top:calc(100% + 4px);left:0;right:0;margin:0;padding:4px;list-style:none;border:1px solid var(--soft);border-radius:8px;background:var(--surface);box-shadow:var(--shadow)}
+.suggestion{display:flex;align-items:center;gap:8px;overflow:hidden;width:100%;min-height:36px;padding:0 10px;border:0;border-radius:5px;background:transparent;color:var(--heading);font-size:14px;text-align:left}
+.suggestions li:first-child .suggestion{background:var(--selected)}
+.sugSpacer{height:96px}
+.states{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:28px}
+.stateBox{display:flex;flex-direction:column;gap:8px}
+.stateTitle{color:#1C1C23;font-size:14px}
+.miniPage{flex:1;display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--soft);border-radius:10px;background:var(--page);color:var(--body)}
+.states.t-dark .miniPage{border-color:#000}
+.stateNote{margin:0;color:#444;font-size:12px}
+.miniPage .topSearch{max-width:none}
+
+/* Telefon: 375 px, dolny pasek jak w kodzie (Dziś, Listy, Dodaj, Więcej), cele dotyku 44 px. */
+.phones{display:flex;gap:24px;flex-wrap:wrap;align-items:stretch;margin-bottom:28px}
+.phoneWrap{margin:0;display:flex;flex-direction:column;gap:8px;width:375px;max-width:100%}
+.phoneWrap figcaption{color:#444;font-size:12px}
+.phone{flex:1;display:flex;flex-direction:column;min-height:812px;overflow:hidden;border:1px solid #C9C9D1;border-radius:24px;background:var(--page);color:var(--body)}
+.t-dark.phone{border-color:#000}
+.phoneHeader{display:flex;align-items:center;gap:8px;min-height:56px;padding:0 4px 0 16px;border-bottom:1px solid var(--soft)}
+.phoneField{flex:1;min-width:0}
+.phone .searchField{min-height:44px;padding-inline:10px 0;font-size:16px}
+.phone .searchField .iconButton,.phone .closeButton{width:44px;height:44px}
+.phoneBody{flex:1;display:flex;flex-direction:column;gap:12px;padding:16px}
+.phone .scopeChip{min-width:44px;min-height:44px;padding:0 12px}
+/* Etykieta zostaje mała; 44 px ma tylko niewidoczne pole dotyku. */
+.phone .tagCloud{gap:0 6px;padding-block:0}
+.phone .tagChip{min-width:44px;min-height:44px}
+/* Telefon: metadane w drugiej linii pod tytułem, jak w TaskRow. */
+.phone .taskBody{flex-direction:column;align-items:stretch;justify-content:center;gap:2px;min-height:56px;padding:8px 16px 8px 31px}
+.phone .taskTitle{flex:none;font-size:16px}
+.phone .listLink{min-height:52px;font-size:16px}
+.footer{display:flex;flex:none;align-items:center;height:72px;padding-bottom:0;border-top:1px solid var(--soft);background:var(--sidebar)}
+.navHalf{display:flex;flex:1;min-width:0}
+.navItem{align-self:stretch;text-decoration:none;display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px;color:var(--muted)}
+.navItem.on{color:var(--accent-text)}
+.navItem.on .navLabel{font-weight:600}
+.navLabel{font-size:12px;line-height:16px}
+.addButton{border:0;padding:0;display:inline-flex;flex:none;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:var(--primary);color:var(--on-primary)}
+
+@media (max-width:767px){
+  body{padding:10px;overflow-x:hidden}
+  .frame .app{display:block;min-height:0}
+  .frame .side{display:none}
+  .phones{gap:16px;justify-content:center}
+  .states{grid-template-columns:1fr}
+}
+@media (max-width:1100px){.states{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:767px){.states{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-layout" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="6" rx="1"/><rect x="4" y="14" width="16" height="6" rx="1"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 8V5a1 1 0 0 0-1-1H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-3M9 12h12m-3-3 3 3-3 3"/></symbol>
+  <symbol id="i-folders" viewBox="0 0 24 24"><path d="M9 4h4l2 2h4a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM16 19H5a2 2 0 0 1-2-2V9"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></symbol>
+</svg>
+
+<h1>Wyszukiwanie w module zadań — makieta (etap 4e)</h1>
+<p class="note">Ta sama mechanika co wyszukiwanie notatek: na desktopie pole w górnym pasku i strona wyników z rzędem zakresów, na telefonie pełny ekran z polem w nagłówku. W module zadań sekcje to <b>Zadania</b>, <b>Listy</b> i <b>Tagi</b> (w notatkach bez zmian: Notatki, Tagi). Zakres to „Wszystkie” albo jedna lista osoby; zadania ze Skrzynki są w „Wszystkie” z podpisem „Skrzynka”, osobnego zakresu „Skrzynka” nie ma. Zapytanie we wszystkich widokach: „klient”. Licznik sekcji to liczba narysowanych wierszy; nie ma „X z Y”, bo API nie mówi, czy limit uciął wyniki. Termin w wierszu to sam dzień (API nie zwraca godziny).</p>
+
+<div id="desktop">
+<div class="lbl">1. Desktop, jasny: zakres „Wszystkie”, sekcje Zadania (5), Listy (2), Tagi (4)</div>
+<p class="sub">Zadania i listy to te same wiersze co na liście zadań: tytuł, nazwa listy albo „Skrzynka”, termin (zaległy jak wszędzie, np. „Wczoraj”), znacznik „Zarchiwizowane”. Klik otwiera podgląd zadania; brak pola wyboru i szybkich akcji. Wiersz listy otwiera listę, tagi to zwarty blok etykiet z kolorem i liczbą użyć.</p>
+
+<div class="frame t-light">
+  <div class="app">
+    <aside class="side">
+      <div class="switcher"><span class="brand"><span class="logo" aria-hidden="true">V</span><span>Velma</span></span><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-layout"/></svg></div>
+      <nav class="navs" aria-label="Zadania">
+        <div class="nav"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-cal"/></svg><span>Dziś</span></div>
+        <div class="nav"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-clock"/></svg><span>Nadchodzące</span></div>
+        <div class="navHeading">Moje listy</div>
+        <div class="nav">Skrzynka</div>
+        <div class="nav">Praca</div>
+        <div class="nav">Dom</div>
+        <div class="nav">Projekty klientów</div>
+        <div class="nav">Projekt Alfa</div>
+        <div class="nav"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg><span>Nowa lista</span></div>
+      </nav>
+      <div class="sideFoot">
+        <div class="nav"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-tag"/></svg><span>Tagi</span></div>
+        <div class="nav"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-gear"/></svg><span>Ustawienia</span></div>
+        <div class="nav"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-out"/></svg><span>Wyloguj</span></div>
+      </div>
+    </aside>
+    <div class="col">
+      <div class="top">
+        <div class="topSearch"><div class="searchField" role="search"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg><span class="query">klient</span><button type="button" class="iconButton" aria-label="Wyczyść pole" title="Wyczyść pole"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button></div></div>
+        <button type="button" class="btn"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg><span>Dodaj</span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      </div>
+      <main class="content">
+      <div class="scopeRow" role="group" aria-label="Zakres wyszukiwania">
+        <button type="button" class="scopeChip on" aria-pressed="true">Wszystkie</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Praca</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Dom</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekty klientów</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekt Alfa</button>
+      </div>
+      <div class="results" role="region" aria-label="Wyniki wyszukiwania">
+        <section class="section" data-section="tasks" data-count="5" aria-label="Zadania">
+          <div class="sectionHeader"><h2 class="sectionTitle">Zadania</h2><span class="count">(5)</span></div>
+          <ul class="list">
+            <li class="taskRow"><button type="button" class="taskBody" title="Otwórz podgląd zadania"><span class="taskTitle">Wysłać fakturę klientowi</span><span class="taskMeta overdue"><span class="taskTag">Praca</span><span class="taskDue">Wczoraj</span></span></button></li>
+            <li class="taskRow"><button type="button" class="taskBody" title="Otwórz podgląd zadania"><span class="taskTitle">Zadzwonić do klienta w sprawie umowy</span><span class="taskMeta"><span class="taskTag">Praca</span><span class="taskDue">Cz, 24 gru</span></span></button></li>
+            <li class="taskRow"><button type="button" class="taskBody" title="Otwórz podgląd zadania"><span class="taskTitle">Odpowiedzieć klientowi na zgłoszenie</span><span class="taskMeta"><span class="taskTag">Skrzynka</span></span></button></li>
+            <li class="taskRow"><button type="button" class="taskBody" title="Otwórz podgląd zadania"><span class="taskTitle">Zebrać opinie klienta o prototypie</span><span class="taskMeta"><span class="taskTag">Projekt Alfa</span><span class="taskDue">Pt, 8 sty</span></span></button></li>
+            <li class="taskRow"><button type="button" class="taskBody" title="Otwórz podgląd zadania"><span class="taskTitle">Rozliczyć listopadowego klienta</span><span class="taskMeta"><span class="taskTag">Zarchiwizowane</span><span class="taskTag">Praca</span><span class="taskDue">Wt, 1 gru</span></span></button></li>
+          </ul>
+        </section>
+        <section class="section" data-section="lists" data-count="2" aria-label="Listy">
+          <div class="sectionHeader"><h2 class="sectionTitle">Listy</h2><span class="count">(2)</span></div>
+          <ul class="list">
+            <li class="listRow"><a class="listLink" href="#" title="Otwórz listę Projekty klientów"><span class="listTitle">Projekty klientów</span></a></li>
+            <li class="listRow"><a class="listLink" href="#" title="Otwórz listę Umowy klientów"><span class="listTitle">Umowy klientów</span><span class="taskTag">Zarchiwizowana</span></a></li>
+          </ul>
+        </section>
+        <section class="section" data-section="tags" data-count="4" aria-label="Tagi">
+          <div class="sectionHeader"><h2 class="sectionTitle">Tagi</h2><span class="count">(4)</span></div>
+          <ul class="tagCloud">
+            <li><a class="tagChip" href="#" title="Otwórz tagi" aria-label="Tag klient, użycia: 12"><span class="tagLabel"><span class="tagBar" style="background:var(--tag-blue)" aria-hidden="true"></span><span class="tagName">klient</span><span class="tagUse">12</span></span></a></li>
+            <li><a class="tagChip" href="#" title="Otwórz tagi" aria-label="Tag klient-vip, użycia: 4"><span class="tagLabel"><span class="tagBar" style="background:var(--tag-green)" aria-hidden="true"></span><span class="tagName">klient-vip</span><span class="tagUse">4</span></span></a></li>
+            <li><a class="tagChip" href="#" title="Otwórz tagi" aria-label="Tag klient-zagraniczny, użycia: 2"><span class="tagLabel"><span class="tagBar" style="background:var(--tag-orange)" aria-hidden="true"></span><span class="tagName">klient-zagraniczny</span><span class="tagUse">2</span></span></a></li>
+            <li><a class="tagChip" href="#" title="Otwórz tagi" aria-label="Tag były klient, użycia: 1"><span class="tagLabel"><span class="tagName">były klient</span><span class="tagUse">1</span></span></a></li>
+          </ul>
+        </section>
+      </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<div class="lbl">2. Desktop, ciemny: wejście ze strony listy „Praca” — zakres tej listy, tylko sekcja Zadania (3)</div>
+<p class="sub">Wejście ze strony listy ustawia zakres tej listy i pokazuje tylko zadania; sekcji Listy i Tagi nie ma. Sidebar bez aktywnej pozycji, bo adres to strona wyszukiwania.</p>
+
+<div class="frame t-dark">
+  <div class="app">
+    <aside class="side">
+      <div class="switcher"><span class="brand"><span class="logo" aria-hidden="true">V</span><span>Velma</span></span><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-layout"/></svg></div>
+      <nav class="navs" aria-label="Zadania">
+        <div class="nav"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-cal"/></svg><span>Dziś</span></div>
+        <div class="nav"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-clock"/></svg><span>Nadchodzące</span></div>
+        <div class="navHeading">Moje listy</div>
+        <div class="nav">Skrzynka</div>
+        <div class="nav">Praca</div>
+        <div class="nav">Dom</div>
+        <div class="nav">Projekty klientów</div>
+        <div class="nav">Projekt Alfa</div>
+        <div class="nav"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg><span>Nowa lista</span></div>
+      </nav>
+      <div class="sideFoot">
+        <div class="nav"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-tag"/></svg><span>Tagi</span></div>
+        <div class="nav"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-gear"/></svg><span>Ustawienia</span></div>
+        <div class="nav"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-out"/></svg><span>Wyloguj</span></div>
+      </div>
+    </aside>
+    <div class="col">
+      <div class="top">
+        <div class="topSearch"><div class="searchField" role="search"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg><span class="query">klient</span><button type="button" class="iconButton" aria-label="Wyczyść pole" title="Wyczyść pole"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button></div></div>
+        <button type="button" class="btn"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg><span>Dodaj</span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      </div>
+      <main class="content">
+      <div class="scopeRow" role="group" aria-label="Zakres wyszukiwania">
+        <button type="button" class="scopeChip" aria-pressed="false">Wszystkie</button>
+        <button type="button" class="scopeChip on" aria-pressed="true">Praca</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Dom</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekty klientów</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekt Alfa</button>
+      </div>
+      <div class="results" role="region" aria-label="Wyniki wyszukiwania">
+        <section class="section" data-section="tasks" data-count="3" aria-label="Zadania">
+          <div class="sectionHeader"><h2 class="sectionTitle">Zadania</h2><span class="count">(3)</span></div>
+          <ul class="list">
+            <li class="taskRow"><button type="button" class="taskBody" title="Otwórz podgląd zadania"><span class="taskTitle">Wysłać fakturę klientowi</span><span class="taskMeta overdue"><span class="taskTag">Praca</span><span class="taskDue">Wczoraj</span></span></button></li>
+            <li class="taskRow"><button type="button" class="taskBody" title="Otwórz podgląd zadania"><span class="taskTitle">Zadzwonić do klienta w sprawie umowy</span><span class="taskMeta"><span class="taskTag">Praca</span><span class="taskDue">Cz, 24 gru</span></span></button></li>
+            <li class="taskRow"><button type="button" class="taskBody" title="Otwórz podgląd zadania"><span class="taskTitle">Rozliczyć listopadowego klienta</span><span class="taskMeta"><span class="taskTag">Zarchiwizowane</span><span class="taskTag">Praca</span><span class="taskDue">Wt, 1 gru</span></span></button></li>
+          </ul>
+        </section>
+      </div>
+      </main>
+    </div>
+  </div>
+</div>
+</div>
+
+<div id="phones">
+<div class="lbl">3. Telefon (375 px), jasny i ciemny: wszystkie sekcje oraz zakres jednej listy</div>
+<p class="sub">Pole w nagłówku ekranu z przyciskiem „Zamknij wyszukiwanie”; dolny pasek jak w aplikacji (Dziś, Listy, Dodaj, Więcej), „Listy” aktywne, bo adres nie jest „Dziś” ani globalny.</p>
+<div class="phones">
+  <figure class="phoneWrap">
+  <div class="phone t-light">
+    <header class="phoneHeader">
+      <div class="phoneField"><div class="searchField" role="search"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg><span class="query">klient</span><button type="button" class="iconButton" aria-label="Wyczyść pole" title="Wyczyść pole"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button></div></div>
+      <button type="button" class="iconButton closeButton" aria-label="Zamknij wyszukiwanie" title="Zamknij wyszukiwanie"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </header>
+    <main class="phoneBody">
+      <div class="scopeRow" role="group" aria-label="Zakres wyszukiwania">
+        <button type="button" class="scopeChip on" aria-pressed="true">Wszystkie</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Praca</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Dom</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekty klientów</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekt Alfa</button>
+      </div>
+      <div class="results" role="region" aria-label="Wyniki wyszukiwania">
+        <section class="section" data-section="tasks" data-count="5" aria-label="Zadania">
+          <div class="sectionHeader"><h2 class="sectionTitle">Zadania</h2><span class="count">(5)</span></div>
+          <ul class="list">
+            <li class="taskRow"><button type="button" class="taskBody" title="Otwórz podgląd zadania"><span class="taskTitle">Wysłać fakturę klientowi</span><span class="taskMeta overdue"><span class="taskTag">Praca</span><span class="taskDue">Wczoraj</span></span></button></li>
+            <li class="taskRow"><button type="button" class="taskBody" title="Otwórz podgląd zadania"><span class="taskTitle">Zadzwonić do klienta w sprawie umowy</span><span class="taskMeta"><span class="taskTag">Praca</span><span class="taskDue">Cz, 24 gru</span></span></button></li>
+            <li class="taskRow"><button type="button" class="taskBody" title="Otwórz podgląd zadania"><span class="taskTitle">Odpowiedzieć klientowi na zgłoszenie</span><span class="taskMeta"><span class="taskTag">Skrzynka</span></span></button></li>
+            <li class="taskRow"><button type="button" class="taskBody" title="Otwórz podgląd zadania"><span class="taskTitle">Zebrać opinie klienta o prototypie</span><span class="taskMeta"><span class="taskTag">Projekt Alfa</span><span class="taskDue">Pt, 8 sty</span></span></button></li>
+            <li class="taskRow"><button type="button" class="taskBody" title="Otwórz podgląd zadania"><span class="taskTitle">Rozliczyć listopadowego klienta</span><span class="taskMeta"><span class="taskTag">Zarchiwizowane</span><span class="taskTag">Praca</span><span class="taskDue">Wt, 1 gru</span></span></button></li>
+          </ul>
+        </section>
+        <section class="section" data-section="lists" data-count="2" aria-label="Listy">
+          <div class="sectionHeader"><h2 class="sectionTitle">Listy</h2><span class="count">(2)</span></div>
+          <ul class="list">
+            <li class="listRow"><a class="listLink" href="#" title="Otwórz listę Projekty klientów"><span class="listTitle">Projekty klientów</span></a></li>
+            <li class="listRow"><a class="listLink" href="#" title="Otwórz listę Umowy klientów"><span class="listTitle">Umowy klientów</span><span class="taskTag">Zarchiwizowana</span></a></li>
+          </ul>
+        </section>
+        <section class="section" data-section="tags" data-count="4" aria-label="Tagi">
+          <div class="sectionHeader"><h2 class="sectionTitle">Tagi</h2><span class="count">(4)</span></div>
+          <ul class="tagCloud">
+            <li><a class="tagChip" href="#" title="Otwórz tagi" aria-label="Tag klient, użycia: 12"><span class="tagLabel"><span class="tagBar" style="background:var(--tag-blue)" aria-hidden="true"></span><span class="tagName">klient</span><span class="tagUse">12</span></span></a></li>
+            <li><a class="tagChip" href="#" title="Otwórz tagi" aria-label="Tag klient-vip, użycia: 4"><span class="tagLabel"><span class="tagBar" style="background:var(--tag-green)" aria-hidden="true"></span><span class="tagName">klient-vip</span><span class="tagUse">4</span></span></a></li>
+            <li><a class="tagChip" href="#" title="Otwórz tagi" aria-label="Tag klient-zagraniczny, użycia: 2"><span class="tagLabel"><span class="tagBar" style="background:var(--tag-orange)" aria-hidden="true"></span><span class="tagName">klient-zagraniczny</span><span class="tagUse">2</span></span></a></li>
+            <li><a class="tagChip" href="#" title="Otwórz tagi" aria-label="Tag były klient, użycia: 1"><span class="tagLabel"><span class="tagName">były klient</span><span class="tagUse">1</span></span></a></li>
+          </ul>
+        </section>
+      </div>
+    </main>
+    <nav class="footer" aria-label="Nawigacja">
+      <div class="navHalf">
+        <a class="navItem" href="#"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-cal"/></svg><span class="navLabel">Dziś</span></a>
+        <a class="navItem on" href="#" aria-current="page"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-folders"/></svg><span class="navLabel">Listy</span></a>
+      </div>
+      <button type="button" class="addButton" aria-label="Dodaj" title="Dodaj"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-plus"/></svg></button>
+      <div class="navHalf">
+        <a class="navItem" href="#"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-dots"/></svg><span class="navLabel">Więcej</span></a>
+      </div>
+    </nav>
+  </div>
+  <figcaption>Jasny, „Wszystkie”: Zadania (5), Listy (2), Tagi (4)</figcaption>
+  </figure>
+  <figure class="phoneWrap">
+  <div class="phone t-dark">
+    <header class="phoneHeader">
+      <div class="phoneField"><div class="searchField" role="search"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg><span class="query">klient</span><button type="button" class="iconButton" aria-label="Wyczyść pole" title="Wyczyść pole"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button></div></div>
+      <button type="button" class="iconButton closeButton" aria-label="Zamknij wyszukiwanie" title="Zamknij wyszukiwanie"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </header>
+    <main class="phoneBody">
+      <div class="scopeRow" role="group" aria-label="Zakres wyszukiwania">
+        <button type="button" class="scopeChip on" aria-pressed="true">Wszystkie</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Praca</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Dom</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekty klientów</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekt Alfa</button>
+      </div>
+      <div class="results" role="region" aria-label="Wyniki wyszukiwania">
+        <section class="section" data-section="tasks" data-count="5" aria-label="Zadania">
+          <div class="sectionHeader"><h2 class="sectionTitle">Zadania</h2><span class="count">(5)</span></div>
+          <ul class="list">
+            <li class="taskRow"><button type="button" class="taskBody" title="Otwórz podgląd zadania"><span class="taskTitle">Wysłać fakturę klientowi</span><span class="taskMeta overdue"><span class="taskTag">Praca</span><span class="taskDue">Wczoraj</span></span></button></li>
+            <li class="taskRow"><button type="button" class="taskBody" title="Otwórz podgląd zadania"><span class="taskTitle">Zadzwonić do klienta w sprawie umowy</span><span class="taskMeta"><span class="taskTag">Praca</span><span class="taskDue">Cz, 24 gru</span></span></button></li>
+            <li class="taskRow"><button type="button" class="taskBody" title="Otwórz podgląd zadania"><span class="taskTitle">Odpowiedzieć klientowi na zgłoszenie</span><span class="taskMeta"><span class="taskTag">Skrzynka</span></span></button></li>
+            <li class="taskRow"><button type="button" class="taskBody" title="Otwórz podgląd zadania"><span class="taskTitle">Zebrać opinie klienta o prototypie</span><span class="taskMeta"><span class="taskTag">Projekt Alfa</span><span class="taskDue">Pt, 8 sty</span></span></button></li>
+            <li class="taskRow"><button type="button" class="taskBody" title="Otwórz podgląd zadania"><span class="taskTitle">Rozliczyć listopadowego klienta</span><span class="taskMeta"><span class="taskTag">Zarchiwizowane</span><span class="taskTag">Praca</span><span class="taskDue">Wt, 1 gru</span></span></button></li>
+          </ul>
+        </section>
+        <section class="section" data-section="lists" data-count="2" aria-label="Listy">
+          <div class="sectionHeader"><h2 class="sectionTitle">Listy</h2><span class="count">(2)</span></div>
+          <ul class="list">
+            <li class="listRow"><a class="listLink" href="#" title="Otwórz listę Projekty klientów"><span class="listTitle">Projekty klientów</span></a></li>
+            <li class="listRow"><a class="listLink" href="#" title="Otwórz listę Umowy klientów"><span class="listTitle">Umowy klientów</span><span class="taskTag">Zarchiwizowana</span></a></li>
+          </ul>
+        </section>
+        <section class="section" data-section="tags" data-count="4" aria-label="Tagi">
+          <div class="sectionHeader"><h2 class="sectionTitle">Tagi</h2><span class="count">(4)</span></div>
+          <ul class="tagCloud">
+            <li><a class="tagChip" href="#" title="Otwórz tagi" aria-label="Tag klient, użycia: 12"><span class="tagLabel"><span class="tagBar" style="background:var(--tag-blue)" aria-hidden="true"></span><span class="tagName">klient</span><span class="tagUse">12</span></span></a></li>
+            <li><a class="tagChip" href="#" title="Otwórz tagi" aria-label="Tag klient-vip, użycia: 4"><span class="tagLabel"><span class="tagBar" style="background:var(--tag-green)" aria-hidden="true"></span><span class="tagName">klient-vip</span><span class="tagUse">4</span></span></a></li>
+            <li><a class="tagChip" href="#" title="Otwórz tagi" aria-label="Tag klient-zagraniczny, użycia: 2"><span class="tagLabel"><span class="tagBar" style="background:var(--tag-orange)" aria-hidden="true"></span><span class="tagName">klient-zagraniczny</span><span class="tagUse">2</span></span></a></li>
+            <li><a class="tagChip" href="#" title="Otwórz tagi" aria-label="Tag były klient, użycia: 1"><span class="tagLabel"><span class="tagName">były klient</span><span class="tagUse">1</span></span></a></li>
+          </ul>
+        </section>
+      </div>
+    </main>
+    <nav class="footer" aria-label="Nawigacja">
+      <div class="navHalf">
+        <a class="navItem" href="#"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-cal"/></svg><span class="navLabel">Dziś</span></a>
+        <a class="navItem on" href="#" aria-current="page"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-folders"/></svg><span class="navLabel">Listy</span></a>
+      </div>
+      <button type="button" class="addButton" aria-label="Dodaj" title="Dodaj"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-plus"/></svg></button>
+      <div class="navHalf">
+        <a class="navItem" href="#"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-dots"/></svg><span class="navLabel">Więcej</span></a>
+      </div>
+    </nav>
+  </div>
+  <figcaption>Ciemny, „Wszystkie”: Zadania (5), Listy (2), Tagi (4)</figcaption>
+  </figure>
+  <figure class="phoneWrap">
+  <div class="phone t-light">
+    <header class="phoneHeader">
+      <div class="phoneField"><div class="searchField" role="search"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg><span class="query">klient</span><button type="button" class="iconButton" aria-label="Wyczyść pole" title="Wyczyść pole"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button></div></div>
+      <button type="button" class="iconButton closeButton" aria-label="Zamknij wyszukiwanie" title="Zamknij wyszukiwanie"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </header>
+    <main class="phoneBody">
+      <div class="scopeRow" role="group" aria-label="Zakres wyszukiwania">
+        <button type="button" class="scopeChip" aria-pressed="false">Wszystkie</button>
+        <button type="button" class="scopeChip on" aria-pressed="true">Praca</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Dom</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekty klientów</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekt Alfa</button>
+      </div>
+      <div class="results" role="region" aria-label="Wyniki wyszukiwania">
+        <section class="section" data-section="tasks" data-count="3" aria-label="Zadania">
+          <div class="sectionHeader"><h2 class="sectionTitle">Zadania</h2><span class="count">(3)</span></div>
+          <ul class="list">
+            <li class="taskRow"><button type="button" class="taskBody" title="Otwórz podgląd zadania"><span class="taskTitle">Wysłać fakturę klientowi</span><span class="taskMeta overdue"><span class="taskTag">Praca</span><span class="taskDue">Wczoraj</span></span></button></li>
+            <li class="taskRow"><button type="button" class="taskBody" title="Otwórz podgląd zadania"><span class="taskTitle">Zadzwonić do klienta w sprawie umowy</span><span class="taskMeta"><span class="taskTag">Praca</span><span class="taskDue">Cz, 24 gru</span></span></button></li>
+            <li class="taskRow"><button type="button" class="taskBody" title="Otwórz podgląd zadania"><span class="taskTitle">Rozliczyć listopadowego klienta</span><span class="taskMeta"><span class="taskTag">Zarchiwizowane</span><span class="taskTag">Praca</span><span class="taskDue">Wt, 1 gru</span></span></button></li>
+          </ul>
+        </section>
+      </div>
+    </main>
+    <nav class="footer" aria-label="Nawigacja">
+      <div class="navHalf">
+        <a class="navItem" href="#"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-cal"/></svg><span class="navLabel">Dziś</span></a>
+        <a class="navItem on" href="#" aria-current="page"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-folders"/></svg><span class="navLabel">Listy</span></a>
+      </div>
+      <button type="button" class="addButton" aria-label="Dodaj" title="Dodaj"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-plus"/></svg></button>
+      <div class="navHalf">
+        <a class="navItem" href="#"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-dots"/></svg><span class="navLabel">Więcej</span></a>
+      </div>
+    </nav>
+  </div>
+  <figcaption>Jasny, zakres „Praca”: Zadania (3)</figcaption>
+  </figure>
+  <figure class="phoneWrap">
+  <div class="phone t-dark">
+    <header class="phoneHeader">
+      <div class="phoneField"><div class="searchField" role="search"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg><span class="query">klient</span><button type="button" class="iconButton" aria-label="Wyczyść pole" title="Wyczyść pole"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button></div></div>
+      <button type="button" class="iconButton closeButton" aria-label="Zamknij wyszukiwanie" title="Zamknij wyszukiwanie"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </header>
+    <main class="phoneBody">
+      <div class="scopeRow" role="group" aria-label="Zakres wyszukiwania">
+        <button type="button" class="scopeChip" aria-pressed="false">Wszystkie</button>
+        <button type="button" class="scopeChip on" aria-pressed="true">Praca</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Dom</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekty klientów</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekt Alfa</button>
+      </div>
+      <div class="results" role="region" aria-label="Wyniki wyszukiwania">
+        <section class="section" data-section="tasks" data-count="3" aria-label="Zadania">
+          <div class="sectionHeader"><h2 class="sectionTitle">Zadania</h2><span class="count">(3)</span></div>
+          <ul class="list">
+            <li class="taskRow"><button type="button" class="taskBody" title="Otwórz podgląd zadania"><span class="taskTitle">Wysłać fakturę klientowi</span><span class="taskMeta overdue"><span class="taskTag">Praca</span><span class="taskDue">Wczoraj</span></span></button></li>
+            <li class="taskRow"><button type="button" class="taskBody" title="Otwórz podgląd zadania"><span class="taskTitle">Zadzwonić do klienta w sprawie umowy</span><span class="taskMeta"><span class="taskTag">Praca</span><span class="taskDue">Cz, 24 gru</span></span></button></li>
+            <li class="taskRow"><button type="button" class="taskBody" title="Otwórz podgląd zadania"><span class="taskTitle">Rozliczyć listopadowego klienta</span><span class="taskMeta"><span class="taskTag">Zarchiwizowane</span><span class="taskTag">Praca</span><span class="taskDue">Wt, 1 gru</span></span></button></li>
+          </ul>
+        </section>
+      </div>
+    </main>
+    <nav class="footer" aria-label="Nawigacja">
+      <div class="navHalf">
+        <a class="navItem" href="#"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-cal"/></svg><span class="navLabel">Dziś</span></a>
+        <a class="navItem on" href="#" aria-current="page"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-folders"/></svg><span class="navLabel">Listy</span></a>
+      </div>
+      <button type="button" class="addButton" aria-label="Dodaj" title="Dodaj"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-plus"/></svg></button>
+      <div class="navHalf">
+        <a class="navItem" href="#"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-dots"/></svg><span class="navLabel">Więcej</span></a>
+      </div>
+    </nav>
+  </div>
+  <figcaption>Ciemny, zakres „Praca”: Zadania (3)</figcaption>
+  </figure>
+</div>
+</div>
+
+<div id="states">
+<div class="lbl">4. Stany (desktop; telefon ma te same komunikaty pod nagłówkiem): ładowanie, puste pole, brak wyników, błąd z ponowieniem, zapytanie ponad 200 znaków, podpowiedzi tagów</div>
+<p class="sub">Jasny motyw w pierwszym rzędzie, ciemny w drugim.</p>
+
+<div class="states t-light">
+
+  <div class="stateBox">
+    <b class="stateTitle">Ładowanie</b>
+    <div class="miniPage"><div class="topSearch"><div class="searchField" role="search"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg><span class="query">klient</span><button type="button" class="iconButton" aria-label="Wyczyść pole" title="Wyczyść pole"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button></div></div>
+      <div class="scopeRow" role="group" aria-label="Zakres wyszukiwania">
+        <button type="button" class="scopeChip on" aria-pressed="true">Wszystkie</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Praca</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Dom</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekty klientów</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekt Alfa</button>
+      </div><ul class="skeletonList" aria-busy="true" aria-label="Ładowanie wyników"><li class="skeletonRow"><span class="skeletonBar"></span></li><li class="skeletonRow"><span class="skeletonBar"></span></li><li class="skeletonRow"><span class="skeletonBar"></span></li><li class="skeletonRow"><span class="skeletonBar"></span></li><li class="skeletonRow"><span class="skeletonBar"></span></li></ul></div>
+    <p class="stateNote">Pięć wierszy szkieletu zamiast spinnera; pole i rząd zakresów są widoczne od razu.</p>
+  </div>
+
+  <div class="stateBox">
+    <b class="stateTitle">Puste pole</b>
+    <div class="miniPage"><div class="topSearch"><div class="searchField" role="search"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg><span class="query ph">Szukaj zadań, notatek, tagów…</span></div></div>
+      <div class="scopeRow" role="group" aria-label="Zakres wyszukiwania">
+        <button type="button" class="scopeChip on" aria-pressed="true">Wszystkie</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Praca</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Dom</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekty klientów</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekt Alfa</button>
+      </div><p class="empty">Wpisz frazę, aby wyszukać zadania, listy i tagi.</p></div>
+    <p class="stateNote">Bez zapytania nie ma żądania ani pustych sekcji.</p>
+  </div>
+
+  <div class="stateBox">
+    <b class="stateTitle">Brak wyników</b>
+    <div class="miniPage"><div class="topSearch"><div class="searchField" role="search"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg><span class="query">#nieznany</span><button type="button" class="iconButton" aria-label="Wyczyść pole" title="Wyczyść pole"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button></div></div>
+      <div class="scopeRow" role="group" aria-label="Zakres wyszukiwania">
+        <button type="button" class="scopeChip on" aria-pressed="true">Wszystkie</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Praca</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Dom</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekty klientów</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekt Alfa</button>
+      </div><p class="empty">Nic nie znaleziono dla „#nieznany”.</p></div>
+    <p class="stateNote">Sam nieznany tag (filtr AND) nie daje wyników. Sekcji bez wyników nie rysujemy.</p>
+  </div>
+
+  <div class="stateBox">
+    <b class="stateTitle">Błąd wczytywania</b>
+    <div class="miniPage"><div class="topSearch"><div class="searchField" role="search"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg><span class="query">klient</span><button type="button" class="iconButton" aria-label="Wyczyść pole" title="Wyczyść pole"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button></div></div>
+      <div class="scopeRow" role="group" aria-label="Zakres wyszukiwania">
+        <button type="button" class="scopeChip on" aria-pressed="true">Wszystkie</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Praca</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Dom</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekty klientów</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekt Alfa</button>
+      </div><div class="alert" role="alert"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-alert"/></svg><div><strong>Nie udało się wczytać wyników wyszukiwania.</strong><button type="button" class="tryButton">Spróbuj ponownie</button></div></div></div>
+    <p class="stateNote">Przycisk ponawia to samo zapytanie.</p>
+  </div>
+
+  <div class="stateBox">
+    <b class="stateTitle">Zapytanie ponad 200 znaków</b>
+    <div class="miniPage"><div class="topSearch"><div class="searchField" role="search"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg><span class="query">klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient</span><button type="button" class="iconButton" aria-label="Wyczyść pole" title="Wyczyść pole"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button></div></div>
+      <div class="scopeRow" role="group" aria-label="Zakres wyszukiwania">
+        <button type="button" class="scopeChip on" aria-pressed="true">Wszystkie</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Praca</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Dom</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekty klientów</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekt Alfa</button>
+      </div><div class="alert" role="alert"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-alert"/></svg><div><strong>Zapytanie wyszukiwania jest nieprawidłowe.</strong>Zapytanie może mieć najwyżej 200 znaków.</div></div></div>
+    <p class="stateNote">Komunikat zastępuje wyniki, żądanie nie jest wysyłane.</p>
+  </div>
+
+  <div class="stateBox">
+    <b class="stateTitle">Podpowiedzi tagów</b>
+    <div class="miniPage"><div class="topSearch"><div class="searchField" role="search"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg><span class="query">klient #kl</span><button type="button" class="iconButton" aria-label="Wyczyść pole" title="Wyczyść pole"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button></div><ul class="suggestions" aria-label="Podpowiedzi tagów"><li><button type="button" class="suggestion"><span class="tagBar" style="background:var(--tag-blue)" aria-hidden="true"></span><span>klient</span></button></li><li><button type="button" class="suggestion"><span class="tagBar" style="background:var(--tag-green)" aria-hidden="true"></span><span>klient-vip</span></button></li></ul></div><div class="sugSpacer"></div></div>
+    <p class="stateNote">Jak w notatkach: lista pod polem przy wpisywaniu „#”. Wybrany tag zawęża zadania (AND).</p>
+  </div>
+</div>
+
+<div class="states t-dark">
+
+  <div class="stateBox">
+    <b class="stateTitle">Ładowanie</b>
+    <div class="miniPage"><div class="topSearch"><div class="searchField" role="search"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg><span class="query">klient</span><button type="button" class="iconButton" aria-label="Wyczyść pole" title="Wyczyść pole"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button></div></div>
+      <div class="scopeRow" role="group" aria-label="Zakres wyszukiwania">
+        <button type="button" class="scopeChip on" aria-pressed="true">Wszystkie</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Praca</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Dom</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekty klientów</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekt Alfa</button>
+      </div><ul class="skeletonList" aria-busy="true" aria-label="Ładowanie wyników"><li class="skeletonRow"><span class="skeletonBar"></span></li><li class="skeletonRow"><span class="skeletonBar"></span></li><li class="skeletonRow"><span class="skeletonBar"></span></li><li class="skeletonRow"><span class="skeletonBar"></span></li><li class="skeletonRow"><span class="skeletonBar"></span></li></ul></div>
+    <p class="stateNote">Pięć wierszy szkieletu zamiast spinnera; pole i rząd zakresów są widoczne od razu.</p>
+  </div>
+
+  <div class="stateBox">
+    <b class="stateTitle">Puste pole</b>
+    <div class="miniPage"><div class="topSearch"><div class="searchField" role="search"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg><span class="query ph">Szukaj zadań, notatek, tagów…</span></div></div>
+      <div class="scopeRow" role="group" aria-label="Zakres wyszukiwania">
+        <button type="button" class="scopeChip on" aria-pressed="true">Wszystkie</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Praca</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Dom</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekty klientów</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekt Alfa</button>
+      </div><p class="empty">Wpisz frazę, aby wyszukać zadania, listy i tagi.</p></div>
+    <p class="stateNote">Bez zapytania nie ma żądania ani pustych sekcji.</p>
+  </div>
+
+  <div class="stateBox">
+    <b class="stateTitle">Brak wyników</b>
+    <div class="miniPage"><div class="topSearch"><div class="searchField" role="search"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg><span class="query">#nieznany</span><button type="button" class="iconButton" aria-label="Wyczyść pole" title="Wyczyść pole"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button></div></div>
+      <div class="scopeRow" role="group" aria-label="Zakres wyszukiwania">
+        <button type="button" class="scopeChip on" aria-pressed="true">Wszystkie</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Praca</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Dom</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekty klientów</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekt Alfa</button>
+      </div><p class="empty">Nic nie znaleziono dla „#nieznany”.</p></div>
+    <p class="stateNote">Sam nieznany tag (filtr AND) nie daje wyników. Sekcji bez wyników nie rysujemy.</p>
+  </div>
+
+  <div class="stateBox">
+    <b class="stateTitle">Błąd wczytywania</b>
+    <div class="miniPage"><div class="topSearch"><div class="searchField" role="search"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg><span class="query">klient</span><button type="button" class="iconButton" aria-label="Wyczyść pole" title="Wyczyść pole"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button></div></div>
+      <div class="scopeRow" role="group" aria-label="Zakres wyszukiwania">
+        <button type="button" class="scopeChip on" aria-pressed="true">Wszystkie</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Praca</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Dom</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekty klientów</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekt Alfa</button>
+      </div><div class="alert" role="alert"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-alert"/></svg><div><strong>Nie udało się wczytać wyników wyszukiwania.</strong><button type="button" class="tryButton">Spróbuj ponownie</button></div></div></div>
+    <p class="stateNote">Przycisk ponawia to samo zapytanie.</p>
+  </div>
+
+  <div class="stateBox">
+    <b class="stateTitle">Zapytanie ponad 200 znaków</b>
+    <div class="miniPage"><div class="topSearch"><div class="searchField" role="search"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg><span class="query">klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient klient</span><button type="button" class="iconButton" aria-label="Wyczyść pole" title="Wyczyść pole"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button></div></div>
+      <div class="scopeRow" role="group" aria-label="Zakres wyszukiwania">
+        <button type="button" class="scopeChip on" aria-pressed="true">Wszystkie</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Praca</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Dom</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekty klientów</button>
+        <button type="button" class="scopeChip" aria-pressed="false">Projekt Alfa</button>
+      </div><div class="alert" role="alert"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-alert"/></svg><div><strong>Zapytanie wyszukiwania jest nieprawidłowe.</strong>Zapytanie może mieć najwyżej 200 znaków.</div></div></div>
+    <p class="stateNote">Komunikat zastępuje wyniki, żądanie nie jest wysyłane.</p>
+  </div>
+
+  <div class="stateBox">
+    <b class="stateTitle">Podpowiedzi tagów</b>
+    <div class="miniPage"><div class="topSearch"><div class="searchField" role="search"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg><span class="query">klient #kl</span><button type="button" class="iconButton" aria-label="Wyczyść pole" title="Wyczyść pole"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button></div><ul class="suggestions" aria-label="Podpowiedzi tagów"><li><button type="button" class="suggestion"><span class="tagBar" style="background:var(--tag-blue)" aria-hidden="true"></span><span>klient</span></button></li><li><button type="button" class="suggestion"><span class="tagBar" style="background:var(--tag-green)" aria-hidden="true"></span><span>klient-vip</span></button></li></ul></div><div class="sugSpacer"></div></div>
+    <p class="stateNote">Jak w notatkach: lista pod polem przy wpisywaniu „#”. Wybrany tag zawęża zadania (AND).</p>
+  </div>
+</div>
+</div>
+
+</body>
+</html>
