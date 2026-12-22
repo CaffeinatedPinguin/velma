@@ -66,10 +66,10 @@ const EVERYTHING: SearchResponse = {
 function responder(data: SearchResponse = EVERYTHING): ApiResponder {
   const base = tasksResponder(DEFAULT_DATASET)
   return (request) => {
-    if (request.method === "GET" && request.url === `${TASKS_PATH}/${TODAY_ID}`) {
+    if (request.method === 'GET' && request.url === `${TASKS_PATH}/${TODAY_ID}`) {
       return { status: 200, data: TASK_TODAY }
     }
-    if (request.method === "GET" && request.url === TASK_LISTS_PATH) {
+    if (request.method === 'GET' && request.url === TASK_LISTS_PATH) {
       const { archived } = paramsOf(request)
       return {
         status: 200,
