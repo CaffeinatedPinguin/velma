@@ -47,6 +47,7 @@ class ArchitectureTest {
             dependencyEntry("background"),
             dependencyEntry("notifications", "identity", "background", "web", "persistence"),
             dependencyEntry("tags", "web", "identity", "persistence"),
+            dependencyEntry("payments", "web", "identity", "persistence"),
             dependencyEntry("search", "web", "notes", "tasks", "tags"),
             dependencyEntry("notes", "web", "identity", "persistence", "tags", "files"),
             dependencyEntry("tasks", "web", "identity", "persistence", "tags", "files", "notifications", "background"),
@@ -72,6 +73,7 @@ class ArchitectureTest {
     private static final Set<String> MODULE_MAIN_PACKAGES = Set.of(
             ROOT_PACKAGE + ".identity",
             ROOT_PACKAGE + ".tags",
+            ROOT_PACKAGE + ".payments",
             ROOT_PACKAGE + ".notes",
             ROOT_PACKAGE + ".tasks",
             ROOT_PACKAGE + ".search",

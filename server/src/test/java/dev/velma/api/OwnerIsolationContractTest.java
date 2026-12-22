@@ -20,6 +20,10 @@ import dev.velma.notes.NoteList;
 import dev.velma.notes.NoteListDraft;
 import dev.velma.notes.NoteListService;
 import dev.velma.notes.NoteService;
+import dev.velma.payments.PaymentMethod;
+import dev.velma.payments.PaymentMethodDraft;
+import dev.velma.payments.PaymentMethodService;
+import dev.velma.payments.PaymentMethodType;
 import dev.velma.security.session.UserSessions;
 import dev.velma.tags.Tag;
 import dev.velma.tags.TagDraft;
@@ -103,6 +107,9 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
             Map.entry("getTag", this::getTag),
             Map.entry("updateTag", this::updateTag),
             Map.entry("deleteTag", this::deleteTag),
+            Map.entry("getPaymentMethod", this::getPaymentMethod),
+            Map.entry("updatePaymentMethod", this::updatePaymentMethod),
+            Map.entry("deletePaymentMethod", this::deletePaymentMethod),
             Map.entry("getTaskList", this::getTaskList),
             Map.entry("updateTaskList", this::updateTaskList),
             Map.entry("archiveTaskList", this::archiveTaskList),
@@ -353,6 +360,68 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
 
         // then
         boolean stored = tagService().find(owner.id(), tag.id()).isPresent();
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(stored).isTrue();
+    }
+
+    private void getPaymentMethod(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("method-owner-" + UUID.randomUUID());
+        Person other = person("method-other-" + UUID.randomUUID());
+        PaymentMethod method = paymentMethodOf(owner);
+        String methodId = method.id().toString();
+        String path = operation.path().replace("{id}", methodId);
+        MockHttpServletRequestBuilder read = get(path).with(login(other));
+
+        // when
+        MvcResult result = perform(read);
+
+        // then
+        boolean stillThere =
+                paymentMethodService().find(owner.id(), method.id()).isPresent();
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(stillThere).isTrue();
+    }
+
+    private void updatePaymentMethod(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("method-owner-" + UUID.randomUUID());
+        Person other = person("method-other-" + UUID.randomUUID());
+        PaymentMethod method = paymentMethodOf(owner);
+        String methodId = method.id().toString();
+        String path = operation.path().replace("{id}", methodId);
+        String body = "{\"type\":\"CASH\",\"name\":\"renamed-" + UUID.randomUUID() + "\"}";
+        MockHttpServletRequestBuilder update = request(HttpMethod.PUT, path)
+                .with(login(other))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body);
+
+        // when
+        MvcResult result = perform(update);
+
+        // then
+        PaymentMethod unchanged =
+                paymentMethodService().find(owner.id(), method.id()).orElseThrow();
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(unchanged.name()).isEqualTo(method.name());
+    }
+
+    private void deletePaymentMethod(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("method-owner-" + UUID.randomUUID());
+        Person other = person("method-other-" + UUID.randomUUID());
+        PaymentMethod method = paymentMethodOf(owner);
+        String methodId = method.id().toString();
+        String path = operation.path().replace("{id}", methodId);
+        MockHttpServletRequestBuilder deletion =
+                request(HttpMethod.DELETE, path).with(login(other)).with(csrf());
+
+        // when
+        MvcResult result = perform(deletion);
+
+        // then
+        boolean stored = paymentMethodService().find(owner.id(), method.id()).isPresent();
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(stored).isTrue();
     }
@@ -1094,6 +1163,16 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
 
     private TagService tagService() {
         return bean(TagService.class);
+    }
+
+    private PaymentMethod paymentMethodOf(Person owner) {
+        String name = "method-" + UUID.randomUUID();
+        var draft = new PaymentMethodDraft(PaymentMethodType.CASH, name, false, null, null, null, null, null);
+        return paymentMethodService().create(owner.id(), draft);
+    }
+
+    private PaymentMethodService paymentMethodService() {
+        return bean(PaymentMethodService.class);
     }
 
     private MockHttpServletRequestBuilder requestFor(ContractOperation operation) {

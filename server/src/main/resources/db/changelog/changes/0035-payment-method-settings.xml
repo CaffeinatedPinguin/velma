@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="payment-method" author="velma">
+    <createTable tableName="payment_method">
+      <!-- postgres-only: identifiers use the native PostgreSQL UUID type. -->
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="payment_method_pk" nullable="false"/>
+      </column>
+      <!-- postgres-only: the owner id is a scalar with the native PostgreSQL UUID type. -->
+      <column name="person_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="type" type="VARCHAR(20)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="name" type="VARCHAR(120)">
+        <constraints nullable="false"/>
+      </column>
+      <!-- A retired method is out of every choice; its history stays. -->
+      <column name="retired" type="BOOLEAN" defaultValueBoolean="false">
+        <constraints nullable="false"/>
+      </column>
+      <column name="single_use" type="BOOLEAN" defaultValueBoolean="false">
+        <constraints nullable="false"/>
+      </column>
+      <!-- Only the last four digits of a card; the full number and the security code are never stored. -->
+      <column name="last_four" type="VARCHAR(4)"/>
+      <column name="expiry_year" type="INTEGER"/>
+      <column name="expiry_month" type="INTEGER"/>
+      <column name="bank_name" type="VARCHAR(120)"/>
+      <column name="paypal_email" type="VARCHAR(254)"/>
+      <column name="expiry_reminder_mode" type="VARCHAR(20)"/>
+      <column name="expiry_reminder_days" type="INTEGER"/>
+      <!-- postgres-only: the audit timestamps use the native PostgreSQL TIMESTAMPTZ type. -->
+      <column name="created_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+      <column name="updated_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+
+    <createIndex tableName="payment_method" indexName="payment_method_person_retired_idx">
+      <column name="person_id"/>
+      <column name="retired"/>
+    </createIndex>
+
+    <!-- The expiry is a whole month and year or nothing. -->
+    <sql>
+      ALTER TABLE payment_method ADD CONSTRAINT payment_method_expiry_ck CHECK (
+        (expiry_year IS NULL AND expiry_month IS NULL)
+        OR (expiry_year IS NOT NULL AND expiry_month BETWEEN 1 AND 12))
+    </sql>
+
+    <!-- Only CUSTOM carries days, and they stay within 0-365; INHERIT and OFF keep none. -->
+    <sql>
+      ALTER TABLE payment_method ADD CONSTRAINT payment_method_expiry_reminder_ck CHECK (
+        (expiry_reminder_mode = 'CUSTOM' AND expiry_reminder_days BETWEEN 0 AND 365)
+        OR (COALESCE(expiry_reminder_mode, '') &lt;&gt; 'CUSTOM' AND expiry_reminder_days IS NULL))
+    </sql>
+  </changeSet>
+
+  <changeSet id="payment-settings" author="velma">
+    <createTable tableName="payment_settings">
+      <!-- postgres-only: identifiers use the native PostgreSQL UUID type. -->
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="payment_settings_pk" nullable="false"/>
+      </column>
+      <!-- postgres-only: the owner id is a scalar with the native PostgreSQL UUID type. -->
+      <column name="person_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="due_soon_enabled" type="BOOLEAN">
+        <constraints nullable="false"/>
+      </column>
+      <column name="due_soon_days" type="INTEGER">
+        <constraints nullable="false"/>
+      </column>
+      <column name="missing_invoice_enabled" type="BOOLEAN">
+        <constraints nullable="false"/>
+      </column>
+      <column name="missing_invoice_days" type="INTEGER">
+        <constraints nullable="false"/>
+      </column>
+      <column name="service_end_enabled" type="BOOLEAN">
+        <constraints nullable="false"/>
+      </column>
+      <column name="service_end_days" type="INTEGER">
+        <constraints nullable="false"/>
+      </column>
+      <column name="card_expiry_enabled" type="BOOLEAN">
+        <constraints nullable="false"/>
+      </column>
+      <column name="card_expiry_days" type="INTEGER">
+        <constraints nullable="false"/>
+      </column>
+      <!-- postgres-only: the audit timestamps use the native PostgreSQL TIMESTAMPTZ type. -->
+      <column name="created_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+      <column name="updated_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+
+    <!-- No row means the defaults; the first write creates the row, and two first writes cannot both insert. -->
+    <addUniqueConstraint tableName="payment_settings"
+                         columnNames="person_id"
+                         constraintName="payment_settings_person_uk"/>
+
+    <sql>
+      ALTER TABLE payment_settings ADD CONSTRAINT payment_settings_days_ck CHECK (
+        due_soon_days BETWEEN 0 AND 365
+        AND missing_invoice_days BETWEEN 0 AND 365
+        AND service_end_days BETWEEN 0 AND 365
+        AND card_expiry_days BETWEEN 0 AND 365)
+    </sql>
+  </changeSet>
+</databaseChangeLog>

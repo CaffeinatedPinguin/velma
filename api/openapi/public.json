@@ -4,7 +4,7 @@
       "ApiException" : {
         "properties" : {
           "code" : {
-            "enum" : [ "file_too_large", "file_type_not_allowed", "file_name_invalid", "note_not_found", "note_archived", "note_content_invalid", "note_title_invalid", "note_tags_invalid", "note_flags_invalid", "note_list_not_found", "note_list_name_invalid", "note_list_position_invalid", "note_list_not_empty", "invalid_note_filter", "append_request_conflict", "notification_encryption_unavailable", "pushover_not_configured", "pushover_test_failed", "search_query_invalid", "invalid_credentials", "local_username_taken", "credential_conflict", "password_change_required", "invalid_password", "password_mismatch", "tag_not_found", "tag_name_taken", "tag_name_invalid", "task_list_not_found", "task_list_name_invalid", "task_list_position_invalid", "kanban_column_not_found", "kanban_column_name_invalid", "kanban_column_position_invalid", "kanban_column_not_in_list", "task_list_not_empty", "task_not_found", "task_archived", "task_not_active", "task_not_reorderable", "task_position_invalid", "task_title_invalid", "task_description_invalid", "task_zone_invalid", "task_tags_too_many", "invalid_task_filter", "invalid_schedule", "invalid_schedule_range", "recurrence_requires_schedule", "recurrence_not_allowed_for_multi_day_range", "recurrence_weekdays_anchor_invalid", "invalid_occurrence_window", "occurrence_not_in_series", "task_not_recurring", "occurrence_status_invalid", "invalid_reminder", "reminder_requires_schedule", "reminder_not_allowed_for_range", "token_not_found", "token_name_invalid", "token_expiry_invalid", "bad_request", "validation_failed", "invalid_body", "unknown_field", "invalid_sort", "valid_time_zone", "unauthenticated", "forbidden", "not_found", "method_not_allowed", "not_acceptable", "unsupported_media_type", "payload_too_large", "too_many_requests", "internal_error" ],
+            "enum" : [ "file_too_large", "file_type_not_allowed", "file_name_invalid", "note_not_found", "note_archived", "note_content_invalid", "note_title_invalid", "note_tags_invalid", "note_flags_invalid", "note_list_not_found", "note_list_name_invalid", "note_list_position_invalid", "note_list_not_empty", "invalid_note_filter", "append_request_conflict", "notification_encryption_unavailable", "pushover_not_configured", "pushover_test_failed", "payment_method_not_found", "payment_method_name_invalid", "payment_method_field_not_allowed", "payment_method_expiry_incomplete", "payment_reminder_override_invalid", "payment_method_in_use", "search_query_invalid", "invalid_credentials", "local_username_taken", "credential_conflict", "password_change_required", "invalid_password", "password_mismatch", "tag_not_found", "tag_name_taken", "tag_name_invalid", "task_list_not_found", "task_list_name_invalid", "task_list_position_invalid", "kanban_column_not_found", "kanban_column_name_invalid", "kanban_column_position_invalid", "kanban_column_not_in_list", "task_list_not_empty", "task_not_found", "task_archived", "task_not_active", "task_not_reorderable", "task_position_invalid", "task_title_invalid", "task_description_invalid", "task_zone_invalid", "task_tags_too_many", "invalid_task_filter", "invalid_schedule", "invalid_schedule_range", "recurrence_requires_schedule", "recurrence_not_allowed_for_multi_day_range", "recurrence_weekdays_anchor_invalid", "invalid_occurrence_window", "occurrence_not_in_series", "task_not_recurring", "occurrence_status_invalid", "invalid_reminder", "reminder_requires_schedule", "reminder_not_allowed_for_range", "token_not_found", "token_name_invalid", "token_expiry_invalid", "bad_request", "validation_failed", "invalid_body", "unknown_field", "invalid_sort", "valid_time_zone", "unauthenticated", "forbidden", "not_found", "method_not_allowed", "not_acceptable", "unsupported_media_type", "payload_too_large", "too_many_requests", "internal_error" ],
             "type" : "string"
           },
           "detail" : {
@@ -688,6 +688,34 @@
         "required" : [ "items", "page", "size", "totalElements", "totalPages" ],
         "type" : "object"
       },
+      "PageResponsePaymentMethodResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PaymentMethodResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalElements", "totalPages" ],
+        "type" : "object"
+      },
       "PageResponseTagResponse" : {
         "properties" : {
           "items" : {
@@ -772,6 +800,193 @@
         "required" : [ "items", "page", "size", "totalElements", "totalPages" ],
         "type" : "object"
       },
+      "PaymentMethodRequest" : {
+        "properties" : {
+          "bankName" : {
+            "description" : "The bank name; BANK_ACCOUNT only",
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
+          "expiryMonth" : {
+            "description" : "The month of the last day a card is valid, 1-12; CARD only; with expiryYear",
+            "format" : "int32",
+            "maximum" : 12,
+            "minimum" : 1,
+            "type" : [ "integer", "null" ]
+          },
+          "expiryReminderDays" : {
+            "description" : "The days before the expiry for CUSTOM; absent for INHERIT and OFF",
+            "format" : "int32",
+            "maximum" : 365,
+            "minimum" : 0,
+            "type" : [ "integer", "null" ]
+          },
+          "expiryReminderMode" : {
+            "description" : "How the card expiry reminder behaves; CARD only, not for a single-use card; INHERIT when omitted",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ReminderMode"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "expiryYear" : {
+            "description" : "The year of the last day a card is valid; CARD only; with expiryMonth",
+            "format" : "int32",
+            "maximum" : 2999,
+            "minimum" : 2000,
+            "type" : [ "integer", "null" ]
+          },
+          "lastFour" : {
+            "description" : "The last four digits of a card; CARD only",
+            "example" : "4242",
+            "pattern" : "[0-9]{4}",
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "description" : "The method name; edges are trimmed",
+            "example" : "Main card",
+            "maxLength" : 120,
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "paypalEmail" : {
+            "description" : "The PayPal e-mail address; PAYPAL only",
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
+          "singleUse" : {
+            "description" : "A card that is spent on its first settlement; CARD only, false when omitted",
+            "type" : [ "boolean", "null" ]
+          },
+          "type" : {
+            "$ref" : "#/components/schemas/PaymentMethodType",
+            "description" : "The kind of the method"
+          }
+        },
+        "required" : [ "name", "type" ],
+        "type" : "object"
+      },
+      "PaymentMethodResponse" : {
+        "properties" : {
+          "bankName" : {
+            "description" : "The bank name of a bank account; null when not set",
+            "type" : [ "string", "null" ]
+          },
+          "expiresOn" : {
+            "description" : "The last day the card is valid, the end of its expiry month; the client counts the days left from the person's own business date. Null when no expiry is set",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "expiryMonth" : {
+            "description" : "The month of the last valid day of a card, 1-12; null when not set",
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "expiryReminderDays" : {
+            "description" : "The days before the expiry; set only for the CUSTOM mode",
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "expiryReminderMode" : {
+            "description" : "The card expiry reminder mode; null for every kind but CARD",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ReminderMode"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "expiryYear" : {
+            "description" : "The year of the last valid day of a card; null when not set",
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "id" : {
+            "description" : "The method id",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastFour" : {
+            "description" : "The last four digits of a card; null when not set",
+            "example" : "4242",
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "description" : "The stored method name",
+            "example" : "Main card",
+            "maxLength" : 120,
+            "type" : "string"
+          },
+          "paypalEmail" : {
+            "description" : "The PayPal e-mail address; null when not set",
+            "type" : [ "string", "null" ]
+          },
+          "retired" : {
+            "description" : "Whether the method is out of every choice while its history stays",
+            "type" : "boolean"
+          },
+          "singleUse" : {
+            "description" : "Whether the card is spent on its first settlement",
+            "type" : "boolean"
+          },
+          "type" : {
+            "$ref" : "#/components/schemas/PaymentMethodType",
+            "description" : "The kind of the method"
+          }
+        },
+        "required" : [ "id", "name", "retired", "singleUse", "type" ],
+        "type" : "object"
+      },
+      "PaymentMethodType" : {
+        "enum" : [ "CARD", "BANK_ACCOUNT", "PAYPAL", "CASH", "OTHER" ],
+        "type" : "string"
+      },
+      "PaymentSettingsRequest" : {
+        "properties" : {
+          "cardExpiry" : {
+            "$ref" : "#/components/schemas/ReminderRuleBody",
+            "description" : "Reminder before a card expires"
+          },
+          "dueSoon" : {
+            "$ref" : "#/components/schemas/ReminderRuleBody",
+            "description" : "Reminder before the due date"
+          },
+          "missingInvoice" : {
+            "$ref" : "#/components/schemas/ReminderRuleBody",
+            "description" : "Reminder for a period that still has no invoice"
+          },
+          "serviceEnd" : {
+            "$ref" : "#/components/schemas/ReminderRuleBody",
+            "description" : "Reminder before the end of a service"
+          }
+        },
+        "required" : [ "cardExpiry", "dueSoon", "missingInvoice", "serviceEnd" ],
+        "type" : "object"
+      },
+      "PaymentSettingsResponse" : {
+        "properties" : {
+          "cardExpiry" : {
+            "$ref" : "#/components/schemas/ReminderRuleBody",
+            "description" : "Reminder before a card expires"
+          },
+          "dueSoon" : {
+            "$ref" : "#/components/schemas/ReminderRuleBody",
+            "description" : "Reminder before the due date"
+          },
+          "missingInvoice" : {
+            "$ref" : "#/components/schemas/ReminderRuleBody",
+            "description" : "Reminder for a period that still has no invoice"
+          },
+          "serviceEnd" : {
+            "$ref" : "#/components/schemas/ReminderRuleBody",
+            "description" : "Reminder before the end of a service"
+          }
+        },
+        "required" : [ "cardExpiry", "dueSoon", "missingInvoice", "serviceEnd" ],
+        "type" : "object"
+      },
       "PushoverSettingsRequest" : {
         "properties" : {
           "applicationToken" : {
@@ -807,6 +1022,28 @@
       "Recurrence" : {
         "enum" : [ "DAILY", "WEEKDAYS", "WEEKLY", "MONTHLY", "YEARLY" ],
         "type" : "string"
+      },
+      "ReminderMode" : {
+        "enum" : [ "INHERIT", "CUSTOM", "OFF" ],
+        "type" : "string"
+      },
+      "ReminderRuleBody" : {
+        "properties" : {
+          "days" : {
+            "description" : "The number of days, 0 means the day itself",
+            "example" : 3,
+            "format" : "int32",
+            "maximum" : 365,
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "enabled" : {
+            "description" : "Whether the reminder is on",
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "days", "enabled" ],
+        "type" : "object"
       },
       "ResetPasswordRequest" : {
         "properties" : {
@@ -3712,6 +3949,418 @@
         },
         "summary" : "Send one Pushover test message to the authenticated person",
         "tags" : [ "notifications" ]
+      }
+    },
+    "/api/v1/payment-methods" : {
+      "get" : {
+        "operationId" : "getPaymentMethods",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "retired",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        }, {
+          "description" : "The zero-based page number",
+          "example" : 0,
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "description" : "The zero-based page number",
+            "example" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "The page size, between 1 and 100",
+          "example" : 50,
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "description" : "The page size, between 1 and 100",
+            "example" : 50,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "The sort key: field,asc or field,desc",
+          "example" : "name,asc",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "description" : "The sort key: field,asc or field,desc",
+            "example" : "name,asc",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponsePaymentMethodResponse"
+                }
+              }
+            },
+            "description" : "One page of active or retired methods."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The paging or sort parameters are invalid."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          }
+        },
+        "summary" : "List the payment methods of the authenticated person",
+        "tags" : [ "payments" ]
+      },
+      "post" : {
+        "operationId" : "createPaymentMethod",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PaymentMethodRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentMethodResponse"
+                }
+              }
+            },
+            "description" : "The created method."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "A field is invalid or does not belong to the kind."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          }
+        },
+        "summary" : "Create a payment method of the authenticated person",
+        "tags" : [ "payments" ]
+      }
+    },
+    "/api/v1/payment-methods/{id}" : {
+      "delete" : {
+        "operationId" : "deletePaymentMethod",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "The method was removed."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The method was not found."
+          }
+        },
+        "summary" : "Delete one payment method of the authenticated person",
+        "tags" : [ "payments" ]
+      },
+      "get" : {
+        "operationId" : "getPaymentMethod",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentMethodResponse"
+                }
+              }
+            },
+            "description" : "The method."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The method was not found."
+          }
+        },
+        "summary" : "Return one payment method of the authenticated person",
+        "tags" : [ "payments" ]
+      },
+      "put" : {
+        "operationId" : "updatePaymentMethod",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PaymentMethodRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentMethodResponse"
+                }
+              }
+            },
+            "description" : "The updated method."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "A field is invalid or does not belong to the kind."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The method was not found."
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The method is in the settlement history, so its card digits and expiry cannot change."
+          }
+        },
+        "summary" : "Replace one payment method of the authenticated person",
+        "tags" : [ "payments" ]
+      }
+    },
+    "/api/v1/payments/settings" : {
+      "get" : {
+        "operationId" : "getPaymentSettings",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentSettingsResponse"
+                }
+              }
+            },
+            "description" : "The stored settings, or the defaults with everything off."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          }
+        },
+        "summary" : "Return the payment reminder settings of the authenticated person",
+        "tags" : [ "payments" ]
+      },
+      "put" : {
+        "operationId" : "updatePaymentSettings",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PaymentSettingsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentSettingsResponse"
+                }
+              }
+            },
+            "description" : "The stored settings."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "A rule is missing or its days are outside 0-365."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          }
+        },
+        "summary" : "Save the payment reminder settings of the authenticated person",
+        "tags" : [ "payments" ]
       }
     },
     "/api/v1/profile/language" : {

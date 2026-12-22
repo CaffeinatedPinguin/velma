@@ -405,6 +405,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payment-methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the payment methods of the authenticated person */
+        get: operations["getPaymentMethods"];
+        put?: never;
+        /** Create a payment method of the authenticated person */
+        post: operations["createPaymentMethod"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-methods/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Return one payment method of the authenticated person */
+        get: operations["getPaymentMethod"];
+        /** Replace one payment method of the authenticated person */
+        put: operations["updatePaymentMethod"];
+        post?: never;
+        /** Delete one payment method of the authenticated person */
+        delete: operations["deletePaymentMethod"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Return the payment reminder settings of the authenticated person */
+        get: operations["getPaymentSettings"];
+        /** Save the payment reminder settings of the authenticated person */
+        put: operations["updatePaymentSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profile/language": {
         parameters: {
             query?: never;
@@ -837,7 +892,7 @@ export interface components {
     schemas: {
         ApiException: {
             /** @enum {string} */
-            code: "file_too_large" | "file_type_not_allowed" | "file_name_invalid" | "note_not_found" | "note_archived" | "note_content_invalid" | "note_title_invalid" | "note_tags_invalid" | "note_flags_invalid" | "note_list_not_found" | "note_list_name_invalid" | "note_list_position_invalid" | "note_list_not_empty" | "invalid_note_filter" | "append_request_conflict" | "notification_encryption_unavailable" | "pushover_not_configured" | "pushover_test_failed" | "search_query_invalid" | "invalid_credentials" | "local_username_taken" | "credential_conflict" | "password_change_required" | "invalid_password" | "password_mismatch" | "tag_not_found" | "tag_name_taken" | "tag_name_invalid" | "task_list_not_found" | "task_list_name_invalid" | "task_list_position_invalid" | "kanban_column_not_found" | "kanban_column_name_invalid" | "kanban_column_position_invalid" | "kanban_column_not_in_list" | "task_list_not_empty" | "task_not_found" | "task_archived" | "task_not_active" | "task_not_reorderable" | "task_position_invalid" | "task_title_invalid" | "task_description_invalid" | "task_zone_invalid" | "task_tags_too_many" | "invalid_task_filter" | "invalid_schedule" | "invalid_schedule_range" | "recurrence_requires_schedule" | "recurrence_not_allowed_for_multi_day_range" | "recurrence_weekdays_anchor_invalid" | "invalid_occurrence_window" | "occurrence_not_in_series" | "task_not_recurring" | "occurrence_status_invalid" | "invalid_reminder" | "reminder_requires_schedule" | "reminder_not_allowed_for_range" | "token_not_found" | "token_name_invalid" | "token_expiry_invalid" | "bad_request" | "validation_failed" | "invalid_body" | "unknown_field" | "invalid_sort" | "valid_time_zone" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "not_acceptable" | "unsupported_media_type" | "payload_too_large" | "too_many_requests" | "internal_error";
+            code: "file_too_large" | "file_type_not_allowed" | "file_name_invalid" | "note_not_found" | "note_archived" | "note_content_invalid" | "note_title_invalid" | "note_tags_invalid" | "note_flags_invalid" | "note_list_not_found" | "note_list_name_invalid" | "note_list_position_invalid" | "note_list_not_empty" | "invalid_note_filter" | "append_request_conflict" | "notification_encryption_unavailable" | "pushover_not_configured" | "pushover_test_failed" | "payment_method_not_found" | "payment_method_name_invalid" | "payment_method_field_not_allowed" | "payment_method_expiry_incomplete" | "payment_reminder_override_invalid" | "payment_method_in_use" | "search_query_invalid" | "invalid_credentials" | "local_username_taken" | "credential_conflict" | "password_change_required" | "invalid_password" | "password_mismatch" | "tag_not_found" | "tag_name_taken" | "tag_name_invalid" | "task_list_not_found" | "task_list_name_invalid" | "task_list_position_invalid" | "kanban_column_not_found" | "kanban_column_name_invalid" | "kanban_column_position_invalid" | "kanban_column_not_in_list" | "task_list_not_empty" | "task_not_found" | "task_archived" | "task_not_active" | "task_not_reorderable" | "task_position_invalid" | "task_title_invalid" | "task_description_invalid" | "task_zone_invalid" | "task_tags_too_many" | "invalid_task_filter" | "invalid_schedule" | "invalid_schedule_range" | "recurrence_requires_schedule" | "recurrence_not_allowed_for_multi_day_range" | "recurrence_weekdays_anchor_invalid" | "invalid_occurrence_window" | "occurrence_not_in_series" | "task_not_recurring" | "occurrence_status_invalid" | "invalid_reminder" | "reminder_requires_schedule" | "reminder_not_allowed_for_range" | "token_not_found" | "token_name_invalid" | "token_expiry_invalid" | "bad_request" | "validation_failed" | "invalid_body" | "unknown_field" | "invalid_sort" | "valid_time_zone" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "not_acceptable" | "unsupported_media_type" | "payload_too_large" | "too_many_requests" | "internal_error";
             detail: string;
             errors: {
                 code: string;
@@ -1221,6 +1276,17 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
         };
+        PageResponsePaymentMethodResponse: {
+            items: components["schemas"]["PaymentMethodResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
         PageResponseTagResponse: {
             items: components["schemas"]["TagResponse"][];
             /** Format: int32 */
@@ -1254,6 +1320,117 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
         };
+        PaymentMethodRequest: {
+            /** @description The bank name; BANK_ACCOUNT only */
+            bankName?: string | null;
+            /**
+             * Format: int32
+             * @description The month of the last day a card is valid, 1-12; CARD only; with expiryYear
+             */
+            expiryMonth?: number | null;
+            /**
+             * Format: int32
+             * @description The days before the expiry for CUSTOM; absent for INHERIT and OFF
+             */
+            expiryReminderDays?: number | null;
+            /** @description How the card expiry reminder behaves; CARD only, not for a single-use card; INHERIT when omitted */
+            expiryReminderMode?: components["schemas"]["ReminderMode"] | null;
+            /**
+             * Format: int32
+             * @description The year of the last day a card is valid; CARD only; with expiryMonth
+             */
+            expiryYear?: number | null;
+            /**
+             * @description The last four digits of a card; CARD only
+             * @example 4242
+             */
+            lastFour?: string | null;
+            /**
+             * @description The method name; edges are trimmed
+             * @example Main card
+             */
+            name: string;
+            /**
+             * Format: email
+             * @description The PayPal e-mail address; PAYPAL only
+             */
+            paypalEmail?: string | null;
+            /** @description A card that is spent on its first settlement; CARD only, false when omitted */
+            singleUse?: boolean | null;
+            /** @description The kind of the method */
+            type: components["schemas"]["PaymentMethodType"];
+        };
+        PaymentMethodResponse: {
+            /** @description The bank name of a bank account; null when not set */
+            bankName?: string | null;
+            /**
+             * Format: date
+             * @description The last day the card is valid, the end of its expiry month; the client counts the days left from the person's own business date. Null when no expiry is set
+             */
+            expiresOn?: string | null;
+            /**
+             * Format: int32
+             * @description The month of the last valid day of a card, 1-12; null when not set
+             */
+            expiryMonth?: number | null;
+            /**
+             * Format: int32
+             * @description The days before the expiry; set only for the CUSTOM mode
+             */
+            expiryReminderDays?: number | null;
+            /** @description The card expiry reminder mode; null for every kind but CARD */
+            expiryReminderMode?: components["schemas"]["ReminderMode"] | null;
+            /**
+             * Format: int32
+             * @description The year of the last valid day of a card; null when not set
+             */
+            expiryYear?: number | null;
+            /**
+             * Format: uuid
+             * @description The method id
+             */
+            id: string;
+            /**
+             * @description The last four digits of a card; null when not set
+             * @example 4242
+             */
+            lastFour?: string | null;
+            /**
+             * @description The stored method name
+             * @example Main card
+             */
+            name: string;
+            /** @description The PayPal e-mail address; null when not set */
+            paypalEmail?: string | null;
+            /** @description Whether the method is out of every choice while its history stays */
+            retired: boolean;
+            /** @description Whether the card is spent on its first settlement */
+            singleUse: boolean;
+            /** @description The kind of the method */
+            type: components["schemas"]["PaymentMethodType"];
+        };
+        /** @enum {string} */
+        PaymentMethodType: "CARD" | "BANK_ACCOUNT" | "PAYPAL" | "CASH" | "OTHER";
+        PaymentSettingsRequest: {
+            /** @description Reminder before a card expires */
+            cardExpiry: components["schemas"]["ReminderRuleBody"];
+            /** @description Reminder before the due date */
+            dueSoon: components["schemas"]["ReminderRuleBody"];
+            /** @description Reminder for a period that still has no invoice */
+            missingInvoice: components["schemas"]["ReminderRuleBody"];
+            /** @description Reminder before the end of a service */
+            serviceEnd: components["schemas"]["ReminderRuleBody"];
+        };
+        PaymentSettingsResponse: {
+            /** @description Reminder before a card expires */
+            cardExpiry: components["schemas"]["ReminderRuleBody"];
+            /** @description Reminder before the due date */
+            dueSoon: components["schemas"]["ReminderRuleBody"];
+            /** @description Reminder for a period that still has no invoice */
+            missingInvoice: components["schemas"]["ReminderRuleBody"];
+            /** @description Reminder before the end of a service */
+            serviceEnd: components["schemas"]["ReminderRuleBody"];
+        };
         PushoverSettingsRequest: {
             /** @description The Pushover application token */
             applicationToken: string;
@@ -1268,6 +1445,18 @@ export interface components {
         };
         /** @enum {string} */
         Recurrence: "DAILY" | "WEEKDAYS" | "WEEKLY" | "MONTHLY" | "YEARLY";
+        /** @enum {string} */
+        ReminderMode: "INHERIT" | "CUSTOM" | "OFF";
+        ReminderRuleBody: {
+            /**
+             * Format: int32
+             * @description The number of days, 0 means the day itself
+             * @example 3
+             */
+            days: number;
+            /** @description Whether the reminder is on */
+            enabled: boolean;
+        };
         ResetPasswordRequest: {
             temporaryPassword: string;
         };
@@ -3516,6 +3705,350 @@ export interface operations {
             };
             /** @description The server has no notification encryption configured. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    getPaymentMethods: {
+        parameters: {
+            query?: {
+                retired?: boolean;
+                /**
+                 * @description The zero-based page number
+                 * @example 0
+                 */
+                page?: number;
+                /**
+                 * @description The page size, between 1 and 100
+                 * @example 50
+                 */
+                size?: number;
+                /**
+                 * @description The sort key: field,asc or field,desc
+                 * @example name,asc
+                 */
+                sort?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of active or retired methods. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageResponsePaymentMethodResponse"];
+                };
+            };
+            /** @description The paging or sort parameters are invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    createPaymentMethod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentMethodRequest"];
+            };
+        };
+        responses: {
+            /** @description The created method. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentMethodResponse"];
+                };
+            };
+            /** @description A field is invalid or does not belong to the kind. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    getPaymentMethod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The method. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentMethodResponse"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The method was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    updatePaymentMethod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentMethodRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated method. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentMethodResponse"];
+                };
+            };
+            /** @description A field is invalid or does not belong to the kind. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The method was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The method is in the settlement history, so its card digits and expiry cannot change. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    deletePaymentMethod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The method was removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The method was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    getPaymentSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The stored settings, or the defaults with everything off. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentSettingsResponse"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    updatePaymentSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description The stored settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentSettingsResponse"];
+                };
+            };
+            /** @description A rule is missing or its days are outside 0-365. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

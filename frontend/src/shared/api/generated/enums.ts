@@ -44,6 +44,12 @@ export const ErrorCode = {
   PASSWORD_CHANGE_REQUIRED: 'password_change_required',
   PASSWORD_MISMATCH: 'password_mismatch',
   PAYLOAD_TOO_LARGE: 'payload_too_large',
+  PAYMENT_METHOD_EXPIRY_INCOMPLETE: 'payment_method_expiry_incomplete',
+  PAYMENT_METHOD_FIELD_NOT_ALLOWED: 'payment_method_field_not_allowed',
+  PAYMENT_METHOD_IN_USE: 'payment_method_in_use',
+  PAYMENT_METHOD_NAME_INVALID: 'payment_method_name_invalid',
+  PAYMENT_METHOD_NOT_FOUND: 'payment_method_not_found',
+  PAYMENT_REMINDER_OVERRIDE_INVALID: 'payment_reminder_override_invalid',
   PUSHOVER_NOT_CONFIGURED: 'pushover_not_configured',
   PUSHOVER_TEST_FAILED: 'pushover_test_failed',
   RECURRENCE_NOT_ALLOWED_FOR_MULTI_DAY_RANGE: 'recurrence_not_allowed_for_multi_day_range',
@@ -97,6 +103,16 @@ export const OccurrenceStatus = {
 
 export type OccurrenceStatus = (typeof OccurrenceStatus)[keyof typeof OccurrenceStatus]
 
+export const PaymentMethodType = {
+  BANK_ACCOUNT: 'BANK_ACCOUNT',
+  CARD: 'CARD',
+  CASH: 'CASH',
+  OTHER: 'OTHER',
+  PAYPAL: 'PAYPAL',
+} as const
+
+export type PaymentMethodType = (typeof PaymentMethodType)[keyof typeof PaymentMethodType]
+
 export const Recurrence = {
   DAILY: 'DAILY',
   MONTHLY: 'MONTHLY',
@@ -106,6 +122,14 @@ export const Recurrence = {
 } as const
 
 export type Recurrence = (typeof Recurrence)[keyof typeof Recurrence]
+
+export const ReminderMode = {
+  CUSTOM: 'CUSTOM',
+  INHERIT: 'INHERIT',
+  OFF: 'OFF',
+} as const
+
+export type ReminderMode = (typeof ReminderMode)[keyof typeof ReminderMode]
 
 export const TagColor = {
   BLUE: 'BLUE',
