@@ -10,8 +10,8 @@ zachowania ekranu zaczyna się od zmiany makiety ([0008-frontend.md](../decision
   i zawiera jedno globalne pole szukania oraz akcję „Dodaj”.
 - **Inspektor** należy do obszaru roboczego. Jego otwarcie nie przesuwa sidebara ani top baru i nie zasłania listy
   obok (nie jest modalny).
-- **Telefon (< 768 px):** osobny, adaptacyjny układ, nie ściśnięty desktop. Dolny pasek ma dokładnie trzy pozycje:
-  `Dziś`, `Dodaj`, `Więcej`. `Dodaj` otwiera arkusz „Szybkie dodawanie” nad paskiem. `Więcej` otwiera arkusz
+- **Telefon (< 768 px):** osobny, adaptacyjny układ, nie ściśnięty desktop. Dolny pasek ma dokładnie cztery pozycje:
+  `Dziś`, `Listy`, `Dodaj`, `Więcej`. `Listy` otwiera nawigację aktywnego modułu. `Dodaj` otwiera arkusz „Szybkie dodawanie” nad paskiem. `Więcej` otwiera arkusz
   z przełącznikiem modułów, nawigacją aktywnego modułu, `Tagi` i `Ustawienia`. Pasek obsługuje safe-area.
 - **Moduły:** przełącznik modułów (Zadania, Notatki, Płatności) jest w sidebarze, pod nim nawigacja aktywnego
   modułu. `Tagi` i `Ustawienia` są pozycjami globalnymi.
@@ -116,4 +116,26 @@ Makieta: [task-search.html](screens/task-search.html); zaakceptowana przez wła�
 - **Liczniki:** liczba zwróconych wyników sekcji, bez „X z Y” (API nie mówi, czy limit uciął listę).
 - **Filtr `#tag`:** zawęża zadania (AND); sam nieznany tag daje brak wyników. Podpowiedzi tagów jak w notatkach.
 - **Telefon:** dolny pasek jak w kodzie: `Dziś`, `Listy`, `Dodaj`, `Więcej`; na ekranie wyszukiwania aktywne
-  jest `Listy`. Opis paska w sekcji 1 jest przestarzały względem kodu i wymaga osobnej poprawki.
+  jest `Listy`.
+
+## 11. Decyzje z makiet etapu 5a (płatności)
+
+Makiety: `payments-*.html` w [screens/](screens/); układy wybrał właściciel 2026-12-22.
+
+- **Widok miesiąca** ([payments-dashboard.html](screens/payments-dashboard.html)): jeden pasek podsumowania i jedna
+  tabela z nagłówkiem dla każdego terminu (data, liczba dni, liczba płatności, suma per waluta). Zaległe pod
+  „Po terminie” z liczbą dni w wierszu, czekające na fakturę osobno. Trzy poprzednie sumy i link do statystyk.
+- **Ostrzeżenia:** kreska na początku wiersza (czerwona: zaległe i kończąca się karta; pomarańczowa: karta
+  wygasająca w ciągu 3 miesięcy), zawsze razem z tekstem.
+- **Sesja rozliczania** ([payments-settle-session.html](screens/payments-settle-session.html)): pasek postępu, krok
+  z polami i danymi przelewu obok siebie, kolejka po prawej (telefon: arkusz spod licznika).
+- **Usługi** ([payments-services.html](screens/payments-services.html)): jedna tabela. Szczegóły
+  ([payments-service-details.html](screens/payments-service-details.html)) w panelu z zakładkami; formularz
+  ([payments-service-form.html](screens/payments-service-form.html)) z zakładkami, a zakładka z błędem jest
+  podświetlona.
+- **Metody** ([payments-methods.html](screens/payments-methods.html)): jedna tabela i formularz w panelu.
+- **Przypomnienia** ([payments-reminder-settings.html](screens/payments-reminder-settings.html)): karta
+  w Ustawieniach, dwie grupy rozdzielone pionową linią; w wierszu liczba dni, nazwa i przełącznik po prawej.
+- **Szczegóły wystąpienia** ([payments-occurrence.html](screens/payments-occurrence.html)): jeden ekran bez
+  zakładek; na górze kwota i liczba dni, pod nimi dane przelewu; załączniki nad stopką.
+- **Statystyki** ([payments-statistics.html](screens/payments-statistics.html)): tabele według usług, bez wykresów.
