@@ -69,13 +69,15 @@ export function DataTable({ label, columns, children }: DataTableProps): ReactEl
 interface DataRowProps {
   /** A coloured bar at the start; say the same in the cells, colour is never alone. */
   readonly mark?: RowMarkTone | undefined
+  /** The row whose details are open in the inspector. */
+  readonly selected?: boolean | undefined
   readonly children: ReactNode
 }
 
 /** One row; its cells are `DataCell`s in the order of the columns. */
-export function DataRow({ mark, children }: DataRowProps): ReactElement {
+export function DataRow({ mark, selected, children }: DataRowProps): ReactElement {
   return (
-    <li className={styles.row}>
+    <li className={styles.row} data-selected={selected === true ? true : undefined}>
       <RowMark tone={mark} />
       <div className={styles.cells}>{children}</div>
     </li>

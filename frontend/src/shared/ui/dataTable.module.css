@@ -10,8 +10,9 @@
   --data-table-gap: var(--mantine-spacing-sm);
 }
 
+/* The rows start with a bar and a gap; the header leaves the same space. */
 .head {
-  padding-inline: var(--mantine-spacing-sm);
+  padding-inline: calc(0.1875rem + var(--mantine-spacing-sm)) var(--mantine-spacing-sm);
 }
 
 .cells {
@@ -36,6 +37,10 @@
 
 .row:last-child {
   border-bottom: 0;
+}
+
+.row[data-selected='true'] {
+  background: var(--app-color-selected);
 }
 
 .cell {
