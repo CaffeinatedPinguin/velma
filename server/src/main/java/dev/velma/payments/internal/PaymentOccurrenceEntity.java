@@ -4,7 +4,7 @@ import dev.velma.identity.PersonId;
 import dev.velma.payments.OccurrenceOrigin;
 import dev.velma.payments.PaymentLimits;
 import dev.velma.payments.domain.OccurrenceClassifier;
-import dev.velma.payments.domain.OccurrenceStatus;
+import dev.velma.payments.domain.PaymentStatus;
 import dev.velma.persistence.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -46,7 +46,7 @@ class PaymentOccurrenceEntity extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = ENUM_COLUMN_LENGTH)
-    private OccurrenceStatus status;
+    private PaymentStatus status;
 
     @Column(name = "title", length = PaymentLimits.TITLE_MAX_LENGTH)
     private @Nullable String title;
@@ -78,7 +78,7 @@ class PaymentOccurrenceEntity extends BaseEntity {
     private PaymentOccurrenceEntity(
             PersonId owner,
             UUID serviceId,
-            OccurrenceStatus status,
+            PaymentStatus status,
             @Nullable BigDecimal amount,
             @Nullable String currency,
             LocalDate period,
@@ -139,7 +139,7 @@ class PaymentOccurrenceEntity extends BaseEntity {
 
     /** Pays the occurrence by hand. */
     void pay(BigDecimal paidAmount, String paidCurrency, Instant moment, @Nullable UUID method, @Nullable String text) {
-        this.status = OccurrenceStatus.PAID_MANUAL;
+        this.status = PaymentStatus.PAID_MANUAL;
         this.amount = paidAmount;
         this.currency = paidCurrency;
         this.paidAt = moment;
@@ -151,7 +151,7 @@ class PaymentOccurrenceEntity extends BaseEntity {
 
     /** Skips the occurrence; the known amount stays and nothing was paid. */
     void skip(@Nullable String text) {
-        this.status = OccurrenceStatus.SKIPPED;
+        this.status = PaymentStatus.SKIPPED;
         if (text != null) {
             this.note = text;
         }
@@ -159,7 +159,7 @@ class PaymentOccurrenceEntity extends BaseEntity {
 
     /** Settles the occurrence for velma; the amount stays as it was, also when unknown. */
     void autoSettle(Instant moment, @Nullable UUID method) {
-        this.status = OccurrenceStatus.AUTO_SETTLED;
+        this.status = PaymentStatus.AUTO_SETTLED;
         this.paidAt = moment;
         this.settledMethodId = method;
     }

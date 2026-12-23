@@ -57,6 +57,7 @@ function KindField({ model }: FieldsProps): ReactElement {
     <ChoiceSegmentedControl<PaymentMethodType>
       label={t('payments.methods.field.kind')}
       value={model.draft.type}
+      disabled={model.locked}
       fullWidth
       options={KINDS.map((kind) => ({
         value: kind,

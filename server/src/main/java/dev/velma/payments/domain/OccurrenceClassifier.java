@@ -14,8 +14,8 @@ public final class OccurrenceClassifier {
      * Overdue is computed, never stored: only {@code EXPECTED} with a due date before {@code today}.
      * {@code AWAITING_INVOICE} is never overdue, and an occurrence due today is not overdue yet.
      */
-    public static boolean isOverdue(OccurrenceStatus status, @Nullable LocalDate dueDate, LocalDate today) {
-        return status == OccurrenceStatus.EXPECTED && dueDate != null && dueDate.isBefore(today);
+    public static boolean isOverdue(PaymentStatus status, @Nullable LocalDate dueDate, LocalDate today) {
+        return status == PaymentStatus.EXPECTED && dueDate != null && dueDate.isBefore(today);
     }
 
     /**
@@ -49,18 +49,18 @@ public final class OccurrenceClassifier {
 
     /**
      * The state a closed occurrence returns to when it is reopened: {@code EXPECTED} with a due date,
-     * {@code AWAITING_INVOICE} without. The caller allows reopening only for {@link OccurrenceStatus#isSettled}
+     * {@code AWAITING_INVOICE} without. The caller allows reopening only for {@link PaymentStatus#isSettled}
      * states (409 otherwise); a known amount stays.
      */
-    public static OccurrenceStatus stateAfterReopen(@Nullable LocalDate dueDate) {
-        return dueDate == null ? OccurrenceStatus.AWAITING_INVOICE : OccurrenceStatus.EXPECTED;
+    public static PaymentStatus stateAfterReopen(@Nullable LocalDate dueDate) {
+        return dueDate == null ? PaymentStatus.AWAITING_INVOICE : PaymentStatus.EXPECTED;
     }
 
     /**
      * The state after a correction of the due date: an open occurrence becomes {@code EXPECTED} when
      * it has a due date and {@code AWAITING_INVOICE} when it has none; a closed one keeps its state.
      */
-    public static OccurrenceStatus stateAfterDueDateCorrection(OccurrenceStatus status, @Nullable LocalDate dueDate) {
+    public static PaymentStatus stateAfterDueDateCorrection(PaymentStatus status, @Nullable LocalDate dueDate) {
         return status.isSettled() ? status : stateAfterReopen(dueDate);
     }
 }

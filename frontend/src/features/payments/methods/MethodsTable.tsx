@@ -3,12 +3,14 @@ import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PaymentMethodResponse } from '../../../shared/api/generated/types'
 import { DataCell, DataRow, DataRowTitle, DataTable, TagChip } from '../../../shared/ui'
+import { dayjs } from '../../../shared/date/dayjs'
 import type { DataColumn } from '../../../shared/ui'
 import { expiryWarning } from './expiry'
 import { expiryText, PaymentMethodType } from './model'
 import type { ExpiryWarning } from './expiry'
 import styles from './methods.module.css'
 
+const USED_ON_FORMAT = 'D MMM'
 const KEY_NAME = 'name'
 const KEY_KIND = 'kind'
 const KEY_DETAILS = 'details'
@@ -38,7 +40,7 @@ function expiryLabel(t: TFunction, warning: ExpiryWarning): string {
   return t('payments.methods.expiry.soon', { count: warning.days })
 }
 
-function cardDetails(t: TFunction, method: PaymentMethodResponse): string {
+function cardDetails(t: TFunction, method: PaymentMethodResponse, usedOn: string): string {
   const parts: string[] = []
   if (method.lastFour !== null && method.lastFour !== undefined) {
     parts.push(t('payments.methods.cardDigits', { lastFour: method.lastFour }))
@@ -47,14 +49,17 @@ function cardDetails(t: TFunction, method: PaymentMethodResponse): string {
   if (expiry !== '') {
     parts.push(t('payments.methods.validUntil', { expiry }))
   }
+  if (usedOn !== '') {
+    parts.push(t('payments.methods.usedOn', { date: usedOn }))
+  }
   return parts.join(' · ')
 }
 
 /** "•••• 4242 · ważna do 01/2027", the bank, the PayPal address or nothing. */
-function detailsOf(t: TFunction, method: PaymentMethodResponse): string {
+function detailsOf(t: TFunction, method: PaymentMethodResponse, usedOn: string): string {
   switch (method.type) {
     case PaymentMethodType.CARD:
-      return cardDetails(t, method)
+      return cardDetails(t, method, usedOn)
     case PaymentMethodType.BANK_ACCOUNT:
       return method.bankName ?? ''
     case PaymentMethodType.PAYPAL:
@@ -86,14 +91,23 @@ function ExpiryText({ warning }: { readonly warning: ExpiryWarning }): ReactElem
 interface MethodRowProps {
   readonly method: PaymentMethodResponse
   readonly today: string
+  readonly timeZone: string
   readonly selected: boolean
   readonly onOpen: (method: PaymentMethodResponse) => void
 }
 
-function MethodRow({ method, today, selected, onOpen }: MethodRowProps): ReactElement {
-  const { t } = useTranslation()
+/** "2 sty": the day a retired single-use card was spent, in the person's zone and language. */
+function usedOnOf(method: PaymentMethodResponse, timeZone: string, language: string): string {
+  if (!method.retired || !method.singleUse || !method.usedAt) {
+    return ''
+  }
+  return dayjs(method.usedAt).tz(timeZone).locale(language).format(USED_ON_FORMAT)
+}
+
+function MethodRow({ method, today, timeZone, selected, onOpen }: MethodRowProps): ReactElement {
+  const { t, i18n } = useTranslation()
   const warning = expiryWarning(method, today)
-  const details = detailsOf(t, method)
+  const details = detailsOf(t, method, usedOnOf(method, timeZone, i18n.language))
   return (
     <DataRow mark={warning?.tone} selected={selected}>
       <DataCell column={KEY_NAME}>
@@ -133,6 +147,7 @@ function MethodRow({ method, today, selected, onOpen }: MethodRowProps): ReactEl
 interface MethodsTableProps {
   readonly methods: readonly PaymentMethodResponse[]
   readonly today: string
+  readonly timeZone: string
   readonly selectedId: string | null
   readonly onOpen: (method: PaymentMethodResponse) => void
 }
@@ -140,6 +155,7 @@ interface MethodsTableProps {
 export function MethodsTable({
   methods,
   today,
+  timeZone,
   selectedId,
   onOpen,
 }: MethodsTableProps): ReactElement {
@@ -151,6 +167,7 @@ export function MethodsTable({
           key={method.id}
           method={method}
           today={today}
+          timeZone={timeZone}
           selected={method.id === selectedId}
           onOpen={onOpen}
         />

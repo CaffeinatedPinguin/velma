@@ -692,7 +692,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
                         .get(owner.id(), occurrence.id())
                         .occurrence()
                         .status())
-                .isEqualTo(dev.velma.payments.domain.OccurrenceStatus.EXPECTED);
+                .isEqualTo(dev.velma.payments.domain.PaymentStatus.EXPECTED);
     }
 
     private void reopenPaymentOccurrence(ContractOperation operation) throws Exception {
@@ -705,7 +705,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
                         owner.id(),
                         occurrence.id(),
                         new SettleCommand(
-                                dev.velma.payments.domain.OccurrenceStatus.SKIPPED, null, null, null, null, null));
+                                dev.velma.payments.domain.PaymentStatus.SKIPPED, null, null, null, null, null));
         String path = operation.path().replace("{id}", occurrence.id().toString());
 
         // when
@@ -718,7 +718,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
                         .get(owner.id(), occurrence.id())
                         .occurrence()
                         .status())
-                .isEqualTo(dev.velma.payments.domain.OccurrenceStatus.SKIPPED);
+                .isEqualTo(dev.velma.payments.domain.PaymentStatus.SKIPPED);
     }
 
     private PaymentOccurrence oneOffPaymentOf(Person owner) {

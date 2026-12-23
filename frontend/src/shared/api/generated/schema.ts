@@ -1782,7 +1782,7 @@ export interface components {
             /** @description The method the payment was settled with */
             settledMethod?: components["schemas"]["ServiceMethodBody"] | null;
             /** @description The stored state */
-            status: components["schemas"]["OccurrenceStatus"];
+            status: components["schemas"]["PaymentStatus"];
             /** @description The method to suggest at the settlement: the chosen one, else the default of the service */
             suggestedMethod?: components["schemas"]["ServiceMethodBody"] | null;
             /** @description The own tags of a one-off payment, otherwise the tags of its service */
@@ -1882,7 +1882,7 @@ export interface components {
              */
             paidAt?: string | null;
             /** @description The stored state */
-            status: components["schemas"]["OccurrenceStatus"];
+            status: components["schemas"]["PaymentStatus"];
             /** @description The title of an additional payment; a scheduled one has none */
             title?: string | null;
         };
@@ -2000,6 +2000,8 @@ export interface components {
             /** @description Reminder before the end of a service */
             serviceEnd: components["schemas"]["ReminderRuleBody"];
         };
+        /** @enum {string} */
+        PaymentStatus: "EXPECTED" | "AWAITING_INVOICE" | "PAID_MANUAL" | "AUTO_SETTLED" | "SKIPPED";
         ProviderBody: {
             /** @description The account number (IBAN) */
             accountNumber?: string | null;
@@ -2301,7 +2303,7 @@ export interface components {
              */
             paidAt?: string | null;
             /** @description PAID_MANUAL or SKIPPED; AUTO_SETTLED is never accepted (400) */
-            status: components["schemas"]["OccurrenceStatus"];
+            status: components["schemas"]["PaymentStatus"];
         };
         /** @enum {string} */
         TagColor: "INDIGO" | "BLUE" | "GREEN" | "ORANGE" | "RED" | "TEAL" | "VIOLET" | "PINK";

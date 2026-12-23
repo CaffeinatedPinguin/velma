@@ -8,7 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import dev.velma.identity.Person;
-import dev.velma.payments.domain.OccurrenceStatus;
+import dev.velma.payments.domain.PaymentStatus;
 import dev.velma.tags.TagDraft;
 import dev.velma.tags.TagService;
 import dev.velma.testsupport.QueryCountingDataSource;
@@ -906,7 +906,7 @@ class PaymentServiceApiIntegrationTest extends SecurityIntegrationTest {
 
         // then
         JsonNode oldest = response.path("items").get(2);
-        assertThat(text(oldest, "status")).isEqualTo(OccurrenceStatus.PAID_MANUAL.name());
+        assertThat(text(oldest, "status")).isEqualTo(PaymentStatus.PAID_MANUAL.name());
         assertThat(text(oldest, "paidAt")).isNotEmpty();
         assertThat(oldest.path("overdue").asBoolean()).isFalse();
         assertThat(response.path("totalElements").asInt()).isEqualTo(3);

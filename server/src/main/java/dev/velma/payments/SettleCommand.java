@@ -1,6 +1,6 @@
 package dev.velma.payments;
 
-import dev.velma.payments.domain.OccurrenceStatus;
+import dev.velma.payments.domain.PaymentStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
@@ -18,7 +18,7 @@ import org.jspecify.annotations.Nullable;
  * @param note replaces the note of the payment when given
  */
 public record SettleCommand(
-        OccurrenceStatus target,
+        PaymentStatus target,
         @Nullable BigDecimal amount,
         @Nullable String currency,
         @Nullable Instant paidAt,

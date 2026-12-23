@@ -32,7 +32,7 @@ export {
 } from './methods/api/methods.queries'
 export { OccurrenceScreen } from './occurrences/OccurrenceScreen'
 export { PaymentReminderSettings } from './settings/PaymentReminderSettings'
-export { ServiceDetailScreen } from './services/ServiceDetailScreen'
+export { ServiceTargetKind } from './services/model'
 export { ServicesScreen } from './services/ServicesScreen'
 export { SettleScreen } from './settle/SettleScreen'
 export { StatisticsScreen } from './statistics/StatisticsScreen'

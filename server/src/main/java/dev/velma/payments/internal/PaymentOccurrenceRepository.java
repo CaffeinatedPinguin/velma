@@ -1,6 +1,6 @@
 package dev.velma.payments.internal;
 
-import dev.velma.payments.domain.OccurrenceStatus;
+import dev.velma.payments.domain.PaymentStatus;
 import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
 import java.util.Collection;
@@ -42,7 +42,7 @@ interface PaymentOccurrenceRepository extends JpaRepository<PaymentOccurrenceEnt
     boolean existsScheduledFromOutside(
             @Param("serviceId") UUID serviceId,
             @Param("from") LocalDate from,
-            @Param("states") Collection<OccurrenceStatus> states);
+            @Param("states") Collection<PaymentStatus> states);
 
     /** Removes the scheduled occurrences of the service from the date on that are still in the given states. */
     @Modifying(flushAutomatically = true)
@@ -52,7 +52,7 @@ interface PaymentOccurrenceRepository extends JpaRepository<PaymentOccurrenceEnt
     int deleteScheduledFrom(
             @Param("serviceId") UUID serviceId,
             @Param("from") LocalDate from,
-            @Param("states") Collection<OccurrenceStatus> states);
+            @Param("states") Collection<PaymentStatus> states);
 
     /** The occurrence of the person with its row locked until the transaction ends ({@code SELECT ... FOR UPDATE}). */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -75,7 +75,7 @@ interface PaymentOccurrenceRepository extends JpaRepository<PaymentOccurrenceEnt
     /** The due occurrences of the person in services that settle themselves, oldest first; the caller limits the page. */
     @Query("select o.id from PaymentOccurrenceEntity o join PaymentServiceEntity s on s.id = o.serviceId"
             + " where o.personId = :personId and s.settleMode = dev.velma.payments.SettleMode.AUTO"
-            + " and o.status = dev.velma.payments.domain.OccurrenceStatus.EXPECTED and o.dueDate <= :today"
+            + " and o.status = dev.velma.payments.domain.PaymentStatus.EXPECTED and o.dueDate <= :today"
             + " order by o.dueDate, o.id")
     List<UUID> findAutoSettleCandidates(
             @Param("personId") UUID personId, @Param("today") LocalDate today, Pageable limit);

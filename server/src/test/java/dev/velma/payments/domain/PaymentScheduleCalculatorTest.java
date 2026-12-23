@@ -168,8 +168,8 @@ class PaymentScheduleCalculatorTest {
         // then
         assertThat(fixedDue).isEqualTo(period);
         assertThat(ScheduleVariant.UNTIL_INVOICE.dueDate(period)).isNull();
-        assertThat(ScheduleVariant.FIXED_DAY.initialStatus()).isEqualTo(OccurrenceStatus.EXPECTED);
-        assertThat(ScheduleVariant.UNTIL_INVOICE.initialStatus()).isEqualTo(OccurrenceStatus.AWAITING_INVOICE);
+        assertThat(ScheduleVariant.FIXED_DAY.initialStatus()).isEqualTo(PaymentStatus.EXPECTED);
+        assertThat(ScheduleVariant.UNTIL_INVOICE.initialStatus()).isEqualTo(PaymentStatus.AWAITING_INVOICE);
     }
 
     @Test

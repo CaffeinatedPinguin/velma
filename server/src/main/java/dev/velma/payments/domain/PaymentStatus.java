@@ -1,7 +1,7 @@
 package dev.velma.payments.domain;
 
 /** The stored state of a payment occurrence. Being overdue is never stored; see {@link OccurrenceClassifier}. */
-public enum OccurrenceStatus {
+public enum PaymentStatus {
     /** Waits for payment and has a due date. */
     EXPECTED,
     /** Waits for an invoice; has no due date and is never overdue. */

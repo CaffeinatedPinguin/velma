@@ -17,7 +17,7 @@ import org.jspecify.annotations.Nullable;
  */
 public record OccurrenceFacts(
         @Nullable UUID serviceId,
-        OccurrenceStatus status,
+        PaymentStatus status,
         @Nullable BigDecimal amount,
         @Nullable String currency,
         @Nullable LocalDate dueDate,
