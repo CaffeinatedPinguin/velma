@@ -10,6 +10,8 @@ interface OccurrenceScreenProps {
   readonly timeZone: string
   /** The edit address shows the correction form first. */
   readonly editing: boolean
+  /** The month, scope and filters the payment was opened from; closing returns to them. */
+  readonly returnSearch?: Record<string, unknown> | undefined
 }
 
 /**
@@ -21,15 +23,16 @@ export function OccurrenceScreen({
   occurrenceId,
   timeZone,
   editing,
+  returnSearch = {},
 }: OccurrenceScreenProps): ReactElement {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const toMonth = (): void => {
-    void navigate({ to: PaymentsRoutePath.MONTH })
+    void navigate({ to: PaymentsRoutePath.MONTH, search: returnSearch })
   }
   return (
     <div className={styles.screen}>
-      <Link to={PaymentsRoutePath.MONTH} className={styles.backLink}>
+      <Link to={PaymentsRoutePath.MONTH} search={returnSearch} className={styles.backLink}>
         {t('payments.occurrences.actions.back')}
       </Link>
       <div className={styles.screenCard}>
@@ -41,6 +44,7 @@ export function OccurrenceScreen({
             void navigate({
               to: next ? PaymentsRoutePath.OCCURRENCE_EDIT : PaymentsRoutePath.OCCURRENCE,
               params: { occurrenceId },
+              search: returnSearch,
             })
           }}
           onClose={toMonth}

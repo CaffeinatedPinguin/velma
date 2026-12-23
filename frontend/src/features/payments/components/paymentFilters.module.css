@@ -1,0 +1,16 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+}
+
+.filter {
+  flex: 1 1 10rem;
+  max-width: 16rem;
+}
+
+@media (max-width: 47.99em) {
+  .filter {
+    max-width: none;
+  }
+}

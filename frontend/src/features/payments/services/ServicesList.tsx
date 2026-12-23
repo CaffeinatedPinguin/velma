@@ -5,9 +5,9 @@ import type { PaymentServiceItemResponse } from '../../../shared/api/generated/t
 import { EmptyState } from '../../../shared/ui'
 import { usePaymentServices } from './api/services.queries'
 import { ServiceListState } from './api/services.api'
-import { filterServices, hasFilters, NO_FILTERS } from './filters'
+import { PaymentFilters } from '../components/PaymentFilters'
+import { filterServices, hasFilters, methodOptions, NO_FILTERS, tagOptions } from './filters'
 import type { ServiceFilters as Filters } from './filters'
-import { ServiceFilters } from './ServiceFilters'
 import { ServicesTable } from './ServicesTable'
 
 const SKELETON_ROWS = 5
@@ -80,7 +80,12 @@ function LoadedServices({ services, filters, onFilters, ...rest }: LoadedProps):
   const shown = filterServices(services, filters)
   return (
     <Stack gap="md">
-      <ServiceFilters services={services} filters={filters} onChange={onFilters} />
+      <PaymentFilters
+        tagOptions={tagOptions(services)}
+        methodOptions={methodOptions(services)}
+        filters={filters}
+        onChange={onFilters}
+      />
       {shown.length === 0 ? (
         <EmptyState
           title={t('payments.services.empty.noMatchTitle')}

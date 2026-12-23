@@ -1,18 +1,12 @@
 import type { PaymentServiceItemResponse } from '../../../shared/api/generated/types'
-import type { SettleMode } from './model'
+import { hasPaymentFilters, NO_PAYMENT_FILTERS } from '../components/paymentFilters'
+import type { ChoiceOption, PaymentFilterValue } from '../components/paymentFilters'
 
 /** The chips above the table; an empty list means "no limit". */
-export interface ServiceFilters {
-  readonly tagIds: readonly string[]
-  readonly methodIds: readonly string[]
-  readonly settleModes: readonly SettleMode[]
-}
+export type ServiceFilters = PaymentFilterValue
 
-export const NO_FILTERS: ServiceFilters = { tagIds: [], methodIds: [], settleModes: [] }
-
-export function hasFilters(filters: ServiceFilters): boolean {
-  return filters.tagIds.length > 0 || filters.methodIds.length > 0 || filters.settleModes.length > 0
-}
+export const NO_FILTERS = NO_PAYMENT_FILTERS
+export const hasFilters = hasPaymentFilters
 
 function passes(service: PaymentServiceItemResponse, filters: ServiceFilters): boolean {
   const tagOk =
@@ -32,11 +26,6 @@ export function filterServices(
   filters: ServiceFilters,
 ): PaymentServiceItemResponse[] {
   return services.filter((service) => passes(service, filters))
-}
-
-export interface ChoiceOption {
-  readonly value: string
-  readonly label: string
 }
 
 /** The tags the listed services carry, once each, by name. */
