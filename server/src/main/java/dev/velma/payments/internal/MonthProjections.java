@@ -12,6 +12,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -24,13 +26,20 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 class MonthProjections {
 
-    private static final Comparator<Plan> ORDER = Comparator.comparing(Plan::period)
-            .thenComparing(plan -> plan.service().getId());
+    private static final Comparator<Plan> ORDER = Comparator.comparing(Plan::getPeriod)
+            .thenComparing(plan -> plan.getService().getId());
 
     private final PaymentOccurrenceRepository occurrences;
 
     /** One planned period of a service. */
-    record Plan(PaymentServiceEntity service, LocalDate period) {}
+    @Getter(AccessLevel.PACKAGE)
+    @RequiredArgsConstructor
+    static final class Plan {
+
+        private final PaymentServiceEntity service;
+
+        private final LocalDate period;
+    }
 
     List<Plan> plan(MonthQuery query, ReadContext context) {
         YearMonth month = query.month();
@@ -69,15 +78,15 @@ class MonthProjections {
     }
 
     static Dashboard.Projection projection(Plan plan, ReadContext context, DisplayData display, LocalDate today) {
-        PaymentServiceEntity service = plan.service();
+        PaymentServiceEntity service = plan.getService();
         boolean fixed = service.getVariant().hasDueDate();
-        LocalDate due = service.getVariant().dueDate(plan.period());
+        LocalDate due = service.getVariant().dueDate(plan.getPeriod());
         ServiceMethod method = display.method(service.getDefaultMethodId());
         return new Dashboard.Projection(
                 context.linkOf(service),
                 service.getSettleMode(),
                 service.provider(),
-                plan.period(),
+                plan.getPeriod(),
                 due,
                 fixed ? service.getDefaultAmount() : null,
                 fixed ? service.getCurrency() : null,

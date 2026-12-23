@@ -56,7 +56,7 @@ public class DashboardViews {
         List<MonthRows.Entry> listed = MonthRows.listed(query, entities, undated);
         List<MonthProjections.Plan> plans = projections.plan(query, context);
         List<PaymentServiceEntity> projected =
-                plans.stream().map(MonthProjections.Plan::service).toList();
+                plans.stream().map(MonthProjections.Plan::getService).toList();
         DisplayData display = lookups.load(owner, context, listed, projected);
         List<Dashboard.Row> rows = listed.stream()
                 .map(entry -> MonthRows.row(entry, context, display, today))

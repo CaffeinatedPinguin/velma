@@ -30,7 +30,7 @@ class DisplayLookups {
         Set<UUID> methodIds = new TreeSet<>();
         oneOffTags.values().forEach(tagIds::addAll);
         for (MonthRows.Entry entry : entries) {
-            PaymentOccurrenceEntity entity = entry.entity();
+            PaymentOccurrenceEntity entity = entry.getEntity();
             PaymentServiceEntity service = context.service(entity.getServiceId());
             if (service != null) {
                 UUID serviceId = service.getId();
@@ -54,8 +54,8 @@ class DisplayLookups {
 
     private Map<UUID, List<UUID>> oneOffTags(PersonId owner, List<MonthRows.Entry> entries) {
         List<UUID> oneOffIds = entries.stream()
-                .filter(entry -> entry.entity().getServiceId() == null)
-                .map(entry -> entry.entity().getId())
+                .filter(entry -> entry.getEntity().getServiceId() == null)
+                .map(entry -> entry.getEntity().getId())
                 .toList();
         Map<UUID, List<UUID>> byOccurrence = new HashMap<>();
         if (!oneOffIds.isEmpty()) {

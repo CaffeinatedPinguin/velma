@@ -18,6 +18,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -30,25 +33,32 @@ final class MonthRows {
     private static final Comparator<LocalDate> NULLS_LAST = Comparator.nullsLast(Comparator.naturalOrder());
 
     private static final Comparator<Entry> BY_DATE = Comparator.comparing(
-                    (Entry entry) -> entry.entity().getDueDate(), NULLS_LAST)
-            .thenComparing(entry -> entry.entity().getExpectedDate(), NULLS_LAST)
-            .thenComparing(entry -> entry.entity().getId());
+                    (Entry entry) -> entry.getEntity().getDueDate(), NULLS_LAST)
+            .thenComparing(entry -> entry.getEntity().getExpectedDate(), NULLS_LAST)
+            .thenComparing(entry -> entry.getEntity().getId());
 
     private MonthRows() {}
 
     /**
-     * One listed payment.
-     *
-     * @param month the dashboard month; null for a payment without any month
-     * @param payNow due or overdue in the month of today or earlier: it is in the settle queue
+     * One listed payment. The month is null for a payment without any month; {@code payNow} means due or
+     * overdue in the month of today or earlier, so it is in the settle queue.
      */
-    record Entry(
-            PaymentOccurrenceEntity entity,
-            OccurrenceBucket bucket,
-            @Nullable YearMonth month,
-            boolean carried,
-            boolean payNow,
-            boolean undated) {}
+    @Getter(AccessLevel.PACKAGE)
+    @RequiredArgsConstructor
+    static final class Entry {
+
+        private final PaymentOccurrenceEntity entity;
+
+        private final OccurrenceBucket bucket;
+
+        private final @Nullable YearMonth month;
+
+        private final boolean carried;
+
+        private final boolean payNow;
+
+        private final boolean undated;
+    }
 
     static OccurrenceFacts factsOf(PaymentOccurrenceEntity entity) {
         return new OccurrenceFacts(
@@ -105,7 +115,7 @@ final class MonthRows {
     }
 
     static Dashboard.Row row(Entry entry, ReadContext context, DisplayData display, LocalDate today) {
-        PaymentOccurrenceEntity entity = entry.entity();
+        PaymentOccurrenceEntity entity = entry.getEntity();
         PaymentServiceEntity service = context.service(entity.getServiceId());
         PaymentOccurrence occurrence = PaymentServiceMapper.toOccurrence(entity);
         List<Tag> tags = display.tagsOf(entity, service, context);
@@ -124,12 +134,12 @@ final class MonthRows {
                 mode,
                 provider,
                 overdue,
-                entry.bucket(),
-                entry.carried(),
-                entry.payNow(),
-                entry.undated(),
+                entry.getBucket(),
+                entry.isCarried(),
+                entry.isPayNow(),
+                entry.isUndated(),
                 dueInDays,
-                entry.month(),
+                entry.getMonth(),
                 tags,
                 method);
     }

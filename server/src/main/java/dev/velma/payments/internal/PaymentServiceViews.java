@@ -19,6 +19,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -55,17 +57,24 @@ public class PaymentServiceViews {
     }
 
     /** What the views of one list share: the neighbours in the renewal chain, the methods and the tags. */
-    private record Lookups(
-            Map<UUID, PaymentServiceEntity> successors,
-            Map<UUID, PaymentServiceEntity> predecessors,
-            Map<UUID, ServiceMethod> methodsById,
-            Map<UUID, Tag> tagsById) {}
+    @Getter(AccessLevel.PACKAGE)
+    @RequiredArgsConstructor
+    private static final class Lookups {
+
+        private final Map<UUID, PaymentServiceEntity> successors;
+
+        private final Map<UUID, PaymentServiceEntity> predecessors;
+
+        private final Map<UUID, ServiceMethod> methodsById;
+
+        private final Map<UUID, Tag> tagsById;
+    }
 
     private static PaymentServiceView viewOf(PaymentService service, LocalDate today, Lookups lookups) {
-        Map<UUID, PaymentServiceEntity> successors = lookups.successors();
-        Map<UUID, PaymentServiceEntity> predecessors = lookups.predecessors();
-        Map<UUID, ServiceMethod> methodsById = lookups.methodsById();
-        Map<UUID, Tag> tagsById = lookups.tagsById();
+        Map<UUID, PaymentServiceEntity> successors = lookups.getSuccessors();
+        Map<UUID, PaymentServiceEntity> predecessors = lookups.getPredecessors();
+        Map<UUID, ServiceMethod> methodsById = lookups.getMethodsById();
+        Map<UUID, Tag> tagsById = lookups.getTagsById();
         PaymentServiceEntity successor = successors.get(service.id());
         UUID previousId = service.renewedFromId();
         PaymentServiceEntity predecessor = previousId == null ? null : predecessors.get(previousId);
