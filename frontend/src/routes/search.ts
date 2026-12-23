@@ -97,3 +97,60 @@ export const servicesSearchSchema = z
       : { methods: search.methods }),
     ...(search.settle === undefined || search.settle.length === 0 ? {} : { settle: search.settle }),
   }))
+
+const YEAR_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
+const yearMonth = z.string().regex(YEAR_MONTH).optional().catch(undefined)
+
+// The tag, method and settle filters of the payment screens; empty lists leave no trace.
+const paymentFilterShape = { tags: textList, methods: textList, settle: textList }
+
+function paymentFilterSearch(search: {
+  tags?: string[] | undefined
+  methods?: string[] | undefined
+  settle?: string[] | undefined
+}): { tags?: string[]; methods?: string[]; settle?: string[] } {
+  return {
+    ...(search.tags === undefined || search.tags.length === 0 ? {} : { tags: search.tags }),
+    ...(search.methods === undefined || search.methods.length === 0
+      ? {}
+      : { methods: search.methods }),
+    ...(search.settle === undefined || search.settle.length === 0 ? {} : { settle: search.settle }),
+  }
+}
+
+// The payments month keeps its month, scope, filters and the open payment in the
+// address, so a reload, Back and a link show the same view. The month of today,
+// the scope "to handle" and no open payment are the defaults and leave no trace.
+export const paymentsMonthSearchSchema = z
+  .object({
+    month: yearMonth,
+    scope: z.string().optional().catch(undefined),
+    open: z.string().optional().catch(undefined),
+    add: searchFlag,
+    ...paymentFilterShape,
+  })
+  .transform((search) => ({
+    ...(search.month === undefined ? {} : { month: search.month }),
+    ...(search.scope === 'all' ? { scope: 'all' } : {}),
+    ...(search.open === undefined || search.open === '' ? {} : { open: search.open }),
+    ...(search.add === undefined ? {} : { add: '1' }),
+    ...paymentFilterSearch(search),
+  }))
+
+// A payment on its own screen (a phone) carries the view it was opened from, so
+// closing it returns to the same month and filters.
+export const paymentsOccurrenceSearchSchema = z
+  .object({ month: yearMonth, scope: z.string().optional().catch(undefined), ...paymentFilterShape })
+  .transform((search) => ({
+    ...(search.month === undefined ? {} : { month: search.month }),
+    ...(search.scope === 'all' ? { scope: 'all' } : {}),
+    ...paymentFilterSearch(search),
+  }))
+
+// The statistics window starts at `from`; the window that ends with this month is the default.
+export const paymentsStatisticsSearchSchema = z
+  .object({ from: yearMonth, ...paymentFilterShape })
+  .transform((search) => ({
+    ...(search.from === undefined ? {} : { from: search.from }),
+    ...paymentFilterSearch(search),
+  }))
