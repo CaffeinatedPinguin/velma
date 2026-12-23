@@ -75,20 +75,18 @@ jobs:
       - name: Tooling tests
         run: bash ops/dev/test.sh
 
+  # A pull request and main test the images beside the other jobs, so CI takes as long as its slowest job.
   smoke:
-    needs: [changes, server, frontend, tooling, docs]
+    needs: changes
     if: >-
-      always() && !cancelled() && !failure() &&
+      github.ref_type != 'tag' &&
       (contains(fromJSON(needs.changes.outputs.groups), 'server') ||
-       contains(fromJSON(needs.changes.outputs.groups), 'frontend')) &&
-      (github.ref_type != 'tag' ||
-       (needs.server.result == 'success' && needs.frontend.result == 'success' &&
-        needs.tooling.result == 'success' && needs.docs.result == 'success'))
+       contains(fromJSON(needs.changes.outputs.groups), 'frontend'))
     permissions:
       contents: read
       packages: write
     uses: CaffeinatedPinguin/templates/.github/workflows/docker-compose.yml@main
-    with:
+    with: &compose
       ref: ${{ github.event.inputs.pr && format('refs/pull/{0}/head', github.event.inputs.pr) || '' }}
       compose-file: ops/app/compose.yaml
       images: velma=velma nginx=velma-nginx
@@ -96,15 +94,30 @@ jobs:
       smoke-script: ops/app/ci-smoke.sh
       push: ${{ github.event_name == 'push' && github.ref_type == 'tag' }}
 
+  # A release publishes the images, so it waits until every other job has passed.
+  package:
+    needs: [changes, server, frontend, tooling, docs]
+    if: >-
+      github.ref_type == 'tag' &&
+      (contains(fromJSON(needs.changes.outputs.groups), 'server') ||
+       contains(fromJSON(needs.changes.outputs.groups), 'frontend')) &&
+      needs.server.result == 'success' && needs.frontend.result == 'success' &&
+      needs.tooling.result == 'success' && needs.docs.result == 'success'
+    permissions:
+      contents: read
+      packages: write
+    uses: CaffeinatedPinguin/templates/.github/workflows/docker-compose.yml@main
+    with: *compose
+
   release:
-    needs: smoke
+    needs: package
     if: github.event_name == 'push' && github.ref_type == 'tag'
     permissions:
       contents: write
     uses: CaffeinatedPinguin/templates/.github/workflows/release.yml@main
     with:
       title-prefix: "Velma "
-      image-names: ${{ needs.smoke.outputs.image-names }}
+      image-names: ${{ needs.package.outputs.image-names }}
 
   docs:
     runs-on: ubuntu-latest
@@ -136,7 +149,7 @@ jobs:
   # The baseline required check: passes when every needed job is green or skipped.
   ci-required:
     if: always()
-    needs: [changes, server, frontend, tooling, smoke, release, docs, conventions, dependency-review]
+    needs: [changes, server, frontend, tooling, smoke, package, release, docs, conventions, dependency-review]
     runs-on: ubuntu-latest
     timeout-minutes: 1
     permissions: {}

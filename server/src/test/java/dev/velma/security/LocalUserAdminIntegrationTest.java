@@ -2,6 +2,7 @@ package dev.velma.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.velma.security.local.LocalPassword;
 import dev.velma.testsupport.TestHttpClient;
 import dev.velma.web.ApiPaths;
 import java.net.http.HttpResponse;
@@ -94,6 +95,34 @@ class LocalUserAdminIntegrationTest extends LocalAccountsIntegrationTest {
         TestHttpClient replacement = signIn(username, REPLACEMENT);
         HttpResponse<String> profile = replacement.get(ApiPaths.ME);
         assertThat(profile.body()).contains(person, "\"mustChangePassword\":true");
+    }
+
+    @Test
+    void aWeakTemporaryPasswordIsRejectedOnCreateAndReset() throws Exception {
+        // given
+        grantAdmin();
+        TestHttpClient admin = signIn(LINKED_USERNAME, LOCAL_PASSWORD);
+        String weak = "a".repeat(LocalPassword.MIN_PASSWORD_LENGTH - 1);
+        HttpResponse<String> account = admin.post(ApiPaths.ADMIN_USERS, creationBody());
+        String id = MAPPER.readTree(account.body()).required("id").asString();
+        String other = "weak-" + UUID.randomUUID();
+        Map<String, String> creation = Map.of("username", other, "temporaryPassword", weak);
+        String creationJson = MAPPER.writeValueAsString(creation);
+        Map<String, String> resetFields = Map.of("temporaryPassword", weak);
+        String resetJson = MAPPER.writeValueAsString(resetFields);
+
+        // when
+        HttpResponse<String> created = admin.post(ApiPaths.ADMIN_USERS, creationJson);
+        HttpResponse<String> reset = admin.post(resetPath(id), resetJson);
+
+        // then
+        assertThat(created.statusCode()).isEqualTo(400);
+        assertThat(created.body()).contains("\"code\":\"invalid_password\"");
+        assertThat(reset.statusCode()).isEqualTo(400);
+        assertThat(reset.body()).contains("\"code\":\"invalid_password\"");
+        HttpResponse<String> list = admin.get(ApiPaths.ADMIN_USERS);
+        assertThat(list.body()).doesNotContain(other);
+        signIn(username, TEMPORARY);
     }
 
     @Test

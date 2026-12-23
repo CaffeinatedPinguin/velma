@@ -17,10 +17,13 @@ import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Tag;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 /**
  * Keeps the integration suite on the shared Spring context. Only the classes below may customise
@@ -40,8 +43,13 @@ class IntegrationContextGuardTest {
      * keeps them off (OpenApiDisabledTest). One documented exception keeps that need out of the
      * shared context without masking a second context elsewhere.
      */
-    private static final Set<String> ALLOWED_CONTEXT_CLASSES =
-            Set.of("dev.velma.web.OpenApiContractTest", "dev.velma.security.OidcProviderIntegrationTest");
+    private static final Set<String> ALLOWED_CONTEXT_CLASSES = Set.of(
+            "dev.velma.web.OpenApiContractTest",
+            "dev.velma.security.OidcProviderIntegrationTest",
+            "dev.velma.security.FailingAuditWriteIntegrationTest",
+            "dev.velma.notifications.PushoverWithoutEncryptionIntegrationTest",
+            "dev.velma.tags.TagUsageIntegrationTest",
+            "dev.velma.tasks.TaskReminderTransactionIntegrationTest");
 
     private static final DescribedPredicate<JavaClass> GUARDED_CLASS = DescribedPredicate.describe(
             "is a concrete integration test or a class allowed to customise the context",
@@ -85,8 +93,24 @@ class IntegrationContextGuardTest {
                 || javaClass.isAnnotatedWith(Import.class.getName())
                 || javaClass.isAnnotatedWith(ActiveProfiles.class.getName())
                 || hasSpringBootTestOverrides(javaClass)
+                || replacesABean(javaClass)
+                || hasNestedConfiguration(javaClass)
                 || javaClass.getMethods().stream()
                         .anyMatch(method -> method.isAnnotatedWith(DynamicPropertySource.class.getName()));
+    }
+
+    /** A replaced bean changes the cache key of the context, so the class starts one of its own. */
+    private static boolean replacesABean(JavaClass javaClass) {
+        return javaClass.getFields().stream()
+                .anyMatch(field -> field.isAnnotatedWith(MockitoBean.class.getName())
+                        || field.isAnnotatedWith(MockitoSpyBean.class.getName()));
+    }
+
+    private static boolean hasNestedConfiguration(JavaClass javaClass) {
+        String prefix = javaClass.getName() + "$";
+        return javaClass.getPackage().getClasses().stream()
+                .anyMatch(nested -> nested.getName().startsWith(prefix)
+                        && nested.isAnnotatedWith(TestConfiguration.class.getName()));
     }
 
     private static boolean hasSpringBootTestOverrides(JavaClass javaClass) {

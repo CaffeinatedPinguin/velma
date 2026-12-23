@@ -13,6 +13,7 @@ import dev.velma.web.ApiPaths;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -59,6 +60,12 @@ class LocalLoginIntegrationTest extends LocalAccountsIntegrationTest {
 
         // then
         String newSessionId = client.cookie("SESSION");
+        List<String> cookies = login.headers().allValues("Set-Cookie");
+        assertThat(cookies)
+                .filteredOn(cookie -> cookie.startsWith("SESSION="))
+                .singleElement()
+                .asString()
+                .contains("HttpOnly", "Secure", "SameSite=Lax");
         HttpResponse<String> me = client.get("/api/v1/me");
         JsonNode body = jsonOf(me);
         assertThat(login.statusCode()).isEqualTo(204);

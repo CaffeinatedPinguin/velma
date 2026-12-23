@@ -11,6 +11,7 @@ import { RoutePath } from '../../../shared/routing/paths'
 import { useLocalLogin, useLoginOptions } from '../api/auth.queries'
 import { LoginStatus } from '../model'
 import type { LoginCredentials } from '../model'
+import { leaveApp } from '../leaveApp'
 import { OIDC_AUTHORIZATION_PATH } from '../paths'
 import { LoginView } from './LoginView'
 import { useRetryCountdown } from '../useRetryCountdown'
@@ -88,7 +89,7 @@ export function LoginScreen({
 
   function handleOidc(): void {
     const redirect = encodeURIComponent(safeTarget(target))
-    window.location.assign(`${OIDC_AUTHORIZATION_PATH}?redirectTo=${redirect}`)
+    leaveApp(`${OIDC_AUTHORIZATION_PATH}?redirectTo=${redirect}`)
   }
 
   return (
