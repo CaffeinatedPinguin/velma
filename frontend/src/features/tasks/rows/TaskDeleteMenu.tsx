@@ -11,6 +11,7 @@ interface TaskDeleteMenuProps {
 /** The "⋯" of a day view row: its tasks have no order or archive entries. */
 export function TaskDeleteMenu({ task, onDelete }: TaskDeleteMenuProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <TaskRowMenu
       label={t('tasks.row.menu', { title: task.title })}

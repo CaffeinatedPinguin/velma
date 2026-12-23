@@ -24,6 +24,7 @@ async function listPage(
     operationPath('getPaymentMethods', {}),
     { params },
   )
+
   return response.data
 }
 
@@ -31,9 +32,11 @@ async function listPage(
 export async function listPaymentMethods(retired: boolean): Promise<PaymentMethodResponse[]> {
   const first = await listPage(retired, 0)
   const methods = [...first.items]
+
   for (let page = 1; page < first.totalPages; page += 1) {
     methods.push(...(await listPage(retired, page)).items)
   }
+
   return methods
 }
 
@@ -41,6 +44,7 @@ export async function getPaymentMethod(id: string): Promise<PaymentMethodRespons
   const response = await serverClient.get<PaymentMethodResponse>(
     operationPath('getPaymentMethod', { id }),
   )
+
   return response.data
 }
 
@@ -51,6 +55,7 @@ export async function createPaymentMethod(
     operationPath('createPaymentMethod', {}),
     request,
   )
+
   return response.data
 }
 
@@ -61,6 +66,7 @@ export async function updatePaymentMethod(
     operationPath('updatePaymentMethod', { id: input.id }),
     input.request,
   )
+
   return response.data
 }
 

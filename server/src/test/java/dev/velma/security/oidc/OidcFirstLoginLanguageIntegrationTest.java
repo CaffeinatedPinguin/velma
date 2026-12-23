@@ -124,6 +124,7 @@ class OidcFirstLoginLanguageIntegrationTest extends SecurityIntegrationTest {
         if (acceptLanguage != null) {
             request.addHeader(HttpHeaders.ACCEPT_LANGUAGE, acceptLanguage);
         }
+
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
         try {
             return (PersonOidcUser) service.loadUser(oidcRequest());
@@ -140,6 +141,7 @@ class OidcFirstLoginLanguageIntegrationTest extends SecurityIntegrationTest {
                 return user;
             }
         };
+
         return new PersonOidcUserService(delegate, bean(PersonService.class), bean(SecurityProperties.class));
     }
 
@@ -147,6 +149,7 @@ class OidcFirstLoginLanguageIntegrationTest extends SecurityIntegrationTest {
         String identityClaim = bean(SecurityProperties.class).identityClaim();
         Map<String, Object> claims = new HashMap<>(Map.of("sub", "subject", "iss", ISSUER, "name", name));
         claims.put(identityClaim, identity);
+
         return claims;
     }
 
@@ -154,6 +157,7 @@ class OidcFirstLoginLanguageIntegrationTest extends SecurityIntegrationTest {
         Instant issuedAt = Instant.EPOCH;
         OidcIdToken idToken =
                 new OidcIdToken(TOKEN_VALUE, issuedAt, issuedAt.plusSeconds(TOKEN_LIFETIME_SECONDS), claims);
+
         OidcUserAuthority authority = new OidcUserAuthority(idToken);
         return new DefaultOidcUser(List.of(authority, new SimpleGrantedAuthority("ROLE_ADMIN")), idToken);
     }
@@ -178,6 +182,7 @@ class OidcFirstLoginLanguageIntegrationTest extends SecurityIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body)
                 .with(csrf());
+
         return perform(request);
     }
 

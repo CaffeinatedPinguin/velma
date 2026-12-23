@@ -44,6 +44,7 @@ final class TimeZoneController {
     TimeZoneResponse setTimeZone(@Valid @RequestBody TimeZoneRequest request, CurrentUser user) {
         PersonId personId = personIdOf(user);
         var setting = profiles.setTimeZone(personId, request.zone());
+
         return TimeZoneResponse.from(setting);
     }
 

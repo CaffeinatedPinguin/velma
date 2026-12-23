@@ -62,6 +62,7 @@ class KanbanCardStore {
         } else {
             placed = placeAt(owner, task, columnId, targetPosition);
         }
+
         return placed;
     }
 
@@ -115,9 +116,11 @@ class KanbanCardStore {
         if (!isInList(task, locked.get(columnId))) {
             return false;
         }
+
         detach(owner, task, existing);
         task.assignColumn(columnId);
         insert(owner, task, columnId, targetPosition);
+
         return true;
     }
 
@@ -187,11 +190,13 @@ class KanbanCardStore {
         if (existing != null) {
             ids.add(existing);
         }
+
         ids.add(requested);
         Map<UUID, KanbanColumnEntity> locked = new HashMap<>();
         for (UUID id : ids) {
             columns.findByIdAndPersonIdForUpdate(id, owner.value()).ifPresent(column -> locked.put(id, column));
         }
+
         return locked;
     }
 
@@ -202,6 +207,7 @@ class KanbanCardStore {
                     columnId,
                     owner.value(),
                     task.getListId());
+
             throw ApiException.atField(TaskError.KANBAN_COLUMN_NOT_IN_LIST, COLUMN_POINTER);
         }
     }

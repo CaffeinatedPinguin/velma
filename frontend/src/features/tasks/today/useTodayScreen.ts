@@ -30,6 +30,7 @@ export interface TodayScreenModel {
 
 function excluding(tasks: readonly TaskResponse[], other: readonly TaskResponse[]): TaskResponse[] {
   const ids = new Set(other.map((task) => task.id))
+
   return tasks.filter((task) => !ids.has(task.id))
 }
 
@@ -44,9 +45,11 @@ function statusWithCompletedCount(
   if (countStatus === TaskListsStatus.ERROR) {
     return TaskListsStatus.ERROR
   }
+
   if (countStatus === TaskListsStatus.LOADING && status === TaskListsStatus.READY) {
     return TaskListsStatus.LOADING
   }
+
   return status
 }
 

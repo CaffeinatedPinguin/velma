@@ -33,10 +33,13 @@ function ofBucket(
 
 function dateGroups(rows: readonly PaymentMonthRowBody[]): RowGroup[] {
   const byDate = new Map<string, PaymentMonthRowBody[]>()
+
   for (const row of ofBucket(rows, OccurrenceBucket.DUE).sort(byDueDate)) {
     const date = row.dueDate ?? ''
+
     byDate.set(date, [...(byDate.get(date) ?? []), row])
   }
+
   return [...byDate].map(([date, group]) => ({
     key: `date-${date}`,
     kind: GroupKind.DATE,
@@ -59,6 +62,7 @@ export function groupRows(rows: readonly PaymentMonthRowBody[], withClosed: bool
     ...ofBucket(rows, OccurrenceBucket.AWAITING_INVOICE).filter((row) => !row.undated),
     ...ofBucket(rows, OccurrenceBucket.AWAITING_INVOICE).filter((row) => row.undated),
   ]
+
   return [
     ...single(GroupKind.OVERDUE, ofBucket(rows, OccurrenceBucket.OVERDUE).sort(byDueDate)),
     ...dateGroups(rows),
@@ -86,6 +90,7 @@ export function groupSums(rows: readonly Amounted[]): MoneyTotals {
   const all = sumByCurrency(items)
   const knownIn = (currency: string): number =>
     items.filter((item) => item.currency === currency && item.amount !== null).length
+
   return {
     totals: all.totals.filter((total) => knownIn(total.currency) > 0),
     unattributedUnknown: all.unattributedUnknown,

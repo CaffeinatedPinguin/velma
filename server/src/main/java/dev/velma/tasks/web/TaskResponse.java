@@ -89,6 +89,7 @@ record TaskResponse(
         ScheduleFields schedule = ScheduleFields.of(task.schedule());
         List<Integer> reminders =
                 task.reminders().stream().map(TaskReminder::minutesBefore).toList();
+
         return new TaskResponse(
                 task.id(),
                 task.title(),

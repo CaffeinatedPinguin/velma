@@ -67,6 +67,7 @@ function ColumnHeader({
   onHide,
 }: ColumnHeaderProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Group gap="xs" wrap="nowrap" className={styles.columnHeader}>
       <Title order={3} size="h5">
@@ -100,6 +101,7 @@ function ColumnHeader({
 
 function ColumnCards({ column, view, actions }: ColumnCardsProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <SortableContext
       items={column.cards.map((card) => card.id)}

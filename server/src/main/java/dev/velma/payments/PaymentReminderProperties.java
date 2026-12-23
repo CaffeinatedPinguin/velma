@@ -24,11 +24,13 @@ public record PaymentReminderProperties(int horizonDays, Duration pastWindow, Du
         if (horizonDays < 1) {
             throw new IllegalArgumentException("velma.payments.reminders.horizon-days must be at least one.");
         }
+
         Objects.requireNonNull(pastWindow, "velma.payments.reminders.past-window");
         Objects.requireNonNull(notificationRetention, "velma.payments.reminders.notification-retention");
         if (pastWindow.isNegative() || pastWindow.isZero()) {
             throw new IllegalArgumentException("velma.payments.reminders.past-window must be positive.");
         }
+
         if (pastWindow.compareTo(notificationRetention) > 0) {
             throw new IllegalArgumentException(
                     "velma.payments.reminders.past-window must not exceed the notification retention.");

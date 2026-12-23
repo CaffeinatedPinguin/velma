@@ -17,6 +17,7 @@ final class NoteSpecifications {
         Specification<NoteEntity> pin = pinned(filter.pinned());
         Specification<NoteEntity> changedAfter = updatedAfter(filter.updatedAfter());
         Specification<NoteEntity> list = listOf(filter);
+
         return owner.and(archive).and(pin).and(changedAfter).and(list);
     }
 
@@ -25,6 +26,7 @@ final class NoteSpecifications {
         if (listId != null) {
             return (root, query, builder) -> builder.equal(root.get("listId"), listId);
         }
+
         return inboxOf(filter);
     }
 
@@ -47,6 +49,7 @@ final class NoteSpecifications {
         if (pinned == null) {
             return (root, query, builder) -> builder.conjunction();
         }
+
         return (root, query, builder) -> builder.equal(root.get("pinned"), pinned);
     }
 
@@ -54,6 +57,7 @@ final class NoteSpecifications {
         if (moment == null) {
             return (root, query, builder) -> builder.conjunction();
         }
+
         return (root, query, builder) -> builder.greaterThan(root.get("updatedAt"), moment);
     }
 }

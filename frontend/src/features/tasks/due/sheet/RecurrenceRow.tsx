@@ -20,6 +20,7 @@ function recurrenceOf(value: string): Recurrence | null {
 
 function RecurrenceSelect({ model }: { readonly model: DueDraftModel }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <NativeSelect
       aria-label={t('tasks.editor.recurrence')}
@@ -47,6 +48,7 @@ function RecurrenceSelect({ model }: { readonly model: DueDraftModel }): ReactEl
 export function RecurrenceRow({ model }: { readonly model: DueDraftModel }): ReactElement {
   const { t } = useTranslation()
   const unavailable = model.reminderRule !== null && model.recurrence === null
+
   return (
     <div className={styles.section}>
       <div className={styles.row}>

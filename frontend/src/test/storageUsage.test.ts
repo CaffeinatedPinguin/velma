@@ -17,20 +17,24 @@ function isSourceFile(name: string): boolean {
 
 function collectSourceFiles(directory: string): string[] {
   const files: string[] = []
+
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const path = `${directory}/${entry.name}`
+
     if (entry.isDirectory()) {
       files.push(...collectSourceFiles(path))
     } else if (isSourceFile(entry.name)) {
       files.push(path)
     }
   }
+
   return files
 }
 
 function isTestFile(path: string): boolean {
   const inTestDirectory = path.startsWith(`${TEST_DIRECTORY}/`)
   const hasTestSuffix = path.endsWith('.test.ts') || path.endsWith('.test.tsx')
+
   return inTestDirectory || hasTestSuffix
 }
 

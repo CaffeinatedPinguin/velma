@@ -23,12 +23,14 @@ function useFollowingDraft(
 ): [SettingsDraft, Dispatch<SetStateAction<SettingsDraft>>] {
   const [draft, setDraft] = useState<SettingsDraft>(() => draftFromSettings(settings))
   const [seen, setSeen] = useState(settings)
+
   if (seen !== settings) {
     setSeen(settings)
     if (!isSettingsDirty(draft, draftFromSettings(seen))) {
       setDraft(draftFromSettings(settings))
     }
   }
+
   return [draft, setDraft]
 }
 
@@ -39,6 +41,7 @@ export function useSettingsDraft(settings: PaymentSettingsResponse): SettingsDra
   const [saved, setSaved] = useState(false)
   const save = useSavePaymentSettings()
   const invalid = invalidRules(draft)
+
   return {
     draft,
     invalid,

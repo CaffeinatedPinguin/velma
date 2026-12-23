@@ -58,6 +58,7 @@ class ReminderTextsIntegrationTest extends SecurityIntegrationTest {
     private Person personWith(Language language) {
         Person person = person("texts-" + UUID.randomUUID());
         bean(ProfileService.class).setLanguage(person.id(), language);
+
         return person;
     }
 

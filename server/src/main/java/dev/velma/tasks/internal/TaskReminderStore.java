@@ -39,11 +39,14 @@ class TaskReminderStore {
         if (stored.equals(validated)) {
             return stored;
         }
+
+        log.debug("Replacing the reminders of task {}: {} stored, {} new.", taskId, stored.size(), validated.size());
         reminders.deleteAllByTaskIdAndPersonId(taskId, owner.value());
         reminders.flush();
         List<TaskReminderEntity> rows = validated.stream()
                 .map(reminder -> new TaskReminderEntity(owner, taskId, reminder.minutesBefore()))
                 .toList();
+
         reminders.saveAll(rows);
         return validated;
     }
@@ -58,6 +61,7 @@ class TaskReminderStore {
     Map<UUID, List<TaskReminder>> byTaskIds(List<UUID> taskIds) {
         Collector<TaskReminderEntity, ?, List<TaskReminder>> toReminders =
                 Collectors.mapping(row -> new TaskReminder(row.getMinutesBefore()), Collectors.toList());
+
         return reminders.findAllByTaskIdIn(taskIds).stream()
                 .collect(Collectors.groupingBy(TaskReminderEntity::getTaskId, toReminders));
     }

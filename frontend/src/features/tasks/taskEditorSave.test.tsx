@@ -24,9 +24,11 @@ function lastPutBody(requests: readonly ApiRequest[]): Record<string, unknown> {
   const put = requests
     .filter((request) => request.method === 'PUT' && request.url === PUT_URL)
     .at(-1)
+
   if (put === undefined) {
     throw new Error('The editor sent no PUT')
   }
+
   return JSON.parse(put.data as string) as Record<string, unknown>
 }
 
@@ -51,8 +53,10 @@ function heldListRefetch(): HeldRefetch {
   const requests = mockApi((request) => {
     if (request.method === 'PUT') {
       held = true
+
       return base(request)
     }
+
     if (held && request.method === 'GET' && request.url === TASKS_PATH) {
       return new Promise<ApiReply>((resolve) => {
         releases.push(() => {
@@ -60,8 +64,10 @@ function heldListRefetch(): HeldRefetch {
         })
       })
     }
+
     return base(request)
   })
+
   return {
     requests,
     release: () => {
@@ -87,14 +93,17 @@ function duePointerFailure(): DuePointerState {
         return DUE_POINTER_FAILURE
       }
     }
+
     return base(request)
   })
+
   return { requests, attempts: () => attempts }
 }
 
 describe('reopening a task right after its save', () => {
   it('shows the saved task before the list refetch answers', async () => {
     const held = heldListRefetch()
+
     renderTaskRoute('/today')
     await findTodayHeading()
     await openEditorAndSaveTitle('Nowy tytuł')
@@ -105,6 +114,7 @@ describe('reopening a task right after its save', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Nowy tytuł' }))
     await startEditing()
     const reopened = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
+
     expect(reopened.value).toBe('Nowy tytuł')
     act(() => {
       held.release()
@@ -115,11 +125,13 @@ describe('reopening a task right after its save', () => {
 describe('fixing a due field after the server rejects it', () => {
   it('clears the form error and unlocks Save', async () => {
     const state = duePointerFailure()
+
     renderTaskRoute('/today')
     await findTodayHeading()
     await openEditorAndSaveTitle('Inny tytuł')
     const dueButton = await screen.findByRole('button', { name: 'Termin: Dziś 18:00' })
     const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Zapisz' })
+
     expect(save.disabled).toBe(true)
 
     fireEvent.click(dueButton)

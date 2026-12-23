@@ -41,14 +41,17 @@ function useDialogs(onClose: () => void, dirty: boolean): NoteDialogs {
     discardOpened: false,
     deleteOpened: false,
   })
+
   return {
     discardOpened: state.discardOpened,
     deleteOpened: state.deleteOpened,
     requestClose: () => {
       if (dirty) {
         setState((current) => ({ ...current, discardOpened: true }))
+
         return
       }
+
       onClose()
     },
     cancelDiscard: () => {
@@ -88,5 +91,6 @@ export function useNoteEditorModel(options: NoteEditorOptions): NoteEditorModel 
     onSaved: options.onSaved,
   })
   const dialogs = useDialogs(options.onClose, dirty)
+
   return { ...draft, ...save, ...dialogs, dirty, create, listId, setListId }
 }

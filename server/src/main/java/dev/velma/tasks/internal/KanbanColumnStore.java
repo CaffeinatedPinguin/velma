@@ -41,6 +41,7 @@ public class KanbanColumnStore {
     public Page<KanbanColumn> page(PersonId owner, UUID listId, PageQuery query) {
         requireList(owner, listId);
         Pageable pageable = pageableOf(query);
+
         return columns.findAllByPersonIdAndListId(owner.value(), listId, pageable)
                 .map(KanbanColumnMapper::toKanbanColumn);
     }
@@ -50,6 +51,7 @@ public class KanbanColumnStore {
         lockList(owner, listId);
         int position = (int) columns.countByPersonIdAndListId(owner.value(), listId) + CatalogPositions.FIRST_POSITION;
         KanbanColumnEntity saved = columns.saveAndFlush(new KanbanColumnEntity(owner, listId, draft, position));
+
         return KanbanColumnMapper.toKanbanColumn(saved);
     }
 
@@ -59,6 +61,7 @@ public class KanbanColumnStore {
         return columns.findByIdAndPersonIdAndListId(id, owner.value(), listId).map(entity -> {
             entity.rename(draft);
             columns.flush();
+
             return KanbanColumnMapper.toKanbanColumn(entity);
         });
     }
@@ -71,13 +74,16 @@ public class KanbanColumnStore {
         if (found.isEmpty()) {
             return false;
         }
+
         cards.clearColumn(owner, id);
         columns.delete(found.orElseThrow());
         columns.flush();
         List<KanbanColumnEntity> remaining =
                 columns.findAllByPersonIdAndListIdOrderByPositionAsc(owner.value(), listId);
+
         CatalogPositions.renumber(remaining, KanbanColumnEntity::moveTo);
         columns.flush();
+
         return true;
     }
 
@@ -90,11 +96,13 @@ public class KanbanColumnStore {
         if (current < 0) {
             throw TaskError.KANBAN_COLUMN_NOT_FOUND.exception();
         }
+
         KanbanColumnEntity moving = ordered.remove(current);
         int target = CatalogPositions.insertIndex(targetPosition, ordered.size());
         ordered.add(target, moving);
         CatalogPositions.renumber(ordered, KanbanColumnEntity::moveTo);
         columns.flush();
+
         return ordered.stream().map(KanbanColumnMapper::toKanbanColumn).toList();
     }
 
@@ -113,6 +121,7 @@ public class KanbanColumnStore {
     private static Pageable pageableOf(PageQuery query) {
         Pageable pageable = query.toPageable(SORTABLE_FIELDS);
         Sort sort = pageable.getSort().isSorted() ? pageable.getSort() : DEFAULT_SORT;
+
         return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort);
     }
 }

@@ -18,10 +18,12 @@ export function useNotesScreenActions(model: NotesScreenModel): NotesScreenActio
   }
   const deleted = (): void => {
     const id = model.overlays.deletingNote?.id
+
     model.overlays.stopDelete()
     if (id !== undefined && model.editor.openId === id) {
       model.editor.close()
     }
   }
+
   return { rowActions, deleted }
 }

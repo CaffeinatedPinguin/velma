@@ -63,11 +63,14 @@ function nextText(
 ): string {
   if (isEnded(service.state)) {
     const end = service.endDate
+
     return end === null || end === undefined
       ? t('payments.services.ended')
       : t('payments.services.endedOn', { date: shortDate(end, language, today) })
   }
+
   const next = { date: service.nextDueDate, variant: service.schedule.variant }
+
   return nextDueText(t, next, language, today) ?? ''
 }
 
@@ -75,6 +78,7 @@ function NameCell({ service, onOpen }: Pick<RowProps, 'service' | 'onOpen'>): Re
   const { t } = useTranslation()
   const method =
     service.method === null || service.method === undefined ? null : methodLabel(t, service.method)
+
   return (
     <DataRowName
       title={
@@ -107,6 +111,7 @@ function NameCell({ service, onOpen }: Pick<RowProps, 'service' | 'onOpen'>): Re
 function ServiceRow({ service, today, selected, onOpen }: RowProps): ReactElement {
   const { t, i18n } = useTranslation()
   const ended = isEnded(service.state)
+
   return (
     <DataRow selected={selected}>
       <DataCell column={KEY_NAME}>
@@ -140,6 +145,7 @@ interface TableProps {
 
 export function ServicesTable({ services, today, selectedId, onOpen }: TableProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <DataTable label={t('payments.services.table.label')} columns={columnsOf(t)}>
       {services.map((service) => (

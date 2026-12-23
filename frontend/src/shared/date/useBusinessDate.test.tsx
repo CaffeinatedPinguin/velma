@@ -113,6 +113,7 @@ describe('useBusinessDate cache', () => {
 
     vi.setSystemTime(new Date('2026-06-10T15:01:00Z'))
     const second = renderBusinessDate(TOKYO, queryClient)
+
     await flushUpdates()
 
     expect(second.result.current).toBe('2026-06-11')

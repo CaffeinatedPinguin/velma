@@ -29,11 +29,14 @@ export type ServerFieldErrors = Partial<Record<ServiceField, string>>
 
 export function serverFieldErrors(error: unknown): ServerFieldErrors {
   const result: ServerFieldErrors = {}
+
   for (const [path, code] of Object.entries(apiFieldErrors(error))) {
     const field = FIELD_OF_PATH[path]
+
     if (field !== undefined) {
       result[field] = code
     }
   }
+
   return result
 }

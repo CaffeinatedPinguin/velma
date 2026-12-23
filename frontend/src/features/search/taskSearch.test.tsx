@@ -65,24 +65,30 @@ const EVERYTHING: SearchResponse = {
 /** Answers like the server: a task list narrows only the tasks. */
 function responder(data: SearchResponse = EVERYTHING): ApiResponder {
   const base = tasksResponder(DEFAULT_DATASET)
+
   return (request) => {
     if (request.method === 'GET' && request.url === `${TASKS_PATH}/${TODAY_ID}`) {
       return { status: 200, data: TASK_TODAY }
     }
+
     if (request.method === 'GET' && request.url === TASK_LISTS_PATH) {
       const { archived } = paramsOf(request)
+
       return {
         status: 200,
         data: taskListPage(archived === true ? CATALOG.archived : CATALOG.active),
       }
     }
+
     if (request.url !== SEARCH_PATH) {
       return base(request)
     }
+
     const { taskListId } = paramsOf(request)
     const tasks = data.tasks.filter(
       (task) => taskListId === undefined || task.listId === taskListId,
     )
+
     return { status: 200, data: { ...data, tasks } }
   }
 }
@@ -97,6 +103,7 @@ function lastSearch(requests: readonly ApiRequest[]): Record<string, unknown> {
 
 function sectionNames(): (string | null)[] {
   const results = screen.getByRole('region', { name: 'Wyniki wyszukiwania' })
+
   return within(results)
     .queryAllByRole('heading', { level: 2 })
     .map((heading) => heading.textContent)
@@ -104,9 +111,11 @@ function sectionNames(): (string | null)[] {
 
 function rowOf(title: string): HTMLElement {
   const row = screen.getByRole('button', { name: title }).closest('li')
+
   if (row === null) {
     throw new Error(`no row for ${title}`)
   }
+
   return row
 }
 
@@ -168,11 +177,14 @@ describe('the scope of one task list', () => {
 
   it('replaces the results after a scope change and restores them on Back', async () => {
     const homeTask = { ...FOUND_TASK, id: OVERDUE_TASK.id, title: 'Rachunek', listId: LIST_HOME.id }
+
     mockApi(responder({ ...EVERYTHING, tasks: [FOUND_TASK, homeTask] }))
     const { router } = renderApp(`/search?q=a&taskListId=${LIST_WORK.id}`)
+
     await screen.findByRole('button', { name: FOUND_TASK.title })
 
     const scopes = screen.getByRole('group', { name: 'Zakres wyszukiwania' })
+
     expect(within(scopes).queryByRole('button', { name: 'Skrzynka' })).toBeNull()
     fireEvent.click(await within(scopes).findByRole('button', { name: LIST_HOME.name }))
     await screen.findByRole('button', { name: homeTask.title })
@@ -210,6 +222,7 @@ describe('opening a result', () => {
     const lists = await screen.findByRole('region', { name: 'Listy' })
 
     const home = within(lists).getByRole('link', { name: LIST_HOME.name })
+
     expect(home.getAttribute('href')).toBe(`/lists/${LIST_HOME.id}`)
     expect(within(lists).getByRole('link', { name: /Stare.*Zarchiwizowana/ })).toBeTruthy()
   })
@@ -234,6 +247,7 @@ describe('the phone task search', () => {
     const open = await screen.findByRole('link', {
       name: 'Otwórz wyszukiwanie zadań, list i tagów',
     })
+
     fireEvent.click(open)
     expect(await screen.findByText('Wpisz frazę, aby wyszukać zadania, listy i tagi.')).toBeTruthy()
     expect(router.state.location.search).toEqual({ module: 'tasks' })

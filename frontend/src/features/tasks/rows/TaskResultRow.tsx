@@ -19,10 +19,13 @@ function useListName(listId: string | null): string | null {
   const { t } = useTranslation()
   const active = useActiveTaskLists()
   const archived = useArchivedTaskLists()
+
   if (listId === null) {
     return t('tasks.inbox')
   }
+
   const lists = [...(active.data ?? []), ...(archived.data ?? [])]
+
   return lists.find((list) => list.id === listId)?.name ?? null
 }
 
@@ -34,6 +37,7 @@ export function TaskResultRow({ task, today, onOpen }: TaskResultRowProps): Reac
   const { t, i18n } = useTranslation()
   const listName = useListName(task.listId ?? null)
   const due = formatListTaskDue({ startDate: task.dueDay ?? null }, today, i18n.language)
+
   return (
     <TaskRow
       task={{ title: task.title, priority: 'NONE' }}

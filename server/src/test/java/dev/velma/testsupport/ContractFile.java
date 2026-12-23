@@ -15,6 +15,7 @@ public final class ContractFile {
         if (Files.exists(moduleRelative)) {
             return moduleRelative;
         }
+
         return Path.of("api", "openapi", CONTRACT);
     }
 }

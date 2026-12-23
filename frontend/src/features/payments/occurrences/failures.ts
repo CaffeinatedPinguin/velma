@@ -61,16 +61,21 @@ const FIELD_OF_CODE: Readonly<Partial<Record<ErrorCode, FormField>>> = {
 
 function fieldsOf(error: unknown, code: ErrorCode): ServerFieldErrors {
   const fields: Partial<Record<FormField, string>> = {}
+
   for (const [pointer, fieldCode] of Object.entries(apiFieldErrors(error))) {
     const field = FIELD_OF_POINTER[pointer]
+
     if (field !== undefined) {
       fields[field] = fieldCode
     }
   }
+
   const byCode = FIELD_OF_CODE[code]
+
   if (byCode !== undefined && fields[byCode] === undefined) {
     fields[byCode] = code
   }
+
   return fields
 }
 
@@ -78,15 +83,19 @@ function kindOf(error: unknown, code: ErrorCode, fields: ServerFieldErrors): Fai
   if (code === ErrorCode.OCCURRENCE_ALREADY_SETTLED) {
     return FailureKind.ALREADY_SETTLED
   }
+
   if (code === ErrorCode.PAYMENT_METHOD_SINGLE_USE_SPENT) {
     return FailureKind.SINGLE_USE_SPENT
   }
+
   if (code === ErrorCode.OCCURRENCE_CHANGED) {
     return FailureKind.CHANGED
   }
+
   if (isNotFoundException(error) && code === ErrorCode.OCCURRENCE_NOT_FOUND) {
     return FailureKind.MISSING
   }
+
   return Object.keys(fields).length > 0 ? FailureKind.FIELD : FailureKind.FAILED
 }
 
@@ -94,5 +103,6 @@ function kindOf(error: unknown, code: ErrorCode, fields: ServerFieldErrors): Fai
 export function failureOf(error: unknown): Failure {
   const code = toApiException(error).code
   const fields = fieldsOf(error, code)
+
   return { kind: kindOf(error, code, fields), code, fields }
 }

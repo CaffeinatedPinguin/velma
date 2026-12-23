@@ -39,6 +39,7 @@ const Trigger = forwardRef<HTMLButtonElement, TriggerProps>(function Trigger(
 /** On the phone the actions open as a bottom sheet with large rows (mockup). */
 function PhoneRowMenu({ label, items }: TaskRowMenuProps): ReactElement {
   const [opened, { open, close }] = useDisclosure(false)
+
   return (
     <>
       <Trigger label={label} aria-haspopup="dialog" aria-expanded={opened} onClick={open} />
@@ -70,9 +71,11 @@ function PhoneRowMenu({ label, items }: TaskRowMenuProps): ReactElement {
 /** The row menu of the task rows: reorder, archive or restore and delete. */
 export function TaskRowMenu({ label, items }: TaskRowMenuProps): ReactElement {
   const isPhone = useMediaQuery(MOBILE_QUERY)
+
   if (isPhone) {
     return <PhoneRowMenu label={label} items={items} />
   }
+
   return (
     <Menu withinPortal position="bottom-end">
       <Tooltip label={label} events={TOOLTIP_EVENTS} withArrow hideDetached={false}>

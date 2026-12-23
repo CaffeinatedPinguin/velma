@@ -13,11 +13,13 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Persistence of a person's API tokens and the hash lookup used by authentication. */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class ApiTokenStore {
@@ -47,10 +49,13 @@ public class ApiTokenStore {
     @Transactional
     public ApiToken create(UUID personId, ApiTokenValues values, @Nullable LocalSessionCredentials localSession) {
         if (localSession != null && !persons.lockLocalAccountCurrent(new PersonId(personId), localSession)) {
+            log.debug("Rejected an API token request of person {}: the local session is not current.", personId);
             throw new ApiException(CommonError.UNAUTHENTICATED);
         }
+
         ApiTokenEntity entity = new ApiTokenEntity(UUID.randomUUID(), personId, values);
         ApiTokenEntity saved = tokens.saveAndFlush(entity);
+
         return toApiToken(saved);
     }
 
@@ -60,12 +65,14 @@ public class ApiTokenStore {
         if (found.isEmpty()) {
             return new RevocationResult(false, false);
         }
+
         ApiTokenEntity entity = found.get();
         boolean newlyRevoked = entity.getRevokedAt() == null;
         if (newlyRevoked) {
             entity.revoke(now);
             tokens.flush();
         }
+
         return new RevocationResult(true, newlyRevoked);
     }
 
@@ -81,6 +88,7 @@ public class ApiTokenStore {
         if (found.isPresent()) {
             result = verifyFound(found.get(), now);
         }
+
         return result;
     }
 
@@ -88,15 +96,18 @@ public class ApiTokenStore {
         UUID personId = entity.getPersonId();
         @Nullable Instant expiresAt = entity.getExpiresAt();
         boolean expired = expiresAt != null && !expiresAt.isAfter(now);
-        boolean inactive = entity.getRevokedAt() != null || expired || !accountActive(personId);
+        boolean revoked = entity.getRevokedAt() != null;
+        boolean inactive = revoked || expired || !accountActive(personId);
         VerificationResult result;
         if (inactive) {
+            log.debug("API token {} is inactive: revoked {}, expired {}.", entity.getId(), revoked, expired);
             result = new VerificationResult(Optional.empty(), new PersonId(personId));
         } else {
             recordUsage(entity, now);
             VerifiedApiToken verified = new VerifiedApiToken(entity.getId(), new PersonId(personId), entity.getScope());
             result = new VerificationResult(Optional.of(verified), null);
         }
+
         return result;
     }
 

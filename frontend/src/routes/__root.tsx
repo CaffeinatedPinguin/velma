@@ -18,6 +18,8 @@ function RootLayout(): ReactElement {
   // cached answer (without fetching) keeps the language off the public login
   // screen; `me` carries the effective language of the signed-in person.
   const me = useQuery({ ...meQueryOptions, enabled: false })
+
   useProfileLanguage(me.data?.language)
+
   return <Outlet />
 }

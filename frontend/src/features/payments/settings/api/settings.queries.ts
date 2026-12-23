@@ -23,6 +23,7 @@ export function useSavePaymentSettings(): UseMutationResult<
   PaymentSettingsRequest
 > {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: updatePaymentSettings,
     // The response is the stored state, so the card shows it without another read.

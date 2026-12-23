@@ -25,6 +25,7 @@ type ReminderKey = (typeof REMINDERS)[number]['key']
 
 function withMode(reminder: ReminderDraft, mode: ReminderMode): ReminderDraft {
   const needsDays = mode === ReminderMode.CUSTOM && reminder.days.trim() === ''
+
   return { mode, days: needsDays ? DEFAULT_REMINDER_DAYS : reminder.days }
 }
 
@@ -38,6 +39,7 @@ function ReminderRow({ name, field, model }: ReminderRowProps): ReactElement {
   const { t } = useTranslation()
   const reminder: ServiceDraft[ReminderKey] = model.draft[name]
   const label = t(`payments.services.reminders.${name}`)
+
   return (
     <div className={styles.reminderRow}>
       <ChoiceSegmentedControl<ReminderMode>
@@ -80,6 +82,7 @@ const NO = 'no'
 
 function EndSection({ model }: { readonly model: ServiceFormModel }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       <h3 className={styles.sectionTitle}>{t('payments.services.field.endHeading')}</h3>
@@ -114,6 +117,7 @@ function EndSection({ model }: { readonly model: ServiceFormModel }): ReactEleme
 /** The "Więcej" tab: tags, reminders, and the end and the renewal. */
 export function MoreFields({ model }: { readonly model: ServiceFormModel }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="sm">
       <h3 className={styles.sectionTitle}>{t('payments.services.field.tagsHeading')}</h3>

@@ -22,12 +22,14 @@ function inputModeOf(field: (typeof PROVIDER_FIELDS)[number]): InputMode {
   if (field === ServiceField.URL) {
     return 'url'
   }
+
   return field === ServiceField.PHONE ? 'tel' : 'text'
 }
 
 /** The "Dostawca i przelew" tab. */
 export function ProviderFields({ model }: { readonly model: ServiceFormModel }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="sm">
       {PROVIDER_FIELDS.map((field) => (

@@ -31,11 +31,14 @@ function StepArea(props: {
   const { session } = props
   const { state } = session
   const current = state.current === null ? undefined : state.items[state.current]
+
   if (current === undefined) {
     return null
   }
+
   if (state.notice !== null) {
     const next = state.notice.next === null ? null : (state.items[state.notice.next] ?? null)
+
     return (
       <section className={styles.card} aria-label={current.title}>
         <GoneNotice
@@ -49,6 +52,7 @@ function StepArea(props: {
       </section>
     )
   }
+
   return <SettleStep key={current.id} item={current} timeZone={props.timeZone} session={session} />
 }
 
@@ -57,6 +61,7 @@ function Announcement({ session }: { readonly session: Session }): ReactElement 
   const { t } = useTranslation()
   const { state } = session
   const current = state.current === null ? undefined : state.items[state.current]
+
   return (
     <VisuallyHidden role="status" aria-live="polite">
       {current === undefined
@@ -74,6 +79,7 @@ function Header(props: { readonly session: Session; readonly onFinish: () => voi
   const { t } = useTranslation()
   const { state } = props.session
   const settled = summaryOf(state)[OutcomeKind.SETTLED].count
+
   return (
     <PageHeader
       title={t('payments.settle.title')}
@@ -97,6 +103,7 @@ function QueueSheet(props: {
   readonly children: ReactElement
 }): ReactElement | null {
   const { t } = useTranslation()
+
   return props.open ? (
     <AppDialog title={t('payments.settle.queue.title')} onClose={props.onClose}>
       {props.children}
@@ -111,6 +118,7 @@ function useQueueNavigation(session: Session): {
   readonly setSheet: (open: boolean) => void
 } {
   const [sheet, setSheet] = useState(false)
+
   return {
     sheet,
     setSheet,
@@ -159,6 +167,7 @@ function Body(props: {
   const isPhone = useMediaQuery(MOBILE_QUERY, false, { getInitialValueInEffect: false })
   const { go, sheet, setSheet } = useQueueNavigation(session)
   const queue = <SettleQueue state={session.state} today={today} onJump={go} />
+
   return (
     <div className={styles.wrap}>
       <Top
@@ -196,8 +205,10 @@ function Body(props: {
  */
 export function SettleSession({ items, timeZone, onClose }: SettleSessionProps): ReactElement {
   const session = useSettleSession(items)
+
   if (isComplete(session.state)) {
     return <SessionEnd state={session.state} onBack={onClose} />
   }
+
   return <Body session={session} timeZone={timeZone} onClose={onClose} />
 }

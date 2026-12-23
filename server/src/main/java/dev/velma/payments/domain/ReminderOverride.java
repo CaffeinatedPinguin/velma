@@ -24,6 +24,7 @@ public record ReminderOverride(ReminderMode mode, @Nullable Integer days) {
             if (days == null) {
                 throw new IllegalArgumentException("CUSTOM needs days");
             }
+
             requireDays(days);
         }
     }

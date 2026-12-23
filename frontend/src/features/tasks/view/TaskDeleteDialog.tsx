@@ -19,6 +19,7 @@ interface DeleteFailureProps {
 
 function DeleteFailure({ onRetry }: DeleteFailureProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Alert color="red" title={t('tasks.row.deleteError')}>
       <Button variant="default" onClick={onRetry}>

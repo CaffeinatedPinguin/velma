@@ -86,6 +86,7 @@ function dropCard(event: DragEndEvent, onDrop: KanbanBoardHandlers['onDrop']): v
  */
 function BoardOverlay({ active, tagNames, today }: BoardOverlayProps): ReactElement {
   const style: CSSProperties = active?.width === undefined ? {} : { width: active.width }
+
   return (
     <DragOverlay style={style} dropAnimation={null}>
       {active === null ? null : (
@@ -128,6 +129,7 @@ function DesktopBoard({ view, handlers }: DesktopBoardProps): ReactElement {
     drag.clear()
     dropCard(event, handlers.onDrop)
   }
+
   return (
     <div className={styles.root}>
       {hasColumns ? null : (
@@ -180,6 +182,7 @@ export function KanbanBoardView({
   if (isPhone) {
     return <KanbanPhone columns={data.columns} tagNames={data.tagNames} today={today} />
   }
+
   return (
     <>
       <DesktopBoard view={view} handlers={handlers} />

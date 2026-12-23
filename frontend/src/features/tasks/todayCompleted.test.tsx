@@ -39,8 +39,10 @@ function renderWithCompletedQueryFailure(size: number) {
     tasks: [...DEFAULT_DATASET.tasks, COMPLETED_TODAY],
     occurrences: DEFAULT_DATASET.occurrences,
   })
+
   return renderTaskScreen('/today', (request) => {
     const params = request.params as { readonly completedFrom?: string; readonly size?: number }
+
     if (
       shouldFail &&
       request.method === 'GET' &&
@@ -49,8 +51,10 @@ function renderWithCompletedQueryFailure(size: number) {
       params.size === size
     ) {
       shouldFail = false
+
       return internalFailure()
     }
+
     return responder(request)
   })
 }
@@ -58,6 +62,7 @@ function renderWithCompletedQueryFailure(size: number) {
 function completedQueryCount(requests: readonly ApiRequest[], size: number): number {
   return requests.filter((request) => {
     const params = request.params as { readonly completedFrom?: string; readonly size?: number }
+
     return (
       request.method === 'GET' &&
       request.url === TASKS_PATH &&
@@ -76,9 +81,11 @@ describe('the completed today section of Today', () => {
         occurrences: DEFAULT_DATASET.occurrences,
       }),
     )
+
     await findTodayHeading()
 
     const section = await screen.findByRole('region', { name: 'Ukończone dziś' })
+
     expect(within(section).getByText(/1 zadanie/)).toBeTruthy()
     expect(within(section).queryByText('Oddać raport')).toBeNull()
 
@@ -98,9 +105,11 @@ describe('the completed today section of Today', () => {
 describe('the completed today count query error', () => {
   it('shows an error and retries the count query', async () => {
     const requests = renderWithCompletedQueryFailure(1)
+
     expect(await screen.findByText('Nie udało się wczytać zadań.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }))
     const section = await screen.findByRole('region', { name: 'Ukończone dziś' })
+
     expect(within(section).getByText(/1 zadanie/)).toBeTruthy()
     expect(completedQueryCount(requests, 1)).toBe(2)
   })
@@ -110,6 +119,7 @@ describe('the completed today rows query error', () => {
   it('shows an error and retries the rows query', async () => {
     const requests = renderWithCompletedQueryFailure(100)
     const section = await screen.findByRole('region', { name: 'Ukończone dziś' })
+
     fireEvent.click(within(section).getByRole('button', { name: /Ukończone dziś/ }))
     expect(await within(section).findByText('Nie udało się wczytać zadań.')).toBeTruthy()
     fireEvent.click(within(section).getByRole('button', { name: 'Spróbuj ponownie' }))

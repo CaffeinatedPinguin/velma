@@ -11,6 +11,7 @@ import type {
 
 // The largest page the server allows; one person has a handful of services.
 const LIST_PAGE_SIZE = 100
+
 /** The lines of the history that one "Pokaż kolejne" adds. */
 export const HISTORY_PAGE_SIZE = 20
 
@@ -32,6 +33,7 @@ async function listPage(
     operationPath('getPaymentServices', {}),
     { params },
   )
+
   return response.data
 }
 
@@ -41,9 +43,11 @@ export async function listPaymentServices(
 ): Promise<PaymentServiceItemResponse[]> {
   const first = await listPage(state, 0)
   const services = [...first.items]
+
   for (let page = 1; page < first.totalPages; page += 1) {
     services.push(...(await listPage(state, page)).items)
   }
+
   return services
 }
 
@@ -51,6 +55,7 @@ export async function getPaymentService(id: string): Promise<PaymentServiceRespo
   const response = await serverClient.get<PaymentServiceResponse>(
     operationPath('getPaymentService', { id }),
   )
+
   return response.data
 }
 
@@ -63,6 +68,7 @@ export async function listServiceHistory(
     operationPath('getPaymentServiceOccurrences', { id }),
     { params },
   )
+
   return response.data
 }
 
@@ -73,6 +79,7 @@ export async function createPaymentService(
     operationPath('createPaymentService', {}),
     request,
   )
+
   return response.data
 }
 
@@ -83,6 +90,7 @@ export async function updatePaymentService(
     operationPath('updatePaymentService', { id: input.id }),
     input.request,
   )
+
   return response.data
 }
 
@@ -93,6 +101,7 @@ export async function changePaymentServiceSchedule(
     operationPath('changePaymentServiceSchedule', { id: input.id }),
     input.request,
   )
+
   return response.data
 }
 
@@ -103,6 +112,7 @@ export async function renewPaymentService(
     operationPath('renewPaymentService', { id: input.id }),
     input.request,
   )
+
   return response.data
 }
 

@@ -10,6 +10,7 @@ import { useNoteListDrag } from './useNoteListDrag'
 
 export function NoteListInboxRow({ isPhone }: { readonly isPhone: boolean }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <li className={styles.row} data-phone={isPhone || undefined} data-fixed>
       <span className={styles.name}>{t('notes.nav.inbox')}</span>
@@ -29,6 +30,7 @@ interface NoteListRowsProps {
 
 function ActiveRows(props: Omit<NoteListRowsProps, 'onDrop'>): ReactElement {
   const { t } = useTranslation()
+
   if (props.lists.length === 0) {
     return (
       <li>
@@ -36,6 +38,7 @@ function ActiveRows(props: Omit<NoteListRowsProps, 'onDrop'>): ReactElement {
       </li>
     )
   }
+
   return (
     <>
       {props.lists.map((list, index) => (
@@ -63,6 +66,7 @@ export function NoteListRows({
   onDrop,
 }: NoteListRowsProps): ReactElement {
   const drag = useNoteListDrag(lists, precisePointer, onDrop)
+
   return (
     <DndContext
       sensors={drag.sensors}

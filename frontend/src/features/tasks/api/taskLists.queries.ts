@@ -88,6 +88,7 @@ export function useCreateTaskList(): UseMutationResult<
   TaskListRequest
 > {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: createTaskList,
     onSuccess: () => invalidateTaskLists(queryClient),
@@ -100,6 +101,7 @@ export function useUpdateTaskList(): UseMutationResult<
   UpdateTaskListInput
 > {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: updateTaskList,
     onSuccess: () => invalidateTaskLists(queryClient),
@@ -111,6 +113,7 @@ export function useUpdateTaskList(): UseMutationResult<
 
 export function useDeleteTaskList(): UseMutationResult<void, Error, string> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: deleteTaskList,
     onSuccess: () => invalidateTaskLists(queryClient),
@@ -126,6 +129,7 @@ export function useArchiveTaskList(): UseMutationResult<
   ArchiveTaskListInput
 > {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: archiveTaskList,
     onSuccess: () => invalidateTaskLists(queryClient),
@@ -142,6 +146,7 @@ export function useMoveTaskList(): UseMutationResult<
   MoveTaskListContext
 > {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: moveTaskList,
     // The page and the navigation read one cache: while the request is in
@@ -150,18 +155,21 @@ export function useMoveTaskList(): UseMutationResult<
     onMutate: async (input) => {
       await queryClient.cancelQueries({ queryKey: activeTaskListsQueryKey })
       const previous = queryClient.getQueryData<TaskListResponse[]>(activeTaskListsQueryKey)
+
       if (previous !== undefined) {
         queryClient.setQueryData(
           activeTaskListsQueryKey,
           reorderToPosition(previous, input.id, input.targetPosition),
         )
       }
+
       return { previous }
     },
     onError: (error, _input, context) => {
       if (context?.previous !== undefined) {
         queryClient.setQueryData(activeTaskListsQueryKey, context.previous)
       }
+
       refreshWhenMissing(queryClient, error)
     },
     onSettled: () => invalidateTaskLists(queryClient),

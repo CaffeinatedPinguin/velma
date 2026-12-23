@@ -178,6 +178,7 @@ class TaskEntity extends BaseEntity {
         if (completedAt != null) {
             return false;
         }
+
         completedAt = now;
         return true;
     }
@@ -187,6 +188,7 @@ class TaskEntity extends BaseEntity {
         if (completedAt == null) {
             return false;
         }
+
         completedAt = null;
         return true;
     }
@@ -196,6 +198,7 @@ class TaskEntity extends BaseEntity {
         if (archivedAt != null) {
             return false;
         }
+
         archivedAt = now;
         return true;
     }
@@ -205,6 +208,7 @@ class TaskEntity extends BaseEntity {
         if (archivedAt == null) {
             return false;
         }
+
         archivedAt = null;
         return true;
     }
@@ -213,6 +217,7 @@ class TaskEntity extends BaseEntity {
         applyDeadline(schedule);
         this.zone =
                 schedule instanceof TaskSchedule.None ? null : schedule.zone().getId();
+
         this.startDate = null;
         this.endDateExclusive = null;
         this.startAt = null;

@@ -11,6 +11,7 @@ interface TaskListsAlertsProps {
 // (spec 5, round 4).
 export function TaskListsAlerts({ model }: TaskListsAlertsProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       {model.failedMove === null ? null : (

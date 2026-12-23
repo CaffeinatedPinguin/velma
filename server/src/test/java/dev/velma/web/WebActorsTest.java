@@ -35,6 +35,7 @@ class WebActorsTest {
         MockHttpServletRequest request = new MockHttpServletRequest();
         Authentication anonymous = new AnonymousAuthenticationToken(
                 "key", "anonymousUser", List.of(new SimpleGrantedAuthority("ROLE_ANONYMOUS")));
+
         request.setUserPrincipal(anonymous);
 
         // when
@@ -85,6 +86,7 @@ class WebActorsTest {
         MockHttpServletRequest request = new MockHttpServletRequest();
         UsernamePasswordAuthenticationToken principal =
                 UsernamePasswordAuthenticationToken.authenticated(name, "n/a", List.of());
+
         request.setUserPrincipal(principal);
         return request;
     }

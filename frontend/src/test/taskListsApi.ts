@@ -65,9 +65,11 @@ export function hasRequest(requests: readonly ApiRequest[], method: string, url:
 
 export function sentBody(requests: readonly ApiRequest[], method: string): unknown {
   const request = requests.find((candidate) => candidate.method === method)
+
   if (request === undefined) {
     throw new Error(`Missing ${method} request`)
   }
+
   return JSON.parse(request.data as string)
 }
 
@@ -96,6 +98,7 @@ function detailOf(catalog: TaskListCatalog, id: string): TaskListResponse | unde
 function pageReply(request: ApiRequest, catalog: TaskListCatalog): ApiReply {
   const params = listParams(request)
   const items = params.archived === true ? catalog.archived : catalog.active
+
   return { status: 200, data: taskListPage(items, params.page ?? 0) }
 }
 
@@ -103,14 +106,17 @@ function detailReply(request: ApiRequest, catalog: TaskListCatalog): ApiReply | 
   if (request.method !== 'GET' || !request.url.startsWith(`${TASK_LISTS_PATH}/`)) {
     return null
   }
+
   const id = request.url.slice(TASK_LISTS_PATH.length + 1)
   const list = detailOf(catalog, id)
+
   if (list === undefined) {
     return {
       status: 404,
       data: { status: 404, code: 'task_list_not_found', detail: '', params: {}, errors: [] },
     }
   }
+
   return { status: 200, data: list }
 }
 
@@ -123,19 +129,25 @@ export function taskListsResponder(
   return (request) => {
     const key = apiKey(request.method, request.url)
     const override = overrides[key]
+
     if (override !== undefined) {
       return override
     }
+
     if (key === apiKey('GET', ME_PATH)) {
       return { status: 200, data: PERSON }
     }
+
     if (key === apiKey('GET', TASK_LISTS_PATH)) {
       return pageReply(request, catalog)
     }
+
     const detail = detailReply(request, catalog)
+
     if (detail !== null) {
       return detail
     }
+
     return { status: 204 }
   }
 }

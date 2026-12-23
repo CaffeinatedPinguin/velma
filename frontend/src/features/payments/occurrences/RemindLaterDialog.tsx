@@ -24,6 +24,7 @@ function dateRule(date: string, today: string): string | null {
   if (date === '') {
     return 'required'
   }
+
   return date < today ? 'past' : null
 }
 
@@ -42,6 +43,7 @@ function useReminderDraft(props: RemindLaterDialogProps): {
   const [tried, setTried] = useState(false)
   const remind = useSetReminder()
   const rule = dateRule(date, today)
+
   return {
     today,
     date,
@@ -51,8 +53,10 @@ function useReminderDraft(props: RemindLaterDialogProps): {
     submit: () => {
       if (rule !== null) {
         setTried(true)
+
         return
       }
+
       remind.mutate({ id: props.occurrence.id, date }, { onSuccess: props.onSet })
     },
   }
@@ -60,6 +64,7 @@ function useReminderDraft(props: RemindLaterDialogProps): {
 
 function ReminderFailed(): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Alert color="red" role="alert">
       {t('payments.settle.remind.failed')}
@@ -72,6 +77,7 @@ function ReminderFooter(props: {
   readonly onClose: () => void
 }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <DialogFooter>
       <Button variant="default" onClick={props.onClose}>
@@ -91,6 +97,7 @@ function ReminderFooter(props: {
 export function RemindLaterDialog(props: RemindLaterDialogProps): ReactElement {
   const { t } = useTranslation()
   const draft = useReminderDraft(props)
+
   return (
     <AppDialog
       title={t('payments.settle.remind.title')}

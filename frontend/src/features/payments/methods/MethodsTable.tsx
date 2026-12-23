@@ -41,24 +41,31 @@ function expiryLabel(t: TFunction, warning: ExpiryWarning): string {
   if (warning.days < 0) {
     return t('payments.methods.expiry.expired')
   }
+
   if (warning.days === 0) {
     return t('payments.methods.expiry.today')
   }
+
   return t('payments.methods.expiry.soon', { count: warning.days })
 }
 
 function cardDetails(t: TFunction, method: PaymentMethodResponse, usedOn: string): string {
   const parts: string[] = []
+
   if (method.lastFour !== null && method.lastFour !== undefined) {
     parts.push(t('payments.methods.cardDigits', { lastFour: method.lastFour }))
   }
+
   const expiry = expiryText(method.expiryMonth, method.expiryYear)
+
   if (expiry !== '') {
     parts.push(t('payments.methods.validUntil', { expiry }))
   }
+
   if (usedOn !== '') {
     parts.push(t('payments.methods.usedOn', { date: usedOn }))
   }
+
   return parts.join(' · ')
 }
 
@@ -79,6 +86,7 @@ function detailsOf(t: TFunction, method: PaymentMethodResponse, usedOn: string):
 
 function UsageCell({ count }: { readonly count: number }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <DataCell column={KEY_USAGE}>
       {count > 0 ? t('payments.methods.defaultIn', { count }) : ''}
@@ -88,6 +96,7 @@ function UsageCell({ count }: { readonly count: number }): ReactElement {
 
 function ExpiryText({ warning }: { readonly warning: ExpiryWarning }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <span className={styles.expiry} data-tone={warning.tone}>
       {expiryLabel(t, warning)}
@@ -108,6 +117,7 @@ function usedOnOf(method: PaymentMethodResponse, timeZone: string, language: str
   if (!method.retired || !method.singleUse || !method.usedAt) {
     return ''
   }
+
   return dayjs(method.usedAt).tz(timeZone).locale(language).format(USED_ON_FORMAT)
 }
 
@@ -120,6 +130,7 @@ interface NameProps {
 
 function MethodName({ method, details, warning, onOpen }: NameProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <DataRowName
       title={
@@ -147,6 +158,7 @@ function MethodRow({ method, today, timeZone, selected, onOpen }: MethodRowProps
   const { t, i18n } = useTranslation()
   const warning = expiryWarning(method, today)
   const details = detailsOf(t, method, usedOnOf(method, timeZone, i18n.language))
+
   return (
     <DataRow mark={warning?.tone} selected={selected}>
       <DataCell column={KEY_NAME}>
@@ -183,6 +195,7 @@ export function MethodsTable({
   onOpen,
 }: MethodsTableProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <DataTable label={t('payments.methods.table.label')} columns={columnsOf(t)}>
       {methods.map((method) => (

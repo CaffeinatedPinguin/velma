@@ -17,12 +17,15 @@ function resolveInterfaceLanguage(
   if (effective === undefined) {
     return undefined
   }
+
   if (stored !== null && stored !== undefined) {
     return toI18nLanguage(stored)
   }
+
   if (stored === null && detected === Language.PL) {
     return Language.PL
   }
+
   return toI18nLanguage(effective)
 }
 
@@ -47,11 +50,14 @@ export function useProfileLanguage(language: ProfileLanguageCode | undefined): v
   useEffect(() => {
     if (language === undefined) {
       checked.current = false
+
       return
     }
+
     if (checked.current || storedLanguage === undefined) {
       return
     }
+
     checked.current = true
     if (storedLanguage === null) {
       saveLanguage({ language: toProfileLanguage(detected) })

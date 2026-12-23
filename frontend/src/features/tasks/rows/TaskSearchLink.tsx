@@ -12,9 +12,11 @@ interface TaskSearchLinkProps {
 export function TaskSearchLink({ listId }: TaskSearchLinkProps): ReactElement | null {
   const { t } = useTranslation()
   const phone = useMediaQuery(MOBILE_QUERY, false, { getInitialValueInEffect: false })
+
   if (!phone) {
     return null
   }
+
   return (
     <SearchLink
       label={t('tasks.search.open')}

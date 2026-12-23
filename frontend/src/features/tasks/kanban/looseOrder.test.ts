@@ -20,9 +20,11 @@ describe('card order after the server returns null positions', () => {
   it('keeps a card dropped between two unassigned cards', () => {
     const columns = groupBoardColumns([], loose.slice(0, 2), [])
     const move = cardMoveFromDrop('Zulu', 'Beta', columns)
+
     if (move === null) {
       throw new Error('Expected a drop target')
     }
+
     expect(refreshedIds(looseOrderAfterMove(columns, move))).toEqual(['Alpha', 'Zulu', 'Beta'])
   })
 
@@ -33,6 +35,7 @@ describe('card order after the server returns null positions', () => {
       columnId: null,
       targetPosition: 1,
     })
+
     expect(refreshedIds(order)).toEqual(['Zulu', 'Beta', 'Alpha'])
   })
 })

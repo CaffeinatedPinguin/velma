@@ -49,8 +49,10 @@ async function startPendingMove(): Promise<{
         }
       })
     }
+
     return base(request)
   })
+
   setPrecisePointer(true)
   renderApp('/lists')
   await screen.findAllByText('Praca')
@@ -59,6 +61,7 @@ async function startPendingMove(): Promise<{
   await waitFor(() => {
     expect(putRequests(requests)).toHaveLength(1)
   })
+
   return { requests, release: () => release?.() }
 }
 
@@ -74,30 +77,38 @@ async function startFailedMove(): Promise<ReturnType<typeof mockApi>> {
     ) {
       return { status: 200, data: taskListPage(active) }
     }
+
     if (request.method === 'PUT' && request.url === `${taskListPath(LIST_WORK.id)}/position`) {
       if (fail) {
         fail = false
         active = [LIST_WORK, NEW_LIST, { ...LIST_HOME, position: 7 }]
+
         return internalFailure()
       }
+
       return { status: 200, data: active }
     }
+
     return base(request)
   })
+
   renderApp('/lists')
   await screen.findAllByText('Praca')
   openListMenu('Praca')
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Przenieś niżej' }))
+
   return requests
 }
 
 describe('a move in flight', () => {
   it('keeps the handle and the next menu move disabled until it settles', async () => {
     const { requests, release } = await startPendingMove()
+
     expect(handleOf('Dom').getAttribute('aria-disabled')).toBe('true')
 
     openListMenu('Praca')
     const moveDown = await screen.findByRole('menuitem', { name: 'Przenieś niżej' })
+
     expect(moveDown.getAttribute('aria-disabled')).toBe('true')
     fireEvent.click(moveDown)
     expect(putRequests(requests)).toHaveLength(1)
@@ -135,12 +146,16 @@ describe('a retry without a target', () => {
       ) {
         return { status: 200, data: taskListPage(active) }
       }
+
       if (request.method === 'PUT' && request.url === `${taskListPath(LIST_HOME.id)}/position`) {
         active = [LIST_HOME]
+
         return internalFailure()
       }
+
       return base(request)
     })
+
     renderApp('/lists')
     await screen.findAllByText('Praca')
     openListMenu('Dom')

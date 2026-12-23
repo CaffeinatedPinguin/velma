@@ -24,6 +24,7 @@ function SearchNoteLink({ note, children }: SearchNoteLinkProps): ReactElement {
       </Link>
     )
   }
+
   return (
     <Link
       to="/notes/$listId"
@@ -40,6 +41,7 @@ function NoteResult({ note }: { readonly note: SearchNoteResponse }): ReactEleme
   const { t } = useTranslation()
   const title = noteTitleText(note, t('notes.list.noTitle'))
   const preview = searchSnippet(note.content)
+
   return (
     <li className={styles.item}>
       <SearchNoteLink note={note}>
@@ -69,6 +71,7 @@ function ResultSection({
   if (count === 0) {
     return null
   }
+
   return (
     <section className={styles.section} aria-label={title}>
       <div className={styles.sectionHeader}>
@@ -90,6 +93,7 @@ function ResultsStatus({ text }: { readonly text: string }): ReactElement {
 
 function TagSection({ data }: { readonly data: SearchResponse }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <ResultSection title={t('search.tags')} count={data.tags.length} listClass={styles.tagResults}>
       <TagResults tags={data.tags} />
@@ -99,6 +103,7 @@ function TagSection({ data }: { readonly data: SearchResponse }): ReactElement {
 
 export function NoteSearchResults({ data }: { readonly data: SearchResponse }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <div className={styles.results}>
       <ResultsStatus
@@ -126,6 +131,7 @@ export function TaskSearchResults({ data, scope, timeZone }: TaskSearchResultsPr
   const navigate = useNavigate()
   const today = useBusinessDate(timeZone)
   const status = scope.kind === TaskSearchKind.LIST ? 'search.listTasksCount' : 'search.tasksCount'
+
   return (
     <div className={styles.results}>
       <ResultsStatus

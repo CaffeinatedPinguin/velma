@@ -29,6 +29,7 @@ function card(): HTMLElement {
 
 function rowNames(): string[] {
   const rows = within(card()).getAllByRole('listitem')
+
   return rows.map((row) => row.querySelector('span')?.textContent ?? '')
 }
 
@@ -38,11 +39,13 @@ describe('the lists navigation', () => {
     renderApp('/')
 
     const nav = await screen.findByRole('navigation', { name: 'Moje listy' })
+
     await within(nav).findByText('Dom')
     expect(within(nav).queryByText('Stare')).toBeNull()
     const labels = within(nav)
       .getAllByRole('link')
       .map((link) => link.textContent)
+
     expect(labels).toEqual(['Moje listy', 'Skrzynka', 'Praca', 'Dom', 'Nowa lista'])
   })
 })
@@ -52,18 +55,23 @@ describe('the navigation catalog and the phone sheet', () => {
     const requests = mockApi((request) => {
       if (request.method === 'GET' && request.url === TASK_LISTS_PATH) {
         const page = listParams(request).page ?? 0
+
         return { status: 200, data: taskListPage(page === 0 ? [LIST_WORK] : [LIST_HOME], page, 2) }
       }
+
       return taskListsResponder()(request)
     })
+
     renderApp('/')
 
     const nav = await screen.findByRole('navigation', { name: 'Moje listy' })
+
     expect(await within(nav).findByText('Dom')).toBeTruthy()
     const pages = requests
       .filter((request) => request.method === 'GET' && request.url === TASK_LISTS_PATH)
       .map((request) => listParams(request).page)
       .sort()
+
     expect(pages).toEqual([0, 1])
   })
 
@@ -74,6 +82,7 @@ describe('the navigation catalog and the phone sheet', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Listy' }))
     const sheet = await screen.findByRole('dialog', { name: 'Listy' })
+
     expect(await within(sheet).findByRole('link', { name: 'Skrzynka' })).toBeTruthy()
     expect(within(sheet).getByRole('link', { name: 'Praca' })).toBeTruthy()
     expect(within(sheet).getByRole('link', { name: 'Dom' })).toBeTruthy()
@@ -86,6 +95,7 @@ describe('the lists page rows', () => {
     await renderListsPage()
 
     const inbox = within(card()).getByText('Skrzynka').closest('li')
+
     expect(inbox).not.toBeNull()
     expect(within(inbox as HTMLElement).getByText('domyślna')).toBeTruthy()
     expect(within(inbox as HTMLElement).queryByRole('button')).toBeNull()
@@ -109,9 +119,11 @@ describe('the list menu tooltip', () => {
     await renderListsPage()
 
     const menu = screen.getByRole('button', { name: 'Akcje listy „Dom”' })
+
     menu.focus()
 
     const tooltip = await screen.findByRole('tooltip')
+
     expect(tooltip.textContent).toBe('Akcje listy „Dom”')
     expect(menu.getAttribute('aria-label')).toBe('Akcje listy „Dom”')
   })
@@ -123,17 +135,20 @@ describe('loading the lists', () => {
     const pending = new Promise<ApiReply>((resolve) => {
       release = resolve
     })
+
     mockApi((request) => {
       if (request.method === 'GET' && request.url === TASK_LISTS_PATH) {
         if (listParams(request).archived !== true) {
           return pending
         }
       }
+
       return taskListsResponder()(request)
     })
     renderApp('/lists')
 
     const region = await screen.findByRole('region', { name: 'Listy' })
+
     expect(region.querySelector('[aria-busy="true"]')).not.toBeNull()
     release({ status: 200, data: taskListPage(CATALOG.active) })
     expect(await within(region).findByText('Praca')).toBeTruthy()
@@ -151,21 +166,27 @@ describe('a failed list load', () => {
       ) {
         if (fail) {
           fail = false
+
           return internalFailure()
         }
+
         return { status: 200, data: taskListPage(CATALOG.active) }
       }
+
       return taskListsResponder()(request)
     })
+
     renderApp('/lists')
 
     expect(await screen.findByText('Nie udało się wczytać list.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }))
     const region = await screen.findByRole('region', { name: 'Listy' })
+
     expect(await within(region).findByText('Praca')).toBeTruthy()
     const loads = requests.filter(
       (request) => request.method === 'GET' && request.url === TASK_LISTS_PATH,
     )
+
     expect(loads.length).toBeGreaterThanOrEqual(2)
   })
 })
@@ -173,10 +194,12 @@ describe('a failed list load', () => {
 describe('list names from the API', () => {
   it('renders a name as text, never as markup', async () => {
     const dangerous = { ...LIST_WORK, name: '<img src=x onerror=alert(1)>' }
+
     mockApi(taskListsResponder({ active: [dangerous], archived: [] }))
     renderApp('/lists')
 
     const names = await screen.findAllByText('<img src=x onerror=alert(1)>')
+
     expect(names.length).toBeGreaterThan(0)
     expect(document.querySelector('img')).toBeNull()
   })
@@ -193,6 +216,7 @@ describe('a list view route', () => {
 
   it('shows the not-found state for a malformed id without a detail request', async () => {
     const requests = mockApi(taskListsResponder())
+
     renderApp('/lists/not-a-list-id')
 
     expect(await screen.findByRole('heading', { name: 'Nie znaleziono' })).toBeTruthy()
@@ -203,6 +227,7 @@ describe('a list view route', () => {
 describe('moving a list', () => {
   it('moves by the position of the active neighbour, skipping an archived list', async () => {
     const requests = await renderListsPage()
+
     openListMenu('Dom')
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Przenieś wyżej' }))
 
@@ -216,6 +241,7 @@ describe('moving a list', () => {
     await renderListsPage()
     openListMenu('Praca')
     const moveUp = await screen.findByRole('menuitem', { name: 'Przenieś wyżej' })
+
     expect(moveUp.getAttribute('aria-disabled')).toBe('true')
   })
 
@@ -223,6 +249,7 @@ describe('moving a list', () => {
     await renderListsPage()
     openListMenu('Dom')
     const moveDown = await screen.findByRole('menuitem', { name: 'Przenieś niżej' })
+
     expect(moveDown.getAttribute('aria-disabled')).toBe('true')
   })
 })
@@ -235,12 +262,16 @@ describe('a failed move', () => {
       if (request.method === 'PUT' && request.url === `${taskListPath(LIST_HOME.id)}/position`) {
         if (fail) {
           fail = false
+
           return internalFailure()
         }
+
         return { status: 200, data: CATALOG.active }
       }
+
       return base(request)
     })
+
     renderApp('/lists')
     await screen.findAllByText('Praca')
     openListMenu('Dom')
@@ -262,6 +293,7 @@ describe('a failed move', () => {
 describe('archiving and deleting a list', () => {
   it('archives from the menu and restores from the archived section', async () => {
     const requests = await renderListsPage()
+
     openListMenu('Dom')
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Archiwizuj' }))
 
@@ -271,6 +303,7 @@ describe('archiving and deleting a list', () => {
     expect(sentBody(requests, 'PATCH')).toEqual({ archived: true })
 
     const archived = screen.getByRole('region', { name: 'Zarchiwizowane' })
+
     fireEvent.click(within(archived).getByRole('button', { name: 'Zarchiwizowane' }))
     fireEvent.click(await within(archived).findByRole('button', { name: 'Przywróć' }))
 
@@ -278,16 +311,19 @@ describe('archiving and deleting a list', () => {
       const restores = requests.filter(
         (request) => request.method === 'PATCH' && request.url.endsWith(LIST_ARCHIVED.id),
       )
+
       expect(restores).toHaveLength(1)
     })
   })
 
   it('asks for confirmation with the irreversible warning and sends the delete', async () => {
     const requests = await renderListsPage()
+
     openListMenu('Dom')
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Usuń listę' }))
 
     const dialog = await screen.findByRole('dialog', { name: 'Usunąć listę „Dom”?' })
+
     expect(within(dialog).getByText('Usunięcie listy jest nieodwracalne.')).toBeTruthy()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Usuń listę' }))
 

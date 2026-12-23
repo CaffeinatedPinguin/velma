@@ -12,18 +12,22 @@ async function openSettings(
   options: Partial<Parameters<typeof methodsServer>[0]> = {},
 ): Promise<ApiRequest[]> {
   const requests = mockApi(methodsServer({ methods: [], ...options }).respond)
+
   renderApp('/settings')
   await screen.findByRole('heading', { name: 'Przypomnienia płatności' })
   await screen.findByRole('switch', { name: 'Zbliżający się termin' })
+
   return requests
 }
 
 /** The card itself: other Settings cards have their own "Zapisz zmiany" and "Anuluj". */
 function card(): HTMLElement {
   const heading = screen.getByRole('heading', { name: /Przypomnienia płatności|Payment reminders/ })
+
   if (heading.parentElement === null) {
     throw new Error('the heading has no card')
   }
+
   return heading.parentElement
 }
 
@@ -39,9 +43,11 @@ function saved(requests: readonly ApiRequest[]): unknown {
   const request = requests.find(
     (candidate) => candidate.method === 'PUT' && candidate.url === SETTINGS_PATH,
   )
+
   if (request === undefined) {
     throw new Error('no settings request')
   }
+
   return JSON.parse(String(request.data))
 }
 
@@ -69,6 +75,7 @@ describe('the layout of the card', () => {
     expect(days('Zbliżający się termin').value).toBe('3')
     expect(days('Brakująca faktura').value).toBe('7')
     const due = screen.getByRole<HTMLInputElement>('switch', { name: 'Zbliżający się termin' })
+
     expect(due.checked).toBe(true)
   })
 
@@ -87,6 +94,7 @@ describe('saving the card', () => {
 
   it('sends all four kinds at once and shows the result', async () => {
     const requests = await openSettings()
+
     fireEvent.click(screen.getByRole('switch', { name: 'Wygaśnięcie karty' }))
     fireEvent.change(days('Wygaśnięcie karty'), { target: { value: '0' } })
     fireEvent.change(days('Zbliżający się termin'), { target: { value: '5' } })
@@ -116,6 +124,7 @@ describe('the range of the days', () => {
 
   it('accepts 365 and sends nothing before a save', async () => {
     const requests = await openSettings()
+
     fireEvent.change(days('Zbliżający się termin'), { target: { value: '365' } })
     expect(screen.queryByText('Podaj liczbę od 0 do 365.')).toBeNull()
     expect(
@@ -162,6 +171,7 @@ describe('loading and language', () => {
   it('shows a load error with a retry', async () => {
     let fail = true
     const server = methodsServer({ methods: [] })
+
     mockApi((request) =>
       fail && request.url === SETTINGS_PATH
         ? errorReply(500, 'internal_error')

@@ -30,6 +30,7 @@ class SpaCsrfConfiguration {
         // The same eager token materialisation as the private handler of csrf.spa().
         handler.setCsrfRequestAttributeName(null);
         csrf.setRequestHandler(handler);
+
         return new CompositeSessionAuthenticationStrategy(List.of(new ChangeSessionIdAuthenticationStrategy(), csrf));
     }
 }

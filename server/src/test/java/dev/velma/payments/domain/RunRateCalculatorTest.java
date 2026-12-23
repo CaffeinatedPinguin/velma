@@ -66,6 +66,7 @@ class RunRateCalculatorTest {
                 item("1.00", "PLN", ScheduleUnit.DAYS, 1),
                 item("1.00", "PLN", ScheduleUnit.DAYS, 1),
                 item("5.00", "EUR", ScheduleUnit.MONTHS, 1));
+
         // when
         Map<String, BigDecimal> totals = RunRateCalculator.monthlyCostPerCurrency(items);
         // then

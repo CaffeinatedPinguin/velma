@@ -14,6 +14,7 @@ import { AUTH_CONTROL_STYLE } from './authControl'
 function SignOutButton(props: PasswordFormProps): ReactElement | null {
   const { t } = useTranslation()
   const { onLogout } = props
+
   return onLogout === undefined ? null : (
     <Button
       type="button"
@@ -34,6 +35,7 @@ function PasswordForm(props: PasswordFormProps): ReactElement {
       {t('auth.passwordChange.submit')}
     </Button>
   )
+
   return (
     <form onSubmit={props.onSubmit} aria-busy={props.busy}>
       {props.forced ? (
@@ -59,6 +61,7 @@ interface PasswordPanelProps extends PasswordFormProps {
 
 function PasswordResult({ error, complete }: PasswordPanelProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       {error === null ? null : (
@@ -77,6 +80,7 @@ function PasswordResult({ error, complete }: PasswordPanelProps): ReactElement {
 
 function PasswordPanel(props: PasswordPanelProps): ReactElement {
   const { t } = useTranslation()
+
   if (!props.forced) {
     return (
       <>
@@ -89,6 +93,7 @@ function PasswordPanel(props: PasswordPanelProps): ReactElement {
       </>
     )
   }
+
   return (
     <Stack gap="md">
       <Title order={1} size="h2">
@@ -123,14 +128,17 @@ function usePasswordFields(): {
   })
   const [error, setError] = useState<string | null>(null)
   const [complete, setComplete] = useState(false)
+
   function updateField(name: PasswordFieldName, value: string): void {
     setForm((current) => ({ ...current, [name]: value }))
     setError(null)
     setComplete(false)
   }
+
   function clear(): void {
     setForm({ currentPassword: '', newPassword: '', confirmation: '' })
   }
+
   return { form, error, complete, updateField, setError, setComplete, clear }
 }
 
@@ -143,10 +151,13 @@ function useSubmitPasswordChange(
   function submit(event: SyntheticEvent<HTMLFormElement>): void {
     event.preventDefault()
     const invalid = validationKey(form.currentPassword, form.newPassword, form.confirmation)
+
     if (invalid !== null) {
       fields.setError(`auth.passwordChange.${invalid}`)
+
       return
     }
+
     fields.setError(null)
     void savePassword(
       { currentPassword: form.currentPassword, newPassword: form.newPassword },
@@ -162,6 +173,7 @@ function useSubmitPasswordChange(
       },
     )
   }
+
   return submit
 }
 
@@ -196,6 +208,7 @@ function PasswordChangeContent({
       complete={complete}
     />
   )
+
   return forced ? (
     <AuthCard>{panel}</AuthCard>
   ) : (

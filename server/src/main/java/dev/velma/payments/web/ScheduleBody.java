@@ -54,6 +54,7 @@ record ScheduleBody(
     static void requireSupportedYear(LocalDate date, String pointer) {
         boolean supported =
                 date.getYear() >= PaymentLimits.DATE_MIN_YEAR && date.getYear() <= PaymentLimits.DATE_MAX_YEAR;
+
         if (!supported) {
             throw ApiException.atField(PaymentError.PAYMENT_DATE_OUT_OF_RANGE, pointer);
         }

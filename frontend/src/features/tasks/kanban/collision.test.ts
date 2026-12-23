@@ -32,6 +32,7 @@ function hitAt(y: number, active = 'moving'): string[] {
     pointerCoordinates: { x: 100, y },
   } as unknown as Args
   const collide = boardCollisionFor(COLUMNS as unknown as BoardColumn[])
+
   return collide(args).map((hit) => String(hit.id))
 }
 

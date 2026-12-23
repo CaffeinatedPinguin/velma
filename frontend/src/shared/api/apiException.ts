@@ -77,9 +77,11 @@ function statusOf(error: unknown): number | undefined {
   if (error instanceof ApiException) {
     return error.status
   }
+
   if (axios.isAxiosError<unknown>(error)) {
     return error.response?.status
   }
+
   return undefined
 }
 
@@ -93,6 +95,7 @@ export function isNotFoundException(error: unknown): boolean {
 
 function parseApiException(body: unknown): z.infer<typeof apiExceptionSchema> | undefined {
   const result = apiExceptionSchema.safeParse(body)
+
   return result.success ? result.data : undefined
 }
 
@@ -100,11 +103,15 @@ function retryAfterOf(response: AxiosResponse<unknown>): number | undefined {
   if (response.status !== HttpStatus.TOO_MANY_REQUESTS) {
     return undefined
   }
+
   const header: unknown = response.headers['retry-after']
+
   if (typeof header !== 'string') {
     return undefined
   }
+
   const seconds = Number(header)
+
   return Number.isFinite(seconds) && seconds >= 0 ? seconds : undefined
 }
 
@@ -112,6 +119,7 @@ function responseException(response: AxiosResponse<unknown>): ApiException {
   const errorBody = parseApiException(response.data)
   const retryAfter = retryAfterOf(response)
   const params = errorBody?.params ?? {}
+
   return new ApiException({
     status: response.status,
     code: errorCodeOf(errorBody?.code ?? ErrorCode.INTERNAL_ERROR),
@@ -129,12 +137,16 @@ export function toApiException(error: unknown): ApiException {
   if (error instanceof ApiException) {
     return error
   }
+
   if (!axios.isAxiosError<unknown>(error)) {
     return new ApiException({ code: ErrorCode.INTERNAL_ERROR })
   }
+
   const response = error.response
+
   if (response === undefined) {
     return new ApiException({ code: ErrorCode.INTERNAL_ERROR })
   }
+
   return responseException(response)
 }

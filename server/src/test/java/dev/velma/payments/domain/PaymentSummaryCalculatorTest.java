@@ -62,6 +62,7 @@ class PaymentSummaryCalculatorTest {
         items.add(euro("7.50"));
         items.add(awaiting(null, 3, 31));
         items.add(withoutAnyDate());
+
         return items;
     }
 
@@ -176,6 +177,7 @@ class PaymentSummaryCalculatorTest {
         // when
         MonthProgress progress =
                 PaymentSummaryCalculator.summarize(MARCH, TODAY, items).progress();
+
         // then
         assertThat(progress.settled()).isEqualTo(4);
         assertThat(progress.total()).isEqualTo(9);

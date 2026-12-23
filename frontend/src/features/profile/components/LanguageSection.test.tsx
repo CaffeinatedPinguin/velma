@@ -33,18 +33,22 @@ function renderLanguage(overrides: Partial<LanguageSectionProps> = {}) {
       {...overrides}
     />,
   )
+
   return { ...result, onSelect, onReset }
 }
 
 function respondWith(replies: Readonly<Record<string, ApiReply>> = {}): ApiResponder {
   return (request) => {
     const reply = replies[apiKey(request.method, request.url)]
+
     if (reply !== undefined) {
       return reply
     }
+
     if (apiKey(request.method, request.url) === apiKey('GET', LANGUAGE_PATH)) {
       return { status: 200, data: { effectiveLanguage: 'PL', language: 'PL' } }
     }
+
     return {
       status: 200,
       data: { effectiveZone: 'Europe/Warsaw', zone: null },
@@ -54,6 +58,7 @@ function respondWith(replies: Readonly<Record<string, ApiReply>> = {}): ApiRespo
 
 function renderLanguageTheme(respond: ApiResponder): ReturnType<typeof render> {
   mockApi(respond)
+
   return render(
     <MantineProvider>
       <QueryClientProvider client={createQueryClient()}>
@@ -117,15 +122,19 @@ describe('LanguageThemeCard pending language save', () => {
   it('disables the language options until the save settles', async () => {
     mockApi(respondWith())
     const baseAdapter = serverClient.defaults.adapter
+
     if (typeof baseAdapter !== 'function') {
       throw new Error('missing adapter')
     }
+
     const adapter: AxiosAdapter = (config) => {
       if (config.method === 'put' && config.url === LANGUAGE_PATH) {
         return new Promise<never>(() => undefined)
       }
+
       return baseAdapter(config)
     }
+
     serverClient.defaults.adapter = adapter
     render(
       <MantineProvider>
@@ -141,6 +150,7 @@ describe('LanguageThemeCard pending language save', () => {
       expect(radio('English').disabled).toBe(true)
     })
     const reset = screen.getByRole('button', { name: 'Przywróć domyślne' })
+
     expect(radio('Polski').disabled).toBe(true)
     expect(reset.hasAttribute('disabled')).toBe(true)
   })

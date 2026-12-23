@@ -22,6 +22,7 @@ public class FileStore {
         StoredFileEntity saved = files.saveAndFlush(new StoredFileEntity(draft));
         StoredFile stored = toStoredFile(saved);
         link.accept(stored);
+
         return stored;
     }
 
@@ -31,8 +32,10 @@ public class FileStore {
         if (entity.isEmpty()) {
             return Optional.empty();
         }
+
         unlink.run();
         files.deleteById(file.id());
+
         return entity.map(FileStore::toStoredFile);
     }
 
@@ -42,9 +45,11 @@ public class FileStore {
         if (fileIds.isEmpty()) {
             return List.of();
         }
+
         List<StoredFileEntity> removed = files.findAllByIdInAndPersonId(fileIds, owner.value());
         files.deleteAll(removed);
         files.flush();
+
         return removed.stream().map(FileStore::toStoredFile).toList();
     }
 

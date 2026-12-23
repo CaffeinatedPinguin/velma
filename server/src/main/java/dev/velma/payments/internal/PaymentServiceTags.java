@@ -32,6 +32,7 @@ class PaymentServiceTags {
         List<PaymentServiceTagEntity> rows = tagIds.stream()
                 .map(tagId -> new PaymentServiceTagEntity(owner, serviceId, tagId))
                 .toList();
+
         assignments.saveAll(rows);
     }
 
@@ -47,6 +48,7 @@ class PaymentServiceTags {
         if (serviceIds.isEmpty()) {
             return Map.of();
         }
+
         Map<UUID, List<UUID>> byService = new HashMap<>();
         for (PaymentServiceTagEntity assignment :
                 assignments.findAllByServiceIdInAndPersonId(serviceIds, owner.value())) {
@@ -54,6 +56,7 @@ class PaymentServiceTags {
                     .computeIfAbsent(assignment.getServiceId(), ignored -> new ArrayList<>())
                     .add(assignment.getTagId());
         }
+
         return byService;
     }
 }

@@ -25,19 +25,25 @@ function matches(query: string, width: number): boolean {
   if (PRECISE_POINTER.test(query)) {
     return precisePointer
   }
+
   const max = MAX_WIDTH.exec(query)
+
   if (max !== null) {
     return width / ROOT_FONT_SIZE <= Number(max[1])
   }
+
   const min = MIN_WIDTH.exec(query)
+
   if (min !== null) {
     return width / ROOT_FONT_SIZE >= Number(min[1])
   }
+
   return false
 }
 
 function mediaQueryList(query: string): TrackedQuery {
   const existing = trackedQueries.get(query)
+
   if (existing !== undefined) {
     return existing
   }
@@ -71,19 +77,24 @@ function mediaQueryList(query: string): TrackedQuery {
     },
     dispatchEvent: () => false,
   }
+
   tracked.list = list as unknown as MediaQueryList
   trackedQueries.set(query, tracked)
+
   return tracked
 }
 
 function notifyChanges(): void {
   for (const [query, tracked] of trackedQueries) {
     const next = matches(query, currentWidth)
+
     if (tracked.matches === next) {
       continue
     }
+
     tracked.matches = next
     const event = { matches: next, media: query } as MediaQueryListEvent
+
     for (const listener of tracked.listeners) {
       listener(event)
     }

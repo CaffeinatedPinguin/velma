@@ -63,6 +63,7 @@ export function useTaskRowMenuItems({
   ]
   const remove: MenuEntry = ['delete', t('tasks.row.delete'), false, true, actions.onDelete]
   let entries: readonly MenuEntry[]
+
   if (variant === TaskRowVariant.ARCHIVED) {
     entries = [restore, remove]
   } else if (variant === TaskRowVariant.OPEN) {
@@ -70,5 +71,6 @@ export function useTaskRowMenuItems({
   } else {
     entries = [archive, remove]
   }
+
   return toMenuItems(entries, task)
 }

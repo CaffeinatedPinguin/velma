@@ -30,6 +30,7 @@ function EditorDialogs({
   readonly taskTitle: string
 }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       {model.deleteOpened ? (
@@ -58,6 +59,7 @@ function useEditorProperty() {
         : property,
     )
   }
+
   return {
     open,
     onOpen: route,

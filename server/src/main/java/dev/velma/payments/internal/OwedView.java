@@ -32,6 +32,7 @@ final class OwedView {
             LocalDate today) {
         List<Dashboard.PayNowCurrency> currencies =
                 summary.currencies().stream().map(OwedView::owedOf).toList();
+
         YearMonth todayMonth = YearMonth.from(today);
         int queue = 0;
         int awaiting = undated.size();
@@ -44,6 +45,7 @@ final class OwedView {
                 awaiting += bucket == OccurrenceBucket.AWAITING_INVOICE ? 1 : 0;
             }
         }
+
         return new Dashboard.PayNow(withUndated(currencies, undated), summary.overdueCount(), queue, awaiting);
     }
 
@@ -58,11 +60,13 @@ final class OwedView {
         if (undated.isEmpty()) {
             return summed;
         }
+
         Map<String, Dashboard.PayNowCurrency> byCurrency = new TreeMap<>(CURRENCY_ORDER);
         for (Dashboard.PayNowCurrency item : summed) {
             String key = keyOf(item.currency());
             byCurrency.put(key, item);
         }
+
         for (PaymentOccurrenceEntity entity : undated) {
             String key = keyOf(entity.getCurrency());
             var empty = new Dashboard.PayNowCurrency(entity.getCurrency(), AmountTotal.empty(), AmountTotal.empty());
@@ -71,6 +75,7 @@ final class OwedView {
             var merged = new Dashboard.PayNowCurrency(before.currency(), before.toPay(), awaiting);
             byCurrency.put(key, merged);
         }
+
         return List.copyOf(byCurrency.values());
     }
 

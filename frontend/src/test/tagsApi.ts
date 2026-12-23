@@ -65,15 +65,19 @@ export function tagResponder(
   return (request) => {
     const key = apiKey(request.method, request.url)
     const override = overrides[key]
+
     if (override !== undefined) {
       return override
     }
+
     if (key === apiKey('GET', ME_PATH)) {
       return { status: 200, data: person() }
     }
+
     if (key === apiKey('GET', TAGS_PATH)) {
       return { status: 200, data: tagPage(items) }
     }
+
     return { status: 204 }
   }
 }
@@ -83,6 +87,7 @@ export function tagsCatalogResponder(
   respond: (request: ApiRequest) => ApiReply | Promise<ApiReply>,
 ): ApiResponder {
   const rest = tagResponder()
+
   return (request) =>
     request.method === 'GET' && request.url === TAGS_PATH ? respond(request) : rest(request)
 }

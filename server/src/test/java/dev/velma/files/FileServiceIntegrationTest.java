@@ -390,6 +390,7 @@ class FileServiceIntegrationTest extends PostgresIntegrationTest {
     private StorageProbe storage() {
         StorageProbe storage = bean(StorageProbe.class);
         storage.reset();
+
         return storage;
     }
 
@@ -411,6 +412,7 @@ class FileServiceIntegrationTest extends PostgresIntegrationTest {
     private static byte[] png() {
         byte[] content = new byte[PNG_SIGNATURE.length + 8];
         System.arraycopy(PNG_SIGNATURE, 0, content, 0, PNG_SIGNATURE.length);
+
         return content;
     }
 

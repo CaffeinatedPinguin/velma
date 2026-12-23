@@ -17,6 +17,7 @@ interface DatePanelSelection {
 /** One {start, end} pair per panel: switching the mode keeps both values. */
 export function datePanelDraft(draft: DueDraft): DatePanelDraft {
   const ranged = draft.endDate !== null
+
   return {
     mode: ranged ? PanelMode.RANGE : PanelMode.SINGLE,
     startDate: draft.startDate,
@@ -51,11 +52,14 @@ export function resolveDatePanel(draft: DatePanelDraft): DatePanelSelection | Du
       ? DueError.START_REQUIRED
       : { startDate: draft.startDate, endDate: null }
   }
+
   if (draft.startDate === null || draft.endDate === null) {
     return DueError.RANGE_INCOMPLETE
   }
+
   if (draft.endDate < draft.startDate) {
     return DueError.END_BEFORE_START
   }
+
   return { startDate: draft.startDate, endDate: draft.endDate }
 }

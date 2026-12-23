@@ -33,6 +33,7 @@ interface RowDialogsProps extends Pick<RowMenuProps, 'row' | 'timeZone'> {
 function RowDialogs({ row, timeZone, ...dialogs }: RowDialogsProps): ReactElement {
   const [deleting, remove] = dialogs.deleting
   const [reminding, remind] = dialogs.reminding
+
   return (
     <>
       {deleting ? (
@@ -64,11 +65,13 @@ export function RowMenu({ row, timeZone, onNotice }: RowMenuProps): ReactElement
   const actions = useOccurrenceActions(row)
   const deleting = useDisclosure(false)
   const reminding = useDisclosure(false)
+
   useNotice(actions.notice, onNotice)
   const run = (action: () => void) => (): void => {
     onNotice(null)
     action()
   }
+
   return (
     <>
       <OccurrenceMenu

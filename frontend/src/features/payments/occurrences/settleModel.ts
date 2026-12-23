@@ -29,6 +29,7 @@ export interface SettleErrors {
 
 export function initialSettleDraft(occurrence: PaymentOccurrence, language: string): SettleDraft {
   const suggested = occurrence.suggestedMethod
+
   return {
     amount: isSet(occurrence.amount) ? amountToInput(occurrence.amount, language) : '',
     currency: occurrence.currency ?? '',
@@ -53,6 +54,7 @@ function amountRule(amount: string): string | null {
     // A paid payment needs an amount; zero is an amount, empty is not.
     return 'required'
   }
+
   return amountFormatError(amount)
 }
 
@@ -60,9 +62,11 @@ function dateRule(paidOn: string | null, today: string): string | null {
   if (paidOn === null) {
     return null
   }
+
   if (paidOn === '') {
     return 'required'
   }
+
   return paidOn > today ? 'future' : null
 }
 
@@ -94,6 +98,7 @@ export function toSettleRequest(
   const parsed = parseAmountInput(draft.amount)
   const note = draft.note.trim()
   const hadNote = (context.occurrence.note ?? '') !== ''
+
   return {
     status: PaymentStatus.PAID_MANUAL,
     ...(parsed.kind === AmountParseKind.VALID ? { amount: Number(parsed.value) } : {}),

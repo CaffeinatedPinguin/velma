@@ -20,5 +20,6 @@ export function useBusinessDate(timeZone: string): string {
     refetchInterval: () => refetchIntervalForBusinessDate(timeZone),
     refetchOnWindowFocus: 'always',
   })
+
   return query.data
 }

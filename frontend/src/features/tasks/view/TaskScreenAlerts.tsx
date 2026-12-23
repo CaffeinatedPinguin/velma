@@ -10,6 +10,7 @@ interface TaskScreenAlertsProps {
 // The order and the archive failures share the alert shape of the lists page.
 export function TaskScreenAlerts({ model }: TaskScreenAlertsProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       {model.order.failedMove === null ? null : (

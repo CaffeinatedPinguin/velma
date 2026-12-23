@@ -6,6 +6,7 @@ export function fieldErrorText(t: TFunction, error: ReactNode): string | undefin
   if (typeof error !== 'string') {
     return undefined
   }
+
   return t(`tasks.error.${error}`, { defaultValue: error })
 }
 
@@ -19,21 +20,26 @@ export function dueFieldError(
 ): string | undefined {
   for (const key of ['startDate', 'endDateExclusive', 'startAt', 'endAt', 'zone']) {
     const message = fieldErrorText(t, errors[key])
+
     if (message !== undefined) {
       return message
     }
   }
+
   return undefined
 }
 
 /** One sentence per distinct field error, for the summary above the footer. */
 export function errorMessages(t: TFunction, errors: Readonly<Record<string, ReactNode>>): string[] {
   const messages = new Set<string>()
+
   for (const error of Object.values(errors)) {
     const message = fieldErrorText(t, error)
+
     if (message !== undefined) {
       messages.add(message)
     }
   }
+
   return [...messages]
 }

@@ -74,12 +74,14 @@ class SessionMaxAgeIntegrationTest extends SecurityIntegrationTest {
         // The cookie carries the encoded id; a raw one is an unknown session and always answers 401.
         String encoded = HttpSessionClient.sessionCookie(session.getId()).substring("SESSION=".length());
         MockHttpServletRequestBuilder request = get("/api/v1/me").cookie(new Cookie("SESSION", encoded));
+
         return statusOf(perform(request));
     }
 
     private Session sessionLastUsedAt(Instant lastUsedAt) {
         Person person = person("session-age-" + UUID.randomUUID());
         JdbcIndexedSessionRepository sessions = bean(JdbcIndexedSessionRepository.class);
+
         return createAuthenticatedSession(sessions, authenticationOf(person), lastUsedAt);
     }
 
@@ -89,8 +91,10 @@ class SessionMaxAgeIntegrationTest extends SecurityIntegrationTest {
         session.setAttribute(
                 HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
                 new SecurityContextImpl(authentication));
+
         session.setLastAccessedTime(lastUsedAt);
         repository.save(session);
+
         return session;
     }
 }

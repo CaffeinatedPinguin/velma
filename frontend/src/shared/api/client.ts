@@ -16,11 +16,13 @@ function readCookie(name: string): string | undefined {
   if (typeof document === 'undefined') {
     return undefined
   }
+
   const prefix = `${name}=`
   const entry = document.cookie
     .split(';')
     .map((part) => part.trim())
     .find((part) => part.startsWith(prefix))
+
   return entry === undefined ? undefined : decodeURIComponent(entry.slice(prefix.length))
 }
 
@@ -31,17 +33,21 @@ export function createApiClient({ baseURL }: ApiClientOptions): AxiosInstance {
     baseURL,
     withCredentials: true,
   })
+
   client.interceptors.request.use((config) => {
     const token = readCookie(XSRF_COOKIE_NAME)
+
     if (token !== undefined && token !== '') {
       config.headers.set(XSRF_HEADER_NAME, token)
     }
+
     return config
   })
   client.interceptors.response.use(
     (response) => response,
     (error: unknown) => Promise.reject(toResponseError(error)),
   )
+
   return client
 }
 
@@ -51,5 +57,6 @@ function toResponseError(error: unknown): Error {
   if (axios.isCancel(error) && error instanceof Error) {
     return error
   }
+
   return toApiException(error)
 }

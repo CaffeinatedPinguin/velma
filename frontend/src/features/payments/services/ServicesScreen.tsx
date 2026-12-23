@@ -45,6 +45,7 @@ function ServicesHeader({
   const count = usePaymentServices(state).data?.length
   const meta =
     count === undefined ? null : t(`payments.services.count.${state.toLowerCase()}`, { count })
+
   return (
     <PageHeader
       title={t('payments.services.title')}
@@ -69,6 +70,7 @@ function ServicesMain({ timeZone, target, search, nav }: MainProps): ReactElemen
   const add = (): void => {
     nav.open({ kind: ServiceTargetKind.NEW })
   }
+
   return (
     <Stack gap="md">
       <ServicesHeader state={state} onAdd={add} />
@@ -109,6 +111,7 @@ function ServicesMain({ timeZone, target, search, nav }: MainProps): ReactElemen
 export function ServicesScreen({ timeZone, target, search }: ServicesScreenProps): ReactElement {
   const nav = useServiceNavigation(target, search)
   const open = target.kind !== ServiceTargetKind.NONE
+
   return (
     <div className={inspectorStyles.layout} data-editor-open={open ? true : undefined}>
       <div className={inspectorStyles.content}>

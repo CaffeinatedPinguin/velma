@@ -33,6 +33,7 @@ class BackgroundSchedulingTest {
         // when
         ScheduledTaskRegistrar registrar =
                 configure(properties, new TestTask("first", PERIOD), new TestTask("second", OTHER_PERIOD));
+
         // then
         assertThat(registrar.getFixedDelayTaskList())
                 .extracting(IntervalTask::getIntervalDuration)
@@ -44,9 +45,11 @@ class BackgroundSchedulingTest {
         // given
         BackgroundProperties properties =
                 new BackgroundProperties(true, Map.of("disabled", new BackgroundProperties.TaskSettings(false)));
+
         // when
         ScheduledTaskRegistrar registrar =
                 configure(properties, new TestTask("disabled", PERIOD), new TestTask("enabled", OTHER_PERIOD));
+
         // then
         assertThat(registrar.getFixedDelayTaskList())
                 .singleElement()
@@ -70,6 +73,7 @@ class BackgroundSchedulingTest {
         BackgroundSchedulingConfiguration configuration = new BackgroundSchedulingConfiguration(
                 new BackgroundProperties(true, Map.of()),
                 List.of(new TestTask("duplicate", PERIOD), new TestTask("duplicate", OTHER_PERIOD)));
+
         ScheduledTaskRegistrar registrar = new ScheduledTaskRegistrar();
         // when
         // then
@@ -99,6 +103,7 @@ class BackgroundSchedulingTest {
     private static ScheduledTaskRegistrar configure(BackgroundProperties properties, BackgroundTask... tasks) {
         ScheduledTaskRegistrar registrar = new ScheduledTaskRegistrar();
         new BackgroundSchedulingConfiguration(properties, List.of(tasks)).configureTasks(registrar);
+
         return registrar;
     }
 

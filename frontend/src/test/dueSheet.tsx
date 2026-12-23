@@ -69,6 +69,7 @@ export function renderDueSheet(options: DueSheetOptions = {}): DueSheetHandle {
   let current = options
   const handle = { onClose, onConfirm, onResult }
   const view: RenderResult = renderWithProviders(sheetElement(client, current, handle))
+
   return {
     ...handle,
     rerender: (next) => {
@@ -87,9 +88,11 @@ export function sheetButton(name: string): HTMLElement {
   const button = screen
     .getAllByRole('button', { name })
     .find((candidate) => candidate.closest('[role="region"]') === null)
+
   if (button === undefined) {
     throw new Error(`No main-sheet button named ${name}`)
   }
+
   return button
 }
 
@@ -101,28 +104,34 @@ export function pressSheet(name: string): void {
 export function pressLast(name: string): void {
   const buttons = screen.getAllByRole('button', { name })
   const button = buttons.at(-1)
+
   if (button === undefined) {
     throw new Error(`No button named ${name}`)
   }
+
   fireEvent.click(button)
 }
 
 /** The main sheet's button comes before the nested panel's button in the DOM. */
 export function isDisabled(name: string): boolean {
   const button = screen.getAllByRole('button', { name })[0]
+
   if (button === undefined) {
     throw new Error(`No button named ${name}`)
   }
+
   return button.hasAttribute('disabled')
 }
 
 export function openDatePanel(): HTMLElement {
   fireEvent.click(screen.getByRole('button', { name: /^Data/ }))
+
   return screen.getByRole('region', { name: 'Data' })
 }
 
 export function openTimePanel(): HTMLElement {
   fireEvent.click(screen.getByRole('button', { name: /^Czas/ }))
+
   return screen.getByRole('region', { name: 'Czas' })
 }
 

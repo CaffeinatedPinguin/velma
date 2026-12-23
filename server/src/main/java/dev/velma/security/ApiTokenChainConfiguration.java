@@ -42,6 +42,7 @@ class ApiTokenChainConfiguration {
     SecurityFilterChain apiTokenSecurityFilterChain(HttpSecurity http) throws Exception {
         ApiTokenAuthenticationFilter filter =
                 new ApiTokenAuthenticationFilter(provider, rateLimiter, unauthorized, rateLimitResponder);
+
         http.securityMatcher(ApiTokenChainConfiguration::isApiTokenRequest)
                 .authorizeHttpRequests(authorize -> authorize.anyRequest().access(authorization))
                 .authenticationProvider(provider)
@@ -52,6 +53,7 @@ class ApiTokenChainConfiguration {
                         exceptions.authenticationEntryPoint(unauthorized).accessDeniedHandler(forbidden))
                 .headers(CspHeaderWriter::apply)
                 .addFilterBefore(filter, SecurityContextHolderAwareRequestFilter.class);
+
         return http.build();
     }
 

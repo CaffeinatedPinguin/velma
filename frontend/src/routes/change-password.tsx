@@ -10,6 +10,7 @@ import { requirePasswordChange } from './guards'
 function ChangePasswordPage(): ReactElement {
   const router = useRouter()
   const search = changePasswordRoute.useSearch()
+
   return (
     <ForcedPasswordChangeScreen
       onComplete={() => {

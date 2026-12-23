@@ -31,27 +31,33 @@ export async function openServices(
   const server = servicesServer(options)
   const requests = mockApi(server.respond)
   const app = renderApp(path)
+
   await screen.findAllByText(ready)
+
   return { ...app, requests, server }
 }
 
 export function row(title: string): HTMLElement {
   const item = screen.getByRole('button', { name: title }).closest('li')
+
   if (item === null) {
     throw new Error(`no row for ${title}`)
   }
+
   return item
 }
 
 /** The value of a text field, by its label. */
 export function valueOf(label: string): string {
   const field = screen.getByLabelText(label)
+
   return field instanceof HTMLInputElement ? field.value : ''
 }
 
 /** Whether a button is disabled, by its name. */
 export function isDisabled(name: string): boolean {
   const button = screen.getByRole('button', { name })
+
   return button instanceof HTMLButtonElement && button.disabled
 }
 
@@ -72,9 +78,11 @@ export function bodyOf(requests: readonly ApiRequest[], httpMethod: string, url?
   const request = requests.find(
     (candidate) => candidate.method === httpMethod && (url === undefined || candidate.url === url),
   )
+
   if (request === undefined) {
     throw new Error(`no ${httpMethod} request`)
   }
+
   return typeof request.data === 'string' ? JSON.parse(request.data) : undefined
 }
 
@@ -86,6 +94,7 @@ export async function sent(
   await waitFor(() => {
     expectRequest(requests, httpMethod, url)
   })
+
   return bodyOf(requests, httpMethod, url)
 }
 
@@ -93,6 +102,7 @@ function expectRequest(requests: readonly ApiRequest[], httpMethod: string, url?
   const found = requests.some(
     (candidate) => candidate.method === httpMethod && (url === undefined || candidate.url === url),
   )
+
   if (!found) {
     throw new Error(`no ${httpMethod} request yet`)
   }

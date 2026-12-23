@@ -7,11 +7,13 @@ const MONEY_DECIMALS = 2
 /** `2450` as typed text: two decimals and the decimal sign of the language. */
 export function amountToInput(amount: number, language: string): string {
   const text = amount.toFixed(MONEY_DECIMALS)
+
   return language.startsWith('pl') ? text.replace('.', ',') : text
 }
 
 function calendarDate(day: string): Date {
   const [year = 0, month = 1, date = 1] = day.split('-').map(Number)
+
   return new Date(Date.UTC(year, month - 1, date))
 }
 
@@ -61,5 +63,6 @@ export function paidAtOf(
   if (paidOn === null || paidOn === today) {
     return new Date(now).toISOString()
   }
+
   return dayjs.tz(`${paidOn} ${PAID_HOUR}`, timeZone).toISOString()
 }

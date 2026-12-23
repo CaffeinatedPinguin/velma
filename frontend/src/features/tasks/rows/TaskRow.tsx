@@ -59,6 +59,7 @@ function TaskRowRepeating({ recurrence }: { readonly recurrence: Recurrence }): 
   const { t } = useTranslation()
   const rule = t(`tasks.recurrence.${recurrence.toLowerCase()}`)
   const full = t('tasks.row.repeating', { rule })
+
   return (
     <span className={styles.taskRepeating} title={full}>
       <IconRepeat size="0.75rem" aria-hidden />
@@ -76,9 +77,11 @@ function TaskRowMeta({
   priority,
 }: TaskRowMetaProps): ReactElement | null {
   const { t } = useTranslation()
+
   if (priority === 'NONE' && !skipped && meta === null && recurrence === null) {
     return null
   }
+
   return (
     <span className={styles.taskMeta} data-overdue={overdue}>
       <TaskPriorityMark priority={priority} />
@@ -98,6 +101,7 @@ interface TaskRowToggleBoxProps {
 function TaskRowToggleBox({ title, state, toggle }: TaskRowToggleBoxProps): ReactElement {
   const { t } = useTranslation()
   const isPhone = useMediaQuery(MOBILE_QUERY)
+
   return (
     <label className={styles.taskToggle}>
       <Checkbox
@@ -144,6 +148,7 @@ function TaskRowBody({
   drag,
 }: TaskRowBodyProps): ReactElement {
   const body = drag?.viaBody === true ? drag : undefined
+
   return (
     <span className={styles.taskBody} {...pointerListeners(body?.activatorListeners)}>
       <button
@@ -170,6 +175,7 @@ function TaskRowBody({
 function TaskRowSeriesMark(): ReactElement {
   const { t } = useTranslation()
   const label = t('tasks.row.series')
+
   return (
     <Tooltip label={label} events={TOOLTIP_EVENTS} withArrow>
       <span className={styles.taskToggle} title={label}>
@@ -195,6 +201,7 @@ function TaskRowLead({
   if (toggle !== null) {
     return <TaskRowToggleBox title={task.title} state={state} toggle={toggle} />
   }
+
   return (task.recurrence ?? null) !== null ? (
     <TaskRowSeriesMark />
   ) : (
@@ -212,6 +219,7 @@ function TaskRowHandle({ drag }: { readonly drag?: TaskRowDrag | undefined }): R
   if (drag === undefined || drag.viaBody) {
     return null
   }
+
   return (
     <TaskListDragHandle
       label={drag.label}
@@ -245,6 +253,7 @@ export function TaskRow({
   onOpen,
 }: TaskRowProps): ReactElement {
   const skipped = state === TaskRowState.SKIPPED
+
   return (
     <li
       ref={drag?.rowRef}

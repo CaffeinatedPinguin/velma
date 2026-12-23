@@ -21,12 +21,16 @@ record SearchResponse(
     static SearchResponse from(SearchResult result) {
         List<SearchNoteResponse> notes =
                 result.notes().stream().map(SearchNoteResponse::from).toList();
+
         List<SearchTagResponse> tags =
                 result.tags().stream().map(SearchTagResponse::from).toList();
+
         List<SearchTaskResponse> tasks =
                 result.tasks().stream().map(SearchTaskResponse::from).toList();
+
         List<SearchTaskListResponse> taskLists =
                 result.taskLists().stream().map(SearchTaskListResponse::from).toList();
+
         return new SearchResponse(notes, tags, tasks, taskLists);
     }
 }

@@ -47,11 +47,13 @@ public final class LocalCredentialGuardFilter extends OncePerRequestFilter {
         // Serialized sessions from before the migration have no credential identifier.
         Optional<LocalAccount> current =
                 user.accountId() == null ? Optional.empty() : persons.findLocalAccount(user.accountId());
+
         if (current.isEmpty() || current.get().version() != user.credentialVersion()) {
             HttpSession session = request.getSession(false);
             if (session != null) {
                 session.invalidate();
             }
+
             SecurityContextHolder.clearContext();
             unauthorized.staleCredentials(request, response, authentication);
         } else if (current.get().mustChangePassword() && !TEMPORARY_ACCESS.matches(request)) {
@@ -59,6 +61,7 @@ public final class LocalCredentialGuardFilter extends OncePerRequestFilter {
         } else {
             LocalSessionCredentials session =
                     new LocalSessionCredentials(user.accountId(), user.credentialVersion(), user.mustChangePassword());
+
             request.setAttribute(LocalSessionCredentials.REQUEST_ATTRIBUTE, session);
             chain.doFilter(request, response);
         }

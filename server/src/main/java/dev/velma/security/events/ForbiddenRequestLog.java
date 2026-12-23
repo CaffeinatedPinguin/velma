@@ -36,6 +36,7 @@ public final class ForbiddenRequestLog implements AccessDeniedHandler {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         events.recordRejection(
                 RejectReason.PASSWORD_CHANGE_REQUIRED, SecurityEventReason.FORBIDDEN, authentication, request);
+
         responder.render(request, response, new ApiException(LocalPasswordError.PASSWORD_CHANGE_REQUIRED));
     }
 
@@ -49,6 +50,7 @@ public final class ForbiddenRequestLog implements AccessDeniedHandler {
         if (exception instanceof MissingCsrfTokenException) {
             return RejectReason.MISSING_CSRF_TOKEN;
         }
+
         return exception instanceof InvalidCsrfTokenException
                 ? RejectReason.INVALID_CSRF_TOKEN
                 : RejectReason.FORBIDDEN;

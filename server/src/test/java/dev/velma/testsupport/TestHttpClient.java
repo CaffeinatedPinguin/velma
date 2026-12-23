@@ -69,8 +69,10 @@ public final class TestHttpClient {
         } else {
             request.header("Content-Type", "application/json").method(method, BodyPublishers.ofString(body));
         }
+
         HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());
         storeCookies(response);
+
         return response;
     }
 
@@ -79,6 +81,7 @@ public final class TestHttpClient {
             String header = cookies.entrySet().stream()
                     .map(entry -> entry.getKey() + "=" + entry.getValue())
                     .collect(Collectors.joining("; "));
+
             request.header("Cookie", header);
         }
     }
@@ -106,6 +109,7 @@ public final class TestHttpClient {
                 throw new IllegalArgumentException("Unknown local address " + localAddress, exception);
             }
         }
+
         return builder.build();
     }
 }

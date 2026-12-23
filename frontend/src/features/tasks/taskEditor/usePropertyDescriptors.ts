@@ -25,6 +25,7 @@ export function usePropertyDescriptors({
   const lists = useActiveTaskLists()
   const tags = useTaskTagOptions()
   const columns = useTaskColumns(values.listId)
+
   return propertyDescriptors({
     t,
     locale: i18n.language,

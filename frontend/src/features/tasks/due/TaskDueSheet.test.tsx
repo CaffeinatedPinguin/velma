@@ -35,6 +35,7 @@ describe('the due-date sheet "today" in the person zone', () => {
   it('uses a zone ahead of the process zone', () => {
     vi.setSystemTime(new Date('2026-12-05T23:30:00Z'))
     const { onConfirm } = renderDueSheet({ timeZone: AHEAD_ZONE })
+
     press('Dziś')
     press('Gotowe')
 
@@ -47,6 +48,7 @@ describe('the due-date sheet "today" in the person zone', () => {
   it('uses a zone behind the process zone', () => {
     vi.setSystemTime(new Date('2026-12-05T23:30:00Z'))
     const { onConfirm } = renderDueSheet({ timeZone: BEHIND_ZONE })
+
     press('Dziś')
     press('Gotowe')
 
@@ -62,6 +64,7 @@ describe('the due-date sheet current value', () => {
     const handle = renderDueSheet({
       value: { kind: 'singleDay', startDate: '2026-12-09' },
     })
+
     handle.rerender({ value: { kind: 'singleDay', startDate: '2026-12-10' } })
     press('Gotowe')
 
@@ -72,6 +75,7 @@ describe('the due-date sheet current value', () => {
 describe('the due-date sheet across viewports', () => {
   it('keeps the draft when the viewport changes from desktop to phone', () => {
     const { onConfirm } = renderDueSheet({ value: null })
+
     press('Dziś')
     viewport(PHONE_WIDTH)
 
@@ -86,6 +90,7 @@ describe('the due-date sheet client validation', () => {
   it('blocks confirmation and explains a time without a date', () => {
     renderDueSheet({ value: null })
     const timePanel = openTimePanel()
+
     fireEvent.click(within(timePanel).getByRole('button', { name: '09:00' }))
     pressLast('Gotowe')
 
@@ -97,6 +102,7 @@ describe('the due-date sheet client validation', () => {
     renderDueSheet({ value: null })
     press('Dziś')
     const timePanel = openTimePanel()
+
     fireEvent.click(panelRadio(timePanel, 'Zakres'))
     fireEvent.change(within(timePanel).getByLabelText('Początek'), {
       target: { value: '11:00' },
@@ -112,6 +118,7 @@ describe('the due-date sheet client validation', () => {
   it('blocks an incomplete date range in the date panel', () => {
     renderDueSheet({ value: null })
     const datePanel = openDatePanel()
+
     fireEvent.click(panelRadio(datePanel, 'Zakres dat'))
     pressLast('Gotowe')
 
@@ -124,6 +131,7 @@ describe('the due-date sheet all-day switch', () => {
     const { onConfirm } = renderDueSheet({
       value: { kind: 'point', startAt: '2026-12-09T09:00' },
     })
+
     fireEvent.click(screen.getByRole('switch', { name: 'Cały dzień' }))
     press('Gotowe')
 
@@ -156,6 +164,7 @@ describe('the due-date sheet server error', () => {
 
   it('shows the same text again when the caller cleared and re-set the error', () => {
     const handle = renderDueSheet({ fieldError: 'Harmonogram zadania jest nieprawidłowy.' })
+
     press('Dziś')
     expect(isDisabled('Gotowe')).toBe(false)
 
@@ -172,6 +181,7 @@ describe('the due-date sheet draft across caller updates', () => {
     const handle = renderDueSheet({
       value: { kind: 'singleDay', startDate: '2026-12-09' },
     })
+
     press('Jutro')
 
     handle.rerender({ fieldError: 'Harmonogram zadania jest nieprawidłowy.' })
@@ -202,6 +212,7 @@ describe('the active due-date preset', () => {
 
     const active = screen.getByRole('button', { name: 'Dziś' })
     const inactive = screen.getByRole('button', { name: 'Jutro' })
+
     expect(active.getAttribute('aria-pressed')).toBe('true')
     expect(active.querySelector('svg')).toBeNull()
     expect(inactive.getAttribute('aria-pressed')).toBe('false')
@@ -210,6 +221,7 @@ describe('the active due-date preset', () => {
   it('moves to the next weekend when chosen on Sunday', () => {
     vi.setSystemTime(new Date('2026-12-06T12:00:00Z'))
     const { onConfirm } = renderDueSheet({ value: null })
+
     press('Ten weekend')
 
     expect(screen.getByRole('button', { name: 'Ten weekend' }).getAttribute('aria-pressed')).toBe(
@@ -228,6 +240,7 @@ describe('the active due-date preset', () => {
 describe('closing the due-date sheet', () => {
   it('has no close mark and asks before discarding a changed draft', () => {
     const { onClose } = renderDueSheet({ value: null })
+
     expect(screen.queryByRole('button', { name: 'Zamknij' })).toBeNull()
     press('Dziś')
     press('Anuluj')
@@ -240,6 +253,7 @@ describe('closing the due-date sheet', () => {
 
   it('closes a clean draft without a confirmation', () => {
     const { onClose } = renderDueSheet({ value: null })
+
     press('Anuluj')
 
     expect(onClose).toHaveBeenCalledTimes(1)
@@ -251,6 +265,7 @@ describe('the nested panel across viewports', () => {
   it('keeps an unsaved panel choice when the viewport changes', () => {
     const { onConfirm } = renderDueSheet({ value: null })
     const datePanel = openDatePanel()
+
     fireEvent.click(within(datePanel).getByRole('button', { name: '9 grudnia 2026' }))
     viewport(PHONE_WIDTH)
 

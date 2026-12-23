@@ -37,9 +37,11 @@ async function openForm(): Promise<{
     DETAIL,
     'Prąd',
   )
+
   await screen.findByRole('region', { name: 'Prąd' })
   fireEvent.click(screen.getByRole('button', { name: /^Więcej: odnów/ }))
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Dodaj płatność' }))
+
   return { requests: opened.requests }
 }
 
@@ -47,6 +49,7 @@ describe('the additional payment of a service', () => {
   it('opens the form of that service in the inspector, with its currency and no kind switch', async () => {
     await openForm()
     const form = await screen.findByRole('region', { name: 'Dodaj płatność' })
+
     expect(within(form).queryByRole('radio', { name: 'Jednorazowa' })).toBeNull()
     expect(within(form).getByLabelText<HTMLInputElement>(/Waluta/).value).toBe('PLN')
   })
@@ -54,6 +57,7 @@ describe('the additional payment of a service', () => {
   it('saves to the service and returns to its details', async () => {
     const { requests } = await openForm()
     const form = await screen.findByRole('region', { name: 'Dodaj płatność' })
+
     fireEvent.change(within(form).getByLabelText('Tytuł'), { target: { value: 'Dopłata' } })
     fireEvent.click(within(form).getByRole('button', { name: 'Zapisz' }))
     await waitFor(() => {
@@ -69,6 +73,7 @@ describe('the additional payment of a service', () => {
   it('asks once before a changed form is closed', async () => {
     await openForm()
     const form = await screen.findByRole('region', { name: 'Dodaj płatność' })
+
     fireEvent.change(within(form).getByLabelText('Tytuł'), { target: { value: 'x' } })
     fireEvent.click(within(form).getByRole('button', { name: 'Anuluj' }))
     expect(await screen.findByText('Odrzucić zmiany?')).toBeTruthy()

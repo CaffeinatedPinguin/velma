@@ -34,29 +34,37 @@ const SESSION = {
 }
 
 const LOGIN_METHOD = { LOCAL: 'LOCAL', OIDC: 'OIDC' } as const
+
 type LoginMethod = (typeof LOGIN_METHOD)[keyof typeof LOGIN_METHOD]
 
 function respondWith(loginMethod: LoginMethod = LOGIN_METHOD.LOCAL): ApiResponder {
   return (request) => {
     const key = apiKey(request.method, request.url)
+
     if (key === apiKey('GET', ME_PATH)) {
       return { status: 200, data: { ...PERSON, loginMethod } }
     }
+
     if (key === apiKey('GET', LANGUAGE_PATH)) {
       return { status: 200, data: { effectiveLanguage: 'PL', language: null } }
     }
+
     if (key === apiKey('GET', TIME_ZONE_PATH)) {
       return { status: 200, data: { effectiveZone: 'Europe/Warsaw', zone: null } }
     }
+
     if (key === apiKey('GET', SESSIONS_PATH)) {
       return { status: 200, data: [SESSION] }
     }
+
     if (key === apiKey('GET', TASKS_PATH)) {
       return { status: 200, data: taskPage([]) }
     }
+
     if (key === apiKey('GET', OCCURRENCES_PATH)) {
       return { status: 200, data: [] }
     }
+
     return { status: 204 }
   }
 }
@@ -70,17 +78,23 @@ interface LanguageState {
 function respondToLanguageReset(state: LanguageState): ApiResponder {
   return (request) => {
     const key = apiKey(request.method, request.url)
+
     if (key === apiKey('GET', ME_PATH)) {
       return { status: 200, data: { ...PERSON, language: state.stored ?? 'PL' } }
     }
+
     if (key === apiKey('GET', LANGUAGE_PATH)) {
       const effective = state.stored ?? 'PL'
+
       return { status: 200, data: { effectiveLanguage: effective, language: state.stored } }
     }
+
     if (key === apiKey('DELETE', LANGUAGE_PATH)) {
       state.stored = null
+
       return { status: 204 }
     }
+
     return respondWith()(request)
   }
 }
@@ -97,23 +111,31 @@ type PhoneLanguage = PhoneChangeState['language']
 function respondToPhoneChanges(state: PhoneChangeState): ApiResponder {
   return (request) => {
     const key = apiKey(request.method, request.url)
+
     if (key === apiKey('GET', ME_PATH)) {
       return { status: 200, data: { ...PERSON, language: state.language, timeZone: state.zone } }
     }
+
     if (key === apiKey('GET', LANGUAGE_PATH)) {
       return { status: 200, data: { effectiveLanguage: state.language, language: state.language } }
     }
+
     if (key === apiKey('GET', TIME_ZONE_PATH)) {
       return { status: 200, data: { effectiveZone: state.zone, zone: state.zone } }
     }
+
     if (key === apiKey('PUT', TIME_ZONE_PATH)) {
       state.zone = (JSON.parse(String(request.data)) as { zone: string }).zone
+
       return { status: 200, data: { effectiveZone: state.zone, zone: state.zone } }
     }
+
     if (key === apiKey('PUT', LANGUAGE_PATH)) {
       state.language = (JSON.parse(String(request.data)) as { language: PhoneLanguage }).language
+
       return { status: 200, data: { effectiveLanguage: state.language, language: state.language } }
     }
+
     return respondWith()(request)
   }
 }
@@ -190,12 +212,14 @@ describe('settings screen on the phone', () => {
     // given
     const state: PhoneChangeState = { language: 'PL', zone: 'Europe/Warsaw' }
     const requests = mockApi(respondToPhoneChanges(state))
+
     viewport(PHONE_WIDTH)
     renderApp('/settings')
     expect(await screen.findByRole('button', { name: 'Więcej' })).toBeTruthy()
 
     // when the zone changes
     const zone = await screen.findByRole<HTMLInputElement>('combobox')
+
     fireEvent.change(zone, { target: { value: 'Europe/Vienna' } })
     fireEvent.click(screen.getByRole('button', { name: 'Zapisz zmiany' }))
 

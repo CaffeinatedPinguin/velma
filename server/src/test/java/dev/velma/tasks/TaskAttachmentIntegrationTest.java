@@ -102,6 +102,7 @@ class TaskAttachmentIntegrationTest extends SecurityIntegrationTest {
         assertThat(fieldNames(uploadedJson)).isEqualTo(ATTACHMENT_FIELDS);
         assertThat(headerOf(uploaded, HttpHeaders.LOCATION))
                 .isEqualTo(TASKS_PATH + "/" + taskId + "/attachments/" + fileIdText);
+
         assertThat(text(uploadedJson, "name")).isEqualTo(fileName);
         assertThat(text(uploadedJson, "contentType")).isEqualTo(FileTypes.PDF);
         long uploadedSize = uploadedJson.path("sizeBytes").asLong();
@@ -124,12 +125,15 @@ class TaskAttachmentIntegrationTest extends SecurityIntegrationTest {
         assertThat(download.body()).isEqualTo(PDF);
         String disposition =
                 download.headers().firstValue(HttpHeaders.CONTENT_DISPOSITION).orElseThrow();
+
         assertThat(disposition).startsWith("attachment").contains("filename*=UTF-8''");
         String contentTypeOptions =
                 download.headers().firstValue("X-Content-Type-Options").orElseThrow();
+
         assertThat(contentTypeOptions).isEqualTo("nosniff");
         String contentSecurityPolicy =
                 download.headers().firstValue("Content-Security-Policy").orElseThrow();
+
         assertThat(contentSecurityPolicy).isEqualTo("sandbox allow-downloads");
 
         // when
@@ -355,6 +359,7 @@ class TaskAttachmentIntegrationTest extends SecurityIntegrationTest {
         try {
             upload = executor.submit(() ->
                     bean(TaskAttachmentService.class).upload(owner.id(), taskId, new FileUpload("scan.png", content)));
+
             assertThat(content.awaitReadStarted(WAIT_SECONDS)).isTrue();
             assertStatus(callArchive(owner, taskId), 200);
             content.release();
@@ -391,6 +396,7 @@ class TaskAttachmentIntegrationTest extends SecurityIntegrationTest {
         try {
             upload = executor.submit(() ->
                     bean(TaskAttachmentService.class).upload(owner.id(), taskId, new FileUpload("scan.png", content)));
+
             assertThat(content.awaitReadStarted(WAIT_SECONDS)).isTrue();
             assertStatus(callDeleteTask(owner, taskId), 204);
             content.release();
@@ -428,6 +434,7 @@ class TaskAttachmentIntegrationTest extends SecurityIntegrationTest {
                             .param(taskId)
                             .param(fileId)
                             .update();
+
                     throw new IllegalStateException("rollback");
                 }))
                 .isInstanceOf(IllegalStateException.class)
@@ -448,12 +455,14 @@ class TaskAttachmentIntegrationTest extends SecurityIntegrationTest {
     private Task taskOf(Person owner) {
         TaskDraft draft = new TaskDraft(
                 "Zadanie", null, TaskPriority.NONE, null, List.of(), null, null, null, null, null, null, null);
+
         return bean(TaskService.class).create(owner.id(), draft);
     }
 
     private StorageProbe storage() {
         StorageProbe storage = bean(StorageProbe.class);
         storage.reset();
+
         return storage;
     }
 
@@ -490,6 +499,7 @@ class TaskAttachmentIntegrationTest extends SecurityIntegrationTest {
         String path = ATTACHMENTS_PATH.replace("{id}", taskId.toString());
         MockMultipartFile file =
                 new MockMultipartFile("file", fileName, MediaType.APPLICATION_OCTET_STREAM_VALUE, content);
+
         var request = multipart(path).file(file).with(login(owner)).with(csrf());
         return mockMvc().perform(request).andReturn();
     }
@@ -497,30 +507,35 @@ class TaskAttachmentIntegrationTest extends SecurityIntegrationTest {
     private MvcResult callList(Person owner, UUID taskId) throws Exception {
         String path = ATTACHMENTS_PATH.replace("{id}", taskId.toString());
         MockHttpServletRequestBuilder request = get(path).with(login(owner));
+
         return perform(request);
     }
 
     private MvcResult callDelete(Person owner, UUID taskId, UUID fileId) throws Exception {
         String path = ATTACHMENT_PATH.replace("{id}", taskId.toString()).replace("{fileId}", fileId.toString());
         MockHttpServletRequestBuilder request = delete(path).with(login(owner)).with(csrf());
+
         return perform(request);
     }
 
     private MvcResult callArchive(Person owner, UUID taskId) throws Exception {
         String path = TASKS_PATH + "/" + taskId + "/archive";
         MockHttpServletRequestBuilder request = post(path).with(login(owner)).with(csrf());
+
         return perform(request);
     }
 
     private MvcResult callDeleteTask(Person owner, UUID taskId) throws Exception {
         String path = TASK_PATH.replace("{id}", taskId.toString());
         MockHttpServletRequestBuilder request = delete(path).with(login(owner)).with(csrf());
+
         return perform(request);
     }
 
     private MvcResult callGetTask(Person owner, UUID taskId) throws Exception {
         String path = TASK_PATH.replace("{id}", taskId.toString());
         MockHttpServletRequestBuilder request = get(path).with(login(owner));
+
         return perform(request);
     }
 
@@ -528,6 +543,7 @@ class TaskAttachmentIntegrationTest extends SecurityIntegrationTest {
         assertStatus(uploaded, 201);
         JsonNode body = bodyJson(uploaded);
         String fileIdText = text(body, "fileId");
+
         return UUID.fromString(fileIdText);
     }
 
@@ -543,6 +559,7 @@ class TaskAttachmentIntegrationTest extends SecurityIntegrationTest {
     private static Set<String> fieldNames(JsonNode node) {
         Set<String> names = new HashSet<>();
         node.propertyNames().forEach(names::add);
+
         return names;
     }
 

@@ -15,7 +15,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
  * The public services of one person: the subscriptions and bills with their rhythm, and the history of
  * their occurrences. "Today" is always the day in the zone of the person, read from the {@link Clock}.
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PaymentServiceCatalog {
@@ -40,15 +41,25 @@ public class PaymentServiceCatalog {
     /** One page of the person's services by state, with the data a list shows, in a constant number of queries. */
     public PageResponse<PaymentServiceView> list(PersonId person, ServiceFilter filter, PageQuery query) {
         LocalDate today = today(person);
-        Page<PaymentService> page = store.page(person, filter, today, query);
+        var page = store.page(person, filter, today, query);
         List<PaymentServiceView> items = views.of(person, page.getContent(), today);
+        log.debug(
+                "Listed {} of {} payment services of person {}.",
+                items.size(),
+                page.getTotalElements(),
+                person.value());
+
         return new PageResponse<>(
                 items, page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages());
     }
 
     /** The service of the person with its neighbours in the renewal chain, or a not-found error. */
     public PaymentServiceView get(PersonId person, UUID id) {
-        PaymentService service = store.find(person, id).orElseThrow(PaymentError.PAYMENT_SERVICE_NOT_FOUND::exception);
+        PaymentService service = store.find(person, id).orElseThrow(() -> {
+            log.debug("Payment service {} of person {} does not exist.", id, person.value());
+            return PaymentError.PAYMENT_SERVICE_NOT_FOUND.exception();
+        });
+
         return viewOf(person, service);
     }
 
@@ -57,24 +68,32 @@ public class PaymentServiceCatalog {
         ServiceDraftValidation.requireValid(draft, rule);
         LocalDate today = today(person);
         var created = store.create(person, draft, rule, today);
+        log.info("Created payment service {} of person {}.", created.id(), person.value());
+
         return viewOf(person, created);
     }
 
     /** Replaces the fields of the service; the rhythm stays. */
     public PaymentServiceView update(PersonId person, UUID id, PaymentServiceDraft draft) {
         ServiceDraftValidation.requireValid(draft, null);
-        return viewOf(person, store.update(person, id, draft));
+        PaymentService updated = store.update(person, id, draft);
+        log.info("Updated payment service {} of person {}.", id, person.value());
+
+        return viewOf(person, updated);
     }
 
     /** Deletes the service with its occurrences; a service that has a renewal cannot be deleted. */
     public void delete(PersonId person, UUID id) {
         store.delete(person, id);
+        log.info("Deleted payment service {} of person {}.", id, person.value());
     }
 
     /** Starts a new rhythm at the first period that is not generated yet; any other date is a conflict. */
     public PaymentServiceView changeSchedule(PersonId person, UUID id, ScheduleChange change) {
         LocalDate today = today(person);
         var changed = store.changeSchedule(person, id, change, today);
+        log.info("Changed the rhythm of payment service {} of person {}.", id, person.value());
+
         return viewOf(person, changed);
     }
 
@@ -82,7 +101,10 @@ public class PaymentServiceCatalog {
     public PaymentServiceView renew(PersonId person, UUID id, PaymentServiceDraft draft, ScheduleRule rule) {
         ServiceDraftValidation.requireValid(draft, rule);
         ServiceRenewal renewal = new ServiceRenewal(draft, rule, today(person));
-        return viewOf(person, store.renew(person, id, renewal));
+        PaymentService renewed = store.renew(person, id, renewal);
+        log.info("Renewed payment service {} of person {} as {}.", id, person.value(), renewed.id());
+
+        return viewOf(person, renewed);
     }
 
     /**
@@ -107,10 +129,17 @@ public class PaymentServiceCatalog {
         LocalDate today = today(person);
         materializer.materialize(person, id, today);
         var pageable = PageRequest.of(query.pageNumber(), query.pageSize());
-        Page<PaymentOccurrence> page = store.history(person, id, pageable);
+        var page = store.history(person, id, pageable);
+        log.debug(
+                "Read {} of {} payments in the history of service {}.",
+                page.getNumberOfElements(),
+                page.getTotalElements(),
+                id);
+
         List<PaymentOccurrenceView> items = page.getContent().stream()
                 .map(occurrence -> new PaymentOccurrenceView(occurrence, isOverdue(occurrence, today)))
                 .toList();
+
         return new PageResponse<>(
                 items, page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages());
     }

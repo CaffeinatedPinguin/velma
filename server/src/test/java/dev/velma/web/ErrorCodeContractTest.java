@@ -38,8 +38,10 @@ class ErrorCodeContractTest {
                 .path("properties")
                 .path("code")
                 .path("enum");
+
         List<String> documented = new ArrayList<>();
         codes.forEach(node -> documented.add(node.asString()));
+
         return documented;
     }
 }

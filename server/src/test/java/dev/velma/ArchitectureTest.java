@@ -92,6 +92,7 @@ class ArchitectureTest {
                 public boolean test(JavaClass type) {
                     String packageName = type.getPackageName();
                     boolean domainPackage = packageName.contains(".domain.") || packageName.endsWith(".domain");
+
                     return domainPackage || isModuleModel(type);
                 }
             };
@@ -124,9 +125,11 @@ class ArchitectureTest {
                     boolean noArgumentNow = target.getName().equals("now")
                             && target.getRawParameterTypes().isEmpty()
                             && WALL_CLOCK_TYPES.contains(owner);
+
                     boolean fixedClock = owner.equals("java.time.Clock")
                             && (target.getName().equals("systemUTC")
                                     || target.getName().equals("systemDefaultZone"));
+
                     return noArgumentNow || fixedClock;
                 }
             };
@@ -146,6 +149,7 @@ class ArchitectureTest {
             public boolean test(JavaClass type) {
                 String packageName = type.getPackageName();
                 boolean inModule = packageName.equals(modulePackage) || packageName.startsWith(modulePackage + ".");
+
                 return inModule && type.isAnnotatedWith(ENTITY);
             }
         };
@@ -193,6 +197,7 @@ class ArchitectureTest {
                     String owner = target.getOwner().getName();
                     String name = target.getName();
                     boolean threadFactory = owner.equals("java.lang.Thread") && THREAD_FACTORY_METHODS.contains(name);
+
                     return owner.equals("java.util.concurrent.Executors") || threadFactory;
                 }
             };
@@ -204,21 +209,27 @@ class ArchitectureTest {
                     if (javaClass.isAssignableTo(SMART_LIFECYCLE)) {
                         String message = javaClass.getName()
                                 + " implements SmartLifecycle; only the background module manages lifecycles.";
+
                         events.add(SimpleConditionEvent.violated(javaClass, message));
                     }
+
                     for (JavaMethodCall call : javaClass.getMethodCallsFromSelf()) {
                         if (CALLS_A_THREAD_OR_EXECUTOR_FACTORY.test(call)) {
                             String target = call.getTarget().getOwner().getName() + "."
                                     + call.getTarget().getName();
+
                             String message = javaClass.getName() + " calls " + target
                                     + "; threads live in the background module.";
+
                             events.add(SimpleConditionEvent.violated(javaClass, message));
                         }
                     }
+
                     for (JavaConstructorCall call : javaClass.getConstructorCallsFromSelf()) {
                         if (call.getTarget().getOwner().getName().equals("java.lang.Thread")) {
                             String message =
                                     javaClass.getName() + " creates a Thread; threads live in the background module.";
+
                             events.add(SimpleConditionEvent.violated(javaClass, message));
                         }
                     }
@@ -247,9 +258,11 @@ class ArchitectureTest {
                         boolean opensConnection =
                                 call.getTarget().getOwner().getName().equals("java.net.URL")
                                         && call.getTarget().getName().equals("openConnection");
+
                         if (opensConnection) {
                             String message = javaClass.getName()
                                     + " calls URL.openConnection; HTTP clients live in the notifications module.";
+
                             events.add(SimpleConditionEvent.violated(javaClass, message));
                         }
                     }
@@ -414,6 +427,7 @@ class ArchitectureTest {
         while (current.getEnclosingClass().isPresent()) {
             current = current.getEnclosingClass().get();
         }
+
         return current;
     }
 
@@ -434,9 +448,11 @@ class ArchitectureTest {
         Map.Entry<String, Set<String>> first = modules.getFirst();
         AllowedModuleDependencies dependencies =
                 allow().fromModule(first.getKey()).toModules(targetsOf(first));
+
         for (Map.Entry<String, Set<String>> module : modules.subList(1, modules.size())) {
             dependencies = dependencies.fromModule(module.getKey()).toModules(targetsOf(module));
         }
+
         return dependencies;
     }
 

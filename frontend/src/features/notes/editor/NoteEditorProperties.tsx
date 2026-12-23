@@ -15,6 +15,7 @@ import type { NoteEditorModel } from './useNoteEditor'
 const ICON_SIZE = '1rem'
 
 const PropertyKind = { LIST: 'list', TAGS: 'tags' } as const
+
 type PropertyKind = (typeof PropertyKind)[keyof typeof PropertyKind]
 
 interface PropertyButtonProps extends ComponentPropsWithoutRef<'button'> {
@@ -31,6 +32,7 @@ const PropertyButton = forwardRef<HTMLButtonElement, PropertyButtonProps>(functi
 ): ReactElement {
   const { t } = useTranslation()
   const full = `${label}: ${text ?? t('notes.editor.none')}`
+
   return (
     <Tooltip label={full} events={TOOLTIP_EVENTS} withArrow>
       <button
@@ -66,6 +68,7 @@ function ListChoice({ model, name, disabled }: ListChoiceProps): ReactElement {
     { id: null, name: t('notes.detail.inboxName') },
     ...sortNoteLists(lists.data ?? []).map((list) => ({ id: list.id, name: list.name })),
   ]
+
   return (
     <Menu withinPortal position="top-start">
       <Menu.Target>
@@ -102,6 +105,7 @@ function ListProperty({ model, disabled }: PropertyProps): ReactElement {
   const lists = useNoteLists()
   const name =
     lists.data?.find((list) => list.id === model.listId)?.name ?? t('notes.detail.inboxName')
+
   return <ListChoice model={model} name={name} disabled={disabled} />
 }
 
@@ -112,6 +116,7 @@ function TagsProperty({ model, disabled }: PropertyProps): ReactElement {
   const names = (tags.data ?? [])
     .filter((tag) => model.values.tagIds.includes(tag.id))
     .map((tag) => tag.name)
+
   return (
     <>
       <PropertyButton
@@ -150,6 +155,7 @@ export function NoteEditorProperties({
 }): ReactElement {
   const { t } = useTranslation()
   const disabled = note?.archived === true || model.pending
+
   return (
     <>
       <div className={inspectorStyles.propertyBar}>

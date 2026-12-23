@@ -26,6 +26,7 @@ export function DeleteOccurrenceDialog(props: DeleteOccurrenceDialogProps): Reac
       },
     })
   }
+
   return (
     <AppDialog
       title={t('payments.occurrences.delete.title')}

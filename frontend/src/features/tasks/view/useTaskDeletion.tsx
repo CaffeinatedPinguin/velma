@@ -15,6 +15,7 @@ export function useTaskDeletion(): TaskDeletion {
   const done = (): void => {
     setTask(null)
   }
+
   return {
     request: setTask,
     dialog: task === null ? null : <TaskDeleteDialog task={task} onClose={done} onDeleted={done} />,

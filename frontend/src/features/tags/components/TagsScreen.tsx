@@ -22,9 +22,11 @@ function statusOf(query: UseQueryResult<TagResponse[]>): TagsStatus {
   if (query.isError && query.data === undefined) {
     return TagsStatus.ERROR
   }
+
   if (query.isPending) {
     return TagsStatus.LOADING
   }
+
   return TagsStatus.READY
 }
 
@@ -84,6 +86,7 @@ interface TagsPageHeaderProps {
 
 function TagsPageHeader({ notice, onCreate }: TagsPageHeaderProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       <div className={`app-page-header ${styles.header ?? ''}`}>
@@ -98,6 +101,7 @@ function TagsPageHeader({ notice, onCreate }: TagsPageHeaderProps): ReactElement
 
 function TagsDialogs({ model }: { readonly model: TagsScreenModel }): ReactElement {
   const catalog = model.tags.data ?? []
+
   return (
     <>
       {model.editing === null ? null : (
@@ -129,6 +133,7 @@ function TagsDialogs({ model }: { readonly model: TagsScreenModel }): ReactEleme
 
 export function TagsScreen(): ReactElement {
   const model = useTagsScreen()
+
   return (
     <Stack gap="md">
       <TagsPageHeader notice={model.notice} onCreate={model.openNew} />

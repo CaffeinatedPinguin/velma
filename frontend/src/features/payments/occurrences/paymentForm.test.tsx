@@ -24,6 +24,7 @@ function renderForm(serviceId?: string): {
 } {
   const requests = mockApi(occurrenceServer({ occurrence: occurrence() }).respond)
   const onSaved = vi.fn()
+
   render(
     <MantineProvider env="test">
       <QueryClientProvider client={new QueryClient()}>
@@ -31,12 +32,14 @@ function renderForm(serviceId?: string): {
       </QueryClientProvider>
     </MantineProvider>,
   )
+
   return { requests, onSaved }
 }
 
 describe('a one-off payment', () => {
   it('needs a title and sends nothing without one', () => {
     const { requests } = renderForm()
+
     fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }))
     expect(screen.getByText('Podaj tytuł do 255 znaków.')).toBeTruthy()
     expect(requests.some((request) => request.method === 'POST')).toBe(false)
@@ -44,6 +47,7 @@ describe('a one-off payment', () => {
 
   it('sends an unknown amount as null and the due date, then reports it saved', async () => {
     const { requests, onSaved } = renderForm()
+
     fireEvent.change(screen.getByLabelText('Tytuł'), {
       target: { value: ' Ubezpieczenie roweru ' },
     })
@@ -53,6 +57,7 @@ describe('a one-off payment', () => {
       expect(onSaved).toHaveBeenCalled()
     })
     const call = requests.find((request) => request.method === 'POST')
+
     expect(JSON.parse(String(call?.data))).toEqual({
       title: 'Ubezpieczenie roweru',
       amount: null,
@@ -64,6 +69,7 @@ describe('a one-off payment', () => {
 
   it('keeps a known zero amount', async () => {
     const { requests, onSaved } = renderForm()
+
     fireEvent.change(screen.getByLabelText('Tytuł'), { target: { value: 'Bezpłatna' } })
     fireEvent.change(screen.getByLabelText(/Kwota/), { target: { value: '0' } })
     fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }))
@@ -71,6 +77,7 @@ describe('a one-off payment', () => {
       expect(onSaved).toHaveBeenCalled()
     })
     const call = requests.find((request) => request.method === 'POST')
+
     expect(JSON.parse(String(call?.data))).toMatchObject({ amount: 0 })
   })
 })
@@ -80,6 +87,7 @@ describe('the tag counters', () => {
     const { requests, onSaved } = renderForm()
     const tagLoads = (): number =>
       requests.filter((request) => request.method === 'GET' && request.url === TAGS_PATH).length
+
     await waitFor(() => {
       expect(tagLoads()).toBe(1)
     })
@@ -97,6 +105,7 @@ describe('the tag counters', () => {
 describe('an additional payment', () => {
   it('goes to its service, inherits the tags and has no tag picker', async () => {
     const { requests, onSaved } = renderForm('service-1')
+
     expect(screen.getByText('Tagi dziedziczone z usługi.')).toBeTruthy()
     fireEvent.change(screen.getByLabelText('Tytuł'), { target: { value: 'Dopłata' } })
     fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }))
@@ -104,6 +113,7 @@ describe('an additional payment', () => {
       expect(onSaved).toHaveBeenCalled()
     })
     const call = requests.find((request) => request.method === 'POST')
+
     expect(call?.url).toBe(historyPath('service-1'))
     expect(JSON.parse(String(call?.data))).not.toHaveProperty('tagIds')
     expect(within(document.body).queryByLabelText('Tagi')).toBeNull()
@@ -113,6 +123,7 @@ describe('an additional payment', () => {
 async function chooseService(title: string): Promise<void> {
   fireEvent.click(screen.getByRole('radio', { name: 'Do usługi' }))
   const picker = screen.getByRole<HTMLInputElement>('combobox', { name: 'Usługa' })
+
   await waitFor(() => {
     expect(picker.disabled).toBe(false)
   })
@@ -131,6 +142,7 @@ describe('the kind of the payment', () => {
 
   it('needs a service for an additional payment', async () => {
     const { requests } = renderForm()
+
     fireEvent.click(screen.getByRole('radio', { name: 'Do usługi' }))
     fireEvent.change(screen.getByLabelText('Tytuł'), { target: { value: 'Dopłata' } })
     fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }))
@@ -142,6 +154,7 @@ describe('the kind of the payment', () => {
 describe('the currency of the kind', () => {
   it('takes the currency of the service when none was typed and keeps the common fields', async () => {
     const { requests, onSaved } = renderForm()
+
     fireEvent.change(screen.getByLabelText('Tytuł'), { target: { value: 'Dopłata' } })
     await chooseService('Hosting')
     expect(screen.getByLabelText<HTMLInputElement>(/Waluta/).value).toBe('EUR')

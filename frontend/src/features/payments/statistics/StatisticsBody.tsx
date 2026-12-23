@@ -15,6 +15,7 @@ const SKELETON_ROWS = 5
 
 export function StatisticsLoading(): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="xs" aria-busy="true" aria-label={t('payments.statistics.loading')}>
       {Array.from({ length: SKELETON_ROWS }, (_, index) => (
@@ -26,6 +27,7 @@ export function StatisticsLoading(): ReactElement {
 
 function Summary({ data }: { readonly data: PaymentStatisticsResponse }): ReactElement {
   const { t, i18n } = useTranslation()
+
   return (
     <section className={`${dashboardStyles.strip ?? ''} ${dashboardStyles.two ?? ''}`}>
       <div className={dashboardStyles.tile}>
@@ -63,6 +65,7 @@ interface EmptyProps {
 
 function NoTables({ filters, onClear }: EmptyProps): ReactElement {
   const { t } = useTranslation()
+
   if (!hasPaymentFilters(filters)) {
     return (
       <EmptyState
@@ -71,6 +74,7 @@ function NoTables({ filters, onClear }: EmptyProps): ReactElement {
       />
     )
   }
+
   return (
     <EmptyState
       title={t('payments.statistics.noMatchTitle')}
@@ -90,10 +94,13 @@ interface BodyProps extends EmptyProps {
 /** The sums of the window and a table (a folding list on a phone) per currency. */
 export function StatisticsBody({ data, filters, onClear }: BodyProps): ReactElement {
   const phone = useMediaQuery(MOBILE_QUERY, false, { getInitialValueInEffect: false })
+
   if (data.tables.length === 0) {
     return <NoTables filters={filters} onClear={onClear} />
   }
+
   const View = phone ? StatisticsAccordion : StatisticsTable
+
   return (
     <>
       <Summary data={data} />

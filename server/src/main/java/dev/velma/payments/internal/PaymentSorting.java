@@ -22,10 +22,12 @@ final class PaymentSorting {
         for (Sort.Order order : pageable.getSort()) {
             orders.add(order.ignoreCase());
         }
+
         if (orders.isEmpty()) {
             Sort.Order fallback = Sort.Order.asc(defaultField).ignoreCase();
             orders.add(fallback);
         }
+
         orders.add(ID_ORDER);
         return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(orders));
     }

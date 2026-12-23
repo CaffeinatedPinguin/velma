@@ -54,6 +54,7 @@ class TaskOccurrenceStatusEntity extends BaseEntity {
         if (status == OccurrenceStatus.OPEN) {
             throw new IllegalArgumentException("An occurrence row stores only COMPLETED or SKIPPED.");
         }
+
         this.status = status;
     }
 }

@@ -59,6 +59,7 @@ describe('the due text of a task row on the group day', () => {
 describe('a time the server sends with seconds', () => {
   it('shows hours and minutes only', () => {
     const today = '2026-12-07'
+
     expect(formatTaskDue({ startAt: `${today}T14:30:00` }, today, 'pl')).toBe('14:30')
     expect(
       formatTaskDue({ startAt: `${today}T14:30:00`, endAt: `${today}T16:00:00` }, today, 'pl'),

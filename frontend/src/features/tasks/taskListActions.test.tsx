@@ -71,6 +71,7 @@ function listResponder(
 ): ApiResponder {
   const tasks = tasksResponder(dataset, overrides)
   const lists = taskListsResponder()
+
   return (request) => (request.url.startsWith(TASKS_PATH) ? tasks(request) : lists(request))
 }
 
@@ -78,6 +79,7 @@ describe('a failed completion on a list', () => {
   it('shows the message and retries the same row', async () => {
     let attempts = 0
     const base = listResponder({ tasks: [LIST_TASK], occurrences: [] })
+
     mockApi((request) => {
       if (request.method === 'POST' && request.url === `${TASKS_PATH}/${LIST_TASK.id}/complete`) {
         attempts += 1
@@ -85,11 +87,13 @@ describe('a failed completion on a list', () => {
           return internalFailure()
         }
       }
+
       return base(request)
     })
     renderApp(`/lists/${LIST_WORK.id}`)
 
     const open = await screen.findByRole('region', { name: 'Otwarte' })
+
     fireEvent.click(
       within(open).getByRole('checkbox', { name: 'Oznacz jako ukończone: Wysłać fakturę' }),
     )
@@ -109,6 +113,7 @@ describe('a failed task delete', () => {
   it('keeps the dialog with the message and removes the row after the retry', async () => {
     let attempts = 0
     const base = listResponder({ tasks: [LIST_TASK], occurrences: [] })
+
     mockApi((request) => {
       if (request.method === 'DELETE' && request.url === `${TASKS_PATH}/${LIST_TASK.id}`) {
         attempts += 1
@@ -116,16 +121,19 @@ describe('a failed task delete', () => {
           return internalFailure()
         }
       }
+
       return base(request)
     })
     renderApp(`/lists/${LIST_WORK.id}`)
 
     const open = await screen.findByRole('region', { name: 'Otwarte' })
+
     fireEvent.click(within(open).getByRole('button', { name: 'Akcje zadania „Wysłać fakturę”' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Usuń' }))
     const dialog = await screen.findByRole('dialog', {
       name: 'Usunąć zadanie „Wysłać fakturę”?',
     })
+
     fireEvent.click(within(dialog).getByRole('button', { name: 'Usuń' }))
     expect(await within(dialog).findByText('Nie udało się usunąć zadania.')).toBeTruthy()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Ponów' }))
@@ -145,8 +153,10 @@ describe('the row menu button', () => {
     renderApp(`/lists/${LIST_WORK.id}`)
 
     const button = await screen.findByRole('button', { name: 'Akcje zadania „Wysłać fakturę”' })
+
     fireEvent.focus(button)
     const tooltip = await screen.findByRole('tooltip')
+
     expect(tooltip.textContent).toBe('Akcje zadania „Wysłać fakturę”')
 
     fireEvent.click(button)
@@ -157,9 +167,11 @@ describe('the row menu button', () => {
 describe('the collapsed completed section', () => {
   it('shows the count from one small page and the rows only after expanding', async () => {
     const requests = mockApi(listResponder({ tasks: [COMPLETED_TASK], occurrences: [] }))
+
     renderApp(`/lists/${LIST_WORK.id}`)
 
     const completed = await screen.findByRole('region', { name: 'Ukończone' })
+
     expect(await within(completed).findByText('1 zadanie')).toBeTruthy()
     expect(within(completed).queryByText('Wysłana faktura')).toBeNull()
     expect(
@@ -192,6 +204,7 @@ describe('the repeat mark', () => {
 
     const open = await screen.findByRole('region', { name: 'Otwarte' })
     const mark = within(open).getByText('Powtarza się: co tydzień')
+
     expect(mark.getAttribute('tabindex')).toBeNull()
     fireEvent.focus(mark)
     expect(screen.queryByRole('tooltip')).toBeNull()
@@ -206,9 +219,11 @@ describe('the order of the open tasks', () => {
         occurrences: [],
       }),
     )
+
     renderApp(`/lists/${LIST_WORK.id}`)
 
     const open = await screen.findByRole('region', { name: 'Otwarte' })
+
     await waitFor(() => {
       expect(within(open).getAllByRole('listitem')).toHaveLength(3)
     })
@@ -227,6 +242,7 @@ describe('the order of the open tasks', () => {
         request.url === TASKS_PATH &&
         (request.params as TaskQueryParams).state === 'OPEN',
     )
+
     expect((load?.params as TaskQueryParams).sort).toBe('position,asc')
   })
 })
@@ -242,10 +258,12 @@ describe('a whole-day deadline of today on a list', () => {
       startDate: TODAY,
       endDateExclusive: TOMORROW,
     }
+
     mockApi(listResponder({ tasks: [dueToday], occurrences: [] }))
     renderApp(`/lists/${LIST_WORK.id}`)
 
     const open = await screen.findByRole('region', { name: 'Otwarte' })
+
     expect(await within(open).findByText('Pon, 7 gru')).toBeTruthy()
   })
 })

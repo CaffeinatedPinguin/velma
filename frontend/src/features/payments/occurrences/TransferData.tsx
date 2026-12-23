@@ -30,14 +30,17 @@ export function TransferData({ provider }: TransferDataProps): ReactElement | nu
     ['account', provider?.accountNumber],
     ['transferTitle', provider?.transferTitle],
   ] as const
+
   for (const [key, value] of candidates) {
     if (present(value)) {
       lines.push({ key, label: t(`payments.occurrences.transfer.${key}`), value })
     }
   }
+
   if (lines.length === 0) {
     return null
   }
+
   return (
     <section className={styles.block} aria-labelledby="occurrence-transfer">
       <h3 id="occurrence-transfer" className={styles.blockTitle}>

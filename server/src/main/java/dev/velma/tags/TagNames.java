@@ -28,6 +28,7 @@ public final class TagNames {
         if (trimmed.startsWith("#")) {
             return trimmed.substring(1).strip();
         }
+
         return trimmed;
     }
 

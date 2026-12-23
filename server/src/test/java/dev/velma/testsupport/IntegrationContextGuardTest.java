@@ -69,10 +69,12 @@ class IntegrationContextGuardTest {
                 if (allowed && (!integrationTest || !ownContext)) {
                     String message = javaClass.getName() + " is allowed to customise the context but is not a concrete"
                             + " integration test with its own context; update ALLOWED_CONTEXT_CLASSES.";
+
                     events.add(SimpleConditionEvent.violated(javaClass, message));
                 } else if (integrationTest && ownContext && !allowed) {
                     String message = javaClass.getName() + " customises the Spring context; move its data to the shared"
                             + " test profile or add it to ALLOWED_CONTEXT_CLASSES.";
+
                     events.add(SimpleConditionEvent.violated(javaClass, message));
                 }
             }
@@ -116,9 +118,11 @@ class IntegrationContextGuardTest {
     private static boolean hasSpringBootTestOverrides(JavaClass javaClass) {
         Optional<JavaAnnotation<JavaClass>> annotation =
                 javaClass.tryGetAnnotationOfType(SpringBootTest.class.getName());
+
         if (annotation.isEmpty()) {
             return false;
         }
+
         JavaAnnotation<JavaClass> springBootTest = annotation.get();
         return hasValues(springBootTest, "properties")
                 || hasValues(springBootTest, "classes")
@@ -130,13 +134,16 @@ class IntegrationContextGuardTest {
         if (value.isEmpty()) {
             return false;
         }
+
         Object raw = value.get();
         if (raw instanceof Object[] array) {
             return array.length > 0;
         }
+
         if (raw instanceof Collection<?> collection) {
             return !collection.isEmpty();
         }
+
         return !(raw instanceof String text) || !text.isEmpty();
     }
 }

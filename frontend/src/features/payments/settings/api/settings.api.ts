@@ -8,6 +8,7 @@ export async function getPaymentSettings(): Promise<PaymentSettingsResponse> {
   const response = await serverClient.get<PaymentSettingsResponse>(
     operationPath('getPaymentSettings', {}),
   )
+
   return response.data
 }
 
@@ -18,5 +19,6 @@ export async function updatePaymentSettings(
     operationPath('updatePaymentSettings', {}),
     request,
   )
+
   return response.data
 }

@@ -24,12 +24,15 @@ function scopeParams(scope: SearchScope): Omit<SearchParams, 'q'> {
   if (scope.kind === TaskSearchKind.LIST) {
     return { taskListId: scope.listId }
   }
+
   if (scope.kind === NoteScopeKind.INBOX) {
     return { noteInbox: true }
   }
+
   if (scope.kind === NoteScopeKind.LIST) {
     return { noteListId: scope.listId }
   }
+
   return {}
 }
 
@@ -41,6 +44,7 @@ export async function searchAll(
   const params: SearchParams = { q: query.trim(), ...scopeParams(scope) }
   const config = signal === undefined ? { params } : { params, signal }
   const response = await serverClient.get<SearchResponse | null>(SEARCH_PATH, config)
+
   return response.data ?? { notes: [], tags: [], taskLists: [], tasks: [] }
 }
 
@@ -49,23 +53,30 @@ async function fetchTagPage(page: number): Promise<PageResponseTagResponse | und
     params: { page, size: TAG_PAGE_SIZE },
   })
   const data = response.data
+
   if (data === null || !Array.isArray(data.items)) {
     return undefined
   }
+
   return data
 }
 
 export async function listSearchTags(): Promise<TagResponse[]> {
   const first = await fetchTagPage(0)
+
   if (first === undefined) {
     return []
   }
+
   const tags = [...first.items]
+
   for (let page = 1; page < first.totalPages; page += 1) {
     const next = await fetchTagPage(page)
+
     if (next !== undefined) {
       tags.push(...next.items)
     }
   }
+
   return tags
 }

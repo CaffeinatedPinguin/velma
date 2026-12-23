@@ -1,6 +1,7 @@
 package dev.velma.notifications;
 
 import java.nio.charset.StandardCharsets;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.crypto.codec.Hex;
 import org.springframework.security.crypto.encrypt.AesGcmBytesEncryptor;
@@ -11,6 +12,7 @@ import org.springframework.security.crypto.encrypt.BytesEncryptor;
  * from the environment; a missing pair leaves the store unavailable, while one missing value or an
  * invalid salt stops the startup with a message that never contains a value (ADR 0013).
  */
+@Slf4j
 public final class NotificationEncryption {
 
     private static final int MIN_SALT_BYTES = 8;
@@ -22,8 +24,10 @@ public final class NotificationEncryption {
     public NotificationEncryption(NotificationEncryptionProperties properties) {
         boolean hasPassword =
                 properties.password() != null && !properties.password().isBlank();
+
         boolean hasSalt = properties.salt() != null && !properties.salt().isBlank();
         this.encryptor = build(properties.password(), properties.salt(), hasPassword, hasSalt);
+        log.info("Notification key encryption is {}.", encryptor == null ? "not configured" : "configured");
     }
 
     /** Whether the server may store keys; without it every key write is rejected. */
@@ -36,6 +40,7 @@ public final class NotificationEncryption {
         if (encryptor == null) {
             throw new IllegalStateException("Notification encryption is not configured.");
         }
+
         byte[] encrypted = encryptor.encrypt(value.getBytes(StandardCharsets.UTF_8));
         return new String(Hex.encode(encrypted));
     }
@@ -45,10 +50,12 @@ public final class NotificationEncryption {
         if (encryptor == null) {
             throw new IllegalStateException("Notification encryption is not configured.");
         }
+
         byte[] bytes = Hex.decode(encrypted);
         if (bytes.length < MIN_CIPHERTEXT_BYTES) {
             throw new IllegalArgumentException("A stored notification value is not a valid ciphertext.");
         }
+
         return new String(encryptor.decrypt(bytes), StandardCharsets.UTF_8);
     }
 
@@ -57,13 +64,16 @@ public final class NotificationEncryption {
         if (!hasPassword && !hasSalt) {
             return null;
         }
+
         if (!hasPassword || !hasSalt) {
             throw new IllegalStateException(
                     "velma.notifications.encryption.password and velma.notifications.encryption.salt"
                             + " must be configured together.");
         }
+
         String configuredSalt = required(salt);
         validateSalt(configuredSalt);
+
         return AesGcmBytesEncryptor.withPassword(required(password), configuredSalt)
                 .build();
     }
@@ -76,6 +86,7 @@ public final class NotificationEncryption {
             throw new IllegalStateException(
                     "velma.notifications.encryption.salt must be a hex-encoded value of at least 8 bytes.", invalid);
         }
+
         if (bytes.length < MIN_SALT_BYTES) {
             throw new IllegalStateException(
                     "velma.notifications.encryption.salt must be a hex-encoded value of at least 8 bytes.");
@@ -86,6 +97,7 @@ public final class NotificationEncryption {
         if (value == null) {
             throw new IllegalStateException("Notification encryption is not configured.");
         }
+
         return value;
     }
 }

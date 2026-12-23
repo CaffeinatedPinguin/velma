@@ -53,6 +53,7 @@ class TaskOccurrenceMapper {
                 deadline = spanEnd;
             }
         }
+
         boolean overdue = status == OccurrenceStatus.OPEN && !clock.instant().isBefore(deadline);
         return new TaskOccurrence(task.getId(), date, status, start, end, overdue);
     }

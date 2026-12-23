@@ -25,8 +25,10 @@ describe('the services address', () => {
       { services: [service()] },
       '/payments/services?state=bogus',
     )
+
     expect(router.state.location.search).toEqual({})
     const first = requests.find((request) => request.url.endsWith('/payments/services'))
+
     expect(first?.params).toMatchObject({ state: 'ACTIVE' })
     fireEvent.click(screen.getByLabelText('Zakończone'))
     await waitFor(() => {

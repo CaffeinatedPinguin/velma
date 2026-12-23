@@ -9,6 +9,7 @@ interface TagSaveErrorProps {
 
 export function TagSaveError({ message, onRetry }: TagSaveErrorProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Alert color="red">
       <Group justify="space-between" gap="sm">

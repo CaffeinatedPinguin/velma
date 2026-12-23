@@ -35,6 +35,7 @@ final class NoteListController {
     NoteListResponse updateNoteList(@PathVariable UUID id, @RequestBody NoteListRequest request, CurrentUser user) {
         var draft = request.toDraft();
         var list = noteLists.rename(personIdOf(user), id, draft);
+
         return NoteListResponse.from(list);
     }
 

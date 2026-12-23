@@ -13,6 +13,7 @@ interface PushoverDeleteDialogProps {
 // stays open while the server confirms.
 export function PushoverDeleteDialog({ model }: PushoverDeleteDialogProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <AppDialog
       title={t('notifications.pushover.deleteTitle')}

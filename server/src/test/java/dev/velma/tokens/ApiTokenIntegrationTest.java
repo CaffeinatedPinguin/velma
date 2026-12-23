@@ -56,6 +56,7 @@ class ApiTokenIntegrationTest extends SecurityIntegrationTest {
                 "name", "Expired",
                 "scope", "READ",
                 "expiresAt", "2020-01-01T00:00:00Z"));
+
         MockHttpServletRequestBuilder createRequest = post(TOKENS)
                 .with(login(person))
                 .with(csrf())
@@ -81,6 +82,7 @@ class ApiTokenIntegrationTest extends SecurityIntegrationTest {
                 .param(personId.value())
                 .query(Long.class)
                 .single();
+
         assertThat(count).isZero();
     }
 
@@ -126,6 +128,7 @@ class ApiTokenIntegrationTest extends SecurityIntegrationTest {
         String stored = jdbc().sql("""
                         SELECT row_to_json(t)::text FROM api_token t WHERE id = ?
                         """).param(tokenId).query(String.class).single();
+
         assertThat(stored).contains(hash).contains(prefix).doesNotContain(token);
 
         // when
@@ -162,6 +165,7 @@ class ApiTokenIntegrationTest extends SecurityIntegrationTest {
                 .header(HttpHeaders.AUTHORIZATION, bearer(readToken))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"content\":\"Nie wolno\"}");
+
         MockHttpServletRequestBuilder writeRequest = post(NOTES)
                 .header(HttpHeaders.AUTHORIZATION, bearer(writeToken))
                 .contentType(MediaType.APPLICATION_JSON)
@@ -186,6 +190,7 @@ class ApiTokenIntegrationTest extends SecurityIntegrationTest {
                 .param(readTokenId)
                 .query(Instant.class)
                 .single();
+
         assertThat(lastUsed).isNotNull();
     }
 
@@ -232,19 +237,24 @@ class ApiTokenIntegrationTest extends SecurityIntegrationTest {
             // when
             MockHttpServletRequestBuilder validRequest =
                     get(NOTES).header(HttpHeaders.AUTHORIZATION, bearer(activeToken));
+
             MvcResult valid = perform(validRequest);
             MockHttpServletRequestBuilder unknownRequest =
                     get(NOTES).header(HttpHeaders.AUTHORIZATION, "Bearer vl_" + "a".repeat(43));
+
             MvcResult unknown = perform(unknownRequest);
             MockHttpServletRequestBuilder revokeRequest =
                     delete(TOKENS + "/" + revokedId).with(login(person)).with(csrf());
+
             MvcResult revokeResult = perform(revokeRequest);
             MockHttpServletRequestBuilder revokedRequest =
                     get(NOTES).header(HttpHeaders.AUTHORIZATION, bearer(revokedToken));
+
             MvcResult revokedResult = perform(revokedRequest);
             clock.pinAt(base.plusSeconds(61));
             MockHttpServletRequestBuilder expiredRequest =
                     get(NOTES).header(HttpHeaders.AUTHORIZATION, bearer(expiringToken));
+
             MvcResult expiredResult = perform(expiredRequest);
 
             // then
@@ -257,6 +267,7 @@ class ApiTokenIntegrationTest extends SecurityIntegrationTest {
                     .param(revokedId)
                     .query(Long.class)
                     .single();
+
             assertThat(revokedAt).isEqualTo(1L);
         } finally {
             clock.clearPin();
@@ -275,6 +286,7 @@ class ApiTokenIntegrationTest extends SecurityIntegrationTest {
             String localTokenValue = localToken.token();
             MockHttpServletRequestBuilder lockedRequest =
                     get(NOTES).header(HttpHeaders.AUTHORIZATION, bearer(localTokenValue));
+
             MvcResult locked = perform(lockedRequest);
 
             // then
@@ -299,9 +311,11 @@ class ApiTokenIntegrationTest extends SecurityIntegrationTest {
         MvcResult withoutSession = perform(get(TOKENS));
         MockHttpServletRequestBuilder tokenListRequest =
                 get(TOKENS).header(HttpHeaders.AUTHORIZATION, bearer(createdToken));
+
         MvcResult withToken = perform(tokenListRequest);
         MockHttpServletRequestBuilder deleteRequest =
                 delete(TOKENS + "/" + createdId).with(login(other)).with(csrf());
+
         MvcResult otherDelete = perform(deleteRequest);
         MockHttpServletRequestBuilder ownListRequest = get(TOKENS).with(login(owner));
         MvcResult ownList = perform(ownListRequest);
@@ -336,6 +350,7 @@ class ApiTokenIntegrationTest extends SecurityIntegrationTest {
         String id = createdJson.path("id").asString();
         MockHttpServletRequestBuilder deleteRequest =
                 delete(TOKENS + "/" + id).with(login(person)).with(csrf());
+
         perform(deleteRequest);
         MockHttpServletRequestBuilder rejectedRequest = get(NOTES).header(HttpHeaders.AUTHORIZATION, bearer(token));
         MvcResult rejected = perform(rejectedRequest);
@@ -346,12 +361,14 @@ class ApiTokenIntegrationTest extends SecurityIntegrationTest {
         Long revokedEvents = eventCount(personId, SecurityEventKind.API_TOKEN_REVOKED, SecurityEventReason.USER_ACTION);
         Long rejectedEvents =
                 eventCount(personId, SecurityEventKind.API_TOKEN_REJECTED, SecurityEventReason.INVALID_TOKEN);
+
         assertThat(createdEvents).isEqualTo(1L);
         assertThat(revokedEvents).isEqualTo(1L);
         assertThat(rejectedEvents).isEqualTo(1L);
         String allEvents = jdbc().sql("SELECT string_agg(row_to_json(e)::text, '') FROM security_event e")
                 .query(String.class)
                 .single();
+
         assertThat(allEvents).doesNotContain(token);
         String logged = output.getOut();
         assertThat(logged).doesNotContain(token);
@@ -387,6 +404,7 @@ class ApiTokenIntegrationTest extends SecurityIntegrationTest {
     private Cookie sessionCookie(Person person) {
         String header = authenticatedCookie(person);
         String encoded = header.substring("SESSION=".length());
+
         return new Cookie("SESSION", encoded);
     }
 
@@ -398,6 +416,7 @@ class ApiTokenIntegrationTest extends SecurityIntegrationTest {
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
         byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
         byte[] hash = digest.digest(bytes);
+
         return HexFormat.of().formatHex(hash);
     }
 }

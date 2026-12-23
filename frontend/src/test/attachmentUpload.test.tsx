@@ -40,6 +40,7 @@ describe('an upload during the initial list load', () => {
         }),
       upload: () => Promise.resolve(UPLOADED_ATTACHMENT),
     })
+
     renderWithProviders(<Attachments operations={operations} />)
 
     pickFile(
@@ -63,12 +64,14 @@ describe('aborting an upload on unmount', () => {
       list: () => Promise.resolve([]),
       upload: (_file, _onProgress, requestSignal) => {
         received.signal = requestSignal
+
         return new Promise((resolve) => {
           resolveUpload = resolve
         })
       },
     })
     const { unmount } = renderWithProviders(<Attachments operations={operations} />)
+
     expect(await screen.findByText('Brak załączników')).toBeTruthy()
 
     pickFile(

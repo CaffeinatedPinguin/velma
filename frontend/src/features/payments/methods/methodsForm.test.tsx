@@ -21,6 +21,7 @@ describe('the last four digits', () => {
     await openMethods()
     const form = await openNew()
     const digits = within(form).getByLabelText<HTMLInputElement>('Ostatnie 4 cyfry')
+
     expect(digits.getAttribute('autocomplete')).toBe('off')
     expect(digits.getAttribute('inputmode')).toBe('numeric')
     fireEvent.change(digits, { target: { value: '12a4' } })
@@ -30,6 +31,7 @@ describe('the last four digits', () => {
   it('show the error once the field is left', async () => {
     await openMethods()
     const form = await openNew()
+
     change('Ostatnie 4 cyfry', '12', form)
     expect(within(form).queryByText('Podaj dokładnie cztery cyfry.')).toBeNull()
     fireEvent.blur(within(form).getByLabelText('Ostatnie 4 cyfry'))
@@ -41,6 +43,7 @@ describe('saving a new card', () => {
   it('sends the trimmed name, the digits and the expiry, then refreshes the list', async () => {
     const { requests } = await openMethods()
     const form = await openNew()
+
     change('Nazwa', ' Nowa karta ', form)
     change('Ostatnie 4 cyfry', '1234', form)
     change('Ważna do', '5/2028', form)
@@ -64,6 +67,7 @@ describe('saving a new card', () => {
   it('does not send an invalid form and shows every error', async () => {
     const { requests } = await openMethods()
     const form = await openNew()
+
     change('Ostatnie 4 cyfry', '12', form)
     fireEvent.click(within(form).getByRole('button', { name: 'Zapisz' }))
     expect(within(form).getByText('Podaj nazwę do 120 znaków.')).toBeTruthy()
@@ -76,6 +80,7 @@ describe('the reminder of a card', () => {
   it('offers the days of an own reminder', async () => {
     await openMethods()
     const form = await openNew()
+
     fireEvent.click(within(form).getByRole('radio', { name: 'Własne' }))
     expect(within(form).getByLabelText<HTMLInputElement>('Ile dni przed').value).toBe('14')
   })
@@ -83,6 +88,7 @@ describe('the reminder of a card', () => {
   it('is gone for a single-use card', async () => {
     await openMethods()
     const form = await openNew()
+
     expect(within(form).getByText('Przypomnienie o wygaśnięciu')).toBeTruthy()
     fireEvent.click(within(form).getByRole('checkbox', { name: /Karta jednorazowa/ }))
     expect(within(form).queryByText('Przypomnienie o wygaśnięciu')).toBeNull()
@@ -93,6 +99,7 @@ describe('the fields of a kind', () => {
   it('show a bank field for an account and no digits', async () => {
     await openMethods()
     const form = await openNew()
+
     fireEvent.click(within(form).getByRole('radio', { name: 'Konto' }))
     expect(within(form).getByLabelText('Bank')).toBeTruthy()
     expect(within(form).queryByLabelText('Ostatnie 4 cyfry')).toBeNull()
@@ -101,6 +108,7 @@ describe('the fields of a kind', () => {
   it('check the e-mail of PayPal and drop it for cash', async () => {
     await openMethods()
     const form = await openNew()
+
     fireEvent.click(within(form).getByRole('radio', { name: 'PayPal' }))
     change('E-mail', 'nobody', form)
     fireEvent.blur(within(form).getByLabelText('E-mail'))

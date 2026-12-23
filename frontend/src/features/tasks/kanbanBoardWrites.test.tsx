@@ -67,6 +67,7 @@ function deferredReply(): DeferredReply {
   const reply = new Promise<ApiReply>((resolve) => {
     release = resolve
   })
+
   return { reply, release }
 }
 
@@ -83,16 +84,20 @@ async function failFirstMove(): Promise<{
         return internalFailure()
       }
     }
+
     return base(request)
   })
+
   renderApp(boardPath())
   openCardMenu(await column('Do zrobienia'), 'Wysłać fakturę')
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Przenieś do „W toku”' }))
   expect(await screen.findByText('Nie udało się przenieść zadania.')).toBeTruthy()
   await waitFor(() => {
     const source = screen.getByRole('region', { name: 'Kolumna Do zrobienia' })
+
     expect(within(source).getByText('Wysłać fakturę')).toBeTruthy()
   })
+
   return { requests, attempts }
 }
 
@@ -100,6 +105,7 @@ describe('a card move with the list counter cached', () => {
   it('still sends the request after switching from the list view', async () => {
     const requests = mockApi(boardResponder())
     const app = renderApp(`/lists/${LIST_WORK.id}`)
+
     expect(await screen.findByRole('heading', { name: 'Praca' })).toBeTruthy()
     // The count query stores a plain number under the same prefix as the lists.
     await waitFor(() => {
@@ -107,6 +113,7 @@ describe('a card move with the list counter cached', () => {
         .getQueryCache()
         .getAll()
         .filter((query) => query.queryKey[1] === 'count')
+
       expect(counts.some((query) => typeof query.state.data === 'number')).toBe(true)
     })
 
@@ -127,18 +134,22 @@ describe('a card move in flight', () => {
       if (request.method === 'PUT' && request.url === kanbanCardPath(BOARD_TASK.id)) {
         return gate.reply
       }
+
       return base(request)
     })
+
     renderApp(boardPath())
     openCardMenu(await column('Do zrobienia'), 'Wysłać fakturę')
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Przenieś do „W toku”' }))
     await waitFor(() => {
       const doing = screen.getByRole('region', { name: 'Kolumna W toku' })
+
       expect(within(doing).getByText('Wysłać fakturę')).toBeTruthy()
     })
 
     openCardMenu(await column('W toku'), 'Wysłać fakturę')
     const next = await screen.findByRole('menuitem', { name: 'Przenieś do „Do zrobienia”' })
+
     expect(next.getAttribute('aria-disabled')).toBe('true')
     fireEvent.click(next)
     expect(cardMoves(requests)).toHaveLength(1)
@@ -156,6 +167,7 @@ describe('a card move in flight', () => {
 describe('a stale retry after a failed move', () => {
   it('clears the alert when the same card is moved again', async () => {
     const { requests } = await failFirstMove()
+
     openCardMenu(await column('Do zrobienia'), 'Wysłać fakturę')
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Przenieś do „Bez kolumny”' }))
     await waitFor(() => {
@@ -171,6 +183,7 @@ describe('a stale retry after a failed move', () => {
     const dialog = await screen.findByRole('dialog', {
       name: 'Usunąć zadanie „Wysłać fakturę”?',
     })
+
     fireEvent.click(within(dialog).getByRole('button', { name: 'Usuń' }))
     await waitFor(() => {
       expect(screen.queryByText('Nie udało się przenieść zadania.')).toBeNull()
@@ -182,16 +195,19 @@ describe('completing a card', () => {
   it('checks the card at once and offers a retry when the request fails', async () => {
     const gate = deferredReply()
     const base = boardResponder()
+
     mockApi((request) => {
       if (request.method === 'POST' && request.url === `${TASKS_PATH}/${BOARD_TASK.id}/complete`) {
         return gate.reply
       }
+
       return base(request)
     })
     renderApp(boardPath())
     const box = await screen.findByRole<HTMLInputElement>('checkbox', {
       name: 'Oznacz jako ukończone: Wysłać fakturę',
     })
+
     fireEvent.click(box)
     await waitFor(() => {
       expect(box.checked).toBe(true)
@@ -212,8 +228,10 @@ describe('reordering the columns', () => {
       if (request.method === 'PUT' && request.url === movePath) {
         return gate.reply
       }
+
       return base(request)
     })
+
     renderApp(boardPath())
     openColumnMenu(await column('W toku'), 'W toku')
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Przenieś w lewo' }))
@@ -223,6 +241,7 @@ describe('reordering the columns', () => {
 
     openColumnMenu(await column('W toku'), 'W toku')
     const left = await screen.findByRole('menuitem', { name: 'Przenieś w lewo' })
+
     expect(left.getAttribute('aria-disabled')).toBe('true')
 
     gate.release(internalFailure())

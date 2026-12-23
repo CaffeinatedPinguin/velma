@@ -59,6 +59,7 @@ export function useCreatePaymentMethod(): UseMutationResult<
   PaymentMethodRequest
 > {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: createPaymentMethod,
     onSuccess: async () => {
@@ -73,6 +74,7 @@ export function useUpdatePaymentMethod(): UseMutationResult<
   UpdateMethodInput
 > {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: updatePaymentMethod,
     onSuccess: async () => {
@@ -87,6 +89,7 @@ export function useUpdatePaymentMethod(): UseMutationResult<
 
 export function useDeletePaymentMethod(): UseMutationResult<void, Error, string> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: deletePaymentMethod,
     onSuccess: async () => {

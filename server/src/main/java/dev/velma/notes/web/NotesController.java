@@ -29,6 +29,7 @@ final class NotesController {
         var noteFilter = filter.toFilter();
         var page = notes.list(person, noteFilter, query);
         var items = page.items().stream().map(NoteResponse::from).toList();
+
         return new PageResponse<>(items, page.page(), page.size(), page.totalElements(), page.totalPages());
     }
 
@@ -40,6 +41,7 @@ final class NotesController {
         var note = notes.create(person, draft);
         var response = NoteResponse.from(note);
         var location = NotePaths.locationOf(note.id());
+
         return ResponseEntity.created(location).body(response);
     }
 

@@ -94,10 +94,12 @@ interface ServerErrorModel {
 function useServerError(fieldError: string | undefined): ServerErrorModel {
   const [previous, setPrevious] = useState(fieldError)
   const [dismissed, setDismissed] = useState<string | undefined>(undefined)
+
   if (previous !== fieldError) {
     setPrevious(fieldError)
     setDismissed(undefined)
   }
+
   return {
     shown: fieldError === dismissed ? undefined : fieldError,
     dismiss: () => {
@@ -117,6 +119,7 @@ function useDueSchedule(
     serverError.dismiss()
     setDraft(change)
   }
+
   return {
     draft,
     error: validateDueDraft(draft),
@@ -157,11 +160,14 @@ function useDueReminders(
   const add = (minutes: number): boolean => {
     if (!canAddReminder(reminders, minutes, rule)) {
       setInputError(rule === null ? t('tasks.error.invalid_reminder') : t(`tasks.error.${rule}`))
+
       return false
     }
+
     serverError.dismiss()
     setInputError(null)
     setReminders(withReminder(reminders, minutes))
+
     return true
   }
   const remove = (minutes: number): void => {
@@ -169,6 +175,7 @@ function useDueReminders(
     setInputError(null)
     setReminders(reminders.filter((value) => value !== minutes))
   }
+
   return {
     reminders,
     reminderRule: rule,
@@ -192,6 +199,7 @@ function useDueRecurrence(
 ): DueRecurrenceModel {
   const [recurrence, setRecurrence] = useState<Recurrence | null>(initial)
   const serverError = useServerError(fieldError)
+
   return {
     recurrence,
     recurrenceRule: recurrenceRuleForDue(due, recurrence),
@@ -216,9 +224,11 @@ function canConfirmOf(
   if (schedule.error !== null || schedule.fieldError !== undefined) {
     return false
   }
+
   if (reminders.reminders.length > 0 && reminders.reminderRule !== null) {
     return false
   }
+
   return (
     reminders.remindersFieldError === undefined &&
     recurrence.recurrenceRule === null &&
@@ -282,6 +292,7 @@ export function useDueDraft(options: DueDraftOptions): DueDraftModel {
     reminderState.clear()
     recurrenceState.clear()
   }
+
   return {
     ...schedule,
     ...reminderState,

@@ -20,8 +20,10 @@ function deserializeMode(value: string | undefined): ListViewMode {
   if (value === undefined) {
     return ListViewMode.LIST
   }
+
   try {
     const parsed: unknown = JSON.parse(value)
+
     return parsed === ListViewMode.KANBAN ? ListViewMode.KANBAN : ListViewMode.LIST
   } catch {
     return ListViewMode.LIST
@@ -39,5 +41,6 @@ export function useListViewMode(listId: string): ListViewPreference {
     getInitialValueInEffect: false,
     deserialize: deserializeMode,
   })
+
   return { mode, setMode }
 }

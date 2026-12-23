@@ -35,6 +35,7 @@ function isSessionProbe(query: QueryWithMeta): boolean {
   if (typeof query.meta !== 'object' || query.meta === null) {
     return false
   }
+
   return (query.meta as { readonly sessionProbe?: unknown }).sessionProbe === true
 }
 
@@ -64,16 +65,21 @@ interface SessionIdentity {
 // so the next answer is the first identity this tab learns again.
 function createSessionIdentity(onSessionEnd?: SessionEndListener): SessionIdentity {
   let personId: string | undefined
+
   return {
     noteAnswer: (data, query) => {
       if (!isMeQuery(query)) {
         return
       }
+
       const next = personIdOf(data)
+
       if (next === undefined) {
         return
       }
+
       const replaced = personId !== undefined && personId !== next
+
       personId = next
       if (replaced) {
         onSessionEnd?.(SessionEndReason.REPLACED)
@@ -122,6 +128,8 @@ export function createQueryClient(onSessionEnd?: SessionEndListener): QueryClien
       },
     },
   })
+
   client.getQueryCache().subscribe(session.forgetOnClear)
+
   return client
 }

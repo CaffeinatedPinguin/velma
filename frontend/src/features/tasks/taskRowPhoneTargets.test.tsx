@@ -22,6 +22,7 @@ const TASK = {
 function listResponder(tasks: readonly TaskResponse[] = [TASK]): ApiResponder {
   const respond = tasksResponder({ tasks, occurrences: [] })
   const lists = taskListsResponder()
+
   return (request) => (request.url.startsWith(TASKS_PATH) ? respond(request) : lists(request))
 }
 
@@ -54,6 +55,7 @@ describe('the touch drag activator name', () => {
     await renderPhone([BARE_TASK])
 
     const titles = screen.getAllByRole('button', { name: BARE_TASK.title })
+
     expect(titles).toHaveLength(1)
   })
 })
@@ -63,6 +65,7 @@ describe('the touch keyboard on a title', () => {
     await renderPhone()
 
     const title = screen.getByRole('button', { name: TASK.title })
+
     fireEvent.click(title)
     expect(await screen.findByRole('button', { name: 'Edytuj' })).toBeTruthy()
   })

@@ -22,6 +22,7 @@ interface DraftState {
 /** A field the person did not change follows the note; a changed one keeps the edit. */
 function rebase({ base, values }: DraftState, next: NoteDraftValues): DraftState {
   const untouchedTags = !isDraftDirty({ ...base, tagIds: values.tagIds }, base)
+
   return {
     base: next,
     values: {
@@ -35,9 +36,11 @@ function rebase({ base, values }: DraftState, next: NoteDraftValues): DraftState
 export function useNoteDraft(initial: NoteDraftValues): NoteDraftState {
   const [state, setState] = useState<DraftState>({ base: initial, values: initial })
   const [contentTouched, setContentTouched] = useState(false)
+
   if (isDraftDirty(initial, state.base)) {
     setState((current) => rebase(current, initial))
   }
+
   const { base, values } = state
   const errors = validateNoteDraft(values)
   const valid = errors.title === null && errors.content === null && errors.tags === null
@@ -45,6 +48,7 @@ export function useNoteDraft(initial: NoteDraftValues): NoteDraftState {
   const change = (patch: Partial<NoteDraftValues>): void => {
     setState((current) => ({ ...current, values: { ...current.values, ...patch } }))
   }
+
   return {
     values,
     dirty,

@@ -31,7 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class OccurrenceViews {
 
-    private final PaymentOccurrenceRepository occurrences;
+    private final OccurrenceLocks locks;
 
     private final PaymentServiceRepository services;
 
@@ -40,14 +40,13 @@ public class OccurrenceViews {
     /** The details of the person's occurrence, or a not-found error; {@code today} is the day in the person's zone. */
     @Transactional(readOnly = true)
     public OccurrenceDetails of(PersonId owner, UUID id, LocalDate today) {
-        PaymentOccurrenceEntity entity = occurrences
-                .findByIdAndPersonId(id, owner.value())
-                .orElseThrow(PaymentError.OCCURRENCE_NOT_FOUND::exception);
+        PaymentOccurrenceEntity entity = locks.visible(owner, id);
         UUID serviceId = entity.getServiceId();
         PaymentServiceEntity service = serviceId == null
                 ? null
                 : services.findByIdAndPersonId(serviceId, owner.value())
                         .orElseThrow(PaymentError.OCCURRENCE_NOT_FOUND::exception);
+
         return details(owner, entity, service, today);
     }
 
@@ -58,6 +57,7 @@ public class OccurrenceViews {
         if (suggestedId == null && service != null) {
             suggestedId = service.getDefaultMethodId();
         }
+
         Map<UUID, ServiceMethod> methodsById = lookups.methodsOf(owner, suggestedId, entity.getSettledMethodId());
         List<Tag> tagList = lookups.tagsOf(owner, entity);
         ServiceParts parts = ServiceParts.of(service);
@@ -68,6 +68,7 @@ public class OccurrenceViews {
         ServiceMethod suggested = pick(methodsById, suggestedId);
         ServiceMethod chosen = pick(methodsById, entity.getChosenMethodId());
         ServiceMethod settled = pick(methodsById, entity.getSettledMethodId());
+
         return new OccurrenceDetails(
                 PaymentServiceMapper.toOccurrence(entity),
                 title,
@@ -93,6 +94,7 @@ public class OccurrenceViews {
             if (service == null) {
                 return new ServiceParts(null, null, null);
             }
+
             var link = new ServiceLink(service.getId(), service.getTitle());
             return new ServiceParts(link, service.getSettleMode(), service.provider());
         }
@@ -102,6 +104,7 @@ public class OccurrenceViews {
         if (entity.getTitle() != null) {
             return entity.getTitle();
         }
+
         return service == null ? "" : service.getTitle();
     }
 

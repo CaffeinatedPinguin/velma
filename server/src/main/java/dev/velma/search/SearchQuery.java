@@ -28,9 +28,11 @@ public record SearchQuery(String text, List<String> tagNames) {
         if (raw == null) {
             return EMPTY;
         }
+
         if (raw.codePointCount(0, raw.length()) > MAX_LENGTH) {
             throw ApiException.atField(SearchError.SEARCH_QUERY_INVALID, QUERY_POINTER);
         }
+
         return parseStripped(raw.strip());
     }
 
@@ -38,6 +40,7 @@ public record SearchQuery(String text, List<String> tagNames) {
         if (stripped.isEmpty()) {
             return EMPTY;
         }
+
         List<String> tagNames = new ArrayList<>();
         StringBuilder text = new StringBuilder();
         for (String token : stripped.split("\\s+")) {
@@ -47,6 +50,7 @@ public record SearchQuery(String text, List<String> tagNames) {
                 appendText(text, token);
             }
         }
+
         return new SearchQuery(text.toString(), tagNames);
     }
 
@@ -66,6 +70,7 @@ public record SearchQuery(String text, List<String> tagNames) {
         if (!text.isEmpty()) {
             text.append(' ');
         }
+
         text.append(token);
     }
 }

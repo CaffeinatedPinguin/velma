@@ -13,6 +13,7 @@ interface NoteAttachmentsProps {
 export function NoteAttachments({ note, className, readOnly }: NoteAttachmentsProps): ReactElement {
   const { t } = useTranslation()
   const operations = useNoteAttachmentOperations(note.id)
+
   return (
     <Attachments
       operations={operations}

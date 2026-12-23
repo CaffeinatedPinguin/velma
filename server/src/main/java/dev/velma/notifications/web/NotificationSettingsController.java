@@ -29,6 +29,7 @@ final class NotificationSettingsController {
     PushoverSettingsResponse getSettings(CurrentUser user) {
         PersonId person = personIdOf(user);
         var status = settings.status(person);
+
         return PushoverSettingsResponse.from(status);
     }
 
@@ -40,6 +41,7 @@ final class NotificationSettingsController {
     PushoverSettingsResponse setPushover(@Valid @RequestBody PushoverSettingsRequest request, CurrentUser user) {
         PersonId person = personIdOf(user);
         var updated = settings.savePushover(person, request.applicationToken(), request.userKey());
+
         return PushoverSettingsResponse.from(updated);
     }
 

@@ -4,6 +4,7 @@ import dev.velma.tokens.TokenScope;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.function.Supplier;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authorization.AuthorizationDecision;
@@ -16,6 +17,7 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.stereotype.Component;
 
 /** Denies every operation not explicitly listed for READ or WRITE API tokens (ADR 0005). */
+@Slf4j
 @Component
 final class ApiTokenAuthorizationManager implements AuthorizationManager<RequestAuthorizationContext> {
 
@@ -87,6 +89,14 @@ final class ApiTokenAuthorizationManager implements AuthorizationManager<Request
         @Nullable ApiTokenPrincipal principal = principalOf(authentication);
         HttpServletRequest request = context.getRequest();
         boolean allowed = principal != null && isAllowed(principal.scope(), request);
+        if (principal != null && !allowed) {
+            log.debug(
+                    "API token {} with scope {} may not call {}.",
+                    principal.tokenId(),
+                    principal.scope(),
+                    request.getMethod());
+        }
+
         return new AuthorizationDecision(allowed);
     }
 
@@ -97,6 +107,7 @@ final class ApiTokenAuthorizationManager implements AuthorizationManager<Request
                 && authentication.getPrincipal() instanceof ApiTokenPrincipal principal) {
             result = principal;
         }
+
         return result;
     }
 
@@ -105,6 +116,7 @@ final class ApiTokenAuthorizationManager implements AuthorizationManager<Request
         boolean readMatched = READ_OPERATIONS.stream().anyMatch(matcher -> matcher.matches(request));
         boolean writeMatched =
                 scope == TokenScope.WRITE && WRITE_OPERATIONS.stream().anyMatch(matcher -> matcher.matches(request));
+
         return (readable && readMatched) || writeMatched;
     }
 

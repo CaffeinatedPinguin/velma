@@ -40,6 +40,7 @@ export function useTaskListMenuItems({
     ['archive', t('tasks.archive'), archivePending, false, actions.onArchive],
     ['delete', t('tasks.deleteList'), false, true, actions.onDelete],
   ]
+
   return entries.map(([key, label, disabled, danger, run]) => ({
     key,
     label,

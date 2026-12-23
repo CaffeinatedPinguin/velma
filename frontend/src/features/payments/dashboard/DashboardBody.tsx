@@ -25,10 +25,13 @@ interface BodyProps {
 
 function ActionNotice({ notice }: { readonly notice: Notice | null }): ReactElement | null {
   const { t } = useTranslation()
+
   if (notice === null || notice === Notice.NONE) {
     return null
   }
+
   const settled = notice === Notice.ALREADY_SETTLED
+
   return (
     <Alert
       color={settled ? 'blue' : 'red'}
@@ -47,6 +50,7 @@ function ActionNotice({ notice }: { readonly notice: Notice | null }): ReactElem
 function Rows({ data, view, today, timeZone, nav }: BodyProps): ReactElement {
   const [notice, setNotice] = useState<Notice | null>(null)
   const groups = groupRows(data.rows, view.scope === MonthScope.ALL)
+
   if (groups.length === 0 && data.projections.length === 0) {
     return data.rows.length > 0 ? (
       <DashboardDone view={view} nav={nav} />
@@ -54,6 +58,7 @@ function Rows({ data, view, today, timeZone, nav }: BodyProps): ReactElement {
       <DashboardEmpty view={view} nav={nav} />
     )
   }
+
   return (
     <>
       <ActionNotice notice={notice} />
@@ -84,6 +89,7 @@ export function DashboardBody(props: BodyProps): ReactElement {
   if (isFirstRun(props.data, hasPaymentFilters(props.view.filters))) {
     return <DashboardFirstRun nav={props.nav} />
   }
+
   return (
     <>
       <Rows {...props} />

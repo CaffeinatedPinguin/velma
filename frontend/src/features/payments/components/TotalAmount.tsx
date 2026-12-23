@@ -17,16 +17,20 @@ interface TotalAmountProps {
  */
 export function TotalAmount({ total, currency }: TotalAmountProps): ReactElement {
   const { t, i18n } = useTranslation()
+
   if (!total.hasData) {
     return <span className={styles.unknown}>{t('payments.dashboard.total.noData')}</span>
   }
+
   const text =
     total.knownCount === 0 || currency === null || currency === undefined
       ? null
       : formatMoney(total.known, currency, i18n.language)
+
   if (text === null) {
     return <span className={styles.unknown}>{t('payments.shared.amountUnknown')}</span>
   }
+
   return (
     <span className={styles.amount}>
       {text}

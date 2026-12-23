@@ -49,10 +49,13 @@ async function openMoveDialog(title: string): Promise<HTMLElement> {
   await findNoteEditor(title)
   const menus = screen.getAllByRole('button', { name: `Akcje notatki „${title}”` })
   const menu = menus[menus.length - 1]
+
   if (menu !== undefined) {
     fireEvent.click(menu)
   }
+
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Przenieś do…' }))
+
   return screen.findByRole('dialog', { name: 'Przenieś notatkę' })
 }
 
@@ -70,9 +73,11 @@ function withOverride(
 describe('creating from the list manager', () => {
   it('defaults the note to the Inbox instead of the lists segment', async () => {
     const requests = mockApi(createNotesApi().respond)
+
     renderApp('/notes/lists')
     await screen.findByRole('heading', { level: 1, name: 'Moje listy' })
     const header = await screen.findByRole('banner')
+
     fireEvent.click(within(header).getByRole('button', { name: 'Dodaj' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: /Nowa notatka/ }))
     fireEvent.change(await screen.findByRole('textbox', { name: 'Treść' }), {
@@ -85,6 +90,7 @@ describe('creating from the list manager', () => {
       ).toBe(true)
     })
     const post = requests.find((request) => request.method === 'POST' && request.url === NOTES_PATH)
+
     expect(jsonBody(post).listId).toBeNull()
   })
 })
@@ -92,6 +98,7 @@ describe('creating from the list manager', () => {
 describe('a missing note list address', () => {
   it('shows the not-found state', async () => {
     const requests = mockApi(createNotesApi().respond)
+
     renderApp(`/notes/${MISSING_NOTE_LIST_ID}`)
     expect(await screen.findByRole('heading', { level: 1, name: 'Nie znaleziono' })).toBeTruthy()
     expect(requests.some((request) => request.url === NOTES_PATH)).toBe(false)
@@ -108,6 +115,7 @@ describe('deleting the active note list', () => {
     openListMenu('Dom')
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Usuń listę' }))
     const dialog = await screen.findByRole('dialog', { name: 'Usunąć listę „Dom”?' })
+
     fireEvent.click(within(dialog).getByRole('button', { name: 'Usuń listę' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Wszystkie notatki' })).toBeTruthy()
   })
@@ -120,15 +128,19 @@ describe('moving a note to a deleted list', () => {
       withOverride(api.respond, (request) => {
         if (request.method === 'PUT' && request.url === `${NOTES_PATH}/${NOTE_1_ID}/list`) {
           api.state.lists = api.state.lists.filter((list) => list.id !== NOTE_LIST_HOME_ID)
+
           return errorReply(404, 'note_list_not_found')
         }
+
         return null
       }),
     )
+
     renderApp(`/notes/${NOTE_LIST_WORK_ID}`)
     await screen.findByRole('heading', { level: 1, name: 'Praca' })
     const dialog = await openMoveDialog('Plan na kwartał')
     const target = within(dialog).getByRole('button', { name: 'Dom' })
+
     act(() => {
       target.click()
       target.click()
@@ -156,14 +168,18 @@ describe('moving a note that was archived', () => {
           api.state.notes = api.state.notes.map((note) =>
             note.id === NOTE_1_ID ? { ...note, archived: true } : note,
           )
+
           return errorReply(409, 'note_archived')
         }
+
         return null
       }),
     )
+
     renderApp(`/notes/${NOTE_LIST_WORK_ID}`)
     await screen.findByRole('heading', { level: 1, name: 'Praca' })
     const dialog = await openMoveDialog('Plan na kwartał')
+
     fireEvent.click(within(dialog).getByRole('button', { name: 'Skrzynka' }))
     expect(
       await within(dialog).findByText('Notatka jest zarchiwizowana. Przywróć ją, aby ją zmienić.'),
@@ -181,12 +197,15 @@ describe('moving a note that was archived', () => {
 describe('a double list create', () => {
   it('sends one create request for two quick clicks', async () => {
     const requests = mockApi(createNotesApi().respond)
+
     renderApp('/notes/lists')
     await screen.findByRole('heading', { level: 1, name: 'Moje listy' })
     fireEvent.click(screen.getByRole('button', { name: 'Nowa lista' }))
     const dialog = await screen.findByRole('dialog', { name: 'Nowa lista' })
+
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Nowa lista test' } })
     const create = within(dialog).getByRole<HTMLButtonElement>('button', { name: 'Utwórz' })
+
     act(() => {
       create.click()
       create.click()
@@ -200,6 +219,7 @@ describe('a double list create', () => {
 describe('a double list delete', () => {
   it('sends one delete request for two quick clicks on an empty list', async () => {
     const requests = mockApi(createNotesApi().respond)
+
     renderApp('/notes/lists')
     await screen.findByRole('heading', { level: 1, name: 'Moje listy' })
     await within(card()).findByText('Dom')
@@ -207,6 +227,7 @@ describe('a double list delete', () => {
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Usuń listę' }))
     const dialog = await screen.findByRole('dialog', { name: 'Usunąć listę „Dom”?' })
     const confirm = within(dialog).getByRole<HTMLButtonElement>('button', { name: 'Usuń listę' })
+
     act(() => {
       confirm.click()
       confirm.click()
@@ -229,11 +250,14 @@ describe('the order after a failed move', () => {
           fail
         ) {
           fail = false
+
           return errorReply(500, 'internal_error')
         }
+
         return null
       }),
     )
+
     renderApp('/notes/lists')
     await screen.findByRole('heading', { level: 1, name: 'Moje listy' })
     await within(card()).findByText('Dom')

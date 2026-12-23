@@ -22,6 +22,7 @@ function handleKeyDown(
     event.preventDefault()
     onEnter()
   }
+
   if (event.key === 'Escape') {
     event.preventDefault()
     onEscape()
@@ -30,6 +31,7 @@ function handleKeyDown(
 
 function ClearButton({ onClear }: { readonly onClear: () => void }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <button
       type="button"
@@ -51,6 +53,7 @@ export function SearchInput({
 }: SearchInputProps): ReactElement {
   const { t } = useTranslation()
   const label = t('search.label')
+
   return (
     <div className={styles.searchField}>
       <IconSearch className={styles.icon} aria-hidden />

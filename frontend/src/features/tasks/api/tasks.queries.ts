@@ -175,6 +175,7 @@ function withOccurrenceStatus(
 
 export function useCreateTask(): UseMutationResult<CreateTaskResponse, Error, CreateTaskRequest> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: createTask,
     onSuccess: () => invalidateTasks(queryClient),
@@ -183,6 +184,7 @@ export function useCreateTask(): UseMutationResult<CreateTaskResponse, Error, Cr
 
 export function useUpdateTask(): UseMutationResult<UpdateTaskResponse, Error, UpdateTaskInput> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: updateTask,
     // Do not await the refetch: the caller writes the cache and closes the editor (spec 4).
@@ -201,6 +203,7 @@ export function useToggleTaskCompletion(): UseMutationResult<
   TaskCompletionContext
 > {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: (input) =>
       input.completed ? completeTask(input.task.id) : reopenTask(input.task.id),
@@ -208,9 +211,11 @@ export function useToggleTaskCompletion(): UseMutationResult<
       await queryClient.cancelQueries({ queryKey: taskListsQueryKey })
       const previous = queryClient.getQueriesData<TaskResponse[]>({ queryKey: taskListsQueryKey })
       const completedAt = input.completed ? new Date().toISOString() : null
+
       queryClient.setQueriesData<TaskResponse[]>({ queryKey: taskListsQueryKey }, (tasks) =>
         tasks === undefined ? tasks : withCompletedAt(tasks, input.task.id, completedAt),
       )
+
       return { previous }
     },
     onError: (_error, _input, context) => {
@@ -225,9 +230,11 @@ export function useToggleTaskCompletion(): UseMutationResult<
 function toggleOccurrenceRequest(input: OccurrenceStatusInput): Promise<OccurrenceMutationResult> {
   const { taskId, date } = input.occurrence
   const statusInput: OccurrenceInput = { taskId, date }
+
   if (input.status === OccurrenceStatus.OPEN) {
     return clearTaskOccurrenceStatus(statusInput).then(() => undefined)
   }
+
   return setTaskOccurrenceStatus({ ...statusInput, status: input.status })
 }
 
@@ -239,6 +246,7 @@ async function optimisticOccurrence(
   const previous = queryClient.getQueriesData<TaskOccurrenceResponse[]>({
     queryKey: occurrencesPrefix,
   })
+
   queryClient.setQueriesData<TaskOccurrenceResponse[]>(
     { queryKey: occurrencesPrefix },
     (occurrences) =>
@@ -251,6 +259,7 @@ async function optimisticOccurrence(
             input.status,
           ),
   )
+
   return { previous }
 }
 
@@ -262,6 +271,7 @@ export function useToggleTaskOccurrence(): UseMutationResult<
   OccurrenceContext
 > {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: toggleOccurrenceRequest,
     onMutate: (input) => optimisticOccurrence(queryClient, input),
@@ -283,9 +293,11 @@ export function useMoveTasksToToday(
   today: string,
 ): UseMutationResult<MoveTasksResult, Error, readonly TaskResponse[]> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: async (tasks) => {
       const failed: TaskResponse[] = []
+
       for (const task of tasks) {
         try {
           await updateTask({ id: task.id, request: moveTaskToToday(task, today) })
@@ -293,6 +305,7 @@ export function useMoveTasksToToday(
           failed.push(task)
         }
       }
+
       return { failed }
     },
     onSettled: () => invalidateTasks(queryClient),

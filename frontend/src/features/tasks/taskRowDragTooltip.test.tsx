@@ -30,6 +30,7 @@ const SECOND = {
 function listResponder(): ApiResponder {
   const respond = tasksResponder({ tasks: [FIRST, SECOND], occurrences: [] })
   const lists = taskListsResponder()
+
   return (request) => (request.url.startsWith(TASKS_PATH) ? respond(request) : lists(request))
 }
 
@@ -41,6 +42,7 @@ describe('the handle tooltip', () => {
     await screen.findByRole('region', { name: 'Otwarte' })
     stubRowRects()
     const handleName = 'Przeciągnij zadanie „Pierwsze”'
+
     fireEvent.focus(screen.getByRole('button', { name: handleName }))
     expect(await screen.findByRole('tooltip')).toBeTruthy()
 

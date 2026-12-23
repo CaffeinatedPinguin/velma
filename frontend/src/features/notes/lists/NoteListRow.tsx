@@ -27,6 +27,7 @@ function DesktopRow(props: NoteListRowProps): ReactElement {
   const { t } = useTranslation()
   const { rowRef, activatorRef, activatorAttributes, activatorListeners, style, dragging } =
     useNoteListSortable(props.list.id, props.movePending)
+
   return (
     <li
       ref={rowRef}
@@ -52,6 +53,7 @@ function DesktopRow(props: NoteListRowProps): ReactElement {
 function TouchRow(props: NoteListRowProps): ReactElement {
   const { rowRef, activatorRef, activatorAttributes, activatorListeners, style, dragging } =
     useNoteListSortable(props.list.id, props.movePending)
+
   return (
     <li
       ref={rowRef}

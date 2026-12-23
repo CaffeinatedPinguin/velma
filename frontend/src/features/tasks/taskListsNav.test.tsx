@@ -13,8 +13,10 @@ describe('the new list entry in the navigation', () => {
     const { router } = renderApp('/')
 
     const nav = await screen.findByRole('navigation', { name: 'Moje listy' })
+
     fireEvent.click(within(nav).getByRole('link', { name: 'Nowa lista' }))
     const dialog = await screen.findByRole('dialog', { name: 'Nowa lista' })
+
     expect(router.state.location.pathname).toBe('/lists')
     expect(router.state.location.search).toEqual({ new: '1' })
 
@@ -34,6 +36,7 @@ describe('the new list search', () => {
     const { router } = renderApp('/lists')
 
     const nav = await screen.findByRole('navigation', { name: 'Moje listy' })
+
     fireEvent.click(within(nav).getByRole('link', { name: 'Nowa lista' }))
     await screen.findByRole('dialog', { name: 'Nowa lista' })
     expect(router.state.location.search).toEqual({ new: '1' })
@@ -52,6 +55,7 @@ describe('the new list search removal', () => {
   it('closes the navigation editor when the page loses the search request', async () => {
     mockApi(taskListsResponder())
     const { router } = renderApp('/lists?new=1')
+
     await screen.findByRole('dialog', { name: 'Nowa lista' })
 
     await act(async () => {

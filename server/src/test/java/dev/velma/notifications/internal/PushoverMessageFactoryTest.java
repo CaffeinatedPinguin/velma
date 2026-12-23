@@ -62,6 +62,7 @@ class PushoverMessageFactoryTest {
         source.setBasename("messages");
         source.setDefaultEncoding(StandardCharsets.UTF_8.name());
         source.setFallbackToSystemLocale(false);
+
         return new PushoverMessageFactory(source, profiles, new PublicUrl("https://app.example.test"));
     }
 }

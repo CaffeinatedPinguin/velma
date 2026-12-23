@@ -29,6 +29,7 @@ export function inclusiveLastDay(endDateExclusive: string): string {
 
 export function dateAndTime(value: string): { readonly date: string; readonly time: string } {
   const [date = '', time = ''] = value.split(LOCAL_DATE_TIME_SEPARATOR)
+
   return { date, time: time.slice(0, LOCAL_TIME_FORMAT.length) }
 }
 
@@ -36,6 +37,7 @@ export function dueDraftFromValue(value: TaskDueValue): DueDraft {
   if (value === null) {
     return EMPTY_DUE_DRAFT
   }
+
   switch (value.kind) {
     case TaskDueKind.SINGLE_DAY:
       return { ...EMPTY_DUE_DRAFT, startDate: value.startDate }
@@ -47,11 +49,14 @@ export function dueDraftFromValue(value: TaskDueValue): DueDraft {
       }
     case TaskDueKind.POINT: {
       const start = dateAndTime(value.startAt)
+
       return { ...EMPTY_DUE_DRAFT, startDate: start.date, startTime: start.time }
     }
+
     case TaskDueKind.TIME_RANGE: {
       const start = dateAndTime(value.startAt)
       const end = dateAndTime(value.endAt)
+
       return {
         ...EMPTY_DUE_DRAFT,
         startDate: start.date,
@@ -71,20 +76,25 @@ export function dueValueFromDraft(draft: DueDraft): TaskDueValue {
   if (draft.startDate === null) {
     return null
   }
+
   if (draft.startTime === null) {
     if (draft.endDate === null) {
       return { kind: TaskDueKind.SINGLE_DAY, startDate: draft.startDate }
     }
+
     return {
       kind: TaskDueKind.DAY_RANGE,
       startDate: draft.startDate,
       endDateExclusive: exclusiveEnd(draft.endDate),
     }
   }
+
   const startAt = localDateTime(draft.startDate, draft.startTime)
+
   if (draft.endTime === null) {
     return { kind: TaskDueKind.POINT, startAt }
   }
+
   return {
     kind: TaskDueKind.TIME_RANGE,
     startAt,
@@ -96,6 +106,7 @@ function missingStartError(draft: DueDraft): DueError | null {
   if (draft.startTime !== null || draft.endTime !== null) {
     return DueError.DATE_REQUIRED_FOR_TIME
   }
+
   return draft.endDate === null ? null : DueError.START_REQUIRED
 }
 
@@ -103,6 +114,7 @@ function allDayError(draft: DueDraft, startDate: string): DueError | null {
   if (draft.endTime !== null) {
     return DueError.START_REQUIRED
   }
+
   return draft.endDate !== null && draft.endDate < startDate ? DueError.END_BEFORE_START : null
 }
 
@@ -110,7 +122,9 @@ function timedError(draft: DueDraft, startDate: string, startTime: string): DueE
   if (draft.endTime === null) {
     return draft.endDate !== null && draft.endDate !== startDate ? DueError.END_TIME_REQUIRED : null
   }
+
   const endAt = localDateTime(draft.endDate ?? startDate, draft.endTime)
+
   return endAt <= localDateTime(startDate, startTime) ? DueError.END_BEFORE_START : null
 }
 
@@ -119,6 +133,7 @@ export function validateDueDraft(draft: DueDraft): DueError | null {
   if (draft.startDate === null) {
     return missingStartError(draft)
   }
+
   return draft.startTime === null
     ? allDayError(draft, draft.startDate)
     : timedError(draft, draft.startDate, draft.startTime)
@@ -126,6 +141,7 @@ export function validateDueDraft(draft: DueDraft): DueError | null {
 
 export function isDueDraftDirty(draft: DueDraft, value: TaskDueValue): boolean {
   const initial = dueDraftFromValue(value)
+
   return (
     draft.startDate !== initial.startDate ||
     draft.endDate !== initial.endDate ||
@@ -159,5 +175,6 @@ export function setAllDayInDraft(draft: DueDraft, allDay: boolean): DueDraft {
   if (allDay) {
     return { ...draft, startTime: null, endTime: null }
   }
+
   return { ...draft, startTime: draft.startTime ?? DEFAULT_START_TIME }
 }

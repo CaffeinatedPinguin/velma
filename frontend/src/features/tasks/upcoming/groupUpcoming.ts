@@ -24,15 +24,18 @@ function isInWindow(date: string, window: TaskDueWindow): boolean {
 function taskDays(tasks: readonly TaskResponse[], window: TaskDueWindow): TaskDay[] {
   return tasks.flatMap((task) => {
     const date = task.dueDay
+
     return date === undefined || date === null || !isInWindow(date, window) ? [] : [{ date, task }]
   })
 }
 
 function datesOf(taskItems: readonly TaskDay[], items: readonly OccurrenceItem[]): string[] {
   const dates = new Set(taskItems.map((item) => item.date))
+
   for (const item of items) {
     dates.add(item.occurrence.date)
   }
+
   return [...dates].sort()
 }
 
@@ -43,6 +46,7 @@ function dayOf(
 ): UpcomingDay {
   const tasks = taskItems.filter((item) => item.date === date).map((item) => item.task)
   const occurrences = items.filter((item) => item.occurrence.date === date)
+
   return {
     date,
     tasks,
@@ -62,5 +66,6 @@ export function groupUpcoming(
   const items = pairOccurrences(occurrences, openTasks).filter((item) =>
     isInWindow(item.occurrence.date, window),
   )
+
   return datesOf(taskItems, items).map((date) => dayOf(date, taskItems, items))
 }

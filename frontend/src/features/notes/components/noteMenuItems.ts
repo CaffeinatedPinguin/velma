@@ -10,6 +10,7 @@ function menuItem(key: string, label: string, danger: boolean, run: () => void):
 
 export function useNoteMenuItems(note: NoteResponse, actions: NoteActions): NoteMenuItem[] {
   const { t } = useTranslation()
+
   if (note.archived) {
     return [
       menuItem('restore', t('notes.actions.restore'), false, () => {
@@ -20,7 +21,9 @@ export function useNoteMenuItems(note: NoteResponse, actions: NoteActions): Note
       }),
     ]
   }
+
   const pinLabel = note.pinned ? t('notes.actions.unpin') : t('notes.actions.pin')
+
   return [
     menuItem('pin', pinLabel, false, () => {
       actions.onPatch(note, NoteFlag.PINNED, !note.pinned)

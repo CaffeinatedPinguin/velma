@@ -26,13 +26,17 @@ function useTaskListSaveError(
     saveError,
     handleError: (error) => {
       const exception = applyApiException(form, error)
+
       if (exception === null) {
         return
       }
+
       if (isNotFoundException(exception)) {
         onMissing()
+
         return
       }
+
       setSaveError(t('tasks.saveError'))
     },
     clearError: () => {
@@ -66,12 +70,16 @@ function useSaveTaskList(
     if (submitting) {
       return
     }
+
     clearError()
     const request: TaskListRequest = { name: normalizeTaskListName(values.name) }
+
     if (list === null) {
       createList.mutate(request, { onSuccess: onClose, onError: handleError })
+
       return
     }
+
     updateList.mutate({ id: list.id, request }, { onSuccess: onClose, onError: handleError })
   })
 
@@ -99,8 +107,10 @@ function useDiscardConfirmation(
     requestClose: () => {
       if (form.isDirty()) {
         setDiscardOpened(true)
+
         return
       }
+
       onClose()
     },
     dismissDiscard: () => {

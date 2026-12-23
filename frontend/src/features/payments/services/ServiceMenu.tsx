@@ -27,6 +27,7 @@ const Action = {
   END: 'end',
   DELETE: 'delete',
 } as const
+
 type Action = (typeof Action)[keyof typeof Action]
 
 interface MenuProps {
@@ -41,19 +42,25 @@ interface MenuProps {
 function allowedActions(service: PaymentServiceResponse): readonly Action[] {
   const ended = isEnded(service.state)
   const actions: Action[] = []
+
   if (!ended) {
     actions.push(Action.ADD_PAYMENT)
   }
+
   if (canRenew(service)) {
     actions.push(Action.RENEW)
   }
+
   if (!ended && service.autoRenew) {
     actions.push(Action.CANCEL_RENEWAL)
   }
+
   if (!ended) {
     actions.push(Action.END)
   }
+
   actions.push(Action.DELETE)
+
   return actions
 }
 
@@ -94,6 +101,7 @@ function DeleteAction({ service, nav, onClose }: DialogProps): ReactElement {
 
 function ActionDialog(props: DialogProps & { readonly action: Action }): ReactElement | null {
   const { service, today, onClose } = props
+
   switch (props.action) {
     case Action.ADD_PAYMENT:
       return null
@@ -125,10 +133,12 @@ function MenuItems({
   readonly onPick: (action: Action) => void
 }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Menu.Dropdown>
       {allowedActions(service).map((item) => {
         const Icon = ICONS[item]
+
         return (
           <Menu.Item
             key={item}
@@ -150,6 +160,7 @@ function MenuItems({
 export function ServiceMenu({ service, today, nav, onAddPayment }: MenuProps): ReactElement {
   const { t } = useTranslation()
   const [action, setAction] = useState<Action | null>(null)
+
   return (
     <>
       <Menu position="bottom-end" withinPortal>

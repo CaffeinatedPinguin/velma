@@ -45,9 +45,11 @@ class WindowRateLimiterTest {
         MutableClock clock = new MutableClock(BASE);
         WindowRateLimiter limiter =
                 new WindowRateLimiter(clock, new TokenRateLimitProperties(1, Duration.ofSeconds(30)));
+
         for (int index = 0; index < 1_000; index++) {
             assertThat(limiter.tryAcquire("expired-" + index)).isEmpty();
         }
+
         clock.set(BASE.plusSeconds(30));
 
         // when

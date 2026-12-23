@@ -26,6 +26,7 @@ final class SearchController {
         log.debug("Searching {} for person {}.", SearchPaths.searchPath(), person);
         SearchQuery query = SearchQuery.parse(request.q());
         var scope = request.toScope();
+
         return SearchResponse.from(search.search(person, query, scope));
     }
 }

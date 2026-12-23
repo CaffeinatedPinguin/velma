@@ -24,6 +24,7 @@ interface InspectorTabsProps {
 
 function TabLabel({ tab }: { readonly tab: InspectorTab }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <span className={styles.tabLabel}>
       {tab.hasError === true ? <IconAlertCircle size="1rem" aria-hidden /> : null}

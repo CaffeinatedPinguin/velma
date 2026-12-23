@@ -76,6 +76,7 @@ public sealed interface TaskSchedule
         } else {
             schedule = new Span(fields.startAt(), fields.endAt(), zone);
         }
+
         return schedule;
     }
 
@@ -86,9 +87,11 @@ public sealed interface TaskSchedule
             String field = fields.startAt() != null ? "startAt" : "endAt";
             throw invalid(TaskError.INVALID_SCHEDULE, field);
         }
+
         if (fields.endDateExclusive() != null && fields.startDate() == null) {
             throw invalid(TaskError.INVALID_SCHEDULE, "endDateExclusive");
         }
+
         if (fields.endAt() != null && fields.startAt() == null) {
             throw invalid(TaskError.INVALID_SCHEDULE, "endAt");
         }
@@ -98,6 +101,7 @@ public sealed interface TaskSchedule
         if (isGap(fields.startAt(), zone)) {
             throw invalid(TaskError.INVALID_SCHEDULE, "startAt");
         }
+
         if (isGap(fields.endAt(), zone)) {
             throw invalid(TaskError.INVALID_SCHEDULE, "endAt");
         }

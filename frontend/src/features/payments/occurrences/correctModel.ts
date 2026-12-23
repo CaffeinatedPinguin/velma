@@ -45,6 +45,7 @@ export function validateCorrection(
   occurrence: PaymentOccurrence,
 ): CorrectErrors {
   const missing = occurrence.status === PaymentStatus.PAID_MANUAL && draft.amount.trim() === ''
+
   return {
     amount: missing ? 'required' : amountFormatError(draft.amount),
     currency: currencyError(draft.currency),
@@ -59,6 +60,7 @@ export function isCorrectionValid(errors: CorrectErrors): boolean {
 /** Every field is replaced: an empty amount is unknown, an empty date waits for an invoice. */
 export function toCorrectRequest(draft: CorrectDraft): CorrectPaymentOccurrenceRequest {
   const parsed = parseAmountInput(draft.amount)
+
   return {
     amount: parsed.kind === AmountParseKind.VALID ? Number(parsed.value) : null,
     ...(draft.currency === '' ? {} : { currency: draft.currency }),

@@ -40,10 +40,12 @@ public enum Recurrence {
             log.debug("Rejected the recurrence {}: {}.", this, TaskError.RECURRENCE_REQUIRES_SCHEDULE);
             throw ApiException.atField(TaskError.RECURRENCE_REQUIRES_SCHEDULE, "/recurrence");
         }
+
         if (isMultiDay(schedule)) {
             log.debug("Rejected the recurrence {}: {}.", this, TaskError.RECURRENCE_NOT_ALLOWED_FOR_MULTI_DAY_RANGE);
             throw ApiException.atField(TaskError.RECURRENCE_NOT_ALLOWED_FOR_MULTI_DAY_RANGE, "/recurrence");
         }
+
         LocalDate anchor = TaskSchedule.anchorOf(schedule).orElseThrow();
         if (this == WEEKDAYS && !isWeekday(anchor)) {
             log.debug("Rejected the recurrence {}: {}.", this, TaskError.RECURRENCE_WEEKDAYS_ANCHOR_INVALID);
@@ -67,12 +69,14 @@ public enum Recurrence {
         if (to.isBefore(from) || to.isBefore(anchor)) {
             return List.of();
         }
+
         LocalDate current = firstOnOrAfter(anchor, latest(from, anchor));
         List<LocalDate> dates = new ArrayList<>();
         while (!current.isAfter(to)) {
             dates.add(current);
             current = firstOnOrAfter(anchor, current.plusDays(1));
         }
+
         return List.copyOf(dates);
     }
 
@@ -85,6 +89,7 @@ public enum Recurrence {
         Objects.requireNonNull(anchor, "anchor");
         Objects.requireNonNull(date, "date");
         requireWeekdayAnchor(anchor);
+
         return !date.isBefore(anchor) && firstOnOrAfter(anchor, date).equals(date);
     }
 
@@ -102,6 +107,7 @@ public enum Recurrence {
         if (endDateExclusive == null) {
             return false;
         }
+
         LocalDate firstDayAfterTheRange = allDay.startDate().plusDays(1);
         return endDateExclusive.isAfter(firstDayAfterTheRange);
     }
@@ -109,6 +115,7 @@ public enum Recurrence {
     private static boolean isMultiDay(TaskSchedule.Span span) {
         LocalDate startDate = span.startAt().toLocalDate();
         LocalDate endDate = span.endAt().toLocalDate();
+
         return !startDate.equals(endDate);
     }
 
@@ -134,6 +141,7 @@ public enum Recurrence {
         if (candidate.isBefore(target)) {
             return anchor.plus(steps + 1, unit);
         }
+
         return candidate;
     }
 

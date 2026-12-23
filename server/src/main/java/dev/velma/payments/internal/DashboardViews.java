@@ -57,13 +57,16 @@ public class DashboardViews {
         List<MonthProjections.Plan> plans = projections.plan(query, context);
         List<PaymentServiceEntity> projected =
                 plans.stream().map(MonthProjections.Plan::getService).toList();
+
         DisplayData display = lookups.load(owner, context, listed, projected);
         List<Dashboard.Row> rows = listed.stream()
                 .map(entry -> MonthRows.row(entry, context, display, today))
                 .toList();
+
         List<Dashboard.Projection> virtual = plans.stream()
                 .map(plan -> MonthProjections.projection(plan, context, display, today))
                 .toList();
+
         List<Dashboard.MonthHistory> previous = history.of(occurrenceFilter, month);
         return new Dashboard(
                 today,
@@ -81,6 +84,7 @@ public class DashboardViews {
     ReadContext context(PersonId owner, PaymentFilter filter) {
         var serviceRows = services.findAllByPersonId(owner.value());
         var assignments = serviceTags.findAllByPersonId(owner.value());
+
         return new ReadContext(owner, filter, serviceRows, assignments);
     }
 }

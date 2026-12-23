@@ -37,18 +37,22 @@ function statusOf(
   if (login.isPending || login.isSuccess) {
     return LoginStatus.SUBMITTING
   }
+
   // An elapsed countdown returns the screen to the empty form.
   if (login.isError && retryAfterOf(login.error) === undefined) {
     return isUnauthorizedException(login.error)
       ? LoginStatus.INVALID_CREDENTIALS
       : LoginStatus.LOGIN_ERROR
   }
+
   if (providerError === true) {
     return LoginStatus.OIDC_ERROR
   }
+
   if (expired === true) {
     return LoginStatus.SESSION_EXPIRED
   }
+
   return LoginStatus.IDLE
 }
 
@@ -58,6 +62,7 @@ const SIGNED_OUT_PATHS: readonly string[] = [RoutePath.LOGIN, RoutePath.LOGGED_O
 function safeTarget(redirectTo?: string): string {
   const target = redirectTo === undefined ? SAFE_REDIRECT : sanitizeInternalRedirect(redirectTo)
   const path = target.split(/[?#]/u)[0] ?? target
+
   return SIGNED_OUT_PATHS.includes(path) ? SAFE_REDIRECT : target
 }
 
@@ -89,6 +94,7 @@ export function LoginScreen({
 
   function handleOidc(): void {
     const redirect = encodeURIComponent(safeTarget(target))
+
     leaveApp(`${OIDC_AUTHORIZATION_PATH}?redirectTo=${redirect}`)
   }
 

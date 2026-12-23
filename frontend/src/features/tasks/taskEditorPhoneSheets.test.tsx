@@ -13,7 +13,9 @@ setUpTaskScreens()
 async function openPhoneProperties(): Promise<ApiRequest[]> {
   viewport(PHONE_WIDTH)
   const requests = await openEditor()
+
   fireEvent.click(screen.getByRole('button', { name: 'Wszystkie właściwości' }))
+
   return requests
 }
 
@@ -22,14 +24,17 @@ async function saveChanges(requests: readonly ApiRequest[]): Promise<Record<stri
   await waitFor(() => {
     expect(findPut(requests)).toBeDefined()
   })
+
   return sentPutBody(requests)
 }
 
 describe('the phone list sheet', () => {
   it('sends the chosen list, clears the column and closes the sheet', async () => {
     const requests = await openPhoneProperties()
+
     fireEvent.click(await screen.findByRole('button', { name: 'Lista Praca' }))
     const sheet = await screen.findByRole('dialog', { name: 'Lista' })
+
     expect(within(sheet).queryByRole('combobox')).toBeNull()
     fireEvent.click(within(sheet).getByRole('radio', { name: 'Dom' }))
     await waitFor(() => {
@@ -46,6 +51,7 @@ describe('the phone list sheet', () => {
     await openPhoneProperties()
     fireEvent.click(await screen.findByRole('button', { name: 'Lista Praca' }))
     const sheet = await screen.findByRole('dialog', { name: 'Lista' })
+
     fireEvent.click(within(sheet).getByText('Praca'))
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull()
@@ -56,8 +62,10 @@ describe('the phone list sheet', () => {
 describe('the phone tags sheet', () => {
   it('sends the chosen tags and keeps the sheet open', async () => {
     const requests = await openPhoneProperties()
+
     fireEvent.click(await screen.findByRole('button', { name: 'Tagi Dom' }))
     const sheet = await screen.findByRole('dialog', { name: 'Tagi' })
+
     expect(within(sheet).queryByRole('combobox')).toBeNull()
     fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Finanse' }))
     fireEvent.click(within(sheet).getByRole('button', { name: 'Zamknij' }))
@@ -66,6 +74,7 @@ describe('the phone tags sheet', () => {
     })
 
     const body = await saveChanges(requests)
+
     expect(body.tagIds).toEqual([TAG_HOME.id, TAG_FINANCE.id])
   })
 })

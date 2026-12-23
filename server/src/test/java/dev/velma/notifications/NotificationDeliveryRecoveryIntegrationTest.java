@@ -48,6 +48,7 @@ class NotificationDeliveryRecoveryIntegrationTest extends PostgresIntegrationTes
                 .param("http://example.com/broken")
                 .param("broken")
                 .update();
+
         // when
         bean(NotificationDeliveryTask.class).run();
         // then

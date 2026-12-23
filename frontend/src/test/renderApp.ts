@@ -21,6 +21,7 @@ export interface RenderAppOptions {
 
 export function renderApp(path = '/', options: RenderAppOptions = {}): RenderedApp {
   const { queryClient, router } = createApp(createMemoryHistory({ initialEntries: [path] }))
+
   options.beforeRender?.(router)
   const app = createElement(MantineProvider, {
     // Mantine disables transitions and portals in the test environment; jsdom
@@ -33,5 +34,6 @@ export function renderApp(path = '/', options: RenderAppOptions = {}): RenderedA
     ),
   })
   const result = render(app)
+
   return { ...result, queryClient, router }
 }

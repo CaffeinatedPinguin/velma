@@ -39,13 +39,16 @@ afterEach(() => {
 
 async function openMenu(options = {}): Promise<Awaited<ReturnType<typeof openServices>>> {
   const opened = await openServices({ services: [POWER], ...options }, DETAIL, 'Prąd')
+
   await screen.findByRole('region', { name: 'Prąd' })
   fireEvent.click(screen.getByRole('button', { name: /^Więcej: odnów/ }))
+
   return opened
 }
 
 async function choose(name: string): Promise<HTMLElement> {
   fireEvent.click(await screen.findByRole('menuitem', { name }))
+
   return screen.findByRole('dialog')
 }
 
@@ -58,6 +61,7 @@ async function openChange(allowed: string): Promise<Awaited<ReturnType<typeof op
       onRequest: (request) => {
         const refused =
           request.url === schedulePath(POWER.id) && jsonBody(request).startsOn !== allowed
+
         return refused
           ? {
               status: 409,
@@ -75,16 +79,20 @@ async function openChange(allowed: string): Promise<Awaited<ReturnType<typeof op
     `${DETAIL}/edit`,
     'Edytuj usługę',
   )
+
   await screen.findByRole('region', { name: 'Edytuj usługę' })
+
   return opened
 }
 
 describe('the schedule change', () => {
   it('is its own action in the form, and a plain save never sends the rhythm', async () => {
     const { requests } = await openChange(ALLOWED)
+
     change('Nazwa', 'Prąd 2')
     click('Zapisz')
     const body = (await sent(requests, 'PUT', servicePath(POWER.id))) as Record<string, unknown>
+
     expect(body).not.toHaveProperty('schedule')
     expect(body.title).toBe('Prąd 2')
     expect(requests.some((request) => request.url === schedulePath(POWER.id))).toBe(false)
@@ -94,8 +102,10 @@ describe('the schedule change', () => {
 describe('the refused schedule change', () => {
   it('on 409 shows the allowed date and offers it, then changes the rhythm', async () => {
     const { requests } = await openChange(ALLOWED)
+
     click('Zmień rytm')
     const dialog = await screen.findByRole('dialog')
+
     change('Co', '2', dialog)
     change('Nowy rytm od', '2026-12-30', dialog)
     click('Zmień rytm', dialog)
@@ -112,6 +122,7 @@ describe('the refused schedule change', () => {
     const bodies = requests
       .filter((request) => request.url === schedulePath(POWER.id))
       .map((request) => jsonBody(request))
+
     expect(bodies).toHaveLength(2)
     expect(bodies[1]).toEqual({
       interval: 2,
@@ -126,6 +137,7 @@ describe('the renewal', () => {
   it('creates a new service prefilled from the old one and opens it', async () => {
     const { requests } = await openMenu()
     const dialog = await choose('Odnów usługę')
+
     expect(valueOf('Pierwszy termin nowej')).toBe('2026-12-28')
     change('Pierwszy termin nowej', '2027-01-10', dialog)
     click('Odnów', dialog)
@@ -151,6 +163,7 @@ describe('the renewal of a service with a retired method', () => {
     const retired = { id: 'old', name: 'Stary bank', retired: true, type: 'BANK_ACCOUNT' } as const
     const { requests } = await openMenu({ services: [service({ method: retired })] })
     const dialog = await choose('Odnów usługę')
+
     expect(within(dialog).getByRole('note').textContent).toContain('Stary bank')
     click('Odnów', dialog)
     expect(await sent(requests, 'POST', renewalPath(POWER.id))).toMatchObject({
@@ -167,6 +180,7 @@ describe('the second renewal', () => {
       },
     })
     const dialog = await choose('Odnów usługę')
+
     click('Odnów', dialog)
     expect(await within(dialog).findByText('Ta usługa została już odnowiona.')).toBeTruthy()
     expect(isDisabled('Odnów')).toBe(true)
@@ -189,6 +203,7 @@ describe('the end and the cancelled renewal', () => {
   it('ends the service on the chosen date, keeping the other fields', async () => {
     const { requests } = await openMenu()
     const dialog = await choose('Zakończ usługę')
+
     change('Data końca', '2027-01-31', dialog)
     click('Zakończ', dialog)
     expect(await sent(requests, 'PUT', servicePath(POWER.id))).toMatchObject({
@@ -203,6 +218,7 @@ describe('the cancelled renewal', () => {
   it('needs the date to cancel the renewal, then switches the renewal off', async () => {
     const { requests } = await openMenu()
     const dialog = await choose('Anuluj odnowienie')
+
     change('Dostęp do', '', dialog)
     click('Anuluj odnowienie', dialog)
     expect(await within(dialog).findByText('Data jest wymagana.')).toBeTruthy()
@@ -222,6 +238,7 @@ describe('the deletion', () => {
   it('asks once, deletes and goes back to the list', async () => {
     const { requests } = await openMenu()
     const dialog = await choose('Usuń usługę')
+
     expect(within(dialog).getByText('Znikną też jej płatności i dokumenty.')).toBeTruthy()
     click('Usuń', dialog)
     await sent(requests, 'DELETE', servicePath(POWER.id))
@@ -235,6 +252,7 @@ describe('the deletion', () => {
       },
     })
     const dialog = await choose('Usuń usługę')
+
     click('Usuń', dialog)
     expect(await screen.findByText('Nie można usunąć')).toBeTruthy()
     expect(screen.getByText('Usługi z nowszym odnowieniem nie można usunąć.')).toBeTruthy()

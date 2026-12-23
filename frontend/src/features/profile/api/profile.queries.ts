@@ -52,6 +52,7 @@ export function useSetTimeZone(): UseMutationResult<
   SetTimeZoneRequest
 > {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: setTimeZone,
     onSuccess: () => {
@@ -62,6 +63,7 @@ export function useSetTimeZone(): UseMutationResult<
 
 export function useResetTimeZone(): UseMutationResult<void, Error, void> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: resetTimeZone,
     onSuccess: () => {
@@ -79,6 +81,7 @@ export function useSetLanguage(): UseMutationResult<
   SetLanguageRequest
 > {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: setLanguage,
     onSuccess: () => {
@@ -96,6 +99,7 @@ export function useStoreDetectedLanguage(): UseMutationResult<
   SetLanguageRequest
 > {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: setLanguage,
     onSuccess: () => {
@@ -106,6 +110,7 @@ export function useStoreDetectedLanguage(): UseMutationResult<
 
 export function useResetLanguage(): UseMutationResult<void, Error, void> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: resetLanguage,
     onSuccess: () => {

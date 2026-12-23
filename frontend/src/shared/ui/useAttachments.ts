@@ -33,14 +33,17 @@ function mergeItems(
   removed: ReadonlySet<string>,
 ): readonly AttachmentItem[] {
   const byId = new Map<string, AttachmentItem>()
+
   for (const item of loaded) {
     if (!removed.has(item.fileId)) {
       byId.set(item.fileId, item)
     }
   }
+
   for (const item of current) {
     byId.set(item.fileId, item)
   }
+
   return [...byId.values()]
 }
 
@@ -57,8 +60,10 @@ export function useAttachmentList(list: AttachmentOperations['list']): Attachmen
   const [status, setStatus] = useState<ListStatus>(ListStatus.LOADING)
   const [attempt, setAttempt] = useState(0)
   const removed = useRef<Set<string>>(new Set())
+
   useEffect(() => {
     let active = true
+
     list()
       .then((loaded) => {
         if (active) {
@@ -71,10 +76,12 @@ export function useAttachmentList(list: AttachmentOperations['list']): Attachmen
           setStatus(ListStatus.FAILED)
         }
       })
+
     return () => {
       active = false
     }
   }, [list, attempt])
+
   return {
     items,
     loading: status === ListStatus.LOADING,
@@ -126,6 +133,7 @@ function runUpload(input: UploadRunOptions): void {
       input.onProgress(percent)
     }
   }
+
   input.operations
     .upload(input.file, report, signal)
     .then((created) => {
@@ -154,10 +162,12 @@ export function useAttachmentUpload(
   const [uploading, setUploading] = useState(false)
   const [progress, setProgress] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
+
   useAbortOnUnmount(controller)
   const upload = (file: File): void => {
     controller.current?.abort()
     const next = new AbortController()
+
     controller.current = next
     setUploading(true)
     setProgress(0)
@@ -177,6 +187,7 @@ export function useAttachmentUpload(
       },
     })
   }
+
   return { uploading, progress, error, upload }
 }
 
@@ -210,6 +221,7 @@ export function useAttachmentDelete(
     if (target === null || removing) {
       return
     }
+
     setRemoving(true)
     setError(null)
     operations
@@ -226,6 +238,7 @@ export function useAttachmentDelete(
         setRemoving(false)
       })
   }
+
   return { target, removing, error, request, cancel, confirm }
 }
 
@@ -243,6 +256,7 @@ export function useAttachmentDownload(operations: AttachmentOperations): Attachm
       setError(t('attachments.downloadError'))
     })
   }
+
   return { error, download }
 }
 
@@ -260,11 +274,13 @@ function focusAfterRemove(section: HTMLElement | null, nextId: string | null): v
   if (section === null) {
     return
   }
+
   const rows = Array.from(section.querySelectorAll<HTMLElement>('[data-attachment-id]'))
   const row = rows.find((entry) => entry.dataset.attachmentId === nextId)
   const target = row ?? section
   const selector =
     row === undefined ? '[data-attachment-action="add"]' : '[data-attachment-action="download"]'
+
   target.querySelector<HTMLElement>(selector)?.focus()
 }
 
@@ -277,19 +293,25 @@ export function useAttachmentFocus(
   const requestRemove = (item: AttachmentItem): void => {
     const index = list.items.findIndex((entry) => entry.fileId === item.fileId)
     const next = list.items[index + 1] ?? list.items[index - 1] ?? null
+
     pending.current = { removedId: item.fileId, nextId: next?.fileId ?? null }
     removal.request(item)
   }
+
   useEffect(() => {
     const target = pending.current
+
     if (target === null || removal.target !== null) {
       return
     }
+
     pending.current = null
     if (list.items.some((item) => item.fileId === target.removedId)) {
       return
     }
+
     focusAfterRemove(sectionRef.current, target.nextId)
   }, [list.items, removal.target])
+
   return { sectionRef, requestRemove }
 }

@@ -27,10 +27,7 @@ public class TaskDeletionService {
      */
     @Transactional
     public void delete(PersonId person, UUID id) {
-        List<UUID> fileIds = store.delete(person, id).orElseThrow(() -> {
-            log.info("Rejected a delete: task {} of person {} does not exist.", id, person.value());
-            return TaskError.TASK_NOT_FOUND.exception();
-        });
+        List<UUID> fileIds = store.delete(person, id);
         files.detachAll(person, fileIds);
         log.info("Deleted task {} of person {}.", id, person.value());
     }

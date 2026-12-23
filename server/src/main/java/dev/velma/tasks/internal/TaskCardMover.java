@@ -45,6 +45,7 @@ public class TaskCardMover {
         } else {
             move = moveFound(owner, found.get(), columnId, targetPosition);
         }
+
         return move;
     }
 
@@ -60,6 +61,7 @@ public class TaskCardMover {
             Task moved = views.of(owner, entity);
             move = new CardMove(moved, source, CardMoveOutcome.MOVED);
         }
+
         return move;
     }
 }

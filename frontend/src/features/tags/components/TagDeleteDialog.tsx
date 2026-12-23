@@ -24,6 +24,7 @@ function TagDeleteBody({
   onConfirm,
 }: TagDeleteBodyProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="md">
       <Text size="sm">{t('tags.deleteText', { count: tag.usageCount })}</Text>
@@ -64,8 +65,10 @@ export function TagDeleteDialog({
       onError: (failure) => {
         if (isNotFoundException(failure)) {
           onMissing()
+
           return
         }
+
         setError(t('tags.deleteError'))
       },
     })

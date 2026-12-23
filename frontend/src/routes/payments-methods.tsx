@@ -6,9 +6,11 @@ import { appLayoutRoute } from './app'
 
 function PaymentsMethodsPage(): ReactElement | null {
   const me = useMe()
+
   if (me.data === undefined) {
     return null
   }
+
   return <MethodsScreen timeZone={me.data.timeZone} />
 }
 

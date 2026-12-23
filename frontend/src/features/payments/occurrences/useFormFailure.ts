@@ -14,12 +14,15 @@ export interface FormFailure {
 export function useFormFailure(): FormFailure {
   const [failure, setFailure] = useState<Failure | null>(null)
   const onFields = failure?.kind === FailureKind.FIELD
+
   return {
     banner: onFields ? null : failure,
     serverErrors: onFields ? failure.fields : {},
     record: (error) => {
       const next = failureOf(error)
+
       setFailure(next)
+
       return next
     },
     clear: () => {

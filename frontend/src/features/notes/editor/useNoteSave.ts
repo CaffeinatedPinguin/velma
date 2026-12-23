@@ -60,6 +60,7 @@ function noteBody(values: NoteDraftValues, listId?: string | null): NoteRequest 
     content: values.content,
     tagIds: [...values.tagIds],
   }
+
   return listId === undefined ? body : { ...body, listId }
 }
 
@@ -72,14 +73,19 @@ function useStoredNoteSave(options: NoteSaveOptions) {
     const moveNote = (): void => {
       runMutation(move, { id: note.id, listId: validListId(listId) }, callbacks, inFlight)
     }
+
     if (!contentChanged) {
       moveNote()
+
       return
     }
+
     const request = { id: note.id, request: noteBody(values) }
     const next = listChanged ? { ...callbacks, onSuccess: moveNote } : callbacks
+
     runMutation(update, request, next, inFlight)
   }
+
   return { save, pending: update.isPending || move.isPending }
 }
 
@@ -96,6 +102,7 @@ export function useNoteSave(options: NoteSaveOptions): NoteSaveModel {
     if (!canSave || pending || inFlight.current) {
       return
     }
+
     setSaveError(null)
     const callbacks: SaveCallbacks = {
       onSuccess: onSaved,
@@ -103,10 +110,13 @@ export function useNoteSave(options: NoteSaveOptions): NoteSaveModel {
         setSaveError(t('notes.editor.saveError'))
       },
     }
+
     if (note === null) {
       runMutation(createMutation, noteBody(values, validListId(listId)), callbacks, inFlight)
+
       return
     }
+
     stored.save(note, callbacks, inFlight)
   }
 

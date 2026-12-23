@@ -10,6 +10,7 @@ const SKELETON_WIDTHS = ['62%', '48%', '71%', '39%'] as const
 /** The loading state of a route: a title line and rows, never an empty page (ui-ux 5). */
 export function RoutePending(): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="md" p="md" aria-busy="true" role="status" aria-label={t('common.loading')}>
       <Skeleton height="1.75rem" width="12rem" />
@@ -24,6 +25,7 @@ export function RoutePending(): ReactElement {
 export function RouteError(): ReactElement {
   const { t } = useTranslation()
   const router = useRouter()
+
   return (
     <Stack p="md" align="flex-start">
       <Alert
@@ -54,6 +56,7 @@ export function RouteError(): ReactElement {
 /** An unknown address, or a record that is missing or not the person's (ADR 0005). */
 export function RouteNotFound(): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack p="md" gap="sm" align="flex-start">
       <Title order={1}>{t('shell.state.notFoundTitle')}</Title>

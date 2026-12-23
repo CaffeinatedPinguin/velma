@@ -66,6 +66,7 @@ class LocalLoginIntegrationTest extends LocalAccountsIntegrationTest {
                 .singleElement()
                 .asString()
                 .contains("HttpOnly", "Secure", "SameSite=Lax");
+
         HttpResponse<String> me = client.get("/api/v1/me");
         JsonNode body = jsonOf(me);
         assertThat(login.statusCode()).isEqualTo(204);
@@ -111,6 +112,7 @@ class LocalLoginIntegrationTest extends LocalAccountsIntegrationTest {
         // given
         Person oidcPerson =
                 bean(PersonService.class).signIn(new IdentityLink(LINKED_ISSUER, LINKED_SUBJECT), "OIDC Person", null);
+
         TestHttpClient client = http();
 
         // when
@@ -212,6 +214,7 @@ class LocalLoginIntegrationTest extends LocalAccountsIntegrationTest {
         JsonNode effectiveLanguage = body.path("effectiveLanguage");
         String storedValue = storedLanguage.isNull() ? null : storedLanguage.asString();
         String effectiveValue = effectiveLanguage.asString();
+
         return new StoredLanguage(storedValue, effectiveValue);
     }
 
@@ -231,12 +234,14 @@ class LocalLoginIntegrationTest extends LocalAccountsIntegrationTest {
     private String persistedSessionId() {
         JdbcIndexedSessionRepository repository = bean(JdbcIndexedSessionRepository.class);
         Session session = createSession(repository);
+
         return session.getId();
     }
 
     private <S extends Session> S createSession(SessionRepository<S> repository) {
         S session = repository.createSession();
         repository.save(session);
+
         return session;
     }
 
@@ -269,6 +274,7 @@ class LocalLoginIntegrationTest extends LocalAccountsIntegrationTest {
                         ORDER BY occurred_at DESC, id DESC
                         LIMIT 1
                         """).query(String.class).single();
+
         assertThat(row.kind()).isEqualTo(kind.name());
         assertThat(row.reason()).isEqualTo(reason.name());
         assertThat(text).doesNotContain(LOCAL_USERNAME, LOCAL_PASSWORD, "wrong-password", "missing-account");

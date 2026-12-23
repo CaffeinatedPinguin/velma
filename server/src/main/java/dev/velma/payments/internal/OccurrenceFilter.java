@@ -29,6 +29,7 @@ public record OccurrenceFilter(
         List<UUID> tagIds = tags.isEmpty() ? List.of(NONE) : tags;
         UUID method = filter.methodId();
         SettleMode settleMode = filter.settleMode();
+
         return new OccurrenceFilter(
                 person.value(),
                 tags.size(),

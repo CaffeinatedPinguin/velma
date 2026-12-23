@@ -39,6 +39,7 @@ function Sub({
 }): ReactElement {
   const { t, i18n } = useTranslation()
   const due = occurrence.dueDate
+
   return (
     <span className={styles.sub}>
       {due === null || due === undefined ? null : (
@@ -63,9 +64,11 @@ function ProviderLink({
 }): ReactElement | null {
   const { t } = useTranslation()
   const address = safeWebAddress(occurrence.provider?.url)
+
   if (address === null) {
     return null
   }
+
   return (
     <a href={address} target="_blank" rel="noopener noreferrer" className={styles.providerLink}>
       {t('payments.settle.step.providerLink')} ↗
@@ -82,6 +85,7 @@ interface Skipping {
 function useSkip(props: StepFormProps): Skipping {
   const skip = useSettleOccurrence()
   const id = props.occurrence.id
+
   return {
     pending: skip.isPending,
     failed: skip.isError && failureOf(skip.error).kind !== FailureKind.ALREADY_SETTLED,
@@ -111,6 +115,7 @@ function Actions(props: {
   readonly onRemind: () => void
 }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <div className={styles.actions} role="group" aria-label={t('payments.settle.step.actions')}>
       <Button variant="default" onClick={props.skip.run} loading={props.skip.pending}>
@@ -133,6 +138,7 @@ function Actions(props: {
 function useGoneReport(props: StepFormProps, busy: boolean): void {
   const { occurrence, session } = props
   const today = useBusinessDate(props.timeZone)
+
   useEffect(() => {
     if (!busy && !qualifies(occurrence, today)) {
       session.gone(occurrence.id, goneDetailsOf(occurrence))
@@ -148,16 +154,20 @@ function useStepSettle(props: StepFormProps): SettleFormModel {
     onSettled: (paid) => {
       const known = isSet(paid.amount) && isSet(paid.currency)
       const amount = known ? { amount: paid.amount ?? 0, currency: paid.currency ?? '' } : undefined
+
       session.finish(occurrence.id, OutcomeKind.SETTLED, amount)
     },
     onAlreadySettled: props.onConflict,
   })
+
   useDirtyReport(model.dirty, session.setDirty)
+
   return model
 }
 
 function SaveFailed(): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Alert color="red" role="alert" title={t('payments.settle.step.saveFailedTitle')}>
       {t('payments.settle.step.saveFailedText')}
@@ -227,6 +237,7 @@ function StepBody(props: {
 }): ReactElement {
   const { model, occurrence } = props
   const [reminding, remind] = useDisclosure(false)
+
   return (
     <>
       <form
@@ -258,7 +269,9 @@ export function StepForm(props: StepFormProps): ReactElement {
   const section = useOpenFocus()
   const skip = useSkip(props)
   const model = useStepSettle(props)
+
   useGoneReport(props, model.pending || skip.pending)
+
   return (
     <section ref={section} tabIndex={-1} className={styles.card} aria-label={occurrence.title}>
       <div className={styles.stepTitle}>

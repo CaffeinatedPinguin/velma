@@ -10,6 +10,7 @@ interface UpcomingHeaderProps {
 
 export function UpcomingHeader({ count }: UpcomingHeaderProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <PageHeader
       title={t('tasks.upcoming.heading')}

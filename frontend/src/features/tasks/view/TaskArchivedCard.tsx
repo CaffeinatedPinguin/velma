@@ -17,12 +17,15 @@ interface TaskArchivedCardProps {
 
 function ArchivedBody({ model, screen }: TaskArchivedCardProps): ReactElement {
   const { t } = useTranslation()
+
   if (model.archived.status === TaskListsStatus.ERROR) {
     return <TaskLoadError message={t('tasks.taskLoadError')} onRetry={model.archived.retry} />
   }
+
   if (model.archived.status === TaskListsStatus.LOADING) {
     return <TaskLoadingRows />
   }
+
   if (model.archived.rows.length === 0) {
     return (
       <Text size="sm" c="dimmed" p="md">
@@ -30,6 +33,7 @@ function ArchivedBody({ model, screen }: TaskArchivedCardProps): ReactElement {
       </Text>
     )
   }
+
   return (
     <ul className={styles.groupRows}>
       {model.archived.rows.map((task, index) => (
@@ -52,6 +56,7 @@ function ArchivedBody({ model, screen }: TaskArchivedCardProps): ReactElement {
  */
 export function TaskArchivedCard({ model, screen }: TaskArchivedCardProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <section className={styles.group} aria-label={t('tasks.list.archived')}>
       <CollapsibleHeader

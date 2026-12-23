@@ -61,6 +61,7 @@ record PaymentServiceItemResponse(
         var tags = Bodies.list(view.tags(), ServiceTagBody::from);
         var schedule = ServiceScheduleBody.from(service.schedule());
         var method = Bodies.nullable(view.method(), ServiceMethodBody::from);
+
         return new PaymentServiceItemResponse(
                 service.id(),
                 service.type(),

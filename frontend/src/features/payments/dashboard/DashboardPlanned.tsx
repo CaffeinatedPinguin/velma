@@ -38,6 +38,7 @@ interface PlannedGroup {
 function plannedGroups(items: readonly PaymentMonthProjectionBody[]): PlannedGroup[] {
   const dated = new Map<string, PaymentMonthProjectionBody[]>()
   const afterInvoice: PaymentMonthProjectionBody[] = []
+
   for (const item of [...items].sort((a, b) => (a.dueDate ?? '').localeCompare(b.dueDate ?? ''))) {
     if (item.dueDate === null || item.dueDate === undefined) {
       afterInvoice.push(item)
@@ -45,10 +46,12 @@ function plannedGroups(items: readonly PaymentMonthProjectionBody[]): PlannedGro
       dated.set(item.dueDate, [...(dated.get(item.dueDate) ?? []), item])
     }
   }
+
   const afterGroup =
     afterInvoice.length === 0
       ? []
       : [{ key: 'after-invoice', date: null, days: null, items: afterInvoice }]
+
   return [
     ...[...dated].map(([date, group]) => ({
       key: date,
@@ -62,9 +65,11 @@ function plannedGroups(items: readonly PaymentMonthProjectionBody[]): PlannedGro
 
 function groupTitle(t: TFunction, language: string, today: string, group: PlannedGroup): string {
   const count = t('payments.dashboard.group.count', { count: group.items.length })
+
   if (group.date === null) {
     return `${t('payments.dashboard.group.afterInvoice')} · ${count}`
   }
+
   return [
     shortDate(group.date, language, today),
     group.days === null ? null : formatDayCount(t, group.days),
@@ -81,6 +86,7 @@ function PlannedSums({
 }): ReactElement {
   const { t } = useTranslation()
   const sums = groupSums(items)
+
   return sums.totals.length === 0 ? (
     <span>{t('payments.dashboard.group.noAmount')}</span>
   ) : (
@@ -90,6 +96,7 @@ function PlannedSums({
 
 function PlannedRow({ item }: { readonly item: PaymentMonthProjectionBody }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <DataRow>
       <DataCell column={KEY_NAME}>
@@ -132,6 +139,7 @@ export function DashboardPlanned({
   readonly today: string
 }): ReactElement {
   const { t, i18n } = useTranslation()
+
   return (
     <>
       <div className={styles.note} role="note">

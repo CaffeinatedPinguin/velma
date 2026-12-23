@@ -16,6 +16,7 @@ async function messagesOf(
   filePath: string,
 ): Promise<{ ruleId: string | null; message: string }[]> {
   const results = await eslint.lintText(source, { filePath })
+
   return results.flatMap((result) => result.messages)
 }
 

@@ -17,6 +17,7 @@ function renderLogin(overrides: Partial<Parameters<typeof LoginView>[0]> = {}) {
   const onOidc = vi.fn()
   const view = <LoginView local oidc onSubmit={onSubmit} onOidc={onOidc} {...overrides} />
   const result = renderWithProviders(view)
+
   return { ...result, onSubmit, onOidc }
 }
 
@@ -44,6 +45,7 @@ describe('LoginView states', () => {
 
     const username = screen.getByLabelText('Login')
     const password = screen.getByLabelText('Hasło')
+
     expect(username.getAttribute('autocomplete')).toBe('username')
     expect(password.getAttribute('type')).toBe('password')
     expect(password.getAttribute('autocomplete')).toBe('current-password')
@@ -57,6 +59,7 @@ describe('LoginView states', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Zaloguj' }))
 
     const credentials = { username: 'jan.kowalski', password: 'tajne-haslo' }
+
     expect(onSubmit).toHaveBeenCalledWith(credentials)
   })
 })
@@ -69,6 +72,7 @@ describe('LoginView submit and error states', () => {
     const password = screen.getByLabelText<HTMLInputElement>('Hasło')
     const submit = screen.getByRole<HTMLButtonElement>('button', { name: 'Logowanie…' })
     const sso = screen.getByRole<HTMLButtonElement>('button', { name: 'Zaloguj przez SSO' })
+
     expect(username.disabled).toBe(true)
     expect(password.disabled).toBe(true)
     expect(submit.disabled).toBe(true)

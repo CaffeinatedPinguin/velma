@@ -27,6 +27,7 @@ public final class PaymentAmounts {
         if (amount.signum() < 0) {
             return false;
         }
+
         BigDecimal stripped = amount.signum() == 0 ? BigDecimal.ZERO : amount.stripTrailingZeros();
         return stripped.scale() <= SCALE && stripped.precision() - stripped.scale() <= MAX_INTEGER_DIGITS;
     }

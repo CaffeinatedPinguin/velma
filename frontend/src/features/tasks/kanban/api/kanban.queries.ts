@@ -79,6 +79,7 @@ export function useCreateKanbanColumn(
   listId: string,
 ): UseMutationResult<KanbanColumnResponse, Error, KanbanColumnRequest> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: (request) => createKanbanColumn(listId, request),
     onSuccess: () => invalidateColumns(queryClient, listId),
@@ -94,9 +95,11 @@ export function useRenameKanbanColumn(
   listId: string,
 ): UseMutationResult<KanbanColumnResponse, Error, RenameColumnVariables> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: (variables) => {
       const input: RenameKanbanColumnInput = { listId, ...variables }
+
       return renameKanbanColumn(input)
     },
     onSuccess: () => invalidateColumns(queryClient, listId),
@@ -105,6 +108,7 @@ export function useRenameKanbanColumn(
 
 export function useDeleteKanbanColumn(listId: string): UseMutationResult<void, Error, string> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: (columnId) => deleteKanbanColumn(listId, columnId),
     // The server moves the column tasks to "Bez kolumny", so the cards refresh too.
@@ -124,6 +128,7 @@ export function useMoveKanbanColumn(
   listId: string,
 ): UseMutationResult<MoveKanbanColumnResponse, Error, MoveColumnVariables> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: (variables) => moveKanbanColumn({ listId, ...variables }),
     onSuccess: () => invalidateColumns(queryClient, listId),
@@ -145,6 +150,7 @@ export function useMoveKanbanCard(
   updateOrder: (intent: CardMoveIntent) => (() => void) | undefined,
 ): UseMutationResult<MoveKanbanCardResponse, Error, CardMoveIntent, CardMoveContext> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: (intent) =>
       moveKanbanCard({
@@ -156,9 +162,11 @@ export function useMoveKanbanCard(
       // stay untouched, or the first board render after the list view breaks.
       await queryClient.cancelQueries({ queryKey: taskListsQueryKey })
       const previous = queryClient.getQueriesData<TaskResponse[]>({ queryKey: taskListsQueryKey })
+
       queryClient.setQueriesData<TaskResponse[]>({ queryKey: taskListsQueryKey }, (tasks) =>
         tasks === undefined ? tasks : applyCardMove(tasks, intent),
       )
+
       return { previous, restoreOrder: updateOrder(intent) }
     },
     onError: (_error, _intent, context) => {
@@ -175,6 +183,7 @@ export function useMoveKanbanCard(
 
 export function useDeleteKanbanCard(): UseMutationResult<void, Error, string> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: deleteKanbanCard,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: tasksQueryKey }),

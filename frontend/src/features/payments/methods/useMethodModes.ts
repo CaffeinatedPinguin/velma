@@ -27,9 +27,11 @@ export function sameTarget(left: MethodTarget | null, right: MethodTarget | null
   if (left === null || right === null) {
     return left === right
   }
+
   if (left.kind === MethodTargetKind.EDIT && right.kind === MethodTargetKind.EDIT) {
     return left.id === right.id
   }
+
   return left.kind === right.kind
 }
 
@@ -44,6 +46,7 @@ function modeReducer(state: ModeState, action: ModeAction): ModeState {
       if (sameTarget(state.open, action.target)) {
         return state
       }
+
       return state.dirty ? { ...state, pending: action.target } : opened(action.target)
     case ModeActionType.CLOSE:
       return opened(null)
@@ -69,6 +72,7 @@ export interface MethodModes {
 /** Which form the inspector shows and whether its draft blocks a switch. */
 export function useMethodModes(): MethodModes {
   const [state, dispatch] = useReducer(modeReducer, null, opened)
+
   return {
     open: state.open,
     pendingSwitch: state.pending !== null,

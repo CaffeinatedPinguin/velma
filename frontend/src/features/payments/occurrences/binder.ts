@@ -62,11 +62,13 @@ export function makeBinder<Key extends string>(
       shown: model.shown.isShown(field),
       serverCode: model.serverErrors[field],
     })
+
     return {
       value: model.draft[key],
       error,
       onChange: (value) => {
         const patch: Partial<Record<Key, string>> = {}
+
         patch[key] = value
         model.change(patch)
       },

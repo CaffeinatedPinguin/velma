@@ -28,6 +28,7 @@ final class TagsController {
     PageResponse<TagResponse> listTags(@Valid PageQuery query, CurrentUser user) {
         var page = tags.list(personIdOf(user), query);
         var items = page.items().stream().map(TagResponse::from).toList();
+
         return new PageResponse<>(items, page.page(), page.size(), page.totalElements(), page.totalPages());
     }
 
@@ -37,6 +38,7 @@ final class TagsController {
         var tag = tags.create(personIdOf(user), request.toDraft());
         UUID id = tag.id();
         var location = TagWebPaths.locationOf(id);
+
         return ResponseEntity.created(location).body(TagResponse.from(tag));
     }
 

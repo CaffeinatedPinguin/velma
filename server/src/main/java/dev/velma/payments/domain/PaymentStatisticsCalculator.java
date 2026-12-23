@@ -40,11 +40,13 @@ public final class PaymentStatisticsCalculator {
             if (serviceId != null) {
                 return services.computeIfAbsent(serviceId, id -> emptyCells(window));
             }
+
             AmountTotal[] cells = oneOff;
             if (cells == null) {
                 cells = emptyCells(window);
                 oneOff = cells;
             }
+
             return cells;
         }
     }
@@ -59,17 +61,21 @@ public final class PaymentStatisticsCalculator {
                 String key = item.currency() == null ? NO_CURRENCY : item.currency();
                 AmountTotal[] cells =
                         byCurrency.computeIfAbsent(key, k -> new Rows()).cells(item.serviceId(), window);
+
                 cells[column] = cells[column].withAmount(item.amount());
             }
         }
+
         List<StatisticsTable> tables = new ArrayList<>();
         byCurrency.forEach((key, rows) -> tables.add(table(key, rows, window)));
+
         return tables;
     }
 
     private static AmountTotal[] emptyCells(StatisticsWindow window) {
         AmountTotal[] cells = new AmountTotal[window.months()];
         Arrays.fill(cells, AmountTotal.empty());
+
         return cells;
     }
 
@@ -79,6 +85,7 @@ public final class PaymentStatisticsCalculator {
         if (rows.oneOff != null) {
             result.add(row(null, rows.oneOff));
         }
+
         AmountTotal[] monthTotals = emptyCells(window);
         for (StatisticsRow row : result) {
             for (int i = 0; i < monthTotals.length; i++) {
@@ -86,6 +93,7 @@ public final class PaymentStatisticsCalculator {
                 monthTotals[i] = monthTotals[i].plus(cell);
             }
         }
+
         AmountTotal grand = sum(List.of(monthTotals));
         return new StatisticsTable(
                 key.equals(NO_CURRENCY) ? null : key, List.copyOf(result), List.of(monthTotals), grand);

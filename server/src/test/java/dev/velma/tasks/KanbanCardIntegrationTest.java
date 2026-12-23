@@ -144,6 +144,7 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
         UUID taskId = task.id();
         MvcResult scheduled = updateCard(
                 owner, taskId, "Karta", listId, null, "startAt", "2025-07-01T21:00", "zone", "America/New_York");
+
         assertThat(statusOf(scheduled)).isEqualTo(200);
 
         // when
@@ -422,6 +423,7 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
         assertThatThrownBy(() -> insertCompletedCard(ownerId, ownListId, ownColumnId, 1))
                 .as("a completed task cannot keep a card position")
                 .isInstanceOf(DataIntegrityViolationException.class);
+
         assertThatThrownBy(() -> insertOpenCard(ownerId, ownListId, otherColumnId, 1))
                 .as("a card column must belong to the task list")
                 .isInstanceOf(DataIntegrityViolationException.class);
@@ -480,6 +482,7 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
             int holderPid = holderPid(connection);
             Future<Integer> firstMove =
                     executor.submit(gated(ready, start, () -> moveStatus(owner, firstId, columnId, 2)));
+
             Future<Integer> secondMove =
                     executor.submit(gated(ready, start, () -> moveStatus(owner, secondId, columnId, 1)));
 
@@ -520,6 +523,7 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
         try {
             Future<Integer> leftToRight =
                     executor.submit(gated(ready, start, () -> moveStatus(owner, leftCardId, rightId, 1)));
+
             Future<Integer> rightToLeft =
                     executor.submit(gated(ready, start, () -> moveStatus(owner, rightCardId, leftId, 1)));
 
@@ -635,6 +639,7 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
         MockHttpServletRequestBuilder request = get(TASKS_PATH + "/" + id).with(login(owner));
         MvcResult result = perform(request);
         assertThat(statusOf(result)).isEqualTo(200);
+
         return bodyJson(result);
     }
 
@@ -648,6 +653,7 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json);
+
         return perform(request);
     }
 
@@ -661,6 +667,7 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json);
+
         return perform(request);
     }
 
@@ -673,6 +680,7 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
         for (int index = 0; index < pairs.length; index += 2) {
             body.put((String) pairs[index], pairs[index + 1]);
         }
+
         return body;
     }
 
@@ -688,6 +696,7 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json);
+
         return perform(request);
     }
 
@@ -699,12 +708,14 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
     private MvcResult state(Person owner, UUID id, String action) throws Exception {
         MockHttpServletRequestBuilder request =
                 post(TASKS_PATH + "/" + id + "/" + action).with(login(owner)).with(csrf());
+
         return perform(request);
     }
 
     private MvcResult deleteColumn(Person owner, UUID listId, UUID columnId) throws Exception {
         String path = COLUMN_PATH.replace("{listId}", listId.toString()).replace("{columnId}", columnId.toString());
         MockHttpServletRequestBuilder request = delete(path).with(login(owner)).with(csrf());
+
         return perform(request);
     }
 
@@ -728,6 +739,7 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
         UUID columnId = uuidOrNull(column);
         Integer positionValue = position.isNull() ? null : position.asInt();
         boolean completed = !completedAt.isNull();
+
         return new CardView(taskId, listId, columnId, positionValue, completed);
     }
 
@@ -757,6 +769,7 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
         return () -> {
             ready.countDown();
             start.await();
+
             return action.call();
         };
     }
@@ -770,6 +783,7 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
                 LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(LOCK_POLL_MILLIS));
             }
         }
+
         assertThat(waiting).as("requests blocked behind the locked row").isEqualTo(expected);
     }
 
@@ -788,6 +802,7 @@ class KanbanCardIntegrationTest extends SecurityIntegrationTest {
                 select count(*)
                 from blocked
                 """).param(holderPid).query(Long.class).single();
+
         return (int) waiting;
     }
 

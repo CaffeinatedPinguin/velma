@@ -56,6 +56,7 @@ abstract class NoteTestSupport extends SecurityIntegrationTest {
     JsonNode createNote(Person owner, String body) throws Exception {
         MvcResult result = callCreate(owner, body);
         assertStatus(result, 201);
+
         return bodyJson(result);
     }
 
@@ -72,9 +73,11 @@ abstract class NoteTestSupport extends SecurityIntegrationTest {
         if (title != null) {
             fields.put("title", title);
         }
+
         if (!tagIds.isEmpty()) {
             fields.put("tagIds", tagIds);
         }
+
         return fields.text();
     }
 
@@ -97,6 +100,7 @@ abstract class NoteTestSupport extends SecurityIntegrationTest {
     JsonNode readNote(Person owner, UUID id) throws Exception {
         MvcResult result = callGet(owner, id);
         assertStatus(result, 200);
+
         return bodyJson(result);
     }
 
@@ -107,6 +111,7 @@ abstract class NoteTestSupport extends SecurityIntegrationTest {
     MvcResult callGet(Person owner, UUID id) throws Exception {
         String path = notePath(id);
         MockHttpServletRequestBuilder request = get(path).with(login(owner));
+
         return perform(request);
     }
 
@@ -125,6 +130,7 @@ abstract class NoteTestSupport extends SecurityIntegrationTest {
     MvcResult callDelete(Person owner, UUID id) throws Exception {
         String path = notePath(id);
         MockHttpServletRequestBuilder request = delete(path).with(login(owner)).with(csrf());
+
         return perform(request);
     }
 
@@ -135,13 +141,16 @@ abstract class NoteTestSupport extends SecurityIntegrationTest {
                 hasSize = true;
             }
         }
+
         var request = get(NOTES_PATH).with(login(owner));
         if (!hasSize) {
             request = request.param("size", Integer.toString(PAGE_SIZE));
         }
+
         for (int index = 0; index + 1 < parameters.length; index += 2) {
             request = request.param(parameters[index], parameters[index + 1]);
         }
+
         return perform(request);
     }
 
@@ -221,6 +230,7 @@ abstract class NoteTestSupport extends SecurityIntegrationTest {
     static List<String> elements(JsonNode node, String field) {
         List<String> values = new ArrayList<>();
         node.path(field).forEach(item -> values.add(item.asString()));
+
         return values;
     }
 

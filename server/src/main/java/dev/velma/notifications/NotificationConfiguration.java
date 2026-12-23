@@ -35,6 +35,7 @@ class NotificationConfiguration {
         source.setBasename("messages");
         source.setDefaultEncoding(StandardCharsets.UTF_8.name());
         source.setFallbackToSystemLocale(false);
+
         return source;
     }
 
@@ -48,8 +49,10 @@ class NotificationConfiguration {
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(properties.connectTimeout())
                 .build();
+
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(properties.readTimeout());
+
         return RestClient.builder().requestFactory(requestFactory).build();
     }
 }

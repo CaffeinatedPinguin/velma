@@ -19,6 +19,7 @@ export function TaskListNavInbox({
   onNavigate,
 }: TaskListNavInboxProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <NavLink
       component={Link}

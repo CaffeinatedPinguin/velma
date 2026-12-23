@@ -20,6 +20,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -30,6 +31,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Changes local credentials, revokes sibling sessions, and rotates this session and its CSRF token. */
+@Slf4j
 @RestController
 @RequiredArgsConstructor
 final class ChangeMyPasswordController {
@@ -59,8 +61,13 @@ final class ChangeMyPasswordController {
         String newPasswordHash = passwords.encode(request.newPassword());
         boolean updated = persons.updateLocalPassword(account.accountId(), account.version(), newPasswordHash, false);
         if (!updated) {
+            log.debug(
+                    "Rejected a password change of account {}: the credentials changed concurrently.",
+                    account.accountId());
+
             throw new ApiException(CommonError.UNAUTHENTICATED);
         }
+
         Authentication refreshed = refreshedAuthentication(user, authentication);
         HttpSession session = httpRequest.getSession(false);
         String currentSessionId = session == null ? null : session.getId();
@@ -76,15 +83,23 @@ final class ChangeMyPasswordController {
         if (authentication.getPrincipal() instanceof LocalPersonUser user && user.accountId() != null) {
             return user;
         }
+
+        log.debug("Rejected a password change: the caller does not use a local account.");
         throw new ApiException(CommonError.BAD_REQUEST);
     }
 
     private LocalAccount currentAccount(LocalPersonUser user) {
         LocalAccount account = persons.findLocalAccount(user.accountId())
                 .orElseThrow(() -> new ApiException(CommonError.UNAUTHENTICATED));
+
         if (account.version() != user.credentialVersion()) {
+            log.debug(
+                    "Rejected a password change of account {}: the session credentials are stale.",
+                    account.accountId());
+
             throw new ApiException(CommonError.UNAUTHENTICATED);
         }
+
         return account;
     }
 
@@ -92,12 +107,20 @@ final class ChangeMyPasswordController {
         if (currentPassword == null
                 || LocalPassword.isTooLong(currentPassword)
                 || !passwords.matches(currentPassword, account.passwordHash())) {
+            log.debug(
+                    "Rejected a password change of account {}: the current password does not match.",
+                    account.accountId());
+
             throw new ApiException(LocalPasswordError.PASSWORD_MISMATCH);
         }
     }
 
     private void verifyNewPassword(String newPassword, LocalAccount account) {
         if (!LocalPassword.isValidNewPassword(newPassword) || passwords.matches(newPassword, account.passwordHash())) {
+            log.debug(
+                    "Rejected a password change of account {}: the new password is invalid or unchanged.",
+                    account.accountId());
+
             throw new ApiException(LocalPasswordError.INVALID_PASSWORD);
         }
     }
@@ -107,6 +130,7 @@ final class ChangeMyPasswordController {
         UUID accountId = user.accountId();
         long nextCredentialVersion = user.credentialVersion() + 1;
         LocalPersonUser refreshedUser = new LocalPersonUser(personId, accountId, nextCredentialVersion, false);
+
         return UsernamePasswordAuthenticationToken.authenticated(refreshedUser, null, authentication.getAuthorities());
     }
 

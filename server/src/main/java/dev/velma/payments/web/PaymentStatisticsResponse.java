@@ -30,6 +30,7 @@ record PaymentStatisticsResponse(
         var months = Bodies.list(statistics.months(), Object::toString);
         var tables = Bodies.list(statistics.tables(), PaymentStatisticsTableBody::from);
         var skipped = Bodies.list(statistics.skipped(), PaymentStatisticsSkippedBody::from);
+
         return new PaymentStatisticsResponse(from, months, tables, skipped);
     }
 }

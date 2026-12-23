@@ -74,17 +74,21 @@ afterEach(() => {
 
 function tableAt(index: number): HTMLElement {
   const table = screen.getAllByRole('table')[index]
+
   if (table === undefined) {
     throw new Error(`no table ${String(index)}`)
   }
+
   return table
 }
 
 function rowOf(root: HTMLElement, name: string): HTMLElement {
   const found = within(root).getByRole('rowheader', { name }).closest('tr')
+
   if (found === null) {
     throw new Error(`no row ${name}`)
   }
+
   return found
 }
 
@@ -93,10 +97,12 @@ describe('the statistics tables', () => {
     await openPayments('/payments/statistics', { statistics: DATA }, 'Czynsz')
     expect(screen.getAllByRole('table')).toHaveLength(2)
     const pln = tableAt(0)
+
     expect(within(pln).getByRole('columnheader', { name: 'Lip' })).toBeTruthy()
     expect(within(pln).getByRole('columnheader', { name: 'Razem' })).toBeTruthy()
     expect(within(pln).getByRole('rowheader', { name: 'Czynsz' })).toBeTruthy()
     const sum = rowOf(pln, 'Razem')
+
     expect(within(sum).getAllByRole('cell')).toHaveLength(7)
     expect(within(pln).getByText('Usługi · PLN')).toBeTruthy()
   })
@@ -104,6 +110,7 @@ describe('the statistics tables', () => {
   it('marks the one-off row, an ended service and a skipped month', async () => {
     await openPayments('/payments/statistics', { statistics: DATA }, 'Czynsz')
     const pln = tableAt(0)
+
     expect(within(pln).getByText('Jednorazowe')).toBeTruthy()
     expect(within(pln).getByText('bez usługi')).toBeTruthy()
     expect(within(pln).getByText('zakończona')).toBeTruthy()
@@ -116,6 +123,7 @@ describe('the statistics tables', () => {
     const gym = within(pln)
       .getByRole('rowheader', { name: 'Siłownia' })
       .closest('tr') as HTMLElement
+
     expect(within(gym).getAllByText('kwota nieznana').length).toBe(2)
     expect(within(gym).queryByText('0,00')).toBeNull()
     expect(
@@ -128,6 +136,7 @@ describe('the links and the window', () => {
   it('links a service to its page', async () => {
     await openPayments('/payments/statistics', { statistics: DATA }, 'Czynsz')
     const link = screen.getAllByRole('link', { name: 'Czynsz' })[0]
+
     expect(link?.getAttribute('href')).toBe('/payments/services/svc-Czynsz')
   })
 })
@@ -139,6 +148,7 @@ describe('the window moves', () => {
       { statistics: DATA },
       'Czynsz',
     )
+
     expect(callsTo(requests, STATISTICS_PATH)[0]).toEqual({})
     expect(screen.getByText('Lip – Gru 2026')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Wcześniejsze 6 miesięcy' }))
@@ -158,6 +168,7 @@ describe('the window limits', () => {
   it('cannot go past the month of today', async () => {
     await openPayments('/payments/statistics', { statistics: DATA }, 'Czynsz')
     const later = screen.getByRole('button', { name: 'Późniejsze 6 miesięcy' })
+
     expect(later.hasAttribute('disabled') || later.getAttribute('data-disabled') === 'true').toBe(
       true,
     )
@@ -169,6 +180,7 @@ describe('the window limits', () => {
       { statistics: DATA },
       'Czynsz',
     )
+
     expect(callsTo(requests, STATISTICS_PATH)[0]).toEqual({
       from: '2026-01',
       tagId: ['a'],
@@ -192,6 +204,7 @@ describe('the empty states', () => {
       { statistics: statistics() },
       'Nic nie pasuje do filtrów',
     )
+
     fireEvent.click(screen.getByRole('button', { name: 'Wyczyść filtry' }))
     await waitFor(() => {
       expect(router.state.location.search).toEqual({})
@@ -202,11 +215,13 @@ describe('the empty states', () => {
 describe('the failure', () => {
   it('shows a failure and loads again on retry', async () => {
     let calls = 0
+
     await openPayments(
       '/payments/statistics',
       {
         statistics: () => {
           calls += 1
+
           return calls === 1 ? { status: 500 } : { status: 200, data: DATA }
         },
       },
@@ -223,6 +238,7 @@ describe('on a phone', () => {
     await openPayments('/payments/statistics', { statistics: DATA }, 'Czynsz')
     expect(screen.queryByRole('table')).toBeNull()
     const head = screen.getByRole('button', { name: /Czynsz/ })
+
     expect(head.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(head)
     expect(head.getAttribute('aria-expanded')).toBe('true')

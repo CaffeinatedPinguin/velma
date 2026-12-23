@@ -17,11 +17,14 @@ export function useNewListFromSearch(
     if (requested === previous.current) {
       return
     }
+
     previous.current = requested
     if (requested) {
       open()
+
       return
     }
+
     close()
   }, [requested, open, close])
 }

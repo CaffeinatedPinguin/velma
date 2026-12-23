@@ -18,18 +18,22 @@ function errorMessage(key: string | null, t: TFunction): string | null {
   if (key === 'content_required') {
     return t('notes.editor.errors.contentRequired')
   }
+
   if (key === 'content_too_long') {
     return t('notes.editor.errors.contentTooLong', { max: NOTE_REQUEST_CONTENT_MAX_LENGTH })
   }
+
   if (key === 'title_too_long') {
     return t('notes.editor.errors.titleTooLong', { max: NOTE_REQUEST_TITLE_MAX_LENGTH })
   }
+
   return null
 }
 
 /** A new, untouched note is not an error yet. */
 function visibleContentError(model: NoteEditorModel): string | null {
   const key = model.errors.content
+
   return key === 'content_required' && !model.contentTouched ? null : key
 }
 
@@ -37,6 +41,7 @@ type TitleFieldProps = Pick<NoteEditorFieldsProps, 'model' | 'archived'>
 
 function TitleField({ model, archived }: TitleFieldProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <TextInput
       className={inspectorStyles.titleInput}
@@ -57,6 +62,7 @@ function TitleField({ model, archived }: TitleFieldProps): ReactElement {
 function ContentField({ model, archived }: NoteEditorFieldsProps): ReactElement {
   const { t } = useTranslation()
   const error = errorMessage(visibleContentError(model), t)
+
   return (
     <>
       <Textarea

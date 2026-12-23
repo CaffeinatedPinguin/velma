@@ -45,6 +45,7 @@ class ServiceReminderPlanner {
     int plan(UUID serviceId, ReminderContext context) {
         UUID person = context.person().value();
         Optional<PaymentServiceEntity> locked = services.findLockedByIdAndPersonId(serviceId, person);
+
         return locked.isPresent() ? planLocked(locked.get(), context) : 0;
     }
 
@@ -61,9 +62,11 @@ class ServiceReminderPlanner {
             planned += missingInvoice(view, context);
             planned += serviceEnd(view, context);
         }
+
         for (PaymentOccurrenceEntity occurrence : stored) {
             planned += OccurrenceReminders.snooze(occurrence, service, deliveries, context);
         }
+
         return planned;
     }
 
@@ -72,6 +75,7 @@ class ServiceReminderPlanner {
         ReminderSetting setting = context.settings().dueSoon();
         ReminderOverride override = service.reminders().dueSoon();
         OptionalInt days = ReminderPolicy.resolveDays(setting, override);
+
         return days.isPresent() ? dueSoonWith(view, days.getAsInt(), context) : 0;
     }
 
@@ -84,8 +88,10 @@ class ServiceReminderPlanner {
             if (period != null) {
                 storedPeriods.add(period);
             }
+
             planned += storedDueSoon(service, occurrence, days, context);
         }
+
         var window = new ReminderWindow(context.today(), context.horizonDays(), days);
         var rule = service.rule();
         UUID id = service.getId();
@@ -100,9 +106,11 @@ class ServiceReminderPlanner {
                         service.getCurrency(),
                         due,
                         url);
+
                 planned += deliveries.schedule(context, reminder, text);
             }
         }
+
         return planned;
     }
 
@@ -116,9 +124,11 @@ class ServiceReminderPlanner {
             PlannedReminder reminder = period == null
                     ? ReminderPolicy.dueSoonOffSchedule(occurrenceId, due, days)
                     : ReminderPolicy.dueSoon(service.getId(), period, due, days);
+
             ReminderText text = OccurrenceReminders.textOf(occurrence, service, ReminderKind.DUE_SOON);
             planned = deliveries.schedule(context, reminder, text);
         }
+
         return planned;
     }
 
@@ -128,6 +138,7 @@ class ServiceReminderPlanner {
         ReminderOverride override = service.reminders().missingInvoice();
         OptionalInt days = ReminderPolicy.resolveDays(setting, override);
         boolean applies = days.isPresent() && !service.getVariant().hasDueDate();
+
         return applies ? missingInvoiceWith(view, days.getAsInt(), context) : 0;
     }
 
@@ -144,6 +155,7 @@ class ServiceReminderPlanner {
                 }
             }
         }
+
         LocalDate earliest = context.today().minusDays(1L + days);
         LocalDate latest = context.today().plusDays((long) context.horizonDays() - days);
         int planned = 0;
@@ -154,6 +166,7 @@ class ServiceReminderPlanner {
                 planned += scheduleMissing(service, target, context);
             }
         }
+
         return planned;
     }
 
@@ -168,6 +181,7 @@ class ServiceReminderPlanner {
         String url = waiting == null ? ReminderMessages.serviceUrl(id) : ReminderMessages.occurrenceUrl(waiting);
         PlannedReminder reminder = ReminderPolicy.missingInvoice(id, month.atDay(1), days);
         var text = new ReminderText(ReminderKind.MISSING_INVOICE, service.getTitle(), null, null, month, url);
+
         return deliveries.schedule(context, reminder, text);
     }
 
@@ -185,6 +199,7 @@ class ServiceReminderPlanner {
             var text = new ReminderText(ReminderKind.SERVICE_END, service.getTitle(), null, null, end, url);
             planned = deliveries.schedule(context, reminder, text);
         }
+
         return planned;
     }
 

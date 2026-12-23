@@ -5,17 +5,22 @@ import { expect } from 'vitest'
 export async function findNoteEditor(title: string): Promise<HTMLInputElement> {
   return waitFor(() => {
     const edit = screen.queryByRole('button', { name: 'Edytuj' })
+
     if (edit !== null) {
       fireEvent.click(edit)
     }
+
     const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
+
     expect(input.value).toBe(title)
+
     return input
   })
 }
 
 export async function openNote(title: string): Promise<HTMLInputElement> {
   fireEvent.click(await screen.findByText(title))
+
   return findNoteEditor(title)
 }
 

@@ -12,6 +12,7 @@ interface TaskShortCountProps {
 export function TaskShortCount({ count, className }: TaskShortCountProps): ReactElement {
   const { t } = useTranslation()
   const full = t(`tasks.count.${taskCountForm(count)}`, { count })
+
   return (
     <span className={className} title={full}>
       <span aria-hidden>{count}</span>

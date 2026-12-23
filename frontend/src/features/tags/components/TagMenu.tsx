@@ -34,6 +34,7 @@ function TagMenuButton({ label, isPhone }: TagMenuButtonProps): ReactElement {
 
 export function TagMenu({ tag, isPhone, actions }: TagMenuProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Menu position="bottom-end" withinPortal>
       <TagMenuButton label={t('tags.menuLabel', { name: tag.name })} isPhone={isPhone} />

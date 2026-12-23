@@ -36,6 +36,7 @@ public class TaskPageStore {
     public PageResponse<Task> list(PersonId owner, TaskFilter filter, ZoneId zone, PageQuery query) {
         TaskListing listing = TaskListing.of(owner, filter, zone);
         Page<Task> page = page(owner, listing, query);
+
         return new PageResponse<>(
                 page.getContent(), page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages());
     }
@@ -49,6 +50,7 @@ public class TaskPageStore {
         var tagIds = TaskTags.forPage(assignments, owner, page.getContent());
         List<UUID> taskIds = page.getContent().stream().map(TaskEntity::getId).toList();
         Map<UUID, List<TaskReminder>> remindersByTask = reminders.byTaskIds(taskIds);
+
         return page.map(entity -> toTask(entity, tagIds, remindersByTask, now));
     }
 
@@ -58,6 +60,7 @@ public class TaskPageStore {
         List<TaskReminder> taskReminders = remindersByTask.getOrDefault(entity.getId(), List.of()).stream()
                 .sorted(Comparator.comparingInt(TaskReminder::minutesBefore))
                 .toList();
+
         return TaskMapper.toTask(entity, ids, taskReminders, now);
     }
 }

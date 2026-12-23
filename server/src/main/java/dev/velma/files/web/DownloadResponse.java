@@ -31,6 +31,7 @@ final class DownloadResponse {
     static ResponseEntity<Resource> of(StoredFile file, InputStream content) {
         HttpHeaders headers = headersOf(file);
         Resource resource = new InputStreamResource(content);
+
         return new ResponseEntity<>(resource, headers, HttpStatus.OK);
     }
 
@@ -41,6 +42,7 @@ final class DownloadResponse {
         headers.setContentLength(file.sizeBytes());
         headers.set(X_CONTENT_TYPE_OPTIONS, NOSNIFF);
         headers.set(CONTENT_SECURITY_POLICY, SANDBOX_POLICY);
+
         return headers;
     }
 
@@ -55,6 +57,7 @@ final class DownloadResponse {
         if (!FileTypes.isAllowed(contentType)) {
             return MediaType.APPLICATION_OCTET_STREAM;
         }
+
         return MediaType.parseMediaType(contentType);
     }
 }

@@ -37,6 +37,7 @@ afterEach(() => {
 describe('ThemeSection', () => {
   it('changes the color scheme and keeps the choice after a remount', () => {
     const first = renderThemeSection()
+
     expect(radio('Auto').checked).toBe(true)
 
     fireEvent.click(radio('Ciemny'))

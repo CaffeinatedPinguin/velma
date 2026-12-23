@@ -58,15 +58,19 @@ export async function openMethods(
   const server = methodsServer({ methods, overrides })
   const requests = mockApi(server.respond)
   const app = renderApp('/payments/methods')
+
   await screen.findByRole('button', { name: methods[0]?.name ?? 'Dodaj metodę' })
+
   return { ...app, requests, server }
 }
 
 export function row(name: string): HTMLElement {
   const item = screen.getByRole('button', { name }).closest('li')
+
   if (item === null) {
     throw new Error(`no row for ${name}`)
   }
+
   return item
 }
 
@@ -77,9 +81,11 @@ export function bar(name: string): string | null {
 
 export function addButton(): HTMLElement {
   const [button] = screen.getAllByRole('button', { name: 'Dodaj metodę' })
+
   if (button === undefined) {
     throw new Error('no add button')
   }
+
   return button
 }
 
@@ -89,11 +95,13 @@ export function openRow(name: string): void {
 
 export async function openNew(): Promise<HTMLElement> {
   fireEvent.click(addButton())
+
   return screen.findByRole('region', { name: 'Nowa metoda' })
 }
 
 export async function openEdit(name: string): Promise<HTMLElement> {
   openRow(name)
+
   return screen.findByRole('region', { name: 'Edytuj metodę' })
 }
 
@@ -103,8 +111,10 @@ export function change(label: string, value: string, root: HTMLElement = documen
 
 export function sentBody(requests: readonly ApiRequest[], httpMethod: string): unknown {
   const request = requests.find((candidate) => candidate.method === httpMethod)
+
   if (request === undefined) {
     throw new Error(`no ${httpMethod} request`)
   }
+
   return JSON.parse(String(request.data))
 }

@@ -19,6 +19,7 @@ function LanguageContent({ model }: { readonly model: LanguagePreferencesModel }
   }
 
   const stored = language.language
+
   return (
     <>
       {model.saveFailed ? (
@@ -42,6 +43,7 @@ function LanguageContent({ model }: { readonly model: LanguagePreferencesModel }
 export function LanguageThemeCard(): ReactElement {
   const { t } = useTranslation()
   const model = useLanguagePreferences()
+
   return (
     <SectionCard heading={t('profile.languageThemeHeading')}>
       <LanguageContent model={model} />

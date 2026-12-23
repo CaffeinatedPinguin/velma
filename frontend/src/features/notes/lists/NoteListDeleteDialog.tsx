@@ -23,6 +23,7 @@ function DeleteBody({
   onConfirm,
 }: NoteListDeleteBodyProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="md">
       <Text size="sm">{t('notes.lists.deleteText')}</Text>
@@ -41,6 +42,7 @@ function DeleteBody({
 
 function deleteErrorMessage(error: unknown, t: (key: string) => string): string {
   const notEmpty = error instanceof ApiException && error.code === ErrorCode.NOTE_LIST_NOT_EMPTY
+
   return t(notEmpty ? 'notes.error.note_list_not_empty' : 'notes.lists.deleteError')
 }
 
@@ -60,6 +62,7 @@ function useDeleteConfirm(listId: string, onDeleted: () => void, onMissing: () =
     if (inFlight.current) {
       return
     }
+
     inFlight.current = true
     setError(null)
     deleteList.mutate(listId, {
@@ -71,12 +74,15 @@ function useDeleteConfirm(listId: string, onDeleted: () => void, onMissing: () =
         inFlight.current = false
         if (isNotFoundException(failure)) {
           onMissing()
+
           return
         }
+
         setError(deleteErrorMessage(failure, t))
       },
     })
   }
+
   return { confirm, error, pending: deleteList.isPending }
 }
 
@@ -88,6 +94,7 @@ export function NoteListDeleteDialog({
 }: NoteListDeleteDialogProps): ReactElement {
   const { t } = useTranslation()
   const { confirm, error, pending } = useDeleteConfirm(list.id, onDeleted, onMissing)
+
   return (
     <AppDialog
       title={t('notes.lists.deleteTitle', { name: list.name })}

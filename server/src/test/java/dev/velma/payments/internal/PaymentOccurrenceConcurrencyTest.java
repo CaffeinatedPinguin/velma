@@ -94,6 +94,7 @@ class PaymentOccurrenceConcurrencyTest extends SecurityIntegrationTest {
                         return exception.getErrorCode().getCode();
                     }
                 });
+
                 Future<AutoSettleResult> auto = executor.submit(() -> {
                     start.await();
                     return bean(OccurrenceService.class).autoSettle(owner.id());
@@ -112,6 +113,7 @@ class PaymentOccurrenceConcurrencyTest extends SecurityIntegrationTest {
                     assertThat(autoSettled)
                             .as("the automatic run skipped the row the person settled")
                             .isZero();
+
                     assertThat(amountOf(occurrence)).isEqualByComparingTo("77");
                 } else {
                     assertThat(manualOutcome).isEqualTo(PaymentError.OCCURRENCE_ALREADY_SETTLED.getCode());
@@ -125,6 +127,7 @@ class PaymentOccurrenceConcurrencyTest extends SecurityIntegrationTest {
                 executor.shutdownNow();
             }
         }
+
         assertThat(manualWins).isBetween(0, ROUNDS);
     }
 
@@ -144,15 +147,18 @@ class PaymentOccurrenceConcurrencyTest extends SecurityIntegrationTest {
                         var entity = bean(PaymentOccurrenceRepository.class)
                                 .findLockedByIdAndPersonId(occurrence, personId)
                                 .orElseThrow();
+
                         entity.correct(null, null, MARCH_TENTH.plusDays(1), null);
                         locked.countDown();
                         await(release);
                     }));
+
             assertThat(locked.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
 
             // when
             Future<AutoSettleResult> auto =
                     executor.submit(() -> bean(OccurrenceService.class).autoSettle(owner.id()));
+
             Thread.sleep(LOCK_WAIT_MILLIS);
             boolean waiting = !auto.isDone();
             release.countDown();
@@ -186,6 +192,7 @@ class PaymentOccurrenceConcurrencyTest extends SecurityIntegrationTest {
                 .param(service)
                 .query(Long.class)
                 .single();
+
         assertThat(open).isEqualTo(1);
     }
 
@@ -209,6 +216,7 @@ class PaymentOccurrenceConcurrencyTest extends SecurityIntegrationTest {
                 .param(service)
                 .query(Long.class)
                 .single();
+
         assertThat(autoSettled).isEqualTo(DUE_ROWS);
     }
 
@@ -224,6 +232,7 @@ class PaymentOccurrenceConcurrencyTest extends SecurityIntegrationTest {
                             new PaymentMethodDraft(
                                     PaymentMethodType.CARD, "Virtual", true, "9021", null, null, null, null))
                     .id();
+
             UUID first = oneOff(person);
             UUID second = oneOff(person);
             CountDownLatch start = new CountDownLatch(1);
@@ -245,6 +254,7 @@ class PaymentOccurrenceConcurrencyTest extends SecurityIntegrationTest {
                                                     null,
                                                     card,
                                                     null));
+
                             return "settled";
                         } catch (ApiException exception) {
                             return exception.getErrorCode().getCode();
@@ -262,14 +272,17 @@ class PaymentOccurrenceConcurrencyTest extends SecurityIntegrationTest {
                 // then
                 assertThat(outcomes)
                         .containsExactlyInAnyOrder("settled", PaymentError.PAYMENT_METHOD_SINGLE_USE_SPENT.getCode());
+
                 long uses = jdbc().sql("select count(*) from payment_occurrence where settled_method_id = ?")
                         .param(card)
                         .query(Long.class)
                         .single();
+
                 Boolean retired = jdbc().sql("select retired from payment_method where id = ?")
                         .param(card)
                         .query(Boolean.class)
                         .single();
+
                 assertThat(uses).isEqualTo(1);
                 assertThat(retired).isTrue();
             } finally {
@@ -291,6 +304,7 @@ class PaymentOccurrenceConcurrencyTest extends SecurityIntegrationTest {
                     start.await();
                     return bean(OccurrenceService.class).settle(owner.id(), occurrence, paid("10.00"));
                 });
+
                 Future<?> correct = executor.submit(() -> {
                     start.await();
                     return bean(OccurrenceService.class)
@@ -326,6 +340,7 @@ class PaymentOccurrenceConcurrencyTest extends SecurityIntegrationTest {
         catalog.materialize(owner.id(), service);
         List<PaymentOccurrenceView> history = catalog.history(owner.id(), service, new PageQuery(null, null, null))
                 .items();
+
         return history.getFirst().occurrence().id();
     }
 
@@ -398,15 +413,18 @@ class PaymentOccurrenceConcurrencyTest extends SecurityIntegrationTest {
                 futures.add(executor.submit(() -> {
                     ready.countDown();
                     start.await();
+
                     return task.call();
                 }));
             }
+
             assertThat(ready.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
             start.countDown();
             List<T> results = new ArrayList<>();
             for (Future<T> future : futures) {
                 results.add(future.get(WAIT_SECONDS, TimeUnit.SECONDS));
             }
+
             return results;
         } finally {
             executor.shutdownNow();

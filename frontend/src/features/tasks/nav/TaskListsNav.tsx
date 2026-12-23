@@ -24,12 +24,15 @@ interface ListsStateProps {
 
 function ListsState({ pending, failed, onRetry, touch }: ListsStateProps): ReactElement | null {
   const { t } = useTranslation()
+
   if (pending) {
     return <Skeleton height="0.75rem" width="60%" my="sm" mx="xs" />
   }
+
   if (!failed) {
     return null
   }
+
   return (
     <Stack gap="0" align="flex-start" px="xs">
       <Button

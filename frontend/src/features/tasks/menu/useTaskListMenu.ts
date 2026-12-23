@@ -10,6 +10,7 @@ export interface TaskListMenuModel {
 // state; the draft-free component owns only this presentation flag.
 export function useTaskListMenu(): TaskListMenuModel {
   const [opened, setOpened] = useState(false)
+
   return {
     opened,
     open: () => {

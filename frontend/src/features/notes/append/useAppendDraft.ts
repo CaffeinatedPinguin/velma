@@ -25,6 +25,7 @@ function emptyState(): DraftState {
  */
 export function useAppendDraft(): AppendDraft {
   const [state, setState] = useState<DraftState>(emptyState)
+
   return {
     text: state.text,
     requestId: state.requestId,
@@ -35,7 +36,9 @@ export function useAppendDraft(): AppendDraft {
     },
     load: (next) => {
       const requestId = newAppendRequestId()
+
       setState({ text: next, requestId })
+
       return requestId
     },
     reset: () => {

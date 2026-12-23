@@ -25,6 +25,7 @@ function appendButton(note: NoteResponse, actions: NoteActions, label: string) {
   if (note.archived) {
     return null
   }
+
   return (
     <Button
       variant="subtle"
@@ -42,6 +43,7 @@ type PreviewBodyProps = NotePreviewProps & { readonly onDelete: () => void }
 function PreviewBody(props: PreviewBodyProps): ReactElement {
   const { note, actions, highlight, onEdit, onClose, onDelete } = props
   const { t } = useTranslation()
+
   return (
     <div className={inspectorStyles.body}>
       <div className={inspectorStyles.scroll}>
@@ -70,6 +72,7 @@ export function NotePreview(props: NotePreviewProps): ReactElement {
   const [deleting, setDeleting] = useState(false)
   const title = t('notes.editor.editTitle')
   const Header = isPhone ? PhoneHeader : DesktopHeader
+
   return (
     <section ref={section} tabIndex={-1} className={inspectorStyles.editor} aria-label={title}>
       <Header title={title} note={note} actions={actions} preview onClose={onClose} />

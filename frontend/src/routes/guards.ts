@@ -21,6 +21,7 @@ function rethrowRequestError(error: unknown): never {
   if (error instanceof Error) {
     throw error
   }
+
   throw new Error('Request failed', { cause: error })
 }
 
@@ -31,6 +32,7 @@ async function signedInPerson({ context, location }: SessionGuardArgs): Promise<
     if (!isUnauthorizedException(error)) {
       rethrowRequestError(error)
     }
+
     // `throw: true` makes the router throw the redirect without an explicit
     // `throw` of a non-Error value (the redirect is a Response, ADR 0006).
     redirect({
@@ -47,6 +49,7 @@ export async function requireSession(args: SessionGuardArgs): Promise<void> {
   const { location } = args
   const required = person.mustChangePassword
   const pathname = new URL(location.href, window.location.origin).pathname
+
   if (required && pathname !== RoutePath.CHANGE_PASSWORD) {
     redirect({
       throw: true,
@@ -62,6 +65,7 @@ export async function requirePasswordChange({
 }: SessionGuardArgs): Promise<void> {
   const person = await signedInPerson({ context, location })
   const required = person.mustChangePassword
+
   if (!required) {
     redirect({ throw: true, to: RoutePath.SETTINGS })
   }
@@ -80,12 +84,14 @@ export async function requireTaskList({ context, params }: TaskListGuardArgs): P
   if (!isTaskListId(params.listId)) {
     notFound({ throw: true })
   }
+
   try {
     await context.queryClient.query(taskListQueryOptions(params.listId))
   } catch (error) {
     if (!isNotFoundException(error)) {
       rethrowRequestError(error)
     }
+
     notFound({ throw: true })
   }
 }
@@ -101,12 +107,14 @@ export async function requireNoteList({ context, params }: NoteListGuardArgs): P
   if (!isNoteListId(params.listId)) {
     notFound({ throw: true })
   }
+
   try {
     await context.queryClient.query(noteListQueryOptions(params.listId))
   } catch (error) {
     if (!isNotFoundException(error)) {
       rethrowRequestError(error)
     }
+
     notFound({ throw: true })
   }
 }

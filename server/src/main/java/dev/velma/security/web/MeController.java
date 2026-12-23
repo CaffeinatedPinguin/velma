@@ -39,6 +39,7 @@ final class MeController {
         Language language = profiles.effectiveLanguage(person.id(), requested);
         boolean mustChangePassword =
                 authentication.getPrincipal() instanceof LocalPersonUser local && local.mustChangePassword();
+
         return new MeResponse(
                 personId, person.displayName(), loginMethodOf(authentication), timeZone, language, mustChangePassword);
     }
@@ -47,6 +48,7 @@ final class MeController {
         if (authentication.getPrincipal() instanceof LocalPersonUser) {
             return LoginMethod.LOCAL;
         }
+
         return LoginMethod.OIDC;
     }
 

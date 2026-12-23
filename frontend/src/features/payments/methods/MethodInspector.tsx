@@ -19,6 +19,7 @@ interface InspectorErrorProps {
 
 function InspectorError({ error, onRetry, onClose }: InspectorErrorProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="sm" p="md">
       {isNotFoundException(error) ? (
@@ -44,9 +45,11 @@ export function MethodInspector({
   onDirtyChange,
 }: MethodInspectorProps): ReactElement {
   const method = usePaymentMethod(methodId)
+
   if (method.data !== undefined) {
     return <MethodEditor method={method.data} onClose={onClose} onDirtyChange={onDirtyChange} />
   }
+
   if (method.isError) {
     return (
       <InspectorError
@@ -58,6 +61,7 @@ export function MethodInspector({
       />
     )
   }
+
   return (
     <Stack gap="sm" p="md">
       <Skeleton height="1.5rem" width="60%" />

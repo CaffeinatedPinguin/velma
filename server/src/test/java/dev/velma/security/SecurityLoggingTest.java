@@ -48,6 +48,7 @@ class SecurityLoggingTest extends SecurityIntegrationTest {
         // then
         List<String> entries =
                 logEntries("request rejected: reason=missing-csrf-token method=POST path=/logout client=127.0.0.1");
+
         int status = statusOf(result);
         assertThat(status).isEqualTo(403);
         assertThat(entries).hasSize(1);

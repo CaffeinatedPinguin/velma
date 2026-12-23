@@ -8,9 +8,11 @@ import { appLayoutRoute } from './app'
 // The virtual Inbox has no API row; its screen asks for tasks by the `inbox` flag.
 function InboxPage(): ReactElement | null {
   const me = useMe()
+
   if (me.data === undefined) {
     return null
   }
+
   return <TaskInboxView timeZone={me.data.timeZone} />
 }
 

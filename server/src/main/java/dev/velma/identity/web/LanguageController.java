@@ -40,6 +40,7 @@ final class LanguageController {
     LanguageResponse setLanguage(@Valid @RequestBody LanguageRequest request, CurrentUser user) {
         PersonId personId = personIdOf(user);
         var setting = profiles.setLanguage(personId, request.language());
+
         return LanguageResponse.from(setting);
     }
 

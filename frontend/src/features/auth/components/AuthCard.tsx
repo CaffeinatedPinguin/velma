@@ -7,6 +7,7 @@ import styles from './auth.module.css'
 /** The login and logged-out frame: brand, then the content, on a dotted page. */
 export function AuthCard({ children }: { readonly children: ReactNode }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <div className={styles.stage}>
       <div className={styles.card}>

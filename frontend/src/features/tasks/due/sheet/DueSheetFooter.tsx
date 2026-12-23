@@ -17,6 +17,7 @@ interface DueSheetFooterProps {
 /** The main sheet's actions; Done waits while a nested panel holds a choice. */
 export function DueSheetFooter(props: DueSheetFooterProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <div className={styles.footer}>
       {props.isPhone ? (

@@ -294,6 +294,18 @@ const xssRestrictions = [
 
 const syntaxRules = (restrictions) => ['error', ...restrictions]
 
+// Blank lines between the sections of a block, applied by `eslint --fix`. The rule is deprecated in
+// ESLint core (the maintained copy lives in @stylistic, which this repository does not install), but
+// it is still shipped, fixable and works with Prettier, which keeps a single blank line. Later entries
+// override earlier ones for the same pair of statements, so the declaration group stays together.
+const statementPadding = [
+  'error',
+  { blankLine: 'always', prev: 'block-like', next: '*' },
+  { blankLine: 'always', prev: ['const', 'let', 'var'], next: '*' },
+  { blankLine: 'any', prev: ['const', 'let', 'var'], next: ['const', 'let', 'var'] },
+  { blankLine: 'always', prev: '*', next: 'return' },
+]
+
 export default defineConfig([
   globalIgnores(['dist', 'src/shared/api/generated/**']),
   {
@@ -326,8 +338,8 @@ export default defineConfig([
       curly: ['error', 'all'],
       eqeqeq: ['error', 'always'],
       'max-depth': ['error', 2],
-      'max-lines': ['error', 300],
-      'max-lines-per-function': ['error', 40],
+      'max-lines': ['error', { max: 300, skipBlankLines: true }],
+      'max-lines-per-function': ['error', { max: 40, skipBlankLines: true }],
       'max-params': ['error', 4],
       'max-statements': ['error', 15],
       'no-console': 'error',
@@ -337,6 +349,7 @@ export default defineConfig([
       'no-nested-ternary': 'error',
       'no-new-func': 'error',
       'no-param-reassign': 'error',
+      'padding-line-between-statements': statementPadding,
       'no-script-url': 'error',
       'prefer-const': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',

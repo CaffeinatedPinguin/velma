@@ -34,8 +34,10 @@ async function startPendingArchive(): Promise<{
         }
       })
     }
+
     return base(request)
   })
+
   renderApp('/lists')
   await screen.findAllByText('Praca')
   openListMenu('Dom')
@@ -43,6 +45,7 @@ async function startPendingArchive(): Promise<{
   await waitFor(() => {
     expect(patchRequests(requests)).toHaveLength(1)
   })
+
   return { requests, release: () => release?.() }
 }
 
@@ -52,20 +55,27 @@ async function renderArchiveFailure(): Promise<ReturnType<typeof mockApi>> {
   const requests = mockApi((request) => {
     const archives = request.url === taskListPath(LIST_HOME.id)
     const restores = request.url === taskListPath(LIST_ARCHIVED.id)
+
     if (request.method === 'PATCH' && (archives || restores)) {
       if (fail) {
         fail = false
+
         return internalFailure()
       }
+
       const data = archives
         ? { ...LIST_HOME, archived: true }
         : { ...LIST_ARCHIVED, archived: false }
+
       return { status: 200, data }
     }
+
     return base(request)
   })
+
   renderApp('/lists')
   await screen.findAllByText('Praca')
+
   return requests
 }
 
@@ -75,15 +85,18 @@ describe('an archive in flight', () => {
 
     openListMenu('Praca')
     const archive = await screen.findByRole('menuitem', { name: 'Archiwizuj' })
+
     expect(archive.getAttribute('aria-disabled')).toBe('true')
     fireEvent.click(archive)
     expect(patchRequests(requests)).toHaveLength(1)
 
     const archived = screen.getByRole('region', { name: 'Zarchiwizowane' })
+
     fireEvent.click(within(archived).getByRole('button', { name: 'Zarchiwizowane' }))
     const restore = await within(archived).findByRole<HTMLButtonElement>('button', {
       name: 'Przywróć',
     })
+
     expect(restore.disabled).toBe(true)
 
     release()
@@ -96,6 +109,7 @@ describe('an archive in flight', () => {
 describe('a failed archive or restore', () => {
   it('shows the archive alert and retries the same archive', async () => {
     const requests = await renderArchiveFailure()
+
     openListMenu('Dom')
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Archiwizuj' }))
 
@@ -113,6 +127,7 @@ describe('a failed archive or restore', () => {
   it('shows the archive alert and retries the same restore', async () => {
     const requests = await renderArchiveFailure()
     const archived = screen.getByRole('region', { name: 'Zarchiwizowane' })
+
     fireEvent.click(within(archived).getByRole('button', { name: 'Zarchiwizowane' }))
     fireEvent.click(await within(archived).findByRole('button', { name: 'Przywróć' }))
 

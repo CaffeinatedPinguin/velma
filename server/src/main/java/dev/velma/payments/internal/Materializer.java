@@ -1,7 +1,6 @@
 package dev.velma.payments.internal;
 
 import dev.velma.identity.PersonId;
-import dev.velma.payments.PaymentError;
 import dev.velma.payments.domain.MaterializationPlanner;
 import dev.velma.payments.domain.MaterializationRequest;
 import java.time.LocalDate;
@@ -10,6 +9,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,11 +19,14 @@ import org.springframework.transaction.annotation.Transactional;
  * before the service ended or its rhythm changed finishes against the new state. Callers that already
  * hold the lock use {@link #materializeLocked}.
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class Materializer {
 
     private final PaymentServiceRepository services;
+
+    private final PaymentServiceLoader serviceLoader;
 
     private final PaymentOccurrenceRepository occurrences;
 
@@ -35,8 +38,7 @@ public class Materializer {
      */
     @Transactional
     public int materialize(PersonId person, UUID serviceId, LocalDate today) {
-        PaymentServiceEntity locked = services.findLockedByIdAndPersonId(serviceId, person.value())
-                .orElseThrow(PaymentError.PAYMENT_SERVICE_NOT_FOUND::exception);
+        PaymentServiceEntity locked = serviceLoader.locked(person, serviceId);
         return materializeLocked(locked, today);
     }
 
@@ -51,8 +53,16 @@ public class Materializer {
         List<PaymentOccurrenceEntity> created = missing.stream()
                 .map(period -> PaymentOccurrenceEntity.scheduled(owner, locked, period))
                 .toList();
+
         occurrences.saveAll(created);
         occurrences.flush();
-        return created.size();
+        int count = created.size();
+        if (count > 0) {
+            log.info("Generated {} occurrences of service {} of person {}.", count, locked.getId(), owner.value());
+        } else {
+            log.debug("Service {} of person {} has no missing periods.", locked.getId(), owner.value());
+        }
+
+        return count;
     }
 }

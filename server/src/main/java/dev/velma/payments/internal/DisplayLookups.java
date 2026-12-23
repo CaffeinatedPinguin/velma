@@ -36,11 +36,13 @@ class DisplayLookups {
                 UUID serviceId = service.getId();
                 tagIds.addAll(context.tagIdsOf(serviceId));
             }
+
             UUID methodId = MonthRows.methodIdOf(entity, service);
             if (methodId != null) {
                 methodIds.add(methodId);
             }
         }
+
         for (PaymentServiceEntity service : projected) {
             UUID serviceId = service.getId();
             tagIds.addAll(context.tagIdsOf(serviceId));
@@ -49,6 +51,7 @@ class DisplayLookups {
                 methodIds.add(defaultMethod);
             }
         }
+
         return new DisplayData(context.tagsById(tags, tagIds), context.methodsById(methods, methodIds), oneOffTags);
     }
 
@@ -57,6 +60,7 @@ class DisplayLookups {
                 .filter(entry -> entry.getEntity().getServiceId() == null)
                 .map(entry -> entry.getEntity().getId())
                 .toList();
+
         Map<UUID, List<UUID>> byOccurrence = new HashMap<>();
         if (!oneOffIds.isEmpty()) {
             for (PaymentOccurrenceTagEntity assignment :
@@ -66,6 +70,7 @@ class DisplayLookups {
                         .add(assignment.getTagId());
             }
         }
+
         return byOccurrence;
     }
 }

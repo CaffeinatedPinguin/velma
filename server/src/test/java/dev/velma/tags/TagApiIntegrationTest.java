@@ -22,6 +22,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
@@ -101,6 +104,23 @@ class TagApiIntegrationTest extends SecurityIntegrationTest {
         String code = response.path("code").asString();
         assertThat(statusOf(result)).isEqualTo(409);
         assertThat(code).isEqualTo(TagError.TAG_NAME_TAKEN.getCode());
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void aRejectedDuplicateNameNeverAppearsInTheLog(CapturedOutput output) throws Exception {
+        // given
+        Person owner = person("tag-log-" + UUID.randomUUID());
+        String name = "Secret" + UUID.randomUUID();
+        tagOf(owner, name);
+        String body = nameBody(name.toLowerCase(java.util.Locale.ROOT));
+
+        // when
+        MvcResult result = perform(postTag(owner, body));
+
+        // then
+        assertThat(statusOf(result)).isEqualTo(409);
+        assertThat(output.getOut()).doesNotContainIgnoringCase(name);
     }
 
     @Test
@@ -227,6 +247,7 @@ class TagApiIntegrationTest extends SecurityIntegrationTest {
         // then
         String pointer =
                 bodyJson(rejected).path("errors").path(0).path("pointer").asString();
+
         assertThat(statusOf(accepted)).isEqualTo(201);
         assertThat(statusOf(rejected)).isEqualTo(400);
         assertThat(pointer).isEqualTo("/name");
@@ -251,6 +272,7 @@ class TagApiIntegrationTest extends SecurityIntegrationTest {
                 .param(tagId)
                 .query(Long.class)
                 .single();
+
         assertThat(statusOf(result)).isEqualTo(201);
         assertThat(storedName).isEqualTo(name);
         assertThat(keyLength).isEqualTo(2L * TagNames.NAME_MAX_LENGTH);
@@ -297,6 +319,7 @@ class TagApiIntegrationTest extends SecurityIntegrationTest {
             String name = item.path("name").asString();
             names.add(name);
         });
+
         assertThat(statusOf(result)).isEqualTo(200);
         assertThat(names).containsExactly("apple", "Mango", "Zebra");
     }
@@ -338,8 +361,10 @@ class TagApiIntegrationTest extends SecurityIntegrationTest {
                     locked.countDown();
                     await(release);
                 });
+
                 return null;
             });
+
             assertThat(locked.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
 
             // when
@@ -408,6 +433,7 @@ class TagApiIntegrationTest extends SecurityIntegrationTest {
             ready.countDown();
             start.await();
             MvcResult result = perform(postTag(owner, body));
+
             return statusOf(result);
         };
     }
@@ -457,6 +483,7 @@ class TagApiIntegrationTest extends SecurityIntegrationTest {
             assertThat(System.nanoTime())
                     .as("the tag writes never waited for the person lock")
                     .isLessThan(deadline);
+
             pause();
         }
     }
@@ -465,6 +492,7 @@ class TagApiIntegrationTest extends SecurityIntegrationTest {
         Long waiting = jdbc().sql("select count(*) from pg_locks where not granted")
                 .query(Long.class)
                 .single();
+
         return waiting >= expected;
     }
 

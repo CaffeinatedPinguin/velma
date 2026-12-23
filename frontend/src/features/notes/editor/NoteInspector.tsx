@@ -26,6 +26,7 @@ interface InspectorErrorProps {
 
 function InspectorError({ error, onRetry, onClose }: InspectorErrorProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="sm" p="md">
       {isNotFoundException(error) ? (
@@ -49,6 +50,7 @@ type OpenNoteProps = Omit<NoteInspectorProps, 'noteId'> & { readonly note: NoteR
 /** A preview first, the editor after "Edytuj". */
 function OpenNote({ note, highlight, actions, onClose, onDirtyChange }: OpenNoteProps) {
   const [editing, setEditing] = useState(false)
+
   if (editing) {
     return (
       <NoteEditor
@@ -60,6 +62,7 @@ function OpenNote({ note, highlight, actions, onClose, onDirtyChange }: OpenNote
       />
     )
   }
+
   return (
     <NotePreview
       note={note}
@@ -77,9 +80,11 @@ function OpenNote({ note, highlight, actions, onClose, onDirtyChange }: OpenNote
 export function NoteInspector({ noteId, ...rest }: NoteInspectorProps): ReactElement {
   const note = useNote(noteId)
   const { onClose } = rest
+
   if (note.data !== undefined) {
     return <OpenNote note={note.data} {...rest} />
   }
+
   if (note.isError) {
     return (
       <InspectorError
@@ -91,6 +96,7 @@ export function NoteInspector({ noteId, ...rest }: NoteInspectorProps): ReactEle
       />
     )
   }
+
   return (
     <Stack gap="sm" p="md">
       <Skeleton height="1.5rem" width="60%" />

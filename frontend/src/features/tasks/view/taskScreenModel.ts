@@ -45,6 +45,7 @@ export function useTaskSection(filters: TaskFilters): TaskSection {
   })
   const count = useQuery(tasksCountQueryOptions(filters))
   const loaded = shown && rows.data !== undefined ? rows.data.length : null
+
   return {
     rows: rows.data ?? [],
     status: screenStatus([rows]),

@@ -26,13 +26,17 @@ function useNoteListSaveError(
     saveError,
     handleError: (error) => {
       const exception = applyApiException(form, error)
+
       if (exception === null) {
         return
       }
+
       if (isNotFoundException(exception)) {
         onMissing()
+
         return
       }
+
       setSaveError(t('notes.lists.saveError'))
     },
     clearError: () => {
@@ -74,10 +78,13 @@ function runSave(options: RunSaveOptions): void {
       handleError(error)
     },
   }
+
   if (list === null) {
     createList.mutate(request, callbacks)
+
     return
   }
+
   updateList.mutate({ id: list.id, request }, callbacks)
 }
 
@@ -98,13 +105,16 @@ function useSaveNoteList(
     if (submitting || inFlight.current || form.validate().hasErrors) {
       return
     }
+
     clearError()
     inFlight.current = true
     const request: NoteListRequest = { name: normalizeNoteListName(form.values.name) }
+
     runSave({ list, request, createList, updateList, onClose, handleError, inFlight })
   }
 
   const canSubmit = form.isDirty() && form.isValid() && form.errors.name === undefined
+
   return { saveError, submitting, canSubmit, submit, retry: submit }
 }
 
@@ -125,8 +135,10 @@ function useDiscardConfirmation(
     requestClose: () => {
       if (form.isDirty()) {
         setDiscardOpened(true)
+
         return
       }
+
       onClose()
     },
     dismissDiscard: () => {

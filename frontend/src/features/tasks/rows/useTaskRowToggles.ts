@@ -42,12 +42,14 @@ function sameIntent(left: ToggleIntent, right: ToggleIntent): boolean {
   if (left.kind === TaskToggleKind.TASK && right.kind === TaskToggleKind.TASK) {
     return left.task.id === right.task.id && left.completed === right.completed
   }
+
   if (left.kind === TaskToggleKind.OCCURRENCE && right.kind === TaskToggleKind.OCCURRENCE) {
     return (
       occurrenceKey(left.occurrence) === occurrenceKey(right.occurrence) &&
       left.status === right.status
     )
   }
+
   return false
 }
 
@@ -81,6 +83,7 @@ function runToggle(options: RunToggleOptions, intent: ToggleIntent): void {
   if (options.inFlight.current) {
     return
   }
+
   options.inFlight.current = true
   const settle = (): void => {
     options.inFlight.current = false
@@ -93,13 +96,16 @@ function runToggle(options: RunToggleOptions, intent: ToggleIntent): void {
   const onError = (): void => {
     options.setFailure(intent)
   }
+
   if (intent.kind === TaskToggleKind.TASK) {
     options.taskMutation.mutate(
       { task: intent.task, completed: intent.completed },
       { onSuccess, onError, onSettled: settle },
     )
+
     return
   }
+
   options.occurrenceMutation.mutate(
     { occurrence: intent.occurrence, status: intent.status },
     { onSuccess, onError, onSettled: settle },

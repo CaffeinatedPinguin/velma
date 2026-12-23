@@ -21,9 +21,11 @@ public record PaymentTaskProperties(Duration period, int batchSize, int maxSettl
         if (period.isNegative() || period.isZero()) {
             throw new IllegalArgumentException("velma.payments.task.period must be positive.");
         }
+
         if (batchSize < 1) {
             throw new IllegalArgumentException("velma.payments.task.batch-size must be at least one.");
         }
+
         if (maxSettleRounds < 1) {
             throw new IllegalArgumentException("velma.payments.task.max-settle-rounds must be at least one.");
         }

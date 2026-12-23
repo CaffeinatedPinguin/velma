@@ -28,11 +28,13 @@ class PaymentTagUsage implements TagUsage {
         if (tagIds.isEmpty()) {
             return Map.of();
         }
+
         List<Object[]> rows = assignments.usageCounts(person.value(), tagIds);
         Map<UUID, Long> counts = new HashMap<>();
         for (Object[] row : rows) {
             counts.merge((UUID) row[0], (Long) row[1], Long::sum);
         }
+
         return counts;
     }
 }

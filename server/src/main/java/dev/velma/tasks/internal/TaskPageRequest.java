@@ -27,6 +27,7 @@ final class TaskPageRequest {
     static Pageable of(PageQuery query) {
         Pageable pageable = query.toPageable(SORTABLE_FIELDS);
         Sort sort = pageable.getSort().isSorted() ? requestedSort(pageable.getSort()) : DEFAULT_SORT;
+
         return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort);
     }
 
@@ -39,9 +40,11 @@ final class TaskPageRequest {
             orders.add(mapped);
             properties.add(mapped.getProperty());
         }
+
         if (!properties.contains("createdAt")) {
             orders.add(Sort.Order.asc("createdAt"));
         }
+
         orders.add(Sort.Order.asc("id"));
         return Sort.by(orders);
     }

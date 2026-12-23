@@ -37,6 +37,7 @@ final class PaymentServiceController {
             @PathVariable UUID id, @Valid @RequestBody PaymentServiceReplaceRequest request, CurrentUser user) {
         var draft = request.toDraft();
         var view = catalog.update(personIdOf(user), id, draft);
+
         return PaymentServiceResponse.from(view);
     }
 

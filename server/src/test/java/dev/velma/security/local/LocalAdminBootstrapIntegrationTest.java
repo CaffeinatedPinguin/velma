@@ -33,13 +33,17 @@ class LocalAdminBootstrapIntegrationTest extends PostgresIntegrationTest {
             var first = executor.submit(() -> {
                 start.await(10, TimeUnit.SECONDS);
                 persons.bootstrapAdmin("replica-one", hash);
+
                 return true;
             });
+
             var second = executor.submit(() -> {
                 start.await(10, TimeUnit.SECONDS);
                 persons.bootstrapAdmin("replica-two", hash);
+
                 return true;
             });
+
             first.get(30, TimeUnit.SECONDS);
             second.get(30, TimeUnit.SECONDS);
 

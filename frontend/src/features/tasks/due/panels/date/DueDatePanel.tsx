@@ -19,6 +19,7 @@ interface DueDatePanelProps {
 export function DueDatePanel(props: DueDatePanelProps): ReactElement {
   const { t } = useTranslation()
   const { panel } = props
+
   return (
     <Stack gap="md">
       <ChoiceSegmentedControl<PanelMode>

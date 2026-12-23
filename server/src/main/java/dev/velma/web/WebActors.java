@@ -35,6 +35,7 @@ final class WebActors implements HandlerMethodArgumentResolver {
         if (personId == null) {
             throw new ApiException(CommonError.UNAUTHENTICATED);
         }
+
         return new CurrentUser(personId);
     }
 
@@ -43,6 +44,7 @@ final class WebActors implements HandlerMethodArgumentResolver {
         if (principal instanceof Authentication authentication && isPersonId(authentication)) {
             return UUID.fromString(authentication.getName());
         }
+
         return null;
     }
 

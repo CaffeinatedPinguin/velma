@@ -27,6 +27,7 @@ interface NotesLoadErrorProps {
 
 export function NotesLoadError({ onRetry }: NotesLoadErrorProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Alert color="red" title={t('notes.list.loadError')}>
       <Button variant="default" onClick={onRetry}>
@@ -44,9 +45,11 @@ interface NotesEmptyProps {
 
 export function NotesEmpty({ archived, filtered, onShowAll }: NotesEmptyProps): ReactElement {
   const { t } = useTranslation()
+
   if (archived) {
     return <EmptyState title={t('notes.list.emptyArchived')} />
   }
+
   if (filtered) {
     return (
       <EmptyState title={t('notes.list.emptyFilter')}>
@@ -56,5 +59,6 @@ export function NotesEmpty({ archived, filtered, onShowAll }: NotesEmptyProps): 
       </EmptyState>
     )
   }
+
   return <EmptyState title={t('notes.list.emptyTitle')} message={t('notes.list.emptyText')} />
 }

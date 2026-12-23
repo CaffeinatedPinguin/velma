@@ -9,6 +9,7 @@ export async function getNotificationSettings(): Promise<GetNotificationSettings
   const response = await serverClient.get<GetNotificationSettingsResponse>(
     operationPath('getNotificationSettings', {}),
   )
+
   return response.data
 }
 
@@ -19,6 +20,7 @@ export async function savePushoverSettings(
     operationPath('setPushoverSettings', {}),
     body,
   )
+
   return response.data
 }
 

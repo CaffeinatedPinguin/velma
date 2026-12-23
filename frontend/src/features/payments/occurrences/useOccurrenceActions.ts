@@ -34,8 +34,10 @@ export function useOccurrenceActions(occurrence: Pick<PaymentOccurrence, 'id'>):
   const cancel = useCancelReminder()
   const onError = (error: unknown): void => {
     const settled = failureOf(error).kind === FailureKind.ALREADY_SETTLED
+
     setNotice(settled ? Notice.ALREADY_SETTLED : Notice.FAILED)
   }
+
   return {
     notice,
     busy: settle.isPending || reopen.isPending || cancel.isPending,

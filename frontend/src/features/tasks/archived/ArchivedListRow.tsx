@@ -23,6 +23,7 @@ export function ArchivedListRow({
   const { t } = useTranslation()
   const touchTarget = isPhone ? { minHeight: TOUCH_TARGET_REM } : {}
   const compact = isPhone ? {} : { size: 'compact-sm' as const }
+
   return (
     <li className={styles.row} data-phone={isPhone || undefined}>
       <span className={styles.name}>{list.name}</span>

@@ -155,6 +155,7 @@ class PaymentScheduleCalculatorTest {
         // when
         Throwable thrown =
                 catchThrowable(() -> ScheduleRule.fromAnchor(anchor, ScheduleUnit.DAYS, 0, ScheduleVariant.FIXED_DAY));
+
         // then
         assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
@@ -198,6 +199,7 @@ class PaymentScheduleCalculatorTest {
                 rule(monday, ScheduleUnit.WEEKS, 3),
                 rule(february, ScheduleUnit.DAYS, 4),
                 rule(november, ScheduleUnit.MONTHS, 2));
+
         LocalDate from = d(2026, 2, 1);
         LocalDate to = d(2031, 6, 30);
 
@@ -205,6 +207,7 @@ class PaymentScheduleCalculatorTest {
         List<Long> counted = rules.stream()
                 .map(rule -> PaymentScheduleCalculator.countPeriodsBetween(rule, from, to))
                 .toList();
+
         List<Long> listed = rules.stream()
                 .map(rule -> (long)
                         PaymentScheduleCalculator.periodsBetween(rule, from, to).size())

@@ -30,6 +30,8 @@ public class TaskOccurrenceStore {
 
     private final TaskRepository tasks;
 
+    private final TaskListGuard taskListGuard;
+
     private final TaskOccurrenceStatusRepository statuses;
 
     private final TaskOccurrenceMapper mapper;
@@ -47,6 +49,7 @@ public class TaskOccurrenceStore {
             if (recurrence == null) {
                 continue;
             }
+
             TaskSchedule schedule = TaskMapper.scheduleOf(task);
             LocalDate anchor = TaskSchedule.anchorOf(schedule).orElseThrow();
             for (LocalDate date : recurrence.occurrences(anchor, from, to)) {
@@ -55,6 +58,7 @@ public class TaskOccurrenceStore {
                 occurrences.add(mapper.of(task, schedule, date, status));
             }
         }
+
         occurrences.sort(TaskOccurrenceMapper.ORDER);
         return List.copyOf(occurrences);
     }
@@ -65,6 +69,7 @@ public class TaskOccurrenceStore {
         TaskEntity task = lockedRecurringTask(owner, taskId, date);
         TaskOccurrenceStatusEntity row = statuses.findByTaskIdAndPersonIdAndOccurrenceDate(taskId, owner.value(), date)
                 .orElseGet(() -> new TaskOccurrenceStatusEntity(owner, taskId, date, status));
+
         row.apply(status);
         statuses.saveAndFlush(row);
         String prefix = TaskReminders.occurrencePrefix(taskId, date);
@@ -75,6 +80,7 @@ public class TaskOccurrenceStore {
                 date,
                 taskId,
                 owner.value());
+
         return mapper.of(task, TaskMapper.scheduleOf(task), date, status);
     }
 
@@ -84,6 +90,7 @@ public class TaskOccurrenceStore {
         lockedRecurringTask(owner, taskId, date);
         statuses.findByTaskIdAndPersonIdAndOccurrenceDate(taskId, owner.value(), date)
                 .ifPresent(statuses::delete);
+
         statuses.flush();
     }
 
@@ -102,24 +109,18 @@ public class TaskOccurrenceStore {
             LocalDate date = row.getOccurrenceDate();
             stored.put(keyOf(taskId, date), row.getStatus());
         }
+
         return stored;
     }
 
     private TaskEntity lockedRecurringTask(PersonId owner, UUID taskId, LocalDate date) {
-        TaskEntity task = tasks.findByIdAndPersonIdForUpdate(taskId, owner.value())
-                .orElseThrow(() -> {
-                    log.info(
-                            "Rejected an occurrence change: task {} of person {} does not exist.",
-                            taskId,
-                            owner.value());
-                    return TaskError.TASK_NOT_FOUND.exception();
-                });
-        TaskListGuard.requireNotArchived(task);
+        TaskEntity task = taskListGuard.lockedActive(owner, taskId);
         Recurrence recurrence = task.getRecurrence();
         if (recurrence == null) {
             log.info("Rejected an occurrence change: task {} of person {} does not repeat.", taskId, owner.value());
             throw TaskError.TASK_NOT_RECURRING.exception();
         }
+
         TaskSchedule schedule = TaskMapper.scheduleOf(task);
         recurrence.requireValidFor(schedule);
         LocalDate anchor = TaskSchedule.anchorOf(schedule).orElseThrow();
@@ -129,8 +130,10 @@ public class TaskOccurrenceStore {
                     date,
                     taskId,
                     owner.value());
+
             throw TaskError.OCCURRENCE_NOT_IN_SERIES.exception();
         }
+
         return task;
     }
 

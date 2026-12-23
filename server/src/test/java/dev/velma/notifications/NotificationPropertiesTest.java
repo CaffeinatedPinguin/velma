@@ -70,12 +70,15 @@ class NotificationPropertiesTest {
         assertThatThrownBy(() -> new NotificationProperties(
                         Duration.ZERO, RUN_BUDGET, RETENTION_PERIOD, LEASE, RETENTION, BATCH_SIZE, RETRY_DELAYS))
                 .isInstanceOf(IllegalArgumentException.class);
+
         assertThatThrownBy(() -> new NotificationProperties(
                         DELIVERY_PERIOD, Duration.ZERO, RETENTION_PERIOD, LEASE, RETENTION, BATCH_SIZE, RETRY_DELAYS))
                 .isInstanceOf(IllegalArgumentException.class);
+
         assertThatThrownBy(() -> new NotificationProperties(
                         DELIVERY_PERIOD, RUN_BUDGET, Duration.ZERO, LEASE, RETENTION, BATCH_SIZE, RETRY_DELAYS))
                 .isInstanceOf(IllegalArgumentException.class);
+
         assertThatThrownBy(() -> new NotificationProperties(
                         DELIVERY_PERIOD,
                         RUN_BUDGET,
@@ -85,12 +88,15 @@ class NotificationPropertiesTest {
                         BATCH_SIZE,
                         RETRY_DELAYS))
                 .isInstanceOf(IllegalArgumentException.class);
+
         assertThatThrownBy(() -> new NotificationProperties(
                         DELIVERY_PERIOD, RUN_BUDGET, RETENTION_PERIOD, LEASE, Duration.ZERO, BATCH_SIZE, RETRY_DELAYS))
                 .isInstanceOf(IllegalArgumentException.class);
+
         assertThatThrownBy(() -> new NotificationProperties(
                         DELIVERY_PERIOD, RUN_BUDGET, RETENTION_PERIOD, LEASE, RETENTION, 0, RETRY_DELAYS))
                 .isInstanceOf(IllegalArgumentException.class);
+
         assertThatThrownBy(() -> properties(List.of())).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> properties(List.of(Duration.ZERO))).isInstanceOf(IllegalArgumentException.class);
         // then
@@ -106,6 +112,7 @@ class NotificationPropertiesTest {
         assertThatThrownBy(() -> new NotificationProperties(
                         DELIVERY_PERIOD, DELIVERY_PERIOD, RETENTION_PERIOD, LEASE, RETENTION, BATCH_SIZE, RETRY_DELAYS))
                 .isInstanceOf(IllegalArgumentException.class);
+
         assertThatThrownBy(() -> new NotificationProperties(
                         DELIVERY_PERIOD,
                         DELIVERY_PERIOD.plusSeconds(1),

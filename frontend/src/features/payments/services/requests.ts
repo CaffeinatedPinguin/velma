@@ -13,12 +13,14 @@ import type { ReminderDraft, ServiceDraft } from './model'
 /** Blank text is "not given": the server stores nothing for it. */
 function textOrNull(text: string): string | null {
   const trimmed = text.trim()
+
   return trimmed === '' ? null : trimmed
 }
 
 /** The canonical amount as a number; null for an empty (unknown) amount, never zero. */
 function amountOf(text: string): number | null {
   const parsed = parseAmountInput(text)
+
   return parsed.kind === AmountParseKind.VALID ? Number(parsed.value) : null
 }
 
@@ -38,6 +40,7 @@ function overrideBody(reminder: ReminderDraft): ReminderOverrideBody {
   if (reminder.mode === ReminderMode.CUSTOM) {
     return { mode: reminder.mode, days: Number(reminder.days) }
   }
+
   return { mode: reminder.mode }
 }
 
@@ -52,6 +55,7 @@ function remindersBody(draft: ServiceDraft): ServiceRemindersBody {
 /** The fields an edit and a creation share; the rhythm is not among them. */
 function commonFields(draft: ServiceDraft): PaymentServiceReplaceRequest {
   const amount = amountOf(draft.amount)
+
   return {
     title: draft.title.trim(),
     type: draft.type,

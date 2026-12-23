@@ -74,6 +74,7 @@ class TokenScopeContractTest extends SecurityIntegrationTest {
         String methodName = operation.method().toUpperCase(Locale.ROOT);
         String id = UUID.randomUUID().toString();
         String path = PATH_VARIABLE.matcher(operation.path()).replaceAll(id);
+
         return request(HttpMethod.valueOf(methodName), path)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -83,6 +84,7 @@ class TokenScopeContractTest extends SecurityIntegrationTest {
     private static List<ContractOperation> operations() throws Exception {
         String contract = Files.readString(ContractFile.path());
         JsonNode paths = JsonMapper.builder().build().readTree(contract).path("paths");
+
         return ContractOperations.read(paths);
     }
 }

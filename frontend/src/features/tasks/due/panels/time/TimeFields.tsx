@@ -38,6 +38,7 @@ interface TimeFieldsProps {
 /** The exact hours; the end field only exists in range mode. */
 export function TimeFields(props: TimeFieldsProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       <TimeField

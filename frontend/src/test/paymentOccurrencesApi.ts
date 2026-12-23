@@ -8,6 +8,7 @@ import { renderApp } from './renderApp'
 import { TAGS, tagPage } from './tagsApi'
 
 const API = ['', 'api', 'v1'].join('/')
+
 export const OCCURRENCES_PATH = `${API}/payments/occurrences`
 export const TAGS_PATH = `${API}/tags`
 
@@ -61,6 +62,7 @@ type Body = Record<string, unknown>
 
 function settled(current: PaymentOccurrenceResponse, body: Body): PaymentOccurrenceResponse {
   const skipped = body.status === 'SKIPPED'
+
   return {
     ...current,
     status: skipped ? 'SKIPPED' : 'PAID_MANUAL',
@@ -78,25 +80,30 @@ function bodyOf(request: ApiRequest): Body {
 /** A stateless answer for the routes that do not change the stored payment. */
 function staticReply(request: ApiRequest): ApiReply | undefined {
   const key = `${request.method} ${request.url}`
+
   if (key === `POST ${OCCURRENCES_PATH}`) {
     return {
       status: 201,
       data: { ...occurrence({ id: 'new', origin: 'ONE_OFF' }), ...bodyOf(request) },
     }
   }
+
   if (request.method === 'POST' && request.url.startsWith(`${API}/payments/services/`)) {
     return {
       status: 201,
       data: { ...occurrence({ id: 'new', origin: 'ADDITIONAL' }), ...bodyOf(request) },
     }
   }
+
   if (key === `GET ${SERVICES_PATH}`) {
     const items = [
       toItem(service()),
       toItem(service({ id: 'svc-eur', title: 'Hosting', currency: 'EUR' })),
     ]
+
     return { status: 200, data: { items, page: 0, size: 100, totalElements: 2, totalPages: 1 } }
   }
+
   return key === `GET ${TAGS_PATH}` ? { status: 200, data: tagPage(TAGS) } : undefined
 }
 
@@ -109,20 +116,24 @@ export function occurrenceServer(options: ServerOptions): OccurrenceServer {
   })
   const remind = (date: string | null): ApiReply => {
     current = { ...current, reminderDate: date }
+
     return { status: 200, data: current }
   }
   const changes: Readonly<Record<string, (request: ApiRequest) => ApiReply>> = {
     [`GET ${occurrencePath(current.id)}`]: () => ({ status: 200, data: current }),
     [`POST ${occurrencePath(current.id)}/settle`]: (request) => {
       current = settled(current, bodyOf(request))
+
       return { status: 200, data: current }
     },
     [`POST ${occurrencePath(current.id)}/reopen`]: () => {
       current = { ...current, status: 'EXPECTED', bucket: 'DUE', paidAt: null }
+
       return { status: 200, data: current }
     },
     [`PUT ${occurrencePath(current.id)}`]: (request) => {
       current = { ...current, ...bodyOf(request), status: current.status }
+
       return { status: 200, data: current }
     },
     [`PUT ${occurrencePath(current.id)}/reminder`]: (request) =>
@@ -132,6 +143,7 @@ export function occurrenceServer(options: ServerOptions): OccurrenceServer {
   }
   const respond: ApiResponder = (request) => {
     const key = `${request.method} ${request.url}`
+
     return (
       options.overrides?.[key] ??
       changes[key]?.(request) ??
@@ -139,6 +151,7 @@ export function occurrenceServer(options: ServerOptions): OccurrenceServer {
       base.respond(request)
     )
   }
+
   return { respond, stored: () => current }
 }
 
@@ -148,7 +161,9 @@ export function openOccurrence(options: ServerOptions): {
 } {
   const server = occurrenceServer(options)
   const requests = mockApi(server.respond)
+
   renderApp(occurrencePath(options.occurrence.id).replace(API, ''))
+
   return { requests, server }
 }
 

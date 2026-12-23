@@ -36,12 +36,16 @@ describe('loading the archived lists', () => {
       if (isArchivedLoad(request)) {
         if (fail) {
           fail = false
+
           return internalFailure()
         }
+
         return { status: 200, data: taskListPage([LIST_ARCHIVED]) }
       }
+
       return base(request)
     })
+
     renderApp('/lists')
 
     expect(await screen.findByText(ARCHIVED_LOAD_ERROR)).toBeTruthy()
@@ -51,6 +55,7 @@ describe('loading the archived lists', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }))
 
     const archived = await screen.findByRole('region', { name: 'Zarchiwizowane' })
+
     fireEvent.click(within(archived).getByRole('button', { name: 'Zarchiwizowane' }))
     expect(await within(archived).findByText('Stare')).toBeTruthy()
     expect(requests.filter(isArchivedLoad).length).toBeGreaterThanOrEqual(2)

@@ -38,6 +38,7 @@ export function minorToDecimal(minor: bigint): string {
   const absolute = negative ? -minor : minor
   const whole = absolute / MINOR_PER_UNIT
   const fraction = (absolute % MINOR_PER_UNIT).toString().padStart(AMOUNT_DECIMALS, '0')
+
   return `${negative ? '-' : ''}${whole.toString()}.${fraction}`
 }
 
@@ -54,6 +55,7 @@ interface AmountParts {
 function splitAmount(text: string): AmountParts | AmountError {
   const [whole = '', fraction = '', ...rest] = text.split(DECIMAL_SEPARATOR)
   const isNumber = DIGITS_ONLY.test(whole) && DIGITS_ONLY.test(fraction) && rest.length === 0
+
   return isNumber && whole + fraction !== '' ? { whole, fraction } : AmountError.FORMAT
 }
 
@@ -61,6 +63,7 @@ function sizeError({ whole, fraction }: AmountParts): AmountError | null {
   if (fraction.length > AMOUNT_DECIMALS) {
     return AmountError.DECIMALS
   }
+
   return whole.replace(LEADING_ZEROS, '').length > AMOUNT_MAX_INTEGER_DIGITS
     ? AmountError.TOO_LARGE
     : null
@@ -72,24 +75,32 @@ function sizeError({ whole, fraction }: AmountParts): AmountError | null {
  */
 export function parseAmountInput(raw: string): AmountParse {
   const text = raw.trim()
+
   if (text === '') {
     return { kind: AmountParseKind.UNKNOWN }
   }
+
   const parts = splitAmount(text)
+
   if (typeof parts === 'string') {
     return invalid(parts)
   }
+
   const error = sizeError(parts)
+
   if (error !== null) {
     return invalid(error)
   }
+
   const digits = `${parts.whole === '' ? '0' : parts.whole}${parts.fraction.padEnd(AMOUNT_DECIMALS, '0')}`
   const minor = BigInt(digits)
+
   return { kind: AmountParseKind.VALID, value: minorToDecimal(minor), minor }
 }
 
 /** The error of a field, or null when it is valid or empty; for form validators. */
 export function amountInputError(raw: string): AmountError | null {
   const parsed = parseAmountInput(raw)
+
   return parsed.kind === AmountParseKind.INVALID ? parsed.error : null
 }

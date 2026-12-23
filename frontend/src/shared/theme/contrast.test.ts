@@ -40,7 +40,9 @@ function channels(colour: string): readonly [number, number, number] {
   if (!HEX.test(colour)) {
     throw new Error(`Unsupported colour: ${colour}`)
   }
+
   const value = Number.parseInt(colour.slice(1), 16)
+
   return [(value >> 16) & 0xff, (value >> 8) & 0xff, value & 0xff]
 }
 
@@ -54,6 +56,7 @@ function mixColours(first: string, second: string, percent: number): string {
   const [secondRed, secondGreen, secondBlue] = channels(second)
   const blend = (firstChannel: number, secondChannel: number): number =>
     Math.round(firstChannel * weight + secondChannel * (1 - weight))
+
   return toHex([
     blend(firstRed, secondRed),
     blend(firstGreen, secondGreen),
@@ -64,43 +67,55 @@ function mixColours(first: string, second: string, percent: number): string {
 function resolve(value: string, tokens: TokenMap): string {
   const colour = value.trim()
   const name = VARIABLE.exec(colour)?.[1]
+
   if (name !== undefined) {
     return resolve(token(tokens, name as `--${string}`), tokens)
   }
+
   const mix = MIX.exec(colour)
+
   if (mix !== null) {
     const [, first, percent, second] = mix
+
     if (first !== undefined && percent !== undefined && second !== undefined) {
       return mixColours(first, resolve(second, tokens), Number(percent))
     }
   }
+
   if (HEX.test(colour)) {
     return colour
   }
+
   throw new Error(`Unsupported colour: ${value}`)
 }
 
 function luminance(colour: string): number {
   const [red = 0, green = 0, blue = 0] = channels(colour).map((channel) => {
     const normalized = channel / 255
+
     return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4
   })
+
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue
 }
 
 function contrastRatio(first: string, second: string): number {
   const [lighter, darker] = [luminance(first), luminance(second)].sort((a, b) => b - a)
+
   if (lighter === undefined || darker === undefined) {
     throw new Error('missing luminance')
   }
+
   return (lighter + 0.05) / (darker + 0.05)
 }
 
 function token(tokens: TokenMap, name: `--${string}`): string {
   const value = tokens[name]
+
   if (value === undefined) {
     throw new Error(`Missing token: ${name}`)
   }
+
   return value
 }
 
@@ -112,10 +127,12 @@ describe('theme contrast', () => {
         resolve(token(tokens, foreground), tokens),
         resolve(token(tokens, background), tokens),
       )
+
       return ratio < minimum
         ? [`${scheme} ${foreground} on ${background}: ${ratio.toFixed(2)} < ${minimum.toFixed(1)}`]
         : []
     })
+
     expect(failures).toEqual([])
   })
 })

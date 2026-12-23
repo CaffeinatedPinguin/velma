@@ -46,6 +46,7 @@ class LateDeliveryResultIntegrationTest extends PostgresIntegrationTest {
         jdbc().sql("delete from notification_delivery").update();
         NotificationMessage message =
                 new NotificationMessage(PERSON, "task.reminder", Map.of("title", "Task"), "/late");
+
         bean(NotificationService.class).schedule(message, BASE, KEY);
         NotificationProperties properties = bean(NotificationProperties.class);
         afterLease = BASE.plus(properties.lease()).plusSeconds(1);
@@ -143,6 +144,7 @@ class LateDeliveryResultIntegrationTest extends PostgresIntegrationTest {
         } finally {
             executor.shutdownNow();
         }
+
         // then the newer failure and the cleared lease remain, whatever the order was
         assertThat(status()).isEqualTo("PENDING");
         assertThat(attempts()).isEqualTo(1);
@@ -166,6 +168,7 @@ class LateDeliveryResultIntegrationTest extends PostgresIntegrationTest {
         return () -> {
             start.await();
             store().markSent(delivery);
+
             return null;
         };
     }
@@ -174,6 +177,7 @@ class LateDeliveryResultIntegrationTest extends PostgresIntegrationTest {
         return () -> {
             start.await();
             store().markFailed(delivery, afterLease);
+
             return null;
         };
     }
@@ -181,6 +185,7 @@ class LateDeliveryResultIntegrationTest extends PostgresIntegrationTest {
     private ClaimedDelivery claimOne(Instant now) {
         List<ClaimedDelivery> claimed = store().claim(now, 1);
         assertThat(claimed).hasSize(1);
+
         return claimed.get(0);
     }
 

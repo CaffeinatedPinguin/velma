@@ -60,26 +60,32 @@ const PAYLOAD_TOO_LARGE_STATUS = 413
 
 export function attachmentKind(contentType: string): AttachmentKind {
   const type = contentType.toLowerCase()
+
   if (type.startsWith('image/')) {
     return AttachmentKind.IMAGE
   }
+
   if (type.startsWith('text/')) {
     return AttachmentKind.TEXT
   }
+
   return AttachmentKind.FILE
 }
 
 export function formatAttachmentSize(sizeBytes: number, language: string): string {
   let value = sizeBytes
   let unitIndex = 0
+
   while (value >= SIZE_STEP && unitIndex < SIZE_UNITS.length - 1) {
     value /= SIZE_STEP
     unitIndex += 1
   }
+
   const unit = SIZE_UNITS[unitIndex] ?? SIZE_UNITS[0]
   const formatter = new Intl.NumberFormat(language, {
     maximumFractionDigits: value < SIZE_STEP ? SIZE_DECIMALS : 0,
   })
+
   return `${formatter.format(value)} ${unit}`
 }
 
@@ -101,16 +107,21 @@ export function uploadErrorMessage(error: unknown, t: TFunction): string {
   if (isTooLarge(error)) {
     return t('error.file_too_large')
   }
+
   const code = apiCode(error)
+
   if (code === ErrorCode.FILE_TYPE_NOT_ALLOWED) {
     return t('error.file_type_not_allowed')
   }
+
   if (code === ErrorCode.FILE_NAME_INVALID) {
     return t('error.file_name_invalid')
   }
+
   if (code === ErrorCode.NOTE_ARCHIVED || code === ErrorCode.TASK_ARCHIVED) {
     return t('attachments.archivedError')
   }
+
   return t('attachments.uploadError')
 }
 
@@ -121,5 +132,6 @@ export function isAcceptedFile(
 ): boolean {
   const name = file.name.toLowerCase()
   const type = file.type.toLowerCase()
+
   return accept.some((rule) => (rule.startsWith('.') ? name.endsWith(rule) : rule === type))
 }

@@ -41,6 +41,7 @@ final class PaymentOccurrenceAttachmentsController {
             CurrentUser user) {
         PaymentAttachment attachment =
                 attachments.uploadToOccurrence(personIdOf(user), id, PaymentAttachmentUpload.from(file));
+
         var location = URI.create(PaymentPaths.OCCURRENCES + "/" + id + "/attachments/" + attachment.fileId());
         return ResponseEntity.created(location).body(PaymentAttachmentResponse.from(attachment));
     }

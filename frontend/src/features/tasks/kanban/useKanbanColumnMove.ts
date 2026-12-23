@@ -23,6 +23,7 @@ export function useKanbanColumnMove(listId: string): KanbanColumnMoveModel {
     if (inFlight.current) {
       return
     }
+
     inFlight.current = true
     mutation.mutate(variables, {
       onSuccess: () => {

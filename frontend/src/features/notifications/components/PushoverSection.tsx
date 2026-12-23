@@ -28,6 +28,7 @@ interface PushoverStateProps {
 
 function PushoverState({ configured }: PushoverStateProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Group gap="sm" wrap="wrap">
       <Text fw={600} size="sm">
@@ -46,6 +47,7 @@ function PushoverState({ configured }: PushoverStateProps): ReactElement {
 // and copies its token and user key.
 function PushoverHint(): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Group gap="xs" wrap="wrap">
       <Text size="sm" c="dimmed">
@@ -149,6 +151,7 @@ function PushoverFields({ model }: PushoverBlockProps): ReactElement {
 // test needs the server key, so it stays visible but disabled without one.
 function PushoverButtons({ model }: PushoverBlockProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Group justify="flex-end" gap="sm">
       <Button
@@ -188,6 +191,7 @@ function PushoverNotice({ model }: PushoverBlockProps): ReactElement | null {
   if (model.notice === null) {
     return null
   }
+
   return (
     <SectionBlock>
       <Alert
@@ -202,6 +206,7 @@ function PushoverNotice({ model }: PushoverBlockProps): ReactElement | null {
 
 function PushoverUnready({ model }: PushoverBlockProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <SectionBlock>
       {model.status === PushoverStatus.LOADING ? (
@@ -219,9 +224,11 @@ function PushoverUnready({ model }: PushoverBlockProps): ReactElement {
 
 function PushoverContent({ model }: PushoverBlockProps): ReactElement {
   const { t } = useTranslation()
+
   if (model.status === PushoverStatus.LOADING || model.status === PushoverStatus.ERROR) {
     return <PushoverUnready model={model} />
   }
+
   return (
     <>
       <SectionBlock>
@@ -247,5 +254,6 @@ function PushoverContent({ model }: PushoverBlockProps): ReactElement {
 
 export function PushoverSection(): ReactElement {
   const model = usePushoverSettings()
+
   return <PushoverContent model={model} />
 }

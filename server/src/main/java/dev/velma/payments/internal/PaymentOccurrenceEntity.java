@@ -101,6 +101,7 @@ class PaymentOccurrenceEntity extends BaseEntity {
             created.amount = service.getDefaultAmount();
             created.currency = service.getCurrency();
         }
+
         created.dueDate = variant.dueDate(period);
         return created;
     }

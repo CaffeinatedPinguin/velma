@@ -34,6 +34,7 @@ interface FilterChipsProps {
 function FilterChips({ filter, phone, onChange }: FilterChipsProps): ReactElement {
   const { t } = useTranslation()
   const recent = phone ? t('notes.filters.recentPhone') : t('notes.filters.recentDesktop')
+
   return (
     <>
       <FilterChip
@@ -71,9 +72,11 @@ function sortLabelKey(sort: NoteSort): string {
   if (sort === NoteSort.CREATED) {
     return 'notes.filters.sort.created'
   }
+
   if (sort === NoteSort.TITLE) {
     return 'notes.filters.sort.title'
   }
+
   return 'notes.filters.sort.updated'
 }
 
@@ -81,6 +84,7 @@ function SortMenu({ sort, phone, onChange }: SortMenuProps): ReactElement {
   const { t } = useTranslation()
   const label = t('notes.filters.sortButton', { sort: t(sortLabelKey(sort)) })
   const options = [NoteSort.UPDATED, NoteSort.CREATED, NoteSort.TITLE]
+
   return (
     <Menu withinPortal position="bottom-end">
       <Menu.Target>

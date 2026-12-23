@@ -42,6 +42,7 @@ interface SearchErrorProps {
 
 export function SearchError({ error, onRetry }: SearchErrorProps): ReactElement {
   const { t } = useTranslation()
+
   if (isInvalidQueryError(error)) {
     return (
       <Alert color="red" title={t('error.search_query_invalid')}>
@@ -49,6 +50,7 @@ export function SearchError({ error, onRetry }: SearchErrorProps): ReactElement 
       </Alert>
     )
   }
+
   return (
     <Alert color="red" title={t('search.loadError')}>
       <Button variant="default" onClick={onRetry}>
@@ -67,6 +69,7 @@ interface SearchBodyProps {
 
 export function SearchBody({ query, scope, timeZone, result }: SearchBodyProps): ReactElement {
   const { t } = useTranslation()
+
   if (isSearchQueryTooLong(query)) {
     return (
       <Alert color="red" title={t('error.search_query_invalid')}>
@@ -74,14 +77,17 @@ export function SearchBody({ query, scope, timeZone, result }: SearchBodyProps):
       </Alert>
     )
   }
+
   if (isEmptySearchQuery(query)) {
     return (
       <p className={styles.empty}>{t(isTaskScope(scope) ? 'search.emptyTasks' : 'search.empty')}</p>
     )
   }
+
   if (result.isPending) {
     return <SearchLoading />
   }
+
   if (result.isError) {
     return (
       <SearchError
@@ -92,10 +98,13 @@ export function SearchBody({ query, scope, timeZone, result }: SearchBodyProps):
       />
     )
   }
+
   const data = visibleResults(result.data, scope)
+
   if (Object.values(data).every((section) => section.length === 0)) {
     return <p className={styles.empty}>{t('search.noResults', { query })}</p>
   }
+
   return isTaskScope(scope) ? (
     <TaskSearchResults data={data} scope={scope} timeZone={timeZone} />
   ) : (

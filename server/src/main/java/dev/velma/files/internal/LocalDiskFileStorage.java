@@ -41,6 +41,8 @@ public class LocalDiskFileStorage implements FileStorage {
             if (!Files.isWritable(root)) {
                 throw new IllegalStateException("velma.files.root is not writable: " + root);
             }
+
+            log.info("The file storage root is ready.");
         } catch (IOException exception) {
             throw new IllegalStateException("Cannot create velma.files.root: " + root, exception);
         }
@@ -56,6 +58,7 @@ public class LocalDiskFileStorage implements FileStorage {
                     OutputStream output = Files.newOutputStream(temporary)) {
                 input.transferTo(output);
             }
+
             move(temporary, target);
             temporary = null;
         } catch (IOException exception) {
@@ -79,7 +82,10 @@ public class LocalDiskFileStorage implements FileStorage {
     public void delete(UUID key) {
         Path path = pathFor(key);
         try {
-            Files.deleteIfExists(path);
+            boolean existed = Files.deleteIfExists(path);
+            if (!existed) {
+                log.debug("The content of key {} was already gone.", key);
+            }
         } catch (IOException exception) {
             throw new UncheckedIOException("Cannot delete the file content.", exception);
         }
@@ -95,9 +101,11 @@ public class LocalDiskFileStorage implements FileStorage {
         if (!candidate.startsWith(normalizedRoot) || Files.isSymbolicLink(candidate)) {
             throw new IllegalArgumentException("The file key escapes the storage root.");
         }
+
         if (Files.exists(candidate) && !staysInside(normalizedRoot, candidate)) {
             throw new IllegalArgumentException("The file key escapes the storage root.");
         }
+
         return candidate;
     }
 
@@ -130,6 +138,7 @@ public class LocalDiskFileStorage implements FileStorage {
         if (temporary == null) {
             return;
         }
+
         try {
             Files.deleteIfExists(temporary);
         } catch (IOException exception) {

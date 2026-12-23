@@ -25,6 +25,7 @@ const originalAdapter = serverClient.defaults.adapter
 // they assert the method, path, CSRF header and body instead of mocking modules.
 export function mockApi(respond: ApiResponder): ApiRequest[] {
   const requests: ApiRequest[] = []
+
   serverClient.defaults.adapter = async (config): Promise<AxiosResponse> => {
     const xsrfHeader = config.headers.get('X-XSRF-TOKEN')
     const rawSignal = config.signal
@@ -36,6 +37,7 @@ export function mockApi(respond: ApiResponder): ApiRequest[] {
       params: config.params,
       signal: rawSignal !== undefined && rawSignal instanceof AbortSignal ? rawSignal : null,
     }
+
     requests.push(request)
     const reply = await respond(request)
     const response: AxiosResponse = {
@@ -45,12 +47,16 @@ export function mockApi(respond: ApiResponder): ApiRequest[] {
       headers: new AxiosHeaders({ ...reply.headers }),
       config,
     }
+
     if (reply.status >= 200 && reply.status < 300) {
       return response
     }
+
     const errorCode = 'ERR_BAD_RESPONSE'
+
     throw new AxiosError('Request failed', errorCode, config, null, response)
   }
+
   return requests
 }
 

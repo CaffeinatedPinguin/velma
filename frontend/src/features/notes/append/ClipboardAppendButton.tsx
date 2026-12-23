@@ -17,6 +17,7 @@ function blockedReason(supported: boolean, hasText: boolean): string | null {
   if (!supported) {
     return 'notes.append.pasteUnsupported'
   }
+
   return hasText ? 'notes.append.pasteHasText' : null
 }
 
@@ -29,6 +30,7 @@ export function ClipboardAppendButton({
   const { t } = useTranslation()
   const { error, paste } = useClipboardPaste(onText)
   const reason = blockedReason(canReadClipboard(), hasText)
+
   return (
     <>
       <Tooltip

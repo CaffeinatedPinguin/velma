@@ -210,6 +210,7 @@ class TaskOrderIntegrationTest extends SecurityIntegrationTest {
                 null,
                 null,
                 List.of(15));
+
         Task scheduled = taskService().create(owner.id(), draft);
         Task other = taskOf(owner, listId, "Inne");
 
@@ -264,12 +265,14 @@ class TaskOrderIntegrationTest extends SecurityIntegrationTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json);
+
         return perform(request);
     }
 
     private @Nullable Integer storedDayPosition(UUID id) {
         var statement = jdbc().sql("select day_position from task where id = ?").param(id);
         var rows = statement.query((row, index) -> (Integer) row.getObject(1));
+
         return rows.list().getFirst();
     }
 
@@ -283,6 +286,7 @@ class TaskOrderIntegrationTest extends SecurityIntegrationTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json);
+
         return perform(request);
     }
 
@@ -298,6 +302,7 @@ class TaskOrderIntegrationTest extends SecurityIntegrationTest {
             String id = entry.path("id").asString();
             ids.add(UUID.fromString(id));
         }
+
         return ids;
     }
 
@@ -308,6 +313,7 @@ class TaskOrderIntegrationTest extends SecurityIntegrationTest {
             int position = entry.path("position").asInt();
             positions.add(position);
         }
+
         return positions;
     }
 
@@ -326,6 +332,7 @@ class TaskOrderIntegrationTest extends SecurityIntegrationTest {
                 .param(id)
                 .query(Integer.class)
                 .single();
+
         return Objects.requireNonNull(stored);
     }
 
@@ -382,12 +389,14 @@ class TaskOrderIntegrationTest extends SecurityIntegrationTest {
     private Task taskOf(Person owner, @Nullable UUID listId, String title) {
         TaskDraft draft = new TaskDraft(
                 title, null, TaskPriority.NONE, listId, List.of(), null, null, null, null, null, null, null);
+
         return taskService().create(owner.id(), draft);
     }
 
     private Task updateList(Person owner, Task task, @Nullable UUID listId) {
         TaskDraft draft = new TaskDraft(
                 task.title(), null, TaskPriority.NONE, listId, List.of(), null, null, null, null, null, null, null);
+
         return taskService().update(owner.id(), task.id(), draft, null);
     }
 

@@ -27,10 +27,12 @@ describe('the "Bez kolumny" column', () => {
     )
     renderApp(`/lists/${LIST_WORK.id}?view=kanban`)
     const show = await screen.findByRole('button', { name: 'Pokaż „Bez kolumny” (0)' })
+
     expect(screen.queryByRole('region', { name: 'Kolumna Bez kolumny' })).toBeNull()
 
     fireEvent.click(show)
     const noColumn = screen.getByRole('region', { name: 'Kolumna Bez kolumny' })
+
     fireEvent.click(within(noColumn).getByRole('button', { name: 'Ukryj kolumnę „Bez kolumny”' }))
 
     expect(screen.queryByRole('region', { name: 'Kolumna Bez kolumny' })).toBeNull()

@@ -69,6 +69,7 @@ export function TaskScreen({
   const model = useTaskScreenModel(filter)
   const [deleting, setDeleting] = useState<TaskResponse | null>(null)
   const actions = rowActions(model, setDeleting)
+
   return (
     <TaskEditorHost timeZone={timeZone} today={today}>
       {(openTask) => (

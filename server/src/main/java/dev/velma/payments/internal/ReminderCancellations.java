@@ -90,11 +90,13 @@ class ReminderCancellations {
         if (occurrence.getOrigin() != OccurrenceOrigin.SCHEDULE || period == null) {
             return;
         }
+
         YearMonth month = YearMonth.from(period);
         Map<LocalDate, PaymentStatus> statuses = new HashMap<>();
         for (PeriodStatus row : occurrences.periodStatuses(service.getId())) {
             statuses.put(row.period(), row.status());
         }
+
         boolean renewed = services.existsByRenewedFromIdAndPersonId(service.getId(), service.getPersonId());
         if (!MissingInvoicePolicy.monthWaits(service.rule(), service.generationEnd(renewed), month, statuses)) {
             String prefix = ReminderPolicy.servicePrefix(ReminderKind.MISSING_INVOICE, service.getId());
@@ -125,6 +127,7 @@ class ReminderCancellations {
                 owner,
                 serviceId,
                 java.util.List.of(ReminderKind.DUE_SOON, ReminderKind.MISSING_INVOICE, ReminderKind.SERVICE_END));
+
         for (PaymentOccurrenceEntity occurrence : occurrences.findReminderOwners(serviceId)) {
             snoozeOf(owner, occurrence.getId());
         }

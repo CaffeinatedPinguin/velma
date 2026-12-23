@@ -44,6 +44,7 @@ class ScheduleChangePolicyTest {
         Set<LocalDate> generated = new HashSet<>();
         List<LocalDate> backfill =
                 MaterializationPlanner.missingPeriods(new MaterializationRequest(rule, null, TODAY, generated));
+
         generated.addAll(backfill);
         // when
         Optional<LocalDate> afterReading = ScheduleChangePolicy.nextChangeDate(rule, null, TODAY);
@@ -96,6 +97,7 @@ class ScheduleChangePolicyTest {
         // given
         ScheduleRule rule =
                 new ScheduleRule(d(2026, 1, 31), ScheduleUnit.MONTHS, 1, d(2026, 6, 15), ScheduleVariant.FIXED_DAY);
+
         // when
         Optional<LocalDate> next = ScheduleChangePolicy.nextChangeDate(rule, null, TODAY);
         // then

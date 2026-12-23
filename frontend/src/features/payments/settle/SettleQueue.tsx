@@ -34,6 +34,7 @@ function Header({
           date: shortDate(item.dueDate, i18n.language, today),
           days: formatDayCount(t, item.dueInDays),
         })
+
   return (
     <li className={styles.dayHead} data-late={late ? 'true' : undefined}>
       <span>{text}</span>
@@ -48,6 +49,7 @@ function Row(props: {
 }): ReactElement {
   const { t } = useTranslation()
   const { item } = props
+
   return (
     <li>
       <button
@@ -72,8 +74,10 @@ export function SettleQueue({ state, today, onJump }: SettleQueueProps): ReactEl
   const { t } = useTranslation()
   const items = state.remaining.flatMap((id) => {
     const item = state.items[id]
+
     return item === undefined ? [] : [item]
   })
+
   return (
     <section className={styles.card} aria-label={t('payments.settle.queue.title')}>
       <div className={styles.cardHeader}>
@@ -84,6 +88,7 @@ export function SettleQueue({ state, today, onJump }: SettleQueueProps): ReactEl
         {items.map((item, index) => {
           const previous = items[index - 1]
           const heads = previous === undefined || groupKey(previous) !== groupKey(item)
+
           return (
             <ListEntry key={item.id} head={heads} item={item} today={today}>
               <Row item={item} current={item.id === state.current} onJump={onJump} />

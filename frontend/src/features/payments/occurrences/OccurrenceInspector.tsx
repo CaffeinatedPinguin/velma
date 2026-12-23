@@ -20,6 +20,7 @@ export interface OccurrenceInspectorProps {
 
 function NotFound({ onClose }: { readonly onClose: () => void }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="sm" p="md" align="flex-start">
       <Text fw={600}>{t('payments.occurrences.notFound.title')}</Text>
@@ -35,6 +36,7 @@ function LoadFailed(props: {
   readonly onClose: () => void
 }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="sm" p="md">
       <Alert color="red" role="alert" title={t('payments.occurrences.loadError')}>
@@ -51,6 +53,7 @@ function LoadFailed(props: {
 
 function Loading(): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="sm" p="md" aria-busy="true" aria-label={t('payments.occurrences.loading')}>
       <Skeleton height="1.5rem" width="60%" />
@@ -68,9 +71,11 @@ function Loading(): ReactElement {
  */
 export function OccurrenceInspector(props: OccurrenceInspectorProps): ReactElement {
   const query = useOccurrence(props.occurrenceId)
+
   if (query.data !== undefined) {
     return <OccurrencePanel {...props} occurrence={query.data} />
   }
+
   if (query.isError) {
     return isNotFoundException(query.error) ? (
       <NotFound onClose={props.onClose} />
@@ -83,5 +88,6 @@ export function OccurrenceInspector(props: OccurrenceInspectorProps): ReactEleme
       />
     )
   }
+
   return <Loading />
 }

@@ -23,6 +23,7 @@ function Arrow(props: {
   const target = neighbourOf(props.state, props.direction)
   const previous = props.direction === -1
   const Icon = previous ? IconChevronLeft : IconChevronRight
+
   return (
     <TooltipActionIcon
       variant="subtle"
@@ -50,6 +51,7 @@ export function SettleStepper({
 }: SettleStepperProps): ReactElement {
   const { t } = useTranslation()
   const values = { position: positionOf(state), total: state.total }
+
   return (
     <div className={styles.stepper}>
       <Arrow direction={-1} state={state} onGo={onGo} />

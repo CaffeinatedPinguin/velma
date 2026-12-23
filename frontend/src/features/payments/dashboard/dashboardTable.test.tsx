@@ -29,6 +29,7 @@ describe('the month table', () => {
     expect(screen.getByText('Oczekuje faktury · 2 płatn.')).toBeTruthy()
     expect(screen.getByText('Rozliczone · 1 płatn.')).toBeTruthy()
     const late = screen.getByRole('button', { name: 'Ubezpieczenie' }).closest('li')
+
     expect(late).not.toBeNull()
     expect(within(late as HTMLElement).getAllByText('8 dni po terminie').length).toBeGreaterThan(0)
     expect(
@@ -40,6 +41,7 @@ describe('the month table', () => {
     await openPayments('/payments', { month: FULL }, 'Czynsz')
     expect(screen.getAllByRole('button', { name: 'Ubezpieczenie' })).toHaveLength(1)
     const oneOff = screen.getByRole('button', { name: 'Naprawa' }).closest('li') as HTMLElement
+
     expect(within(oneOff).getAllByText('bez terminu').length).toBeGreaterThan(0)
     expect(within(oneOff).getByRole('button', { name: 'Uzupełnij: Naprawa' })).toBeTruthy()
     // "Do obsługi" hides the settled group.
@@ -49,6 +51,7 @@ describe('the month table', () => {
   it('shows an unknown amount as such, never as zero', async () => {
     await openPayments('/payments', { month: FULL }, 'Czynsz')
     const gas = screen.getByRole('button', { name: 'Gaz' }).closest('li') as HTMLElement
+
     expect(within(gas).getByText('kwota nieznana')).toBeTruthy()
     expect(within(gas).queryByText(/0,00/)).toBeNull()
     expect(screen.getByText('Oczekuje faktury · 2 płatn.')).toBeTruthy()
@@ -70,10 +73,12 @@ describe('the summary strip and the history', () => {
   it('tells zero, unknown and no data apart in the earlier months', async () => {
     await openPayments('/payments', { month: FULL }, 'Czynsz')
     const history = screen.getByRole('region', { name: 'Rozliczone wcześniej' })
+
     expect(within(history).getByText('0,00 zł')).toBeTruthy()
     expect(within(history).getByText('kwota nieznana')).toBeTruthy()
     expect(within(history).getByText('brak danych')).toBeTruthy()
     const link = within(history).getByRole('link', { name: 'Wszystkie statystyki →' })
+
     expect(link.getAttribute('href')).toBe('/payments/statistics')
   })
 
@@ -91,6 +96,7 @@ describe('the summary strip and the history', () => {
         ],
       },
     })
+
     await openPayments('/payments', { month: incomplete }, 'Czynsz')
     expect(screen.getAllByText('suma niepełna: część kwot jest nieznana').length).toBeGreaterThan(0)
   })
@@ -124,6 +130,7 @@ describe('the planned preview', () => {
         },
       ],
     })
+
     await openPayments('/payments?month=2027-01', { month: future }, 'Czynsz')
     expect(screen.getByText(/Tylko podgląd/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Czynsz' })).toBeNull()

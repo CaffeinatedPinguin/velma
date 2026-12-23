@@ -29,6 +29,7 @@ final class KanbanCardController {
         PersonId person = personIdOf(user);
         var task = cards.moveCard(person, id, request.kanbanColumnId(), request.targetPosition());
         ZoneId zone = profiles.effectiveZone(person);
+
         return TaskResponse.from(task, zone);
     }
 

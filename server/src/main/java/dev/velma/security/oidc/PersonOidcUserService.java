@@ -13,6 +13,7 @@ import dev.velma.web.RequestLanguageResolver;
 import java.net.URL;
 import java.util.Set;
 import java.util.UUID;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
@@ -23,6 +24,7 @@ import org.springframework.security.oauth2.core.oidc.StandardClaimNames;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 
 /** Resolves the OIDC user to a velma person through the configured identity claim. */
+@Slf4j
 final class PersonOidcUserService implements OAuth2UserService<OidcUserRequest, OidcUser> {
 
     private static final String MISSING_IDENTITY = "missing_identity_claim";
@@ -49,15 +51,20 @@ final class PersonOidcUserService implements OAuth2UserService<OidcUserRequest, 
         String identity = identityOf(user);
         URL issuer = user.getIssuer();
         if (issuer == null || IdentityLimits.isTooLong(issuer.toString(), IdentityLimits.ISSUER_MAX_LENGTH)) {
+            log.warn("Rejected an OIDC login: the issuer is missing or too long.");
             throw failedLogin();
         }
+
         RequestLanguage requestLanguage = RequestLanguageResolver.current();
         Language requested = Language.fromAcceptLanguage(requestLanguage.header());
         Person person =
                 persons.signIn(new IdentityLink(issuer.toString(), identity), displayNameOf(user, identity), requested);
+
         UUID personId = person.id().value();
         Set<PersonRole> roles = persons.roles(person.id());
         var authorities = PersonRoleAuthorities.of(roles);
+        log.info("Person {} signed in through OIDC.", personId);
+
         return new PersonOidcUser(authorities, user.getIdToken(), personId);
     }
 
@@ -66,8 +73,10 @@ final class PersonOidcUserService implements OAuth2UserService<OidcUserRequest, 
         if (identity == null
                 || identity.isBlank()
                 || IdentityLimits.isTooLong(identity, IdentityLimits.SUBJECT_MAX_LENGTH)) {
+            log.warn("Rejected an OIDC login: the identity claim is missing, blank or too long.");
             throw failedLogin();
         }
+
         return identity;
     }
 
@@ -76,6 +85,7 @@ final class PersonOidcUserService implements OAuth2UserService<OidcUserRequest, 
         if (name == null || name.isBlank() || IdentityLimits.isTooLong(name, IdentityLimits.DISPLAY_NAME_MAX_LENGTH)) {
             return identity;
         }
+
         return name;
     }
 

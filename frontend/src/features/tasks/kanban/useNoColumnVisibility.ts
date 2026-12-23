@@ -17,6 +17,7 @@ function useNoColumnVisibility(listId: string, cardCount: number): NoColumnVisib
     defaultValue: null,
     getInitialValueInEffect: false,
   })
+
   return {
     shown: choice ?? cardCount > 0,
     show: () => {
@@ -42,5 +43,6 @@ export function useBoardNoColumn({
 }): BoardNoColumn {
   const count = columns.find((column) => column.system)?.cards.length ?? 0
   const stored = useNoColumnVisibility(listId, count)
+
   return { ...stored, count, shown: stored.shown || columns.every((column) => column.system) }
 }

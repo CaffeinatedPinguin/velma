@@ -30,6 +30,7 @@ public final class SessionMaxAgeFilter extends OncePerRequestFilter {
             session.invalidate();
             log.info("Invalidated a session older than the maximum age of {} seconds", maxAge.toSeconds());
         }
+
         filterChain.doFilter(request, response);
     }
 

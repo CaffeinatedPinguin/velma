@@ -30,6 +30,7 @@ final class PaymentServiceRenewalController {
         var view = catalog.renew(personIdOf(user), id, draft, rule);
         UUID serviceId = view.service().id();
         var location = PaymentPaths.serviceLocationOf(serviceId);
+
         return ResponseEntity.created(location).body(PaymentServiceResponse.from(view));
     }
 

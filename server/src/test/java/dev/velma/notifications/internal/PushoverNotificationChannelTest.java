@@ -86,6 +86,7 @@ class PushoverNotificationChannelTest {
             exchange.getResponseBody().write(response);
             exchange.close();
         });
+
         server.start();
     }
 
@@ -114,6 +115,7 @@ class PushoverNotificationChannelTest {
                 .containsEntry("token", TOKEN)
                 .containsEntry("user", USER_KEY)
                 .containsEntry("url", "https://app.example.test/tasks/1");
+
         assertThat(form.get("title")).contains("Reminder");
         assertThat(form.get("message")).contains("Reminder");
     }
@@ -252,6 +254,7 @@ class PushoverNotificationChannelTest {
         when(settings.find(person)).thenReturn(Optional.of(stored));
         NotificationEncryption unavailable =
                 new NotificationEncryption(new NotificationEncryptionProperties(null, null));
+
         PushoverNotificationChannel channel = channel(person, settings, new PublicUrl(""), READ_TIMEOUT, unavailable);
 
         // when
@@ -289,6 +292,7 @@ class PushoverNotificationChannelTest {
         when(settings.find(person)).thenReturn(Optional.of(stored));
         NotificationEncryption otherPassword =
                 new NotificationEncryption(new NotificationEncryptionProperties("another-password", SALT));
+
         PushoverNotificationChannel channel = channel(person, settings, new PublicUrl(""), READ_TIMEOUT, otherPassword);
 
         // when
@@ -308,6 +312,7 @@ class PushoverNotificationChannelTest {
         NotificationSettingsStore settings = mock(NotificationSettingsStore.class);
         StoredPushoverSetting stored = storedSetting();
         when(settings.find(person)).thenReturn(Optional.of(stored));
+
         return channel(person, settings, publicUrl, readTimeout);
     }
 
@@ -329,12 +334,14 @@ class PushoverNotificationChannelTest {
         RestClient client = restClient(readTimeout);
         PushoverProperties pushoverProperties = properties(readTimeout);
         PushoverClient pushover = new PushoverClient(client, pushoverProperties);
+
         return new PushoverNotificationChannel(settings, keyEncryption, pushover, messages);
     }
 
     private StoredPushoverSetting storedSetting() {
         String encryptedToken = encryption.encrypt(TOKEN);
         String encryptedKey = encryptedUserKey();
+
         return new StoredPushoverSetting(encryptedToken, encryptedKey);
     }
 
@@ -346,6 +353,7 @@ class PushoverNotificationChannelTest {
         String base = uri();
         URI apiUrl = URI.create(base);
         Duration connectTimeout = Duration.ofSeconds(2);
+
         return new PushoverProperties(apiUrl, connectTimeout, readTimeout, true);
     }
 
@@ -357,8 +365,10 @@ class PushoverNotificationChannelTest {
     private static RestClient restClient(Duration readTimeout) {
         HttpClient httpClient =
                 HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
+
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
         factory.setReadTimeout(readTimeout);
+
         return RestClient.builder().requestFactory(factory).build();
     }
 
@@ -367,6 +377,7 @@ class PushoverNotificationChannelTest {
         source.setBasename("messages");
         source.setDefaultEncoding(StandardCharsets.UTF_8.name());
         source.setFallbackToSystemLocale(false);
+
         return source;
     }
 
@@ -382,10 +393,12 @@ class PushoverNotificationChannelTest {
             if (separator < 0) {
                 continue;
             }
+
             String name = URLDecoder.decode(pair.substring(0, separator), StandardCharsets.UTF_8);
             String value = URLDecoder.decode(pair.substring(separator + 1), StandardCharsets.UTF_8);
             form.put(name, value);
         }
+
         return form;
     }
 
@@ -397,6 +410,7 @@ class PushoverNotificationChannelTest {
         if (delayMillis == 0) {
             return;
         }
+
         try {
             Thread.sleep(delayMillis);
         } catch (InterruptedException interrupted) {

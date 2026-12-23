@@ -22,5 +22,6 @@ export async function getStatistics(
       paramsSerializer: { indexes: null },
     },
   )
+
   return response.data
 }

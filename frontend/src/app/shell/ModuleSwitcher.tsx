@@ -36,6 +36,7 @@ export function ModuleSwitcher({ pathname }: { readonly pathname: string }): Rea
   const active = MODULES.find((module) => module.isActive(pathname)) ?? MODULES[0]
   const current = t(active.label)
   const label = t('shell.switchModule', { module: current })
+
   return (
     <Menu position="bottom-start" width="target" withinPortal>
       <Tooltip label={label} events={TOOLTIP_EVENTS} withArrow>

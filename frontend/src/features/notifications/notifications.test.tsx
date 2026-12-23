@@ -42,12 +42,14 @@ describe('Pushover settings block', () => {
 
     const token = screen.getByLabelText<HTMLInputElement>('Token aplikacji')
     const userKey = screen.getByLabelText<HTMLInputElement>('Klucz użytkownika')
+
     expect(token.autocomplete).toBe('off')
     expect(userKey.autocomplete).toBe('off')
   })
 
   it('saves the exact keys, clears the fields and keeps them out of every store', async () => {
     const { requests, queryClient } = await renderSettings(readyState())
+
     fillKeys()
 
     fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }))
@@ -81,6 +83,7 @@ describe('Pushover test message', () => {
       configured: true,
       testReply: { status: 502, data: { code: ErrorCode.PUSHOVER_TEST_FAILED } },
     })
+
     await renderSettings(state)
 
     fireEvent.click(screen.getByRole('button', { name: 'Wyślij testowe' }))
@@ -133,6 +136,7 @@ describe('Pushover key visibility toggle', () => {
     await renderSettings(readyState())
 
     const eyes = screen.getAllByRole('button', { name: 'Pokaż lub ukryj klucz' })
+
     expect(eyes).toHaveLength(2)
     for (const eye of eyes) {
       expect(eye.getAttribute('title')).toBe('Pokaż lub ukryj klucz')

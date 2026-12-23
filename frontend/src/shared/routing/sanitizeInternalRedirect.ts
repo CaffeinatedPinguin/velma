@@ -12,6 +12,7 @@ const LAST_C1_CONTROL_CODE = 159
 function hasControlCharacter(value: string): boolean {
   return Array.from(value).some((character) => {
     const code = character.codePointAt(FIRST_CONTROL_CODE) ?? FIRST_CONTROL_CODE
+
     return code <= LAST_C0_CONTROL_CODE || (code >= DELETE_CODE && code <= LAST_C1_CONTROL_CODE)
   })
 }
@@ -22,20 +23,26 @@ export function sanitizeInternalRedirect(value: string | null | undefined): stri
   if (typeof value !== 'string') {
     return SAFE_REDIRECT
   }
+
   if (!value.startsWith(FORWARD_SLASH)) {
     return SAFE_REDIRECT
   }
+
   if (value.includes(DOUBLE_SLASH)) {
     return SAFE_REDIRECT
   }
+
   if (value.includes(BACKSLASH)) {
     return SAFE_REDIRECT
   }
+
   if (SCHEME.test(value)) {
     return SAFE_REDIRECT
   }
+
   if (hasControlCharacter(value)) {
     return SAFE_REDIRECT
   }
+
   return value
 }

@@ -35,8 +35,10 @@ public final class SecurityEventRecorder {
                     event.kind(),
                     event.reason(),
                     event.clientAddress());
+
             return;
         }
+
         store(event);
     }
 
@@ -57,8 +59,10 @@ public final class SecurityEventRecorder {
                 request.getMethod(),
                 request.getRequestURI(),
                 clientAddress);
+
         SecurityEvent event =
                 new SecurityEvent(SecurityEventKind.ACCESS_DENIED, reason, personIdOf(authentication), clientAddress);
+
         store(event);
     }
 
@@ -66,6 +70,7 @@ public final class SecurityEventRecorder {
         if (event.personId() == null) {
             return;
         }
+
         try {
             events.record(event);
         } catch (NestedRuntimeException exception) {
@@ -86,6 +91,7 @@ public final class SecurityEventRecorder {
         if (principal == null) {
             return null;
         }
+
         return switch (principal) {
             case PersonOidcUser oidc -> oidc.personId();
             case LocalPersonUser local -> local.personId();

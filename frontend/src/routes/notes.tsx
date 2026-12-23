@@ -6,6 +6,7 @@ import { noteViewSearchSchema } from './search'
 
 function NotesPage(): ReactElement {
   const search = notesRoute.useSearch()
+
   return <NotesScreen scope={ALL_NOTES_SCOPE} initialNoteId={search.note ?? null} />
 }
 

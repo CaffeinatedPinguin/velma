@@ -11,8 +11,10 @@ const TOUCH_QUERY = '@media (max-width: 47.99em), (pointer: coarse) {'
 describe('the 44 px touch target', () => {
   it('is set on the phone and for a coarse pointer', () => {
     const start = BASE_CSS.indexOf(TOUCH_QUERY)
+
     expect(start).toBeGreaterThanOrEqual(0)
     const rule = BASE_CSS.slice(start, BASE_CSS.indexOf('}', start))
+
     expect(rule).toContain('--app-size-hit-min: var(--app-size-control-touch);')
     expect(SHARED_TOKENS).toContain("'--app-size-control-touch': rem(44)")
   })

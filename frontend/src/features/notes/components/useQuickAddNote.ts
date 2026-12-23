@@ -17,6 +17,7 @@ export function useQuickAddNote(listId: string | null): QuickAddModel<NoteReques
     if (create.isPending) {
       return
     }
+
     create.mutate(request, {
       onSuccess: () => {
         setText((current) => (current.trim() === request.content ? '' : current))
@@ -27,6 +28,7 @@ export function useQuickAddNote(listId: string | null): QuickAddModel<NoteReques
   const submit = (event: SyntheticEvent): void => {
     event.preventDefault()
     const content = text.trim()
+
     if (content !== '') {
       send({ title: null, content, tagIds: [], listId })
     }

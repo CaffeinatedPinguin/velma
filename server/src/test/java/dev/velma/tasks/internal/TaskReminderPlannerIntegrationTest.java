@@ -118,17 +118,21 @@ class TaskReminderPlannerIntegrationTest extends SecurityIntegrationTest {
                 if (!release.await(WAIT_SECONDS, TimeUnit.SECONDS)) {
                     throw new IllegalStateException("The reminder run was not released.");
                 }
+
                 return List.of(candidate);
             }
+
             try {
                 return invocation.getMethod().invoke(real, invocation.getArguments());
             } catch (InvocationTargetException failure) {
                 throw failure.getCause();
             }
         });
+
         TaskReminderPlanner planner = bean(TaskReminderPlanner.class);
         TaskReminderProperties properties = bean(TaskReminderProperties.class);
         TestClock clock = bean(TestClock.class);
+
         return new TaskReminderTask(pausing, planner, properties, clock);
     }
 
@@ -148,6 +152,7 @@ class TaskReminderPlannerIntegrationTest extends SecurityIntegrationTest {
                 .param(key)
                 .query(OffsetDateTime.class)
                 .single();
+
         return fireAt.toInstant();
     }
 

@@ -31,6 +31,7 @@ export interface SettleSearch {
 
 function Loading(): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="xs" aria-busy="true" aria-label={t('payments.settle.loading')}>
       <Skeleton height="2rem" width="30%" />
@@ -43,14 +44,17 @@ function Loading(): ReactElement {
 /** The first answer only: the queue is fixed when the session starts, later refetches are ignored. */
 function useFirstValue<Value>(value: Value | undefined): Value | undefined {
   const [first, setFirst] = useState(value)
+
   if (first === undefined && value !== undefined) {
     setFirst(value)
   }
+
   return first
 }
 
 function LoadFailed({ onRetry }: { readonly onRetry: () => void }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Alert color="red" role="alert" title={t('payments.settle.loadError')}>
       <Button variant="default" onClick={onRetry}>
@@ -80,6 +84,7 @@ function monthSearchOf(search: SettleSearch): {
 /** Back to the month view with the month, scope and filters the session was opened with. */
 function useCloseToMonth(search: SettleSearch): () => void {
   const navigate = useNavigate()
+
   return () => {
     void navigate({ to: PaymentsRoutePath.MONTH, search: monthSearchOf(search) })
   }
@@ -99,6 +104,7 @@ export function SettleScreen({ timeZone, search }: SettleScreenProps): ReactElem
   const fresh =
     query.isFetchedAfterMount && !query.isFetching && !query.isError ? query.data : undefined
   const first: PaymentMonthResponse | undefined = useFirstValue(fresh)
+
   if (first === undefined) {
     return query.isError ? (
       <LoadFailed
@@ -110,5 +116,6 @@ export function SettleScreen({ timeZone, search }: SettleScreenProps): ReactElem
       <Loading />
     )
   }
+
   return <SettleSession items={queueOf(first.rows)} timeZone={timeZone} onClose={close} />
 }

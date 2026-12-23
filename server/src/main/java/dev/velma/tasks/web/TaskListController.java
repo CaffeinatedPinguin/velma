@@ -35,6 +35,7 @@ final class TaskListController {
     TaskListResponse updateTaskList(@PathVariable UUID id, @RequestBody TaskListRequest request, CurrentUser user) {
         var draft = request.toDraft();
         var list = taskLists.rename(personIdOf(user), id, draft);
+
         return TaskListResponse.from(list);
     }
 

@@ -14,6 +14,7 @@ const SKELETON_ROWS = 5
 
 function LoadingRows(): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="xs" aria-busy="true" aria-label={t('payments.services.loading')}>
       {Array.from({ length: SKELETON_ROWS }, (_, index) => (
@@ -25,6 +26,7 @@ function LoadingRows(): ReactElement {
 
 function LoadFailure({ onRetry }: { readonly onRetry: () => void }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Alert color="red" role="alert" title={t('payments.services.loadError')}>
       <Button variant="default" onClick={onRetry}>
@@ -41,6 +43,7 @@ interface EmptyProps {
 
 function EmptyServices({ state, onAdd }: EmptyProps): ReactElement {
   const { t } = useTranslation()
+
   if (state === ServiceListState.ENDED) {
     return (
       <EmptyState
@@ -49,6 +52,7 @@ function EmptyServices({ state, onAdd }: EmptyProps): ReactElement {
       />
     )
   }
+
   return (
     <EmptyState
       title={t('payments.services.empty.title')}
@@ -78,6 +82,7 @@ interface LoadedProps extends ListProps {
 function LoadedServices({ services, filters, onFilters, ...rest }: LoadedProps): ReactElement {
   const { t } = useTranslation()
   const shown = filterServices(services, filters)
+
   return (
     <Stack gap="md">
       <PaymentFilters
@@ -116,9 +121,11 @@ function LoadedServices({ services, filters, onFilters, ...rest }: LoadedProps):
 /** The services of one state: loading, error, empty, or the filters and the table. */
 export function ServicesList(props: ListProps): ReactElement {
   const query = usePaymentServices(props.state)
+
   if (query.isPending) {
     return <LoadingRows />
   }
+
   if (query.isError) {
     return (
       <LoadFailure
@@ -128,8 +135,10 @@ export function ServicesList(props: ListProps): ReactElement {
       />
     )
   }
+
   if (query.data.length === 0 && !hasFilters(props.filters)) {
     return <EmptyServices state={props.state} onAdd={props.onAdd} />
   }
+
   return <LoadedServices {...props} services={query.data} />
 }

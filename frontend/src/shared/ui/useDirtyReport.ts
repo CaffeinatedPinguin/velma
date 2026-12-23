@@ -9,6 +9,7 @@ export function useDirtyReport(
   onDirtyChange: ((dirty: boolean) => void) | undefined,
 ): void {
   const report = useRef(onDirtyChange)
+
   useEffect(() => {
     report.current = onDirtyChange
   }, [onDirtyChange])

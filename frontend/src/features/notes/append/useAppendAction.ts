@@ -31,6 +31,7 @@ function useAppendSender({ note, onAppended }: AppendActionOptions, draft: Appen
     if (content.trim() === '' || appendTooLong(note, content) || append.isPending) {
       return
     }
+
     append.mutate(
       { id: note.id, content, requestId },
       {
@@ -41,6 +42,7 @@ function useAppendSender({ note, onAppended }: AppendActionOptions, draft: Appen
       },
     )
   }
+
   return { send, pending: append.isPending, failed: append.isError }
 }
 
@@ -53,6 +55,7 @@ export function useAppendAction(options: AppendActionOptions): AppendAction {
   const errorText = tooLong
     ? t('notes.append.tooLong', { max: NOTE_APPEND_REQUEST_CONTENT_MAX_LENGTH })
     : null
+
   return {
     text: draft.text,
     setText: (value) => {

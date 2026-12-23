@@ -227,6 +227,7 @@ class NoteListMoveIntegrationTest extends NoteTestSupport {
         List<UUID> noTags = List.of();
         String body = noteBodyInList(null, content, noTags, listId);
         JsonNode created = createNote(owner, body);
+
         return uuidOf(created);
     }
 
@@ -236,12 +237,15 @@ class NoteListMoveIntegrationTest extends NoteTestSupport {
         if (title != null) {
             fields.put("title", title);
         }
+
         if (!tagIds.isEmpty()) {
             fields.put("tagIds", tagIds);
         }
+
         if (listId != null) {
             fields.put("listId", listId);
         }
+
         return fields.text();
     }
 
@@ -252,8 +256,10 @@ class NoteListMoveIntegrationTest extends NoteTestSupport {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body);
+
         MvcResult result = perform(request);
         assertStatus(result, 201);
+
         return bodyJson(result);
     }
 
@@ -261,6 +267,7 @@ class NoteListMoveIntegrationTest extends NoteTestSupport {
         String body = listId == null
                 ? "{\"listId\":null}"
                 : new Json().put("listId", listId).text();
+
         return moveNoteBody(owner, noteId, body);
     }
 
@@ -271,6 +278,7 @@ class NoteListMoveIntegrationTest extends NoteTestSupport {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body);
+
         return perform(request);
     }
 
@@ -286,6 +294,7 @@ class NoteListMoveIntegrationTest extends NoteTestSupport {
             String id = item.path("id").asString();
             ids.add(id);
         }
+
         return ids;
     }
 
@@ -293,6 +302,7 @@ class NoteListMoveIntegrationTest extends NoteTestSupport {
         return () -> {
             ready.countDown();
             start.await();
+
             return action.call();
         };
     }

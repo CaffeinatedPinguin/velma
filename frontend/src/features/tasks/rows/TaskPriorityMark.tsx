@@ -17,11 +17,14 @@ export function TaskPriorityMark({
   dot = false,
 }: TaskPriorityMarkProps): ReactElement | null {
   const { t } = useTranslation()
+
   if (priority === 'NONE') {
     return null
   }
+
   const label = t(`common.priority.${priority.toLowerCase()}`)
   const PriorityIcon = PRIORITY_ICON[priority]
+
   return (
     <Tooltip label={label} events={{ hover: true, focus: true, touch: false }}>
       <span

@@ -17,6 +17,7 @@ interface DuePresetsProps {
 export function DuePresets({ draft, today, onPreset }: DuePresetsProps): ReactElement {
   const { t } = useTranslation()
   const active = activePreset(draft, today)
+
   return (
     <Group gap="xs" wrap="wrap" className={styles.presets}>
       {DUE_PRESETS.map((preset) => (

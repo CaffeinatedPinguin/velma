@@ -78,11 +78,13 @@ final class MonthRows {
                 .flatMap(Optional::stream)
                 .sorted(BY_DATE)
                 .collect(Collectors.toCollection(ArrayList::new));
+
         if (query.month().equals(query.todayMonth())) {
             for (PaymentOccurrenceEntity entity : undated) {
                 entries.add(new Entry(entity, OccurrenceBucket.AWAITING_INVOICE, null, false, false, true));
             }
         }
+
         return entries;
     }
 
@@ -92,6 +94,7 @@ final class MonthRows {
         if (month == null) {
             return Optional.empty();
         }
+
         OccurrenceBucket bucket = OccurrenceClassifier.bucket(facts, query.today());
         boolean openDebt = bucket == OccurrenceBucket.OVERDUE || bucket == OccurrenceBucket.AWAITING_INVOICE;
         boolean carried = month.isBefore(query.month()) && openDebt;
@@ -99,6 +102,7 @@ final class MonthRows {
         boolean owedNow = bucket == OccurrenceBucket.DUE || bucket == OccurrenceBucket.OVERDUE;
         boolean payNow = !month.isAfter(query.todayMonth()) && owedNow;
         var entry = new Entry(entity, bucket, month, carried, payNow, false);
+
         return listed ? Optional.of(entry) : Optional.empty();
     }
 
@@ -107,6 +111,7 @@ final class MonthRows {
         UUID inherited = service == null ? null : service.getDefaultMethodId();
         UUID chosen = entity.getChosenMethodId();
         UUID open = chosen != null ? chosen : inherited;
+
         return entity.getStatus().isPaid() ? entity.getSettledMethodId() : open;
     }
 
@@ -127,6 +132,7 @@ final class MonthRows {
         String title = entity.getTitle() != null ? entity.getTitle() : service == null ? "" : service.getTitle();
         boolean overdue = OccurrenceClassifier.isOverdue(entity.getStatus(), entity.getDueDate(), today);
         Integer dueInDays = daysFromToday(entity.getDueDate(), today);
+
         return new Dashboard.Row(
                 occurrence,
                 title,

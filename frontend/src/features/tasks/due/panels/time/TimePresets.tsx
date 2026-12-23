@@ -15,6 +15,7 @@ export function TimePresets({ startTime, onPreset }: TimePresetsProps): ReactEle
     <SimpleGrid cols={4} spacing="xs">
       {TIME_PRESETS.map((time) => {
         const selected = startTime === time
+
         return (
           <Button
             key={time}

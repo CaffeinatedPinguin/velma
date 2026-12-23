@@ -19,6 +19,7 @@ function LoginHeader({ status }: { readonly status: LoginStatus }): ReactElement
   const { t } = useTranslation()
   const expired = status === LoginStatus.SESSION_EXPIRED
   const quiet = expired || status === LoginStatus.RATE_LIMITED
+
   return (
     <div>
       <Title order={1} size="h2" mt="xs">
@@ -45,6 +46,7 @@ interface CredentialsProps {
 function PasswordField(props: CredentialsProps): ReactElement {
   const { t } = useTranslation()
   const { password, disabled, invalid, onPasswordChange } = props
+
   return (
     <PasswordInput
       label={t('auth.login.password')}
@@ -71,6 +73,7 @@ function PasswordField(props: CredentialsProps): ReactElement {
 function CredentialsFields(props: CredentialsProps): ReactElement {
   const { t } = useTranslation()
   const { username, disabled, invalid, onUsernameChange } = props
+
   return (
     <>
       <TextInput
@@ -102,6 +105,7 @@ interface LocalLoginFormProps extends CredentialsProps {
 function LocalLoginForm(props: LocalLoginFormProps): ReactElement {
   const { t } = useTranslation()
   const { submitting, locked, onSubmit } = props
+
   return (
     <form onSubmit={onSubmit} aria-busy={submitting}>
       <Stack gap="sm">
@@ -158,6 +162,7 @@ function SsoSection({
 }): ReactElement {
   const { t } = useTranslation()
   const label = status === LoginStatus.OIDC_ERROR ? t('auth.login.ssoRetry') : t('auth.login.sso')
+
   return (
     <>
       <SsoButton label={label} disabled={disabled} onClick={onClick} />
@@ -170,6 +175,7 @@ function SsoSection({
 
 function UnavailableNotice(): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Alert color="yellow" role="alert">
       {t('auth.login.unavailable')}
@@ -179,6 +185,7 @@ function UnavailableNotice(): ReactElement {
 
 function LoginIntro(props: LoginViewProps): ReactElement {
   const status = props.status ?? LoginStatus.IDLE
+
   return (
     <>
       <LoginHeader status={status} />

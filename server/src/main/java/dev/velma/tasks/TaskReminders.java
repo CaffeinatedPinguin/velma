@@ -34,21 +34,26 @@ public final class TaskReminders {
         if (minutes.size() > TaskDraft.REMINDER_LIMIT) {
             throw rejected(person, TaskError.INVALID_REMINDER);
         }
+
         List<TaskReminder> reminders;
         try {
             reminders = TaskReminder.create(minutes);
         } catch (IllegalArgumentException invalid) {
             throw rejected(person, TaskError.INVALID_REMINDER, invalid);
         }
+
         if (reminders.isEmpty()) {
             return reminders;
         }
+
         if (!TaskReminder.supports(schedule)) {
             TaskError error = schedule instanceof TaskSchedule.None
                     ? TaskError.REMINDER_REQUIRES_SCHEDULE
                     : TaskError.REMINDER_NOT_ALLOWED_FOR_RANGE;
+
             throw rejected(person, error);
         }
+
         return reminders.stream()
                 .sorted(Comparator.comparingInt(TaskReminder::minutesBefore))
                 .toList();
@@ -77,6 +82,7 @@ public final class TaskReminders {
     private static ApiException rejected(PersonId person, TaskError error, Throwable cause) {
         ApiException rejected = rejected(person, error);
         rejected.initCause(cause);
+
         return rejected;
     }
 }

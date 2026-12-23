@@ -41,14 +41,19 @@ function useColumnForm(
     event.preventDefault()
     const trimmed = name.trim()
     const length = Array.from(trimmed).length
+
     if (length === 0) {
       setError(t('tasks.kanban.columnNameRequired'))
+
       return
     }
+
     if (length > KANBAN_COLUMN_REQUEST_NAME_MAX_LENGTH) {
       setError(t('tasks.kanban.columnNameTooLong', { max: KANBAN_COLUMN_REQUEST_NAME_MAX_LENGTH }))
+
       return
     }
+
     setError(null)
     setSaveError(false)
     void onSave(trimmed).catch(() => {
@@ -97,11 +102,13 @@ export function KanbanColumnDialog({
 
   const save = async (name: string): Promise<void> => {
     const request = { name }
+
     if (column === undefined) {
       await create.mutateAsync(request)
     } else {
       await rename.mutateAsync({ columnId: column.id, request })
     }
+
     onClose()
   }
 

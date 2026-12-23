@@ -35,6 +35,7 @@ final class TasksController {
         ZoneId zone = profiles.effectiveZone(person);
         var items =
                 page.items().stream().map(task -> TaskResponse.from(task, zone)).toList();
+
         return new PageResponse<>(items, page.page(), page.size(), page.totalElements(), page.totalPages());
     }
 
@@ -46,6 +47,7 @@ final class TasksController {
         UUID id = task.id();
         var location = TaskPaths.locationOf(id);
         ZoneId zone = profiles.effectiveZone(person);
+
         return ResponseEntity.created(location).body(TaskResponse.from(task, zone));
     }
 

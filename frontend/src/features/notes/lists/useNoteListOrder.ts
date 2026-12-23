@@ -28,13 +28,17 @@ interface SubmitMoveOptions {
 
 function submitMove(options: SubmitMoveOptions): boolean {
   const { move, lists, intent, callbacks, inFlight } = options
+
   if (move.isPending || inFlight.current) {
     return true
   }
+
   const targetPosition = resolveNoteListMoveIntent(lists, intent)
+
   if (targetPosition === null) {
     return false
   }
+
   inFlight.current = true
   move.mutate(
     { id: intent.id, targetPosition },
@@ -49,6 +53,7 @@ function submitMove(options: SubmitMoveOptions): boolean {
       },
     },
   )
+
   return true
 }
 
@@ -67,10 +72,12 @@ export function useNoteListOrder(lists: readonly NoteListResponse[]): NoteListOr
         setFailedMove(intent)
       },
     }
+
     if (!submitMove({ move, lists, intent, callbacks, inFlight })) {
       setFailedMove(null)
     }
   }
+
   return {
     failedMove,
     pending: move.isPending,

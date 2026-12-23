@@ -53,26 +53,23 @@ public class TaskStore {
         cards.place(owner, saved, kanbanColumnId);
         taskTags.replace(owner, saved.getId(), draft.tagIds());
         var taskReminders = reminders.replace(owner, saved.getId(), draft.reminders(), schedule);
+
         return views.of(saved, draft.tagIds(), taskReminders);
     }
 
     /**
-     * Replaces every stored field of the task; empty when the task is missing or belongs to another
-     * person. The person lock serialises the write with a concurrent deletion of the target list and
+     * Replaces every stored field of the task; a missing task or another person's task is not found.
+     * The person lock serialises the write with a concurrent deletion of the target list and
      * with a concurrent edit, and the task row lock serialises the write with an occurrence status;
      * the zone is chosen from the state read under those locks.
      */
     @Transactional
-    public Optional<UpdateResult> update(PersonId owner, UUID id, Update update) {
+    public UpdateResult update(PersonId owner, UUID id, Update update) {
         TaskDraft draft = update.draft();
         taskListGuard.lock(owner);
-        Optional<TaskEntity> found = tasks.findByIdAndPersonIdForUpdate(id, owner.value());
-        if (found.isEmpty()) {
-            return Optional.empty();
-        }
+        TaskEntity entity = taskListGuard.locked(owner, id);
         taskListGuard.require(owner, draft.listId());
         taskTags.requireOwned(owner, draft.tagIds());
-        TaskEntity entity = found.get();
         TaskSchedule previousSchedule = TaskViews.scheduleOf(entity);
         boolean recurrenceChanged = entity.recurrenceChanged(draft);
         TaskSchedule schedule = scheduleForUpdate(entity, draft, update.effectiveZone());
@@ -91,16 +88,19 @@ public class TaskStore {
                 order.moveToEnd(owner, entity);
             }
         }
+
         if (seriesChanged) {
             occurrenceStatuses.deleteForTask(owner, id);
             reminders.cancelAll(owner, id);
         } else if (remindersChanged) {
             reminders.cancelPending(owner, id);
         }
+
         taskTags.replace(owner, id, draft.tagIds());
         tasks.flush();
         Task updated = views.of(entity, draft.tagIds(), taskReminders);
-        return Optional.of(new UpdateResult(updated, recurrenceChanged));
+
+        return new UpdateResult(updated, recurrenceChanged);
     }
 
     @Transactional(readOnly = true)
@@ -110,86 +110,82 @@ public class TaskStore {
 
     /** Marks the task completed; refuses an archived task and a repeating one. */
     @Transactional
-    public Optional<StateChange> complete(PersonId owner, UUID id) {
+    public StateChange complete(PersonId owner, UUID id) {
         taskListGuard.lock(owner);
-        return tasks.findByIdAndPersonIdForUpdate(id, owner.value()).map(entity -> {
-            TaskListGuard.requireNotArchived(entity);
-            TaskListGuard.requireNotRecurring(entity);
-            boolean changed = entity.getCompletedAt() == null;
-            if (changed) {
-                // The card leaves the column before the flag is written, so the database check never sees a position on
-                // a completed task.
-                cards.suspend(owner, entity);
-                entity.complete(clock.instant());
-                reminders.cancelPending(owner, entity.getId());
-                order.compact(owner, entity.getListId());
-            }
-            return stateChange(owner, entity, changed);
-        });
+        TaskEntity entity = taskListGuard.lockedActive(owner, id);
+        TaskListGuard.requireNotRecurring(entity);
+        boolean changed = entity.getCompletedAt() == null;
+        if (changed) {
+            // The card leaves the column before the flag is written, so the database check never sees a position on
+            // a completed task.
+            cards.suspend(owner, entity);
+            entity.complete(clock.instant());
+            reminders.cancelPending(owner, entity.getId());
+            order.compact(owner, entity.getListId());
+        }
+
+        return stateChange(owner, entity, changed);
     }
 
     /** Clears the completion; refuses an archived task. */
     @Transactional
-    public Optional<StateChange> reopen(PersonId owner, UUID id) {
+    public StateChange reopen(PersonId owner, UUID id) {
         taskListGuard.lock(owner);
-        return tasks.findByIdAndPersonId(id, owner.value()).map(entity -> {
-            TaskListGuard.requireNotArchived(entity);
-            boolean changed = entity.reopen();
-            if (changed) {
-                cards.reactivate(owner, entity);
-                order.moveToEnd(owner, entity);
-            }
-            return stateChange(owner, entity, changed);
-        });
+        TaskEntity entity = taskListGuard.visibleActive(owner, id);
+        boolean changed = entity.reopen();
+        if (changed) {
+            cards.reactivate(owner, entity);
+            order.moveToEnd(owner, entity);
+        }
+
+        return stateChange(owner, entity, changed);
     }
 
     /** Archives the task, whatever its completion; the completion stays as it was. */
     @Transactional
-    public Optional<StateChange> archive(PersonId owner, UUID id) {
+    public StateChange archive(PersonId owner, UUID id) {
         taskListGuard.lock(owner);
-        return tasks.findByIdAndPersonIdForUpdate(id, owner.value()).map(entity -> {
-            boolean changed = entity.getArchivedAt() == null;
-            if (changed) {
-                // The card leaves the column before the flag is written, so the database check never sees a position on
-                // an archived task.
-                cards.suspend(owner, entity);
-                entity.archive(clock.instant());
-                reminders.cancelPending(owner, entity.getId());
-                order.compact(owner, entity.getListId());
-            }
-            return stateChange(owner, entity, changed);
-        });
+        TaskEntity entity = taskListGuard.locked(owner, id);
+        boolean changed = entity.getArchivedAt() == null;
+        if (changed) {
+            // The card leaves the column before the flag is written, so the database check never sees a position on
+            // an archived task.
+            cards.suspend(owner, entity);
+            entity.archive(clock.instant());
+            reminders.cancelPending(owner, entity.getId());
+            order.compact(owner, entity.getListId());
+        }
+
+        return stateChange(owner, entity, changed);
     }
 
     /** Restores the task, whatever its completion; the completion stays as it was. */
     @Transactional
-    public Optional<StateChange> restore(PersonId owner, UUID id) {
+    public StateChange restore(PersonId owner, UUID id) {
         taskListGuard.lock(owner);
-        return tasks.findByIdAndPersonId(id, owner.value()).map(entity -> {
-            boolean changed = entity.restore();
-            if (changed && entity.getCompletedAt() == null) {
-                cards.reactivate(owner, entity);
-                order.moveToEnd(owner, entity);
-            }
-            return stateChange(owner, entity, changed);
-        });
+        TaskEntity entity = taskListGuard.visible(owner, id);
+        boolean changed = entity.restore();
+        if (changed && entity.getCompletedAt() == null) {
+            cards.reactivate(owner, entity);
+            order.moveToEnd(owner, entity);
+        }
+
+        return stateChange(owner, entity, changed);
     }
 
     @Transactional
-    public Optional<List<UUID>> delete(PersonId owner, UUID id) {
+    public List<UUID> delete(PersonId owner, UUID id) {
         taskListGuard.lock(owner);
-        Optional<TaskEntity> found = tasks.findByIdAndPersonIdForUpdate(id, owner.value());
-        if (found.isEmpty()) {
-            return Optional.empty();
-        }
-        UUID listId = found.get().getListId();
+        TaskEntity entity = taskListGuard.locked(owner, id);
+        UUID listId = entity.getListId();
         List<UUID> fileIds = tasks.findAttachmentFileIdsByTaskIdAndPersonId(id, owner.value());
-        cards.suspend(owner, found.get());
-        tasks.delete(found.get());
+        cards.suspend(owner, entity);
+        tasks.delete(entity);
         tasks.flush();
         reminders.cancelPending(owner, id);
         order.compact(owner, listId);
-        return Optional.of(fileIds);
+
+        return fileIds;
     }
 
     private static boolean sameList(@Nullable UUID stored, @Nullable UUID requested) {
@@ -212,6 +208,7 @@ public class TaskStore {
         if (changed) {
             tasks.flush();
         }
+
         Task task = toTask(owner, entity);
         return new StateChange(task, changed);
     }

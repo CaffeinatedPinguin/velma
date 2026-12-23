@@ -23,6 +23,7 @@ function HeaderMenu({ note, actions }: HeaderMenuProps): ReactElement {
   const { t } = useTranslation()
   const items = useNoteMenuItems(note, actions)
   const title = noteTitleText(note, t('notes.list.noTitle'))
+
   return <NoteMenu label={t('notes.actions.menuLabel', { title })} items={items} />
 }
 
@@ -42,6 +43,7 @@ function menuOf(note: NoteResponse | null, actions: NoteActions | undefined): Re
 
 export function PhoneHeader({ title, note, actions, onClose }: HeaderProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <div className={inspectorStyles.phoneHeader}>
       <TooltipActionIcon
@@ -61,6 +63,7 @@ export function PhoneHeader({ title, note, actions, onClose }: HeaderProps): Rea
 
 function HeaderMeta({ note }: { readonly note: NoteResponse }): ReactElement {
   const { t, i18n } = useTranslation()
+
   return (
     <span className={inspectorStyles.meta}>
       {t('notes.detail.updated', { date: formatNoteDate(note.updatedAt, i18n.language) })}
@@ -74,6 +77,7 @@ export function DesktopHeader(props: HeaderProps): ReactElement {
   const { t } = useTranslation()
   const editIcon = preview === true ? IconEye : IconPencil
   const KindIcon = note === null ? IconPlus : editIcon
+
   return (
     <div className={inspectorStyles.header}>
       <span className={inspectorStyles.headerIcon} title={title}>

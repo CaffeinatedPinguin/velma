@@ -28,6 +28,7 @@ final class OccurrenceReminders {
             PlannedReminder reminder = ReminderPolicy.snooze(id, day);
             planned = deliveries.schedule(context, reminder, textOf(occurrence, service, ReminderKind.USER_SNOOZE));
         }
+
         return planned;
     }
 
@@ -37,6 +38,7 @@ final class OccurrenceReminders {
         String title = titleOf(occurrence, service);
         BigDecimal amount = occurrence.getAmount();
         String url = ReminderMessages.occurrenceUrl(occurrence.getId());
+
         return new ReminderText(kind, title, amount, occurrence.getCurrency(), occurrence.getDueDate(), url);
     }
 
@@ -44,6 +46,7 @@ final class OccurrenceReminders {
     static String titleOf(PaymentOccurrenceEntity occurrence, @Nullable PaymentServiceEntity service) {
         String own = occurrence.getTitle();
         String fallback = service == null ? "" : service.getTitle();
+
         return own != null ? own : fallback;
     }
 }

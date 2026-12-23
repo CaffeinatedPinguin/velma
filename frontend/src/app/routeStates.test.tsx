@@ -25,6 +25,7 @@ describe('route states', () => {
 
   it('offers a retry for a failed load without the API error text', async () => {
     const respond = taskListsResponder()
+
     mockApi((request) =>
       request.url === taskListPath(LIST_WORK.id)
         ? { status: 500, data: { status: 500 } }

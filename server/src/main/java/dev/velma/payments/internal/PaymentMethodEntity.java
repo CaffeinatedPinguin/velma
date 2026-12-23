@@ -118,8 +118,10 @@ class PaymentMethodEntity extends BaseEntity {
         if (draft.type() != PaymentMethodType.CARD) {
             this.expiryReminderMode = null;
             this.expiryReminderDays = null;
+
             return;
         }
+
         ReminderOverride reminder = draft.expiryReminder();
         ReminderOverride effective = reminder == null ? ReminderOverride.INHERIT : reminder;
         this.expiryReminderMode = effective.mode();

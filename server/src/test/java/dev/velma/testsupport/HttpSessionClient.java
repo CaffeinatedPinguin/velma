@@ -35,9 +35,11 @@ public final class HttpSessionClient {
     private HttpRequest request(String path, @Nullable String sessionCookie) {
         HttpRequest.Builder request =
                 HttpRequest.newBuilder(URI.create(baseUrl + path)).GET();
+
         if (sessionCookie != null) {
             request.header(HttpHeaders.COOKIE, sessionCookie);
         }
+
         return request.build();
     }
 

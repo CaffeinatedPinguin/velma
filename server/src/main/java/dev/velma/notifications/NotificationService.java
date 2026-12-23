@@ -54,6 +54,7 @@ public class NotificationService {
         if (value.isBlank()) {
             throw new IllegalArgumentException(message);
         }
+
         if (NotificationLimits.isTooLong(value, NotificationLimits.DEDUPLICATION_KEY_MAX_LENGTH)) {
             throw new IllegalArgumentException("The deduplication key is too long.");
         }

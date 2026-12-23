@@ -63,11 +63,13 @@ describe('the status switch', () => {
 
   it('switches to the retired methods', async () => {
     const { requests } = await openMethods()
+
     fireEvent.click(screen.getByRole('radio', { name: 'Wycofane' }))
     await screen.findByText('Stary bank')
     expect(screen.queryByRole('button', { name: 'Gotówka' })).toBeNull()
     expect(screen.getByText('1 wycofana')).toBeTruthy()
     const asked = requests.map((request) => request.params)
+
     expect(asked).toContainEqual({ retired: true, page: 0, size: 100 })
   })
 })
@@ -84,6 +86,7 @@ describe('the empty and the error states', () => {
   it('shows a load error with a retry', async () => {
     let fail = true
     const server = methodsServer({ methods: [CASH] })
+
     mockApi((request) =>
       fail && request.url === METHODS_PATH
         ? errorReply(500, 'internal_error')
@@ -124,6 +127,7 @@ describe('a retired single-use card', () => {
       retired: true,
       usedAt: '2026-01-02T10:00:00Z',
     })
+
     await openMethods([CASH, spent])
     fireEvent.click(screen.getByRole('radio', { name: 'Wycofane' }))
     await screen.findByRole('button', { name: 'Zużyta karta' })

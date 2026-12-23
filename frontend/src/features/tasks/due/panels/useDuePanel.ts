@@ -28,9 +28,11 @@ function panelDirty(open: PanelKind | null, date: DatePanelState, time: TimePane
   if (open === PanelKind.DATE) {
     return date.dirty
   }
+
   if (open === PanelKind.TIME) {
     return time.dirty
   }
+
   return false
 }
 
@@ -47,6 +49,7 @@ export function useDuePanel(
   const [open, setOpen] = useState<PanelKind | null>(null)
   const date = useDueDatePanel(draft, applyDates)
   const time = useDueTimePanel(draft, applyTimes)
+
   return {
     open,
     dirty: panelDirty(open, date, time),

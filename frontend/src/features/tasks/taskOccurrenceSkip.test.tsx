@@ -42,6 +42,7 @@ describe('skipping a Today occurrence', () => {
     const requests = mockApi(
       tasksResponder({ tasks: [TASK_RECURRING], occurrences: [OCCURRENCE_TODAY] }),
     )
+
     renderApp('/today')
     await screen.findByRole('heading', { level: 1, name: 'Dziś' })
 
@@ -51,6 +52,7 @@ describe('skipping a Today occurrence', () => {
       expect(hasMethod(requests, TODAY, 'PUT')).toBe(true)
     })
     const put = methodRequests(requests, TODAY).find((request) => request.method === 'PUT')
+
     expect(JSON.parse(put?.data as string)).toEqual({ status: 'SKIPPED' })
     expect(await screen.findByText('Pominięte')).toBeTruthy()
 
@@ -70,11 +72,14 @@ describe('a failed skip', () => {
       if (request.method === 'PUT' && request.url === occurrencePath(TODAY)) {
         if (fail) {
           fail = false
+
           return internalFailure()
         }
       }
+
       return base(request)
     })
+
     renderApp('/today')
     await screen.findByRole('heading', { level: 1, name: 'Dziś' })
 
@@ -96,6 +101,7 @@ describe('skipping an Upcoming occurrence', () => {
     const requests = mockApi(
       tasksResponder({ tasks: [TASK_RECURRING], occurrences: [OCCURRENCE_TOMORROW] }),
     )
+
     renderApp('/upcoming')
     await openOccurrenceMenu()
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Pomiń' }))
@@ -104,6 +110,7 @@ describe('skipping an Upcoming occurrence', () => {
       expect(hasMethod(requests, TOMORROW, 'PUT')).toBe(true)
     })
     const day = await screen.findByRole('region', { name: 'Wtorek, 8 grudnia' })
+
     expect(await within(day).findByText('Pominięte')).toBeTruthy()
   })
 })

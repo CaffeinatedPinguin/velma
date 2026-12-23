@@ -41,6 +41,7 @@ async function conflict(): ReturnType<typeof openSession> {
     items: [RENT, POWER, DOMAIN],
     overrides: { [SETTLE_RENT]: errorReply(409, 'occurrence_already_settled') },
   })
+
   opened.server.change('rent', {
     status: 'PAID_MANUAL',
     bucket: 'SETTLED',
@@ -48,12 +49,14 @@ async function conflict(): ReturnType<typeof openSession> {
     settledMethod: { id: 'm', name: 'Przelew', type: 'BANK_ACCOUNT', retired: false },
   })
   fireEvent.click(within(step('Czynsz')).getByRole('button', { name: 'Zapłacone' }))
+
   return opened
 }
 
 describe('a payment settled somewhere else', () => {
   it('shows its real state once and leaves the queue without sending again', async () => {
     const { requests } = await conflict()
+
     expect(await screen.findByText('Ta płatność jest już rozliczona')).toBeTruthy()
     expect(screen.getByText(/Zapłacono 2\s450,00\szł, 22 gru 2026, Przelew/)).toBeTruthy()
     expect(screen.getByText(/zostało 2/)).toBeTruthy()
@@ -76,6 +79,7 @@ describe('after a payment settled somewhere else', () => {
       items: [RENT, POWER],
       overrides: { [SETTLE_RENT]: errorReply(409, 'occurrence_already_settled') },
     })
+
     opened.server.change('rent', { status: 'PAID_MANUAL', bucket: 'SETTLED' })
     opened.server.failLoads('rent', true)
     fireEvent.click(within(step('Czynsz')).getByRole('button', { name: 'Zapłacone' }))
@@ -104,6 +108,7 @@ describe('an unknown amount', () => {
   it('disables "Zapłacone" with the message, and keeps the other actions', async () => {
     await openSession({ items: [GAS, POWER] })
     const panel = step('Gaz')
+
     expect(
       within(panel).getByText('Podaj kwotę, żeby oznaczyć jako zapłacone. Zero jest dozwolone.'),
     ).toBeTruthy()

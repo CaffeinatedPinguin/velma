@@ -36,7 +36,9 @@ async function openNew(overrides = {}): Promise<Awaited<ReturnType<typeof openSe
     '/payments/services/new',
     'Nowa usługa',
   )
+
   await screen.findByRole('region', { name: 'Nowa usługa' })
+
   return opened
 }
 
@@ -54,6 +56,7 @@ describe('a new service', () => {
 
   it('sends the typed fields and the rhythm, then opens the details of the new service', async () => {
     const { requests } = await openNew()
+
     change('Nazwa', '  Woda ')
     change('Kwota domyślna', '12,50')
     change('Waluta', 'pln')
@@ -74,15 +77,18 @@ describe('a new service', () => {
 describe('the amount of a new service', () => {
   it('sends an empty amount as unknown, never as zero', async () => {
     const { requests } = await openNew()
+
     change('Nazwa', 'Woda')
     save()
     const body = (await sent(requests, 'POST', SERVICES_PATH)) as Record<string, unknown>
+
     expect(body.defaultAmount).toBeNull()
     expect(body.currency).toBeNull()
   })
 
   it('sends a typed zero as zero', async () => {
     const { requests } = await openNew()
+
     change('Nazwa', 'Woda')
     change('Kwota domyślna', '0')
     change('Waluta', 'PLN')
@@ -92,6 +98,7 @@ describe('the amount of a new service', () => {
 
   it('asks for a currency when there is an amount', async () => {
     const { requests } = await openNew()
+
     change('Nazwa', 'Woda')
     change('Kwota domyślna', '12,50')
     save()
@@ -115,6 +122,7 @@ describe('the amount of a new service', () => {
 describe('the rest of a new service', () => {
   it('sends the chosen tags and the provider data', async () => {
     const { requests } = await openNew()
+
     change('Nazwa', 'Woda')
     fireEvent.click(tab('Dostawca i przelew'))
     change('Strona', 'https://woda.example')
@@ -133,6 +141,7 @@ describe('the rest of a new service', () => {
 describe('an error in another tab', () => {
   it('marks that tab with a count until it is fixed and opens the first tab with an error', async () => {
     const { requests } = await openNew()
+
     change('Nazwa', 'Woda')
     fireEvent.click(tab('Dostawca i przelew'))
     change('Strona', ['java', 'script:alert(1)'].join(''))
@@ -143,6 +152,7 @@ describe('an error in another tab', () => {
       name: /^Dostawca i przelew/,
       selected: true,
     })
+
     expect(providerTab.getAttribute('data-error')).toBe('true')
     expect(within(providerTab).getByText('1')).toBeTruthy()
     expect(screen.getByText('Adres musi zaczynać się od http:// albo https://')).toBeTruthy()
@@ -181,6 +191,7 @@ describe('an error the server points at', () => {
         ]),
       },
     })
+
     change('Nazwa', 'Woda')
     fireEvent.click(tab('Dostawca i przelew'))
     change('Strona', 'https://woda.example')
@@ -251,11 +262,13 @@ describe('the methods of the form', () => {
     const count = (url: string): number =>
       requests.filter((request) => request.method === 'GET' && request.url === url).length
     const before = [SERVICES_PATH, TAGS_PATH, METHODS_PATH].map(count)
+
     change('Nazwa', 'Woda')
     save()
     await screen.findByRole('region', { name: 'Woda' })
     await waitFor(() => {
       const after = [SERVICES_PATH, TAGS_PATH, METHODS_PATH].map(count)
+
       after.forEach((value, index) => {
         expect(value).toBeGreaterThan(before[index] ?? 0)
       })

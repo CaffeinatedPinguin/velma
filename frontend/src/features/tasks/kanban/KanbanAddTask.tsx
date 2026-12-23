@@ -32,10 +32,13 @@ function useAddTaskForm(
   const submit = (event: SyntheticEvent): void => {
     event.preventDefault()
     const trimmed = title.trim()
+
     if (trimmed === '') {
       setError(t('tasks.kanban.taskTitleRequired'))
+
       return
     }
+
     setError(null)
     create.mutate(
       { title: trimmed, listId, kanbanColumnId: column.id },
@@ -61,6 +64,7 @@ interface AddTaskFooterProps {
 
 function AddTaskFooter({ pending, onCancel }: AddTaskFooterProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Group gap="xs" justify="flex-end">
       <Button type="button" variant="subtle" size="compact-sm" onClick={onCancel}>
@@ -84,6 +88,7 @@ export function KanbanAddTask({ listId, column }: KanbanAddTaskProps): ReactElem
     setOpen(false)
   }
   const form = useAddTaskForm(listId, column, close)
+
   if (!open) {
     return (
       <Button
@@ -98,6 +103,7 @@ export function KanbanAddTask({ listId, column }: KanbanAddTaskProps): ReactElem
       </Button>
     )
   }
+
   return (
     <form className={styles.addForm} onSubmit={form.submit}>
       <TextInput

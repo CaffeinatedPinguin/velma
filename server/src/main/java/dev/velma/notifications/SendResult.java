@@ -21,6 +21,7 @@ public record SendResult(@Nullable String failureReason, boolean permanent) {
         if (reason == null) {
             throw new IllegalArgumentException("A failed send needs a reason.");
         }
+
         return new SendResult(reason, true);
     }
 
@@ -29,6 +30,7 @@ public record SendResult(@Nullable String failureReason, boolean permanent) {
         if (reason == null) {
             throw new IllegalArgumentException("A failed send needs a reason.");
         }
+
         return new SendResult(reason, false);
     }
 

@@ -2,7 +2,6 @@ package dev.velma.notes.internal;
 
 import dev.velma.identity.PersonId;
 import dev.velma.identity.PersonService;
-import dev.velma.notes.NoteError;
 import dev.velma.web.ApiException;
 import dev.velma.web.CommonError;
 import java.util.List;
@@ -18,29 +17,22 @@ public class NoteAttachmentStore {
 
     private final NoteRepository notes;
 
+    private final NoteLoader loader;
+
     private final NoteAttachmentRepository attachments;
 
     private final PersonService persons;
 
-    /** Requires that the note exists and belongs to the person. */
-    private void requireNote(PersonId owner, UUID noteId) {
-        if (notes.findByIdAndPersonId(noteId, owner.value()).isEmpty()) {
-            throw NoteError.NOTE_NOT_FOUND.exception();
-        }
-    }
-
     /** Requires that the note exists, belongs to the person and is not archived. */
     @Transactional(readOnly = true)
     public void requireActiveNote(PersonId owner, UUID noteId) {
-        NoteEntity note =
-                notes.findByIdAndPersonId(noteId, owner.value()).orElseThrow(NoteError.NOTE_NOT_FOUND::exception);
-        requireNotArchived(note);
+        loader.visibleActive(owner, noteId);
     }
 
     /** The attached file ids of the note of the person, oldest link first. */
     @Transactional(readOnly = true)
     public List<UUID> fileIdsOf(PersonId owner, UUID noteId) {
-        requireNote(owner, noteId);
+        loader.visible(owner, noteId);
         return notes.findAttachmentFileIdsByNoteIdAndPersonId(noteId, owner.value());
     }
 
@@ -51,16 +43,14 @@ public class NoteAttachmentStore {
     @Transactional
     public void link(PersonId owner, UUID noteId, UUID fileId) {
         persons.lock(owner);
-        NoteEntity note = notes.findByIdAndPersonIdForUpdate(noteId, owner.value())
-                .orElseThrow(NoteError.NOTE_NOT_FOUND::exception);
-        requireNotArchived(note);
+        loader.lockedActive(owner, noteId);
         attachments.saveAndFlush(new NoteAttachmentEntity(owner, noteId, fileId));
     }
 
     /** Requires that the file is linked to this note of the person; otherwise a not-found error. */
     @Transactional(readOnly = true)
     public void requireLinked(PersonId owner, UUID noteId, UUID fileId) {
-        requireNote(owner, noteId);
+        loader.visible(owner, noteId);
         if (attachments
                 .findByNoteIdAndFileIdAndPersonId(noteId, fileId, owner.value())
                 .isEmpty()) {
@@ -74,13 +64,8 @@ public class NoteAttachmentStore {
         NoteAttachmentEntity link = attachments
                 .findByNoteIdAndFileIdAndPersonId(noteId, fileId, owner.value())
                 .orElseThrow(() -> new ApiException(CommonError.NOT_FOUND));
+
         attachments.delete(link);
         attachments.flush();
-    }
-
-    private static void requireNotArchived(NoteEntity note) {
-        if (note.isArchived()) {
-            throw NoteError.NOTE_ARCHIVED.exception();
-        }
     }
 }

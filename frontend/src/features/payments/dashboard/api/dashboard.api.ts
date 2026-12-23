@@ -21,5 +21,6 @@ export async function getDashboard(request: DashboardRequest): Promise<PaymentMo
       paramsSerializer: { indexes: null },
     },
   )
+
   return response.data
 }

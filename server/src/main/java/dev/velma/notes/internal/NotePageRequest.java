@@ -25,6 +25,7 @@ final class NotePageRequest {
     static Pageable of(PageQuery query) {
         Pageable pageable = query.toPageable(SORTABLE_FIELDS);
         Sort sort = pageable.getSort().isSorted() ? requestedSort(pageable.getSort()) : DEFAULT_SORT;
+
         return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort);
     }
 
@@ -34,6 +35,7 @@ final class NotePageRequest {
         orders.add(PINNED_FIRST);
         requested.forEach(orders::add);
         orders.add(Sort.Order.asc("id"));
+
         return Sort.by(orders);
     }
 }

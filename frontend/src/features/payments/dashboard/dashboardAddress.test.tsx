@@ -28,6 +28,7 @@ describe('the settle button', () => {
       'Czynsz',
     )
     const button = screen.getByRole('button', { name: 'Sesja rozliczania (3)' })
+
     fireEvent.click(button)
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/payments/settle')
@@ -48,6 +49,7 @@ describe('the address', () => {
       { month: month({ month: '2027-01', rows: [RENT] }) },
       'Czynsz',
     )
+
     expect(callsTo(requests, DASHBOARD_PATH)[0]).toEqual({
       month: '2027-01',
       tagId: ['a', 'b'],
@@ -58,6 +60,7 @@ describe('the address', () => {
 
   it('keeps the month and the scope in the address while moving', async () => {
     const { router } = await openPayments('/payments?scope=all', { month: FULL }, 'Czynsz')
+
     fireEvent.click(screen.getByRole('button', { name: 'Następny miesiąc' }))
     await waitFor(() => {
       expect(router.state.location.search).toEqual({ month: '2027-01', scope: 'all' })
@@ -70,6 +73,7 @@ describe('the address', () => {
 
   it('changes the scope in the address', async () => {
     const { router } = await openPayments('/payments', { month: FULL }, 'Czynsz')
+
     fireEvent.click(screen.getByLabelText('Wszystkie'))
     await waitFor(() => {
       expect(router.state.location.search).toEqual({ scope: 'all' })
@@ -85,6 +89,7 @@ describe('opening a payment', () => {
       { month: FULL },
       'Czynsz',
     )
+
     fireEvent.click(screen.getByRole('button', { name: 'Czynsz' }))
     await waitFor(() => {
       expect(router.state.location.search).toMatchObject({ month: '2027-01', open: 'occ-rent' })
@@ -98,6 +103,7 @@ describe('opening a payment', () => {
 
   it('opens "Uzupełnij" on the correction form', async () => {
     const { router } = await openPayments('/payments', { month: FULL }, 'Czynsz')
+
     fireEvent.click(screen.getByRole('button', { name: 'Uzupełnij: Gaz' }))
     await waitFor(() => {
       expect(router.state.location.search).toMatchObject({ open: 'occ-gas' })
@@ -113,6 +119,7 @@ describe('opening a payment on a phone', () => {
       { month: FULL },
       'Czynsz',
     )
+
     fireEvent.click(screen.getByRole('button', { name: 'Czynsz' }))
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/payments/occurrences/occ-rent')

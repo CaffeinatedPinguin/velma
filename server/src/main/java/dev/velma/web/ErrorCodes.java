@@ -28,6 +28,7 @@ final class ErrorCodes {
         for (Class<?> type : errorEnums) {
             addCodes(codes, type);
         }
+
         return List.copyOf(codes);
     }
 
@@ -39,6 +40,7 @@ final class ErrorCodes {
                 enums.add(type);
             }
         }
+
         enums.sort(Comparator.comparing(Class::getName));
         return enums;
     }
@@ -46,6 +48,7 @@ final class ErrorCodes {
     private static ClassPathScanningCandidateComponentProvider scanner() {
         ClassPathScanningCandidateComponentProvider scanner = new ClassPathScanningCandidateComponentProvider(false);
         scanner.addIncludeFilter(new AssignableTypeFilter(ErrorCode.class));
+
         return scanner;
     }
 

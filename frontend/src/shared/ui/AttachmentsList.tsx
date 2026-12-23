@@ -9,6 +9,7 @@ import type { AttachmentListState } from './useAttachments'
 
 function AttachmentTypeIcon({ contentType }: { readonly contentType: string }): ReactElement {
   const kind = attachmentKind(contentType)
+
   if (kind === AttachmentKind.IMAGE) {
     return (
       <span className={styles.icon} data-kind={kind}>
@@ -16,6 +17,7 @@ function AttachmentTypeIcon({ contentType }: { readonly contentType: string }): 
       </span>
     )
   }
+
   if (kind === AttachmentKind.TEXT) {
     return (
       <span className={styles.icon} data-kind={kind}>
@@ -23,6 +25,7 @@ function AttachmentTypeIcon({ contentType }: { readonly contentType: string }): 
       </span>
     )
   }
+
   return (
     <span className={styles.icon} data-kind={kind}>
       <IconFile size="1.125rem" aria-hidden />
@@ -42,6 +45,7 @@ function AttachmentRowActions({
   onRemove,
 }: AttachmentRowActionsProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <span className={styles.actions}>
       <button
@@ -110,9 +114,11 @@ export function AttachmentList({
   onRemove,
 }: AttachmentListProps): ReactElement {
   const { t } = useTranslation()
+
   if (list.loading) {
     return <Skeleton height="2.25rem" />
   }
+
   if (list.failed) {
     return (
       <div className={styles.loadError} role="alert">
@@ -123,9 +129,11 @@ export function AttachmentList({
       </div>
     )
   }
+
   if (list.items.length === 0) {
     return <p className={styles.empty}>{t('attachments.empty')}</p>
   }
+
   return (
     <ul className={styles.list}>
       {list.items.map((item) => (

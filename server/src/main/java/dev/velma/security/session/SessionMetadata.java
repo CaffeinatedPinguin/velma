@@ -42,6 +42,7 @@ public final class SessionMetadata {
         if (value instanceof String text && !text.isEmpty()) {
             return text;
         }
+
         return null;
     }
 
@@ -49,6 +50,7 @@ public final class SessionMetadata {
         if (userAgent.length() <= MAX_USER_AGENT_LENGTH) {
             return userAgent;
         }
+
         return userAgent.substring(0, MAX_USER_AGENT_LENGTH);
     }
 }

@@ -27,6 +27,7 @@ describe('the details of an open payment', () => {
   it('show the amount, the days to the due date and the status in words', async () => {
     openOccurrence({ occurrence: occurrence({ provider: TRANSFER_PROVIDER }) })
     const panel = await panelOf()
+
     expect(within(panel).getByText(/2\s450,00\s?zł/)).toBeTruthy()
     expect(within(panel).getByText('za 10 dni')).toBeTruthy()
     expect(within(panel).getByText('Do zapłaty')).toBeTruthy()
@@ -36,6 +37,7 @@ describe('the details of an open payment', () => {
   it('show the transfer data with a copy button for each value', async () => {
     openOccurrence({ occurrence: occurrence({ provider: TRANSFER_PROVIDER }) })
     const panel = await panelOf()
+
     expect(within(panel).getByText('Przykładowa Spółdzielnia')).toBeTruthy()
     expect(within(panel).getByText('Numer konta (IBAN)')).toBeTruthy()
     expect(within(panel).getByRole('button', { name: 'Kopiuj: Odbiorca' })).toBeTruthy()
@@ -46,6 +48,7 @@ describe('the details of an open payment', () => {
   it('count the days after the due date of an overdue payment', async () => {
     openOccurrence({ occurrence: occurrence({ overdue: true, dueDate: '2026-12-20' }) })
     const panel = await panelOf()
+
     expect(within(panel).getByText('3 dni po terminie')).toBeTruthy()
     expect(within(panel).getByText('Po terminie')).toBeTruthy()
   })
@@ -62,6 +65,7 @@ describe('the details of an open payment (2)', () => {
       }),
     })
     const panel = await panelOf()
+
     expect(within(panel).getByText('kwota nieznana')).toBeTruthy()
     expect(within(panel).getByText('bez terminu')).toBeTruthy()
     expect(within(panel).getByRole('button', { name: 'Uzupełnij' })).toBeTruthy()
@@ -72,6 +76,7 @@ describe('the provider link', () => {
   it('opens an https address in a new tab without the opener', async () => {
     openOccurrence({ occurrence: occurrence({ provider: TRANSFER_PROVIDER }) })
     const link = await screen.findByRole('link', { name: 'https://provider.example.com/' })
+
     expect(link.getAttribute('target')).toBe('_blank')
     expect(link.getAttribute('rel')).toBe('noopener noreferrer')
   })
@@ -83,6 +88,7 @@ describe('the provider link', () => {
       }),
     })
     const panel = await panelOf()
+
     expect(within(panel).queryByRole('link', { name: /files/ })).toBeNull()
     expect(within(panel).queryByText(/ftp/)).toBeNull()
   })
@@ -98,6 +104,7 @@ describe('a settled or skipped payment', () => {
       }),
     })
     const panel = await panelOf()
+
     expect(within(panel).getByText(/zapłacono 6 sty 2027/)).toBeTruthy()
     expect(within(panel).getByText('Zapłacone')).toBeTruthy()
     expect(within(panel).queryByRole('button', { name: 'Rozlicz' })).toBeNull()
@@ -112,6 +119,7 @@ describe('a settled or skipped payment', () => {
       }),
     })
     const panel = await panelOf()
+
     expect(within(panel).getByText(/velma rozliczyła płatność 2 sty 2027/)).toBeTruthy()
     expect(within(panel).getByText('Rozliczone automatycznie')).toBeTruthy()
   })
@@ -123,6 +131,7 @@ describe('a settled or skipped payment (2)', () => {
       occurrence: occurrence({ status: 'SKIPPED', bucket: 'SKIPPED', amount: null }),
     })
     const panel = await panelOf()
+
     expect(within(panel).getByText('kwota nieznana')).toBeTruthy()
     expect(within(panel).getByText('Pominięte')).toBeTruthy()
     expect(within(panel).queryByText(/0,00/)).toBeNull()
@@ -158,6 +167,7 @@ describe('the phone and English', () => {
     viewport(PHONE_WIDTH)
     openOccurrence({ occurrence: occurrence() })
     const panel = await panelOf()
+
     expect(within(panel).getByRole('button', { name: 'Rozlicz' })).toBeTruthy()
   })
 
@@ -165,6 +175,7 @@ describe('the phone and English', () => {
     await i18n.changeLanguage(Language.EN)
     openOccurrence({ occurrence: occurrence({ provider: TRANSFER_PROVIDER }), language: 'EN' })
     const panel = await panelOf()
+
     expect(within(panel).getByText('in 10 days')).toBeTruthy()
     expect(within(panel).getByRole('button', { name: 'Settle' })).toBeTruthy()
     expect(within(panel).getByText('Recipient')).toBeTruthy()

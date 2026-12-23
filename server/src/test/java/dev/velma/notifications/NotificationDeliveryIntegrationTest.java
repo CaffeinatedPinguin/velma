@@ -122,6 +122,7 @@ class NotificationDeliveryIntegrationTest extends PostgresIntegrationTest {
                 attemptAt = attemptAt.plus(BACKOFFS.get(attempt - 1));
             }
         }
+
         // then
         assertThat(status("exhausted")).isEqualTo("FAILED");
         assertThat(attempts("exhausted")).isEqualTo(5);
@@ -196,6 +197,7 @@ class NotificationDeliveryIntegrationTest extends PostgresIntegrationTest {
         } finally {
             executor.shutdownNow();
         }
+
         // then neither commit leaked the duplicate and the unique pair kept one row per key
         assertThat(countPrefix("outer-")).isEqualTo(OUTER_TRANSACTION_ATTEMPTS);
     }
@@ -339,6 +341,7 @@ class NotificationDeliveryIntegrationTest extends PostgresIntegrationTest {
             start.await();
             NotificationMessage message =
                     new NotificationMessage(PERSON, "task.reminder", Map.of("title", "Task"), url);
+
             transaction.executeWithoutResult(status -> service.schedule(message, BASE, key));
             return null;
         };
@@ -376,6 +379,7 @@ class NotificationDeliveryIntegrationTest extends PostgresIntegrationTest {
                 .param(key)
                 .query(OffsetDateTime.class)
                 .single();
+
         return next.toInstant();
     }
 

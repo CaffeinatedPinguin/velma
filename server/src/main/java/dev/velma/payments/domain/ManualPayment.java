@@ -22,6 +22,7 @@ public record ManualPayment(
         if (requestedCurrency != null) {
             return requestedCurrency;
         }
+
         return occurrenceCurrency != null ? occurrenceCurrency : serviceCurrency;
     }
 }
