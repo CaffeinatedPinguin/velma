@@ -43,6 +43,14 @@
       <column name="anchor_date" type="DATE">
         <constraints nullable="false"/>
       </column>
+      <!-- The first date the current rhythm applies to; the anchor may lie before it to keep the day of the month. -->
+      <column name="effective_from" type="DATE">
+        <constraints nullable="false"/>
+      </column>
+      <!-- The first period of the service itself; it never changes, so an end or a renewal is bounded by it. -->
+      <column name="started_on" type="DATE">
+        <constraints nullable="false"/>
+      </column>
       <column name="schedule_unit" type="VARCHAR(20)">
         <constraints nullable="false"/>
       </column>
@@ -119,8 +127,8 @@
 
     <sql>
       ALTER TABLE payment_service ADD CONSTRAINT payment_service_rhythm_ck CHECK (
-        interval_count &gt;= 1 AND anchor_date IS NOT NULL
-        AND (end_date IS NULL OR end_date &gt;= anchor_date))
+        interval_count &gt;= 1 AND anchor_date &lt;= effective_from AND started_on &lt;= effective_from
+        AND (end_date IS NULL OR end_date &gt;= started_on))
     </sql>
 
     <sql>

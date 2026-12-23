@@ -14,6 +14,9 @@ import org.jspecify.annotations.Nullable;
  */
 public final class ScheduleChangePolicy {
 
+    /** How many periods back the search for an anchor goes; a leap day needs at most eight yearly steps. */
+    private static final int MAX_PERIODS_BACK = 120;
+
     private ScheduleChangePolicy() {}
 
     /**
@@ -26,6 +29,35 @@ public final class ScheduleChangePolicy {
         LocalDate next = PaymentScheduleCalculator.firstPeriodOnOrAfter(rule, from);
         boolean beyondEnd = endDate != null && next.isAfter(endDate);
         return beyondEnd ? Optional.empty() : Optional.of(next);
+    }
+
+    /**
+     * The rule a change starts: it applies from {@code startsOn}, which is exactly one of its periods.
+     * For months and years the anchor keeps the day of the month of the current anchor when {@code startsOn}
+     * is only its clamped form (31 January becomes 30 April, 29 February becomes 28 February): the anchor
+     * is moved back by whole intervals to a date with that day. For days and weeks the anchor is
+     * {@code startsOn}.
+     */
+    public static ScheduleRule newRule(
+            ScheduleRule current, LocalDate startsOn, ScheduleUnit unit, int interval, ScheduleVariant variant) {
+        LocalDate anchor = startsOn;
+        if (unit.keepsDayOfMonth()) {
+            int day = current.unit().keepsDayOfMonth() ? current.anchor().getDayOfMonth() : startsOn.getDayOfMonth();
+            anchor = anchorKeepingDay(startsOn, unit, interval, day);
+        }
+        return new ScheduleRule(anchor, unit, interval, startsOn, variant);
+    }
+
+    private static LocalDate anchorKeepingDay(LocalDate startsOn, ScheduleUnit unit, int interval, int day) {
+        for (int back = 0; back <= MAX_PERIODS_BACK; back++) {
+            LocalDate base = unit.addTo(startsOn, -(long) back * interval);
+            LocalDate candidate = base.withDayOfMonth(Math.min(day, base.lengthOfMonth()));
+            boolean keepsDay = candidate.getDayOfMonth() == day;
+            if (keepsDay && unit.addTo(candidate, (long) back * interval).equals(startsOn)) {
+                return candidate;
+            }
+        }
+        return startsOn;
     }
 
     /** Whether {@code requested} is exactly the date {@link #nextChangeDate} returns. */

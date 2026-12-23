@@ -110,7 +110,7 @@ public class PaymentServiceStore {
         if (renewed && !Objects.equals(draft.endDate(), entity.getEndDate())) {
             throw ApiException.atField(PaymentError.PAYMENT_SERVICE_END_LOCKED, END_DATE_POINTER);
         }
-        if (draft.endDate() != null && draft.endDate().isBefore(entity.getAnchorDate())) {
+        if (draft.endDate() != null && draft.endDate().isBefore(entity.getStartedOn())) {
             throw ApiException.atField(PaymentError.PAYMENT_SERVICE_END_BEFORE_START, END_DATE_POINTER);
         }
         tags.requireOwned(owner, draft.tagIds());
@@ -147,8 +147,8 @@ public class PaymentServiceStore {
         if (allowed.filter(change.startsOn()::equals).isEmpty()) {
             throw scheduleChangeNotAllowed(allowed);
         }
-        ScheduleRule rule =
-                ScheduleRule.fromAnchor(change.startsOn(), change.unit(), change.interval(), change.variant());
+        ScheduleRule rule = ScheduleChangePolicy.newRule(
+                entity.rule(), change.startsOn(), change.unit(), change.interval(), change.variant());
         requireWithinLimit(rule, end, today);
         entity.applyRule(rule);
         entity.touch(clock.instant());
@@ -172,7 +172,7 @@ public class PaymentServiceStore {
             throw PaymentError.PAYMENT_SERVICE_ALREADY_RENEWED.exception();
         }
         LocalDate cut = ServiceStatePolicy.renewalCut(rule.anchor());
-        if (!cut.isAfter(old.getAnchorDate())) {
+        if (!cut.isAfter(old.getStartedOn())) {
             throw ApiException.atField(PaymentError.PAYMENT_RENEWAL_ANCHOR_INVALID, ANCHOR_POINTER);
         }
         requireWithinLimit(rule, draft.endDate(), today);
