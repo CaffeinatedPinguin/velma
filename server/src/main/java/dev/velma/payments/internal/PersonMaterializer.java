@@ -56,8 +56,9 @@ public class PersonMaterializer {
                 .filter(row -> {
                     PaymentServiceEntity service = (PaymentServiceEntity) row[0];
                     long stored = (Long) row[1];
-                    long reached = MaterializationPlanner.reachedPeriodCount(
-                            service.rule(), service.generationEnd(renewed.contains(service.getId())), today);
+                    boolean ended = renewed.contains(service.getId());
+                    LocalDate end = service.generationEnd(ended);
+                    long reached = MaterializationPlanner.reachedPeriodCount(service.rule(), end, today);
                     return stored < reached;
                 })
                 .map(row -> ((PaymentServiceEntity) row[0]).getId())

@@ -108,6 +108,11 @@ record PaymentMonthRowBody(
 
     static PaymentMonthRowBody from(Dashboard.Row row) {
         var occurrence = row.occurrence();
+        var month = Bodies.nullable(row.month(), Object::toString);
+        var service = Bodies.nullable(row.service(), ServiceLinkBody::from);
+        var provider = Bodies.nullable(row.provider(), ProviderBody::from);
+        var tags = Bodies.list(row.tags(), ServiceTagBody::from);
+        var method = Bodies.nullable(row.method(), ServiceMethodBody::from);
         return new PaymentMonthRowBody(
                 occurrence.id(),
                 occurrence.origin(),
@@ -118,7 +123,7 @@ record PaymentMonthRowBody(
                 row.carried(),
                 row.payNow(),
                 row.undated(),
-                row.month() == null ? null : row.month().toString(),
+                month,
                 occurrence.dueDate(),
                 row.dueInDays(),
                 occurrence.expectedDate(),
@@ -126,10 +131,10 @@ record PaymentMonthRowBody(
                 occurrence.currency(),
                 occurrence.paidAt(),
                 occurrence.note(),
-                row.service() == null ? null : ServiceLinkBody.from(row.service()),
+                service,
                 row.serviceSettleMode(),
-                row.provider() == null ? null : ProviderBody.from(row.provider()),
-                row.tags().stream().map(ServiceTagBody::from).toList(),
-                row.method() == null ? null : ServiceMethodBody.from(row.method()));
+                provider,
+                tags,
+                method);
     }
 }

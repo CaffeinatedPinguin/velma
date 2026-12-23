@@ -20,10 +20,9 @@ record PaymentStatisticsRowBody(
         PaymentAmountTotalBody total) {
 
     static PaymentStatisticsRowBody from(PaymentStatistics.Line line) {
-        return new PaymentStatisticsRowBody(
-                line.service() == null ? null : ServiceLinkBody.from(line.service()),
-                line.ended(),
-                line.months().stream().map(PaymentAmountTotalBody::from).toList(),
-                PaymentAmountTotalBody.from(line.total()));
+        var service = Bodies.nullable(line.service(), ServiceLinkBody::from);
+        var months = Bodies.list(line.months(), PaymentAmountTotalBody::from);
+        var total = PaymentAmountTotalBody.from(line.total());
+        return new PaymentStatisticsRowBody(service, line.ended(), months, total);
     }
 }

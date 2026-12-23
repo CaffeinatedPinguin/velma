@@ -28,11 +28,9 @@ record PaymentStatisticsTableBody(
         BigDecimal averagePerMonth) {
 
     static PaymentStatisticsTableBody from(PaymentStatistics.Table table) {
-        return new PaymentStatisticsTableBody(
-                table.currency(),
-                table.rows().stream().map(PaymentStatisticsRowBody::from).toList(),
-                table.monthTotals().stream().map(PaymentAmountTotalBody::from).toList(),
-                PaymentAmountTotalBody.from(table.grandTotal()),
-                table.averagePerMonth());
+        var rows = Bodies.list(table.rows(), PaymentStatisticsRowBody::from);
+        var monthTotals = Bodies.list(table.monthTotals(), PaymentAmountTotalBody::from);
+        var grandTotal = PaymentAmountTotalBody.from(table.grandTotal());
+        return new PaymentStatisticsTableBody(table.currency(), rows, monthTotals, grandTotal, table.averagePerMonth());
     }
 }

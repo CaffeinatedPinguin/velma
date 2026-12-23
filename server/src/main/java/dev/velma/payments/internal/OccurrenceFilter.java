@@ -26,13 +26,16 @@ public record OccurrenceFilter(
     /** The query form of the public filter. */
     public static OccurrenceFilter of(PersonId person, PaymentFilter filter) {
         List<UUID> tags = filter.tagIds().stream().distinct().toList();
+        List<UUID> tagIds = tags.isEmpty() ? List.of(NONE) : tags;
+        UUID method = filter.methodId();
+        SettleMode settleMode = filter.settleMode();
         return new OccurrenceFilter(
                 person.value(),
                 tags.size(),
-                tags.isEmpty() ? List.of(NONE) : tags,
-                filter.methodId() != null,
-                filter.methodId() == null ? NONE : filter.methodId(),
-                filter.settleMode() != null,
-                filter.settleMode() == null ? SettleMode.MANUAL : filter.settleMode());
+                tagIds,
+                method != null,
+                method == null ? NONE : method,
+                settleMode != null,
+                settleMode == null ? SettleMode.MANUAL : settleMode);
     }
 }

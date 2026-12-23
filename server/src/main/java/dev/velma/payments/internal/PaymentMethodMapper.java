@@ -1,7 +1,9 @@
 package dev.velma.payments.internal;
 
 import dev.velma.payments.PaymentMethod;
+import dev.velma.payments.ServiceMethod;
 import dev.velma.payments.domain.ReminderOverride;
+import java.time.Instant;
 import java.time.YearMonth;
 import org.jspecify.annotations.Nullable;
 
@@ -12,6 +14,8 @@ final class PaymentMethodMapper {
 
     static PaymentMethod toPaymentMethod(
             PaymentMethodEntity entity, long defaultServiceCount, @Nullable MethodSettlementUsage usage) {
+        boolean retiredSingleUse = entity.isSingleUse() && entity.isRetired();
+        Instant usedAt = usage == null || !retiredSingleUse ? null : usage.lastPaidAt();
         return new PaymentMethod(
                 entity.getId(),
                 entity.getType(),
@@ -25,7 +29,13 @@ final class PaymentMethodMapper {
                 reminderOf(entity),
                 Math.toIntExact(defaultServiceCount),
                 usage != null,
-                usage != null && entity.isSingleUse() && entity.isRetired() ? usage.lastPaidAt() : null);
+                usedAt);
+    }
+
+    /** The method as a row or a list shows it: its name and, for a card, the last four digits. */
+    static ServiceMethod toServiceMethod(PaymentMethodEntity entity) {
+        return new ServiceMethod(
+                entity.getId(), entity.getName(), entity.getType(), entity.getLastFour(), entity.isRetired());
     }
 
     private static @Nullable YearMonth expiryOf(PaymentMethodEntity entity) {

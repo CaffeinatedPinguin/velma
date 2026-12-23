@@ -3,22 +3,18 @@ package dev.velma.payments.internal;
 import dev.velma.identity.PersonId;
 import dev.velma.payments.OccurrenceDetails;
 import dev.velma.payments.PaymentError;
-import dev.velma.payments.PaymentOccurrence;
+import dev.velma.payments.ProviderDetails;
 import dev.velma.payments.ServiceLink;
 import dev.velma.payments.ServiceMethod;
+import dev.velma.payments.SettleMode;
 import dev.velma.payments.domain.OccurrenceBucket;
 import dev.velma.payments.domain.OccurrenceClassifier;
 import dev.velma.payments.domain.OccurrenceFacts;
 import dev.velma.tags.Tag;
-import dev.velma.tags.TagService;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -39,13 +35,7 @@ public class OccurrenceViews {
 
     private final PaymentServiceRepository services;
 
-    private final PaymentServiceTagRepository serviceTags;
-
-    private final PaymentOccurrenceTagRepository occurrenceTags;
-
-    private final PaymentMethodRepository methods;
-
-    private final TagService tags;
+    private final OccurrenceLookups lookups;
 
     /** The details of the person's occurrence, or a not-found error; {@code today} is the day in the person's zone. */
     @Transactional(readOnly = true)
@@ -53,83 +43,69 @@ public class OccurrenceViews {
         PaymentOccurrenceEntity entity = occurrences
                 .findByIdAndPersonId(id, owner.value())
                 .orElseThrow(PaymentError.OCCURRENCE_NOT_FOUND::exception);
-        PaymentServiceEntity service = entity.getServiceId() == null
+        UUID serviceId = entity.getServiceId();
+        PaymentServiceEntity service = serviceId == null
                 ? null
-                : services.findByIdAndPersonId(entity.getServiceId(), owner.value())
+                : services.findByIdAndPersonId(serviceId, owner.value())
                         .orElseThrow(PaymentError.OCCURRENCE_NOT_FOUND::exception);
-        PaymentOccurrence occurrence = PaymentServiceMapper.toOccurrence(entity);
-        OccurrenceFacts facts = new OccurrenceFacts(
-                entity.getServiceId(),
-                entity.getStatus(),
-                entity.getAmount(),
-                entity.getCurrency(),
-                entity.getDueDate(),
-                entity.getExpectedDate());
+        return details(owner, entity, service, today);
+    }
+
+    private OccurrenceDetails details(
+            PersonId owner, PaymentOccurrenceEntity entity, @Nullable PaymentServiceEntity service, LocalDate today) {
+        OccurrenceFacts facts = MonthRows.factsOf(entity);
+        UUID suggestedId = entity.getChosenMethodId();
+        if (suggestedId == null && service != null) {
+            suggestedId = service.getDefaultMethodId();
+        }
+        Map<UUID, ServiceMethod> methodsById = lookups.methodsOf(owner, suggestedId, entity.getSettledMethodId());
+        List<Tag> tagList = lookups.tagsOf(owner, entity);
+        ServiceParts parts = ServiceParts.of(service);
+        String title = titleOf(entity, service);
+        boolean overdue = OccurrenceClassifier.isOverdue(entity.getStatus(), entity.getDueDate(), today);
         OccurrenceBucket bucket = OccurrenceClassifier.bucket(facts, today);
         YearMonth month = OccurrenceClassifier.dashboardMonth(facts).orElse(null);
-        UUID suggestedId = entity.getChosenMethodId() != null
-                ? entity.getChosenMethodId()
-                : service == null ? null : service.getDefaultMethodId();
-        Map<UUID, ServiceMethod> methodsById = methodsOf(owner, suggestedId, entity.getSettledMethodId());
+        ServiceMethod suggested = pick(methodsById, suggestedId);
+        ServiceMethod chosen = pick(methodsById, entity.getChosenMethodId());
+        ServiceMethod settled = pick(methodsById, entity.getSettledMethodId());
         return new OccurrenceDetails(
-                occurrence,
-                entity.getTitle() != null ? entity.getTitle() : service == null ? "" : service.getTitle(),
-                service == null ? null : new ServiceLink(service.getId(), service.getTitle()),
-                service == null ? null : service.getSettleMode(),
-                service == null ? null : service.provider(),
-                OccurrenceClassifier.isOverdue(entity.getStatus(), entity.getDueDate(), today),
+                PaymentServiceMapper.toOccurrence(entity),
+                title,
+                parts.link(),
+                parts.mode(),
+                parts.provider(),
+                overdue,
                 bucket,
                 month,
-                tagsOf(owner, entity),
-                lookup(methodsById, suggestedId),
-                lookup(methodsById, entity.getChosenMethodId()),
-                lookup(methodsById, entity.getSettledMethodId()));
+                tagList,
+                suggested,
+                chosen,
+                settled);
     }
 
-    private List<Tag> tagsOf(PersonId owner, PaymentOccurrenceEntity entity) {
-        UUID serviceId = entity.getServiceId();
-        List<UUID> ids = serviceId == null
-                ? occurrenceTags.findAllByOccurrenceIdAndPersonId(entity.getId(), owner.value()).stream()
-                        .map(PaymentOccurrenceTagEntity::getTagId)
-                        .toList()
-                : serviceTags.findAllByServiceIdAndPersonId(serviceId, owner.value()).stream()
-                        .map(PaymentServiceTagEntity::getTagId)
-                        .toList();
-        if (ids.isEmpty()) {
-            return List.of();
-        }
-        Map<UUID, Tag> byId = new HashMap<>();
-        for (Tag tag : tags.findAll(owner, ids)) {
-            byId.put(tag.id(), tag);
-        }
-        return ids.stream().map(byId::get).filter(Objects::nonNull).toList();
-    }
+    /** What an occurrence shows of its service; nothing for a one-off payment. */
+    private record ServiceParts(
+            @Nullable ServiceLink link,
+            @Nullable SettleMode mode,
+            @Nullable ProviderDetails provider) {
 
-    private Map<UUID, ServiceMethod> methodsOf(PersonId owner, @Nullable UUID suggested, @Nullable UUID settled) {
-        Set<UUID> ids = new HashSet<>();
-        if (suggested != null) {
-            ids.add(suggested);
-        }
-        if (settled != null) {
-            ids.add(settled);
-        }
-        Map<UUID, ServiceMethod> byId = new HashMap<>();
-        if (!ids.isEmpty()) {
-            for (PaymentMethodEntity method : methods.findAllByIdInAndPersonId(ids, owner.value())) {
-                byId.put(
-                        method.getId(),
-                        new ServiceMethod(
-                                method.getId(),
-                                method.getName(),
-                                method.getType(),
-                                method.getLastFour(),
-                                method.isRetired()));
+        static ServiceParts of(@Nullable PaymentServiceEntity service) {
+            if (service == null) {
+                return new ServiceParts(null, null, null);
             }
+            var link = new ServiceLink(service.getId(), service.getTitle());
+            return new ServiceParts(link, service.getSettleMode(), service.provider());
         }
-        return byId;
     }
 
-    private static @Nullable ServiceMethod lookup(Map<UUID, ServiceMethod> byId, @Nullable UUID id) {
+    private static String titleOf(PaymentOccurrenceEntity entity, @Nullable PaymentServiceEntity service) {
+        if (entity.getTitle() != null) {
+            return entity.getTitle();
+        }
+        return service == null ? "" : service.getTitle();
+    }
+
+    private static @Nullable ServiceMethod pick(Map<UUID, ServiceMethod> byId, @Nullable UUID id) {
         return id == null ? null : byId.get(id);
     }
 }

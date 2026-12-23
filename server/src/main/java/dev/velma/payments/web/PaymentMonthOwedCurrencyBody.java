@@ -18,9 +18,8 @@ record PaymentMonthOwedCurrencyBody(
         PaymentAmountTotalBody awaitingInvoice) {
 
     static PaymentMonthOwedCurrencyBody from(Dashboard.PayNowCurrency currency) {
-        return new PaymentMonthOwedCurrencyBody(
-                currency.currency(),
-                PaymentAmountTotalBody.from(currency.toPay()),
-                PaymentAmountTotalBody.from(currency.awaitingInvoice()));
+        var toPay = PaymentAmountTotalBody.from(currency.toPay());
+        var awaiting = PaymentAmountTotalBody.from(currency.awaitingInvoice());
+        return new PaymentMonthOwedCurrencyBody(currency.currency(), toPay, awaiting);
     }
 }

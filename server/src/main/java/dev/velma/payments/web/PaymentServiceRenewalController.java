@@ -25,8 +25,11 @@ final class PaymentServiceRenewalController {
     @PostMapping(path = PaymentPaths.SERVICE_RENEWAL, consumes = PaymentPaths.JSON, produces = PaymentPaths.JSON)
     ResponseEntity<PaymentServiceResponse> renewService(
             @PathVariable UUID id, @Valid @RequestBody NewPaymentServiceRequest request, CurrentUser user) {
-        var view = catalog.renew(personIdOf(user), id, request.toDraft(), request.toRule());
-        var location = PaymentPaths.serviceLocationOf(view.service().id());
+        var draft = request.toDraft();
+        var rule = request.toRule();
+        var view = catalog.renew(personIdOf(user), id, draft, rule);
+        UUID serviceId = view.service().id();
+        var location = PaymentPaths.serviceLocationOf(serviceId);
         return ResponseEntity.created(location).body(PaymentServiceResponse.from(view));
     }
 

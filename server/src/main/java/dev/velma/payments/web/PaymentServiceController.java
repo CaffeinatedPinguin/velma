@@ -27,14 +27,17 @@ final class PaymentServiceController {
     @GetPaymentServiceOperation
     @GetMapping(path = PaymentPaths.SERVICE, produces = PaymentPaths.JSON)
     PaymentServiceResponse getService(@PathVariable UUID id, CurrentUser user) {
-        return PaymentServiceResponse.from(catalog.get(personIdOf(user), id));
+        var view = catalog.get(personIdOf(user), id);
+        return PaymentServiceResponse.from(view);
     }
 
     @UpdatePaymentServiceOperation
     @PutMapping(path = PaymentPaths.SERVICE, consumes = PaymentPaths.JSON, produces = PaymentPaths.JSON)
     PaymentServiceResponse updateService(
             @PathVariable UUID id, @Valid @RequestBody PaymentServiceReplaceRequest request, CurrentUser user) {
-        return PaymentServiceResponse.from(catalog.update(personIdOf(user), id, request.toDraft()));
+        var draft = request.toDraft();
+        var view = catalog.update(personIdOf(user), id, draft);
+        return PaymentServiceResponse.from(view);
     }
 
     @DeletePaymentServiceOperation

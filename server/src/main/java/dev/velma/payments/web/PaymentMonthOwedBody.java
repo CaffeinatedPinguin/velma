@@ -21,12 +21,7 @@ record PaymentMonthOwedBody(
         int awaitingCount) {
 
     static PaymentMonthOwedBody from(Dashboard.PayNow owed) {
-        return new PaymentMonthOwedBody(
-                owed.currencies().stream()
-                        .map(PaymentMonthOwedCurrencyBody::from)
-                        .toList(),
-                owed.overdueCount(),
-                owed.queueCount(),
-                owed.awaitingCount());
+        var currencies = Bodies.list(owed.currencies(), PaymentMonthOwedCurrencyBody::from);
+        return new PaymentMonthOwedBody(currencies, owed.overdueCount(), owed.queueCount(), owed.awaitingCount());
     }
 }

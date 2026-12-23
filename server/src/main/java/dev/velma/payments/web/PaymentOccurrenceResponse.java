@@ -97,6 +97,13 @@ record PaymentOccurrenceResponse(
 
     static PaymentOccurrenceResponse from(OccurrenceDetails details) {
         PaymentOccurrence occurrence = details.occurrence();
+        var month = Bodies.nullable(details.dashboardMonth(), Object::toString);
+        var service = Bodies.nullable(details.service(), ServiceLinkBody::from);
+        var provider = Bodies.nullable(details.provider(), ProviderBody::from);
+        var tags = Bodies.list(details.tags(), ServiceTagBody::from);
+        var suggested = Bodies.nullable(details.suggestedMethod(), ServiceMethodBody::from);
+        var chosen = Bodies.nullable(details.chosenMethod(), ServiceMethodBody::from);
+        var settled = Bodies.nullable(details.settledMethod(), ServiceMethodBody::from);
         return new PaymentOccurrenceResponse(
                 occurrence.id(),
                 occurrence.origin(),
@@ -104,21 +111,19 @@ record PaymentOccurrenceResponse(
                 details.title(),
                 details.overdue(),
                 details.bucket(),
-                details.dashboardMonth() == null
-                        ? null
-                        : details.dashboardMonth().toString(),
+                month,
                 occurrence.amount(),
                 occurrence.currency(),
                 occurrence.expectedDate(),
                 occurrence.dueDate(),
                 occurrence.paidAt(),
                 occurrence.note(),
-                details.service() == null ? null : ServiceLinkBody.from(details.service()),
+                service,
                 details.serviceSettleMode(),
-                details.provider() == null ? null : ProviderBody.from(details.provider()),
-                details.tags().stream().map(ServiceTagBody::from).toList(),
-                details.suggestedMethod() == null ? null : ServiceMethodBody.from(details.suggestedMethod()),
-                details.chosenMethod() == null ? null : ServiceMethodBody.from(details.chosenMethod()),
-                details.settledMethod() == null ? null : ServiceMethodBody.from(details.settledMethod()));
+                provider,
+                tags,
+                suggested,
+                chosen,
+                settled);
     }
 }
