@@ -85,6 +85,26 @@ public class OccurrenceService {
         return get(person, id);
     }
 
+    /**
+     * "Remind me later": sets the day of a reminder on an open payment. The day cannot be before today in the
+     * zone of the person (400 {@code REMINDER_DATE_IN_PAST}); a paid or skipped payment answers 409. A new day
+     * replaces the old one and its pending delivery.
+     */
+    public OccurrenceDetails remindLater(PersonId person, UUID id, LocalDate date) {
+        requireDateInRange(date, "/date");
+        if (date.isBefore(today(person))) {
+            throw ApiException.atField(PaymentError.REMINDER_DATE_IN_PAST, "/date");
+        }
+        store.setReminder(person, id, date);
+        return get(person, id);
+    }
+
+    /** Removes "remind me later" and its pending delivery; a payment without one stays as it is. */
+    public OccurrenceDetails cancelReminder(PersonId person, UUID id) {
+        store.clearReminder(person, id);
+        return get(person, id);
+    }
+
     /** Opens a paid or skipped occurrence again; any other state answers 409. */
     public OccurrenceDetails reopen(PersonId person, UUID id) {
         store.reopen(person, id);
@@ -162,9 +182,13 @@ public class OccurrenceService {
     }
 
     private static void requireDateInRange(@Nullable LocalDate date) {
+        requireDateInRange(date, DUE_DATE_POINTER);
+    }
+
+    private static void requireDateInRange(@Nullable LocalDate date, String pointer) {
         if (date != null
                 && (date.getYear() < PaymentLimits.DATE_MIN_YEAR || date.getYear() > PaymentLimits.DATE_MAX_YEAR)) {
-            throw ApiException.atField(PaymentError.PAYMENT_DATE_OUT_OF_RANGE, DUE_DATE_POINTER);
+            throw ApiException.atField(PaymentError.PAYMENT_DATE_OUT_OF_RANGE, pointer);
         }
     }
 }

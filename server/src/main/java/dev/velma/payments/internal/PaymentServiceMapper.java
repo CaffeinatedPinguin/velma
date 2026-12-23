@@ -43,6 +43,7 @@ final class PaymentServiceMapper {
                 entity.getPaidAt(),
                 entity.getChosenMethodId(),
                 entity.getSettledMethodId(),
-                entity.getNote());
+                entity.getNote(),
+                entity.getReminderAt());
     }
 }

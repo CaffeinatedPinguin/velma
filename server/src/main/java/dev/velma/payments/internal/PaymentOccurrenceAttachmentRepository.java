@@ -1,6 +1,6 @@
 package dev.velma.payments.internal;
 
-import dev.velma.payments.domain.OccurrenceStatus;
+import dev.velma.payments.domain.PaymentStatus;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
@@ -32,7 +32,7 @@ interface PaymentOccurrenceAttachmentRepository extends JpaRepository<PaymentOcc
     List<UUID> findFileIdsOfScheduledFrom(
             @Param("serviceId") UUID serviceId,
             @Param("from") LocalDate from,
-            @Param("states") Collection<OccurrenceStatus> states);
+            @Param("states") Collection<PaymentStatus> states);
 
     @Query("select a.fileId from PaymentOccurrenceAttachmentEntity a where a.occurrenceId = :occurrenceId")
     List<UUID> findFileIdsOfOccurrence(@Param("occurrenceId") UUID occurrenceId);

@@ -69,6 +69,9 @@ record PaymentOccurrenceResponse(
 
         @Schema(description = "The note") @Nullable String note,
 
+        @Schema(description = "The day of \"remind me later\"; null when none is set") @Nullable
+        LocalDate reminderDate,
+
         @Schema(description = "The service; null for a one-off payment") @Nullable
         ServiceLinkBody service,
 
@@ -113,6 +116,7 @@ record PaymentOccurrenceResponse(
                 occurrence.dueDate(),
                 occurrence.paidAt(),
                 occurrence.note(),
+                occurrence.reminderDate(),
                 details.service() == null ? null : ServiceLinkBody.from(details.service()),
                 details.serviceSettleMode(),
                 details.provider() == null ? null : ProviderBody.from(details.provider()),

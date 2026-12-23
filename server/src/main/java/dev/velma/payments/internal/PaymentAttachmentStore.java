@@ -2,7 +2,7 @@ package dev.velma.payments.internal;
 
 import dev.velma.identity.PersonId;
 import dev.velma.payments.PaymentError;
-import dev.velma.payments.domain.OccurrenceStatus;
+import dev.velma.payments.domain.PaymentStatus;
 import dev.velma.web.ApiException;
 import dev.velma.web.CommonError;
 import java.time.LocalDate;
@@ -136,7 +136,7 @@ public class PaymentAttachmentStore {
     }
 
     /** The files of the open scheduled occurrences a renewal removes. */
-    List<UUID> fileIdsOfScheduledFrom(UUID serviceId, LocalDate from, Collection<OccurrenceStatus> states) {
+    List<UUID> fileIdsOfScheduledFrom(UUID serviceId, LocalDate from, Collection<PaymentStatus> states) {
         return occurrenceLinks.findFileIdsOfScheduledFrom(serviceId, from, states);
     }
 }

@@ -78,6 +78,19 @@ final class PaymentOccurrencesController {
         return PaymentOccurrenceResponse.from(occurrences.reopen(personIdOf(user), id));
     }
 
+    @RemindPaymentOccurrenceOperation
+    @PutMapping(path = PaymentPaths.OCCURRENCE_REMINDER, consumes = PaymentPaths.JSON, produces = PaymentPaths.JSON)
+    PaymentOccurrenceResponse remindLater(
+            @PathVariable UUID id, @Valid @RequestBody RemindPaymentRequest request, CurrentUser user) {
+        return PaymentOccurrenceResponse.from(occurrences.remindLater(personIdOf(user), id, request.date()));
+    }
+
+    @CancelPaymentOccurrenceReminderOperation
+    @DeleteMapping(path = PaymentPaths.OCCURRENCE_REMINDER, produces = PaymentPaths.JSON)
+    PaymentOccurrenceResponse cancelReminder(@PathVariable UUID id, CurrentUser user) {
+        return PaymentOccurrenceResponse.from(occurrences.cancelReminder(personIdOf(user), id));
+    }
+
     private static ResponseEntity<PaymentOccurrenceResponse> created(UUID id, PaymentOccurrenceResponse body) {
         return ResponseEntity.created(PaymentPaths.occurrenceLocationOf(id)).body(body);
     }

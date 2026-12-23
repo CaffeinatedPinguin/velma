@@ -62,6 +62,8 @@ public class OccurrenceStore {
 
     private final PaymentAttachmentStore attachments;
 
+    private final ReminderCancellations cancellations;
+
     private final FileService files;
 
     /** Adds a one-off payment with its tags; the method, when given, is locked before the row is written. */
@@ -173,6 +175,36 @@ public class OccurrenceStore {
         occurrence.autoSettle(paidAt, settledWith);
         occurrences.flush();
         return Optional.of(true);
+    }
+
+    /** Sets the day of "remind me later" on an open occurrence and replaces its pending delivery. */
+    @Transactional
+    public void setReminder(PersonId owner, UUID id, LocalDate date) {
+        PaymentOccurrenceEntity occurrence = lockOpen(owner, id);
+        occurrence.remindOn(date);
+        occurrences.flush();
+        cancellations.snoozeOf(owner, id);
+    }
+
+    /** Clears "remind me later" and cancels its pending delivery; a settled occurrence has none left. */
+    @Transactional
+    public void clearReminder(PersonId owner, UUID id) {
+        OccurrenceRoute route = routeOf(owner, id);
+        lockServiceOf(owner, route);
+        PaymentOccurrenceEntity occurrence = lockOccurrence(owner, id);
+        occurrence.remindOn(null);
+        occurrences.flush();
+        cancellations.snoozeOf(owner, id);
+    }
+
+    private PaymentOccurrenceEntity lockOpen(PersonId owner, UUID id) {
+        OccurrenceRoute route = routeOf(owner, id);
+        lockServiceOf(owner, route);
+        PaymentOccurrenceEntity occurrence = lockOccurrence(owner, id);
+        if (occurrence.getStatus().isSettled()) {
+            throw PaymentError.OCCURRENCE_ALREADY_SETTLED.exception();
+        }
+        return occurrence;
     }
 
     /**

@@ -75,6 +75,9 @@ class PaymentOccurrenceEntity extends BaseEntity {
     @Column(name = "note", length = PaymentLimits.NOTE_MAX_LENGTH)
     private @Nullable String note;
 
+    @Column(name = "reminder_at")
+    private @Nullable LocalDate reminderAt;
+
     private PaymentOccurrenceEntity(
             PersonId owner,
             UUID serviceId,
@@ -140,6 +143,7 @@ class PaymentOccurrenceEntity extends BaseEntity {
     /** Pays the occurrence by hand. */
     void pay(BigDecimal paidAmount, String paidCurrency, Instant moment, @Nullable UUID method, @Nullable String text) {
         this.status = PaymentStatus.PAID_MANUAL;
+        this.reminderAt = null;
         this.amount = paidAmount;
         this.currency = paidCurrency;
         this.paidAt = moment;
@@ -152,6 +156,7 @@ class PaymentOccurrenceEntity extends BaseEntity {
     /** Skips the occurrence; the known amount stays and nothing was paid. */
     void skip(@Nullable String text) {
         this.status = PaymentStatus.SKIPPED;
+        this.reminderAt = null;
         if (text != null) {
             this.note = text;
         }
@@ -160,6 +165,7 @@ class PaymentOccurrenceEntity extends BaseEntity {
     /** Settles the occurrence for velma; the amount stays as it was, also when unknown. */
     void autoSettle(Instant moment, @Nullable UUID method) {
         this.status = PaymentStatus.AUTO_SETTLED;
+        this.reminderAt = null;
         this.paidAt = moment;
         this.settledMethodId = method;
     }
@@ -185,5 +191,10 @@ class PaymentOccurrenceEntity extends BaseEntity {
         this.dueDate = newDue;
         this.note = text;
         this.status = OccurrenceClassifier.stateAfterDueDateCorrection(status, newDue);
+    }
+
+    /** Sets or clears the day of "remind me later". */
+    void remindOn(@Nullable LocalDate date) {
+        this.reminderAt = date;
     }
 }
