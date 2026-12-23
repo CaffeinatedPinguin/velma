@@ -14,7 +14,7 @@ import {
   TOUCH_TARGET_REM,
   useOpenFocus,
 } from '../../../shared/ui'
-import { documentTabs } from './documentsTab'
+import { documentTab } from './documentsTab'
 import { PaymentForm } from '../occurrences/PaymentForm'
 import { ServiceDataTab } from './ServiceDataTab'
 import { ServiceHistoryTab } from './ServiceHistoryTab'
@@ -182,7 +182,7 @@ function DetailsTabs({
                 <ServiceHistoryTab serviceId={service.id} today={today} />
               ) : null,
           },
-          ...documentTabs(),
+          documentTab(service.id, t('payments.services.tab.documents')),
         ]}
       />
     </div>

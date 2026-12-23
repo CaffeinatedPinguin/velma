@@ -10,7 +10,8 @@ import { daysUntil, formatDayCount } from '../format/days'
 import { PaymentsRoutePath } from '../model'
 import { formatDay, formatInstant, formatInstantDay } from './moments'
 import { safeWebAddress } from '../format/webAddress'
-import { AttachmentsSlot } from './slots'
+import { PaymentAttachments } from '../components/PaymentAttachments'
+import { AttachmentOwner } from '../components/paymentAttachments'
 import { isPaid } from './state'
 import type { PaymentOccurrence } from './state'
 import { TransferData } from './TransferData'
@@ -137,6 +138,9 @@ function TimeRows(props: OccurrenceDetailsProps): ReactElement {
       <Row label={label('dueDate')} show={isSet(occurrence.dueDate)}>
         {isSet(occurrence.dueDate) ? formatDay(occurrence.dueDate, i18n.language) : null}
       </Row>
+      <Row label={label('reminder')} show={isSet(occurrence.reminderDate)}>
+        {isSet(occurrence.reminderDate) ? formatDay(occurrence.reminderDate, i18n.language) : null}
+      </Row>
       <Row label={label('paidAt')} show={isPaid(occurrence) && isSet(occurrence.paidAt)}>
         {isSet(occurrence.paidAt)
           ? formatInstant(occurrence.paidAt, timeZone, i18n.language)
@@ -209,7 +213,7 @@ export function OccurrenceDetails(props: OccurrenceDetailsProps): ReactElement {
       <AmountRow {...props} />
       <TransferData provider={props.occurrence.provider} />
       <DetailRows {...props} />
-      <AttachmentsSlot />
+      <PaymentAttachments owner={AttachmentOwner.OCCURRENCE} ownerId={props.occurrence.id} />
     </>
   )
 }

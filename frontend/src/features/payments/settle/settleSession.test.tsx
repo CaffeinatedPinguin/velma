@@ -7,7 +7,7 @@ import { callsTo, DASHBOARD_PATH } from '../../../test/paymentDashboardApi'
 import { NOW } from '../../../test/paymentMethodsScreen'
 import { occurrencePath } from '../../../test/paymentOccurrencesApi'
 import type { SettleItem } from '../../../test/paymentSettleApi'
-import { openSession } from '../../../test/paymentSettleApi'
+import { itemOf, openSession } from '../../../test/paymentSettleApi'
 import { DESKTOP_WIDTH, viewport } from '../../../test/viewport'
 
 const RENT: SettleItem = { id: 'rent', title: 'Czynsz', amount: 2450 }
@@ -116,5 +116,27 @@ describe('the queue is fixed', () => {
     await queryClient.invalidateQueries({ queryKey: ['payments', 'dashboard'] })
     expect(await screen.findByRole('region', { name: 'Prąd' })).toBeTruthy()
     expect(queueTitles()).toEqual(['Przejdź do: Prąd', 'Przejdź do: Domena'])
+  })
+})
+
+describe('a cached month', () => {
+  it('never starts the queue: it waits for an answer fetched after the screen opened', async () => {
+    const opened = await openSession({ items: THREE }, '/payments', null)
+    await screen.findAllByText('Czynsz')
+    // Settled on another screen meanwhile: the cached month still lists it.
+    opened.server.setRows([itemOf(POWER).row, itemOf(DOMAIN).row])
+    await opened.router.navigate({ to: '/payments/settle' })
+    expect(await screen.findByRole('region', { name: 'Prąd' })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Czynsz' })).toBeNull()
+    expect(queueTitles()).toEqual(['Przejdź do: Prąd', 'Przejdź do: Domena'])
+  })
+
+  it('shows the load error when the fresh fetch fails, even with a cached answer', async () => {
+    const opened = await openSession({ items: THREE }, '/payments', null)
+    await screen.findAllByText('Czynsz')
+    opened.server.failDashboard(true)
+    await opened.router.navigate({ to: '/payments/settle' })
+    expect(await screen.findByText('Nie udało się wczytać kolejki')).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Czynsz' })).toBeNull()
   })
 })

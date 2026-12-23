@@ -1,5 +1,9 @@
 import { useState } from 'react'
-import { useReopenOccurrence, useSettleOccurrence } from './api/occurrences.queries'
+import {
+  useCancelReminder,
+  useReopenOccurrence,
+  useSettleOccurrence,
+} from './api/occurrences.queries'
 import { FailureKind, failureOf } from './failures'
 import { SKIP_REQUEST } from './settleModel'
 import type { PaymentOccurrence } from './state'
@@ -14,6 +18,7 @@ export interface OccurrenceActions {
   readonly dismiss: () => void
   readonly skip: () => void
   readonly reopen: () => void
+  readonly cancelReminder: () => void
   readonly alreadySettled: () => void
 }
 
@@ -26,13 +31,14 @@ export function useOccurrenceActions(occurrence: Pick<PaymentOccurrence, 'id'>):
   const [notice, setNotice] = useState<Notice>(Notice.NONE)
   const settle = useSettleOccurrence()
   const reopen = useReopenOccurrence()
+  const cancel = useCancelReminder()
   const onError = (error: unknown): void => {
     const settled = failureOf(error).kind === FailureKind.ALREADY_SETTLED
     setNotice(settled ? Notice.ALREADY_SETTLED : Notice.FAILED)
   }
   return {
     notice,
-    busy: settle.isPending || reopen.isPending,
+    busy: settle.isPending || reopen.isPending || cancel.isPending,
     dismiss: () => {
       setNotice(Notice.NONE)
     },
@@ -43,6 +49,10 @@ export function useOccurrenceActions(occurrence: Pick<PaymentOccurrence, 'id'>):
     reopen: () => {
       setNotice(Notice.NONE)
       reopen.mutate(occurrence.id, { onError })
+    },
+    cancelReminder: () => {
+      setNotice(Notice.NONE)
+      cancel.mutate(occurrence.id, { onError })
     },
     alreadySettled: () => {
       setNotice(Notice.ALREADY_SETTLED)

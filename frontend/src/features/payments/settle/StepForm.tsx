@@ -1,4 +1,5 @@
 import { Alert, Button, Stack } from '@mantine/core'
+import { useDisclosure } from '@mantine/hooks'
 import { useEffect } from 'react'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -10,6 +11,7 @@ import { useSettleOccurrence } from '../occurrences/api/occurrences.queries'
 import { FailureKind, failureOf } from '../occurrences/failures'
 import { formatDay } from '../occurrences/moments'
 import { isSet } from '../occurrences/util'
+import { RemindLaterDialog } from '../occurrences/RemindLaterDialog'
 import { SettleFields } from '../occurrences/SettleFields'
 import { SKIP_REQUEST } from '../occurrences/settleModel'
 import type { PaymentOccurrence } from '../occurrences/state'
@@ -106,6 +108,7 @@ function Actions(props: {
   readonly pending: boolean
   readonly skip: Skipping
   readonly onPostpone: () => void
+  readonly onRemind: () => void
 }): ReactElement {
   const { t } = useTranslation()
   return (
@@ -115,6 +118,9 @@ function Actions(props: {
       </Button>
       <Button variant="default" onClick={props.onPostpone}>
         {t('payments.settle.step.postpone')}
+      </Button>
+      <Button variant="default" onClick={props.onRemind}>
+        {t('payments.settle.step.remind')}
       </Button>
       <Button type="submit" loading={props.pending} disabled={props.paidDisabled || props.pending}>
         {t('payments.settle.step.paid')}
@@ -159,40 +165,85 @@ function SaveFailed(): ReactElement {
   )
 }
 
+function StepColumns(props: {
+  readonly model: SettleFormModel
+  readonly occurrence: PaymentOccurrence
+}): ReactElement {
+  return (
+    <div className={styles.columns}>
+      <SettleFields model={props.model} eager />
+      <Stack gap="sm">
+        <TransferData provider={props.occurrence.provider} />
+        <ProviderLink occurrence={props.occurrence} />
+      </Stack>
+    </div>
+  )
+}
+
+function StepActions(props: {
+  readonly model: SettleFormModel
+  readonly skip: Skipping
+  readonly occurrence: PaymentOccurrence
+  readonly session: SettleSession
+  readonly onRemind: () => void
+}): ReactElement {
+  return (
+    <Actions
+      paidDisabled={props.model.errors.amount !== null}
+      pending={props.model.pending}
+      skip={props.skip}
+      onPostpone={() => {
+        props.session.postpone(props.occurrence.id)
+      }}
+      onRemind={props.onRemind}
+    />
+  )
+}
+
+function StepReminder(props: {
+  readonly occurrence: PaymentOccurrence
+  readonly timeZone: string
+  readonly session: SettleSession
+  readonly onClose: () => void
+}): ReactElement {
+  return (
+    <RemindLaterDialog
+      occurrence={props.occurrence}
+      timeZone={props.timeZone}
+      onClose={props.onClose}
+      onSet={() => {
+        props.session.finish(props.occurrence.id, OutcomeKind.REMINDED)
+      }}
+    />
+  )
+}
+
 function StepBody(props: {
   readonly model: SettleFormModel
   readonly skip: Skipping
   readonly occurrence: PaymentOccurrence
   readonly session: SettleSession
+  readonly timeZone: string
 }): ReactElement {
   const { model, occurrence } = props
+  const [reminding, remind] = useDisclosure(false)
   return (
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault()
-        model.submit()
-      }}
-    >
-      <Stack gap="md">
-        <div className={styles.columns}>
-          <SettleFields model={model} eager />
-          <Stack gap="sm">
-            <TransferData provider={occurrence.provider} />
-            <ProviderLink occurrence={occurrence} />
-          </Stack>
-        </div>
-        {model.failure === null && !props.skip.failed ? null : <SaveFailed />}
-        <Actions
-          paidDisabled={model.errors.amount !== null}
-          pending={model.pending}
-          skip={props.skip}
-          onPostpone={() => {
-            props.session.postpone(occurrence.id)
-          }}
-        />
-      </Stack>
-    </form>
+    <>
+      <form
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault()
+          model.submit()
+        }}
+      >
+        <Stack gap="md">
+          <StepColumns model={model} occurrence={occurrence} />
+          {model.failure === null && !props.skip.failed ? null : <SaveFailed />}
+          <StepActions {...props} onRemind={remind.open} />
+        </Stack>
+      </form>
+      {reminding ? <StepReminder {...props} onClose={remind.close} /> : null}
+    </>
   )
 }
 
@@ -214,7 +265,13 @@ export function StepForm(props: StepFormProps): ReactElement {
         <h2>{occurrence.title}</h2>
         <Sub occurrence={occurrence} today={today} />
       </div>
-      <StepBody model={model} skip={skip} occurrence={occurrence} session={session} />
+      <StepBody
+        model={model}
+        skip={skip}
+        occurrence={occurrence}
+        session={session}
+        timeZone={props.timeZone}
+      />
     </section>
   )
 }

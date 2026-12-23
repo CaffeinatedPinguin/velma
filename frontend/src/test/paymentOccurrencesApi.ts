@@ -107,6 +107,10 @@ export function occurrenceServer(options: ServerOptions): OccurrenceServer {
     methods: [method({ id: 'cash', name: 'Gotówka' })],
     language: options.language ?? 'PL',
   })
+  const remind = (date: string | null): ApiReply => {
+    current = { ...current, reminderDate: date }
+    return { status: 200, data: current }
+  }
   const changes: Readonly<Record<string, (request: ApiRequest) => ApiReply>> = {
     [`GET ${occurrencePath(current.id)}`]: () => ({ status: 200, data: current }),
     [`POST ${occurrencePath(current.id)}/settle`]: (request) => {
@@ -121,6 +125,9 @@ export function occurrenceServer(options: ServerOptions): OccurrenceServer {
       current = { ...current, ...bodyOf(request), status: current.status }
       return { status: 200, data: current }
     },
+    [`PUT ${occurrencePath(current.id)}/reminder`]: (request) =>
+      remind(String(bodyOf(request).date)),
+    [`DELETE ${occurrencePath(current.id)}/reminder`]: () => remind(null),
     [`DELETE ${occurrencePath(current.id)}`]: () => ({ status: 204 }),
   }
   const respond: ApiResponder = (request) => {

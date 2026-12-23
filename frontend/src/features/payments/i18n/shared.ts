@@ -2,6 +2,8 @@
 export const sharedTexts = {
   pl: {
     amountUnknown: 'kwota nieznana',
+    fileTypes: 'Dozwolone: PDF, JPEG, PNG, WEBP.',
+    fileTypeRejected: 'Ten typ pliku nie jest dozwolony. Dodaj PDF, JPEG, PNG albo WEBP.',
     cardDigits: '••{{lastFour}}',
     methodNone: 'Bez metody',
     methodRetired: '{{name}} (wycofana)',
@@ -29,6 +31,8 @@ export const sharedTexts = {
   },
   en: {
     amountUnknown: 'amount unknown',
+    fileTypes: 'Allowed: PDF, JPEG, PNG, WEBP.',
+    fileTypeRejected: 'This file type is not allowed. Add a PDF, JPEG, PNG or WEBP file.',
     cardDigits: '••{{lastFour}}',
     methodNone: 'No method',
     methodRetired: '{{name}} (retired)',
