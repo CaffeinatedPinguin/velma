@@ -58,6 +58,7 @@ public class UserSessions {
     public void revoke(CurrentUser user, String opaqueId, String clientAddress) {
         int ended = deleteWhere(user, session -> opaqueId(session.getId()).equals(opaqueId));
         if (ended == 0) {
+            log.debug("Rejected a session revoke of person {}: no such session.", user.personId());
             throw new ApiException(CommonError.NOT_FOUND);
         }
         recordRevocation(user, SecurityEventReason.ONE_SESSION, clientAddress);

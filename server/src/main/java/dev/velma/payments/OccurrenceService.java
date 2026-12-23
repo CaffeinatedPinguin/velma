@@ -17,6 +17,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
@@ -32,6 +33,7 @@ import org.springframework.stereotype.Service;
  * or skipped occurrence (the details screen offers "Edit" on them too), with two limits: a paid occurrence
  * keeps an amount, and a closed occurrence keeps its state whatever its due date becomes.
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class OccurrenceService {
@@ -65,6 +67,7 @@ public class OccurrenceService {
     public OccurrenceDetails createOneOff(PersonId person, OccurrenceDraft draft, List<UUID> tagIds) {
         requireValid(draft);
         PaymentOccurrence created = store.createOneOff(person, draft, tagIds);
+        log.info("Created one-off payment {} of person {}.", created.id(), person.value());
         return get(person, created.id());
     }
 
@@ -72,6 +75,7 @@ public class OccurrenceService {
     public OccurrenceDetails createAdditional(PersonId person, UUID serviceId, OccurrenceDraft draft) {
         requireValid(draft);
         PaymentOccurrence created = store.createAdditional(person, serviceId, draft);
+        log.info("Created additional payment {} of service {} of person {}.", created.id(), serviceId, person.value());
         return get(person, created.id());
     }
 
@@ -82,6 +86,7 @@ public class OccurrenceService {
     public OccurrenceDetails settle(PersonId person, UUID id, SettleCommand command) {
         requireValidSettlement(command);
         store.settle(person, id, command, clock.instant());
+        log.info("Settled payment {} of person {} as {}.", id, person.value(), command.target());
         return get(person, id);
     }
 
@@ -93,21 +98,25 @@ public class OccurrenceService {
     public OccurrenceDetails remindLater(PersonId person, UUID id, LocalDate date) {
         requireDateInRange(date, "/date");
         if (date.isBefore(today(person))) {
+            log.debug("Rejected a payment reminder of person {}: the date is in the past.", person.value());
             throw ApiException.atField(PaymentError.REMINDER_DATE_IN_PAST, "/date");
         }
         store.setReminder(person, id, date);
+        log.info("Snoozed the reminder of payment {} of person {}.", id, person.value());
         return get(person, id);
     }
 
     /** Removes "remind me later" and its pending delivery; a payment without one stays as it is. */
     public OccurrenceDetails cancelReminder(PersonId person, UUID id) {
         store.clearReminder(person, id);
+        log.info("Cancelled the snoozed reminder of payment {} of person {}.", id, person.value());
         return get(person, id);
     }
 
     /** Opens a paid or skipped occurrence again; any other state answers 409. */
     public OccurrenceDetails reopen(PersonId person, UUID id) {
         store.reopen(person, id);
+        log.info("Reopened payment {} of person {}.", id, person.value());
         return get(person, id);
     }
 
@@ -117,12 +126,14 @@ public class OccurrenceService {
         requireValidCurrency(correction.currency());
         requireDateInRange(correction.dueDate());
         store.correct(person, id, correction);
+        log.info("Corrected payment {} of person {}.", id, person.value());
         return get(person, id);
     }
 
     /** Deletes a one-off payment; every other occurrence answers 409. */
     public void delete(PersonId person, UUID id) {
         store.delete(person, id);
+        log.info("Deleted payment {} of person {}.", id, person.value());
     }
 
     /**
@@ -149,6 +160,7 @@ public class OccurrenceService {
 
     private static void requireValid(OccurrenceDraft draft) {
         if (!PaymentLimits.isValidTitle(draft.title())) {
+            log.debug("Rejected a payment draft: the title is blank or too long.");
             throw ApiException.atField(PaymentError.OCCURRENCE_TITLE_INVALID, TITLE_POINTER);
         }
         requireValidAmount(draft.amount());
@@ -165,6 +177,7 @@ public class OccurrenceService {
         if (paidAt != null) {
             int year = paidAt.atZone(ZoneOffset.UTC).getYear();
             if (year < PaymentLimits.DATE_MIN_YEAR || year > PaymentLimits.DATE_MAX_YEAR) {
+                log.debug("Rejected a settlement: the payment moment is out of range.");
                 throw ApiException.atField(PaymentError.OCCURRENCE_MOMENT_OUT_OF_RANGE, PAID_AT_POINTER);
             }
         }
@@ -172,12 +185,14 @@ public class OccurrenceService {
 
     private static void requireValidAmount(@Nullable BigDecimal amount) {
         if (amount != null && !PaymentAmounts.isValid(amount)) {
+            log.debug("Rejected a payment amount: the scale or the magnitude is out of range.");
             throw ApiException.atField(PaymentError.OCCURRENCE_AMOUNT_INVALID, AMOUNT_POINTER);
         }
     }
 
     private static void requireValidCurrency(@Nullable String currency) {
         if (currency != null && !PaymentAmounts.isCurrencyCode(currency)) {
+            log.debug("Rejected a payment currency: it is not a three-letter code.");
             throw ApiException.atField(PaymentError.OCCURRENCE_CURRENCY_REQUIRED, CURRENCY_POINTER);
         }
     }
@@ -189,6 +204,7 @@ public class OccurrenceService {
     private static void requireDateInRange(@Nullable LocalDate date, String pointer) {
         if (date != null
                 && (date.getYear() < PaymentLimits.DATE_MIN_YEAR || date.getYear() > PaymentLimits.DATE_MAX_YEAR)) {
+            log.debug("Rejected a payment date at {}: the year is out of range.", pointer);
             throw ApiException.atField(PaymentError.PAYMENT_DATE_OUT_OF_RANGE, pointer);
         }
     }

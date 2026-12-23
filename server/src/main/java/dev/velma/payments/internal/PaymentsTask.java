@@ -94,5 +94,6 @@ public class PaymentsTask implements BackgroundTask {
                 return;
             }
         }
+        log.debug("The auto-settle rounds of person {} ran out with due payments left.", person.value());
     }
 }

@@ -39,6 +39,7 @@ class TaskReminderStore {
         if (stored.equals(validated)) {
             return stored;
         }
+        log.debug("Replacing the reminders of task {}: {} stored, {} new.", taskId, stored.size(), validated.size());
         reminders.deleteAllByTaskIdAndPersonId(taskId, owner.value());
         reminders.flush();
         List<TaskReminderEntity> rows = validated.stream()

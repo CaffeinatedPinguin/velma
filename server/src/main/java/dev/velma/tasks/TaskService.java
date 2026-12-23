@@ -8,6 +8,7 @@ import dev.velma.tasks.internal.TaskStore;
 import dev.velma.web.ApiException;
 import dev.velma.web.PageQuery;
 import dev.velma.web.PageResponse;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -62,7 +63,10 @@ public class TaskService {
     /** One page of the person's tasks under the validated filters; a plain read logs nothing. */
     public PageResponse<Task> list(PersonId person, TaskFilter filter, PageQuery query) {
         var zone = profiles.effectiveZone(person);
-        return pages.list(person, filter, zone, query);
+        PageResponse<Task> page = pages.list(person, filter, zone, query);
+        List<Task> items = page.items();
+        log.debug("Listed {} of {} tasks of person {}.", items.size(), page.totalElements(), person.value());
+        return page;
     }
 
     /** The task of the person; empty for a missing or another person's task. */
@@ -147,15 +151,18 @@ public class TaskService {
     private static void requireValidZone(TaskDraft draft) {
         @Nullable String requested = draft.zone();
         if (requested != null && (!TimeZoneNames.isValid(requested) || !draft.hasSchedule())) {
+            log.debug("Rejected a task draft: the zone is unsupported or the task has no schedule.");
             throw ApiException.atField(TaskError.TASK_ZONE_INVALID, ZONE_POINTER);
         }
     }
 
     private static TaskDraft requireValid(TaskDraft draft) {
         if (!isTitleValid(draft.title())) {
+            log.debug("Rejected a task draft: the title length is out of range.");
             throw ApiException.atField(TaskError.TASK_TITLE_INVALID, TITLE_POINTER);
         }
         if (!isDescriptionValid(draft.description())) {
+            log.debug("Rejected a task draft: the description is too long.");
             throw ApiException.atField(TaskError.TASK_DESCRIPTION_INVALID, DESCRIPTION_POINTER);
         }
         return draft;

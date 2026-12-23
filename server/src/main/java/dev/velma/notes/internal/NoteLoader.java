@@ -6,6 +6,7 @@ import dev.velma.web.ApiException;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /**
@@ -18,7 +19,11 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 class NoteLoader {
 
+    private static final String LIST_POINTER = "/listId";
+
     private final NoteRepository notes;
+
+    private final NoteListRepository lists;
 
     /** The note of the owner under its row lock, or NOTE_NOT_FOUND. */
     NoteEntity locked(PersonId owner, UUID id) {
@@ -42,6 +47,17 @@ class NoteLoader {
         NoteEntity note = visible(owner, id);
         requireActive(note);
         return note;
+    }
+
+    /** Requires that the list exists and belongs to the owner, locking its row; a null list is the Inbox. */
+    void requireList(PersonId owner, @Nullable UUID listId) {
+        if (listId == null) {
+            return;
+        }
+        if (lists.findByIdAndPersonIdForUpdate(listId, owner.value()).isEmpty()) {
+            log.debug("Rejected a note write: list {} of person {} does not exist.", listId, owner.value());
+            throw ApiException.atField(NoteError.NOTE_LIST_NOT_FOUND, LIST_POINTER);
+        }
     }
 
     /** Refuses an archived note; used alone when the archived check depends on the request. */

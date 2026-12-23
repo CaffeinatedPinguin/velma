@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Component;
  * to do costs one query and locks nothing; only a service that really misses a period is locked, each in
  * its own transaction by {@link Materializer}.
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class PersonMaterializer {
@@ -35,15 +37,23 @@ public class PersonMaterializer {
     /** Generates the missing periods of all the person's services and returns how many occurrences were created. */
     public int materializeAll(PersonId person, LocalDate today) {
         int created = 0;
-        for (UUID id : serviceIdsWithMissingPeriods(person, today)) {
+        List<UUID> candidates = serviceIdsWithMissingPeriods(person, today);
+        for (UUID id : candidates) {
             try {
                 created += materializer.materialize(person, id, today);
             } catch (ApiException exception) {
                 if (exception.getErrorCode() != PaymentError.PAYMENT_SERVICE_NOT_FOUND) {
                     throw exception;
                 }
+                log.warn(
+                        "Service {} of person {} was deleted during the materialization; skipped.", id, person.value());
             }
         }
+        log.debug(
+                "Materialized person {}: {} services missed periods, {} occurrences created.",
+                person.value(),
+                candidates.size(),
+                created);
         return created;
     }
 

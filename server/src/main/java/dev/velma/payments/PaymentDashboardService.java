@@ -9,6 +9,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Service;
  * service and settle the due payments of the {@code AUTO} services (a bounded number of runs), then read. "Today"
  * is the day in the zone of the person, read from the {@link Clock}.
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PaymentDashboardService {
@@ -67,6 +69,10 @@ public class PaymentDashboardService {
             if (!result.more() || result.settled() == 0) {
                 break;
             }
+            log.debug(
+                    "The dashboard of person {} settled {} due payments and continues.",
+                    person.value(),
+                    result.settled());
         }
         return clock.instant().atZone(profiles.effectiveZone(person)).toLocalDate();
     }
@@ -74,6 +80,7 @@ public class PaymentDashboardService {
     private static YearMonth requireInRange(YearMonth month) {
         if (month.getYear() < PaymentLimits.DATE_MIN_YEAR + HISTORY_MARGIN_YEARS
                 || month.getYear() > PaymentLimits.DATE_MAX_YEAR - HISTORY_MARGIN_YEARS) {
+            log.debug("Rejected the month {}: the year is out of range.", month.getYear());
             throw ApiException.atField(PaymentError.PAYMENT_DATE_OUT_OF_RANGE, MONTH_POINTER);
         }
         return month;

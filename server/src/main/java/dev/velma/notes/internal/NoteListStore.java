@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -20,6 +21,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /** The persistence steps of the note-list catalog; each call is its own transaction. */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class NoteListStore {
@@ -62,6 +64,7 @@ public class NoteListStore {
             return false;
         }
         if (notes.countByPersonIdAndListId(owner.value(), id) > 0) {
+            log.debug("Rejected a note-list delete: list {} of person {} still has notes.", id, owner.value());
             throw NoteError.NOTE_LIST_NOT_EMPTY.exception();
         }
         lists.delete(found.orElseThrow());

@@ -44,9 +44,17 @@ public class PaymentReminderPlanner {
         List<UUID> serviceIds = services.findIdsByPersonId(owner);
         List<UUID> oneOffIds = occurrences.findOpenOneOffIds(owner);
         List<UUID> cardIds = methods.findReminderCardIds(owner);
-        return planAll(serviceIds, context, servicePlanner::plan)
+        int planned = planAll(serviceIds, context, servicePlanner::plan)
                 + planAll(oneOffIds, context, oneOffPlanner::plan)
                 + planAll(cardIds, context, cardPlanner::plan);
+        log.debug(
+                "Planned reminders of person {}: {} services, {} one-off payments, {} cards, {} deliveries handed over.",
+                owner,
+                serviceIds.size(),
+                oneOffIds.size(),
+                cardIds.size(),
+                planned);
+        return planned;
     }
 
     private static int planAll(

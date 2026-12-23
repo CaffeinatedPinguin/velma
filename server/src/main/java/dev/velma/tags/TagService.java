@@ -65,6 +65,7 @@ public class TagService {
     public Tag create(PersonId person, TagDraft draft) {
         TagDraft valid = requireValid(draft);
         Tag created = write(() -> store.create(person, valid));
+        log.info("Created tag {} of person {}.", created.id(), person.value());
         return created.withUsageCount(0L);
     }
 
@@ -77,14 +78,17 @@ public class TagService {
         long usageCount =
                 find(person, id).orElseThrow(TagError.TAG_NOT_FOUND::exception).usageCount();
         Tag updated = write(() -> store.update(person, id, valid).orElseThrow(TagError.TAG_NOT_FOUND::exception));
+        log.info("Updated tag {} of person {}.", id, person.value());
         return updated.withUsageCount(usageCount);
     }
 
     /** Removes the tag and its assignments; a missing or another person's tag is not found. */
     public void delete(PersonId person, UUID id) {
         if (!store.delete(person, id)) {
+            log.debug("Rejected a tag delete: tag {} of person {} does not exist.", id, person.value());
             throw TagError.TAG_NOT_FOUND.exception();
         }
+        log.info("Deleted tag {} of person {}.", id, person.value());
     }
 
     /** The tags of the person for a set of ids in one query, each with its summed usage count. */
@@ -98,10 +102,12 @@ public class TagService {
     public List<Tag> search(PersonId person, String text, int limit) {
         String stripped = text.strip();
         if (stripped.isEmpty() || limit < 1) {
+            log.debug("Skipped a tag search of person {}: empty text or limit {}.", person.value(), limit);
             return List.of();
         }
         String pattern = LikePattern.contains(stripped);
         List<Tag> tags = store.search(person, pattern, limit);
+        log.debug("Tag search of person {} found {} tags (limit {}).", person.value(), tags.size(), limit);
         Map<UUID, Long> counts = usage.counts(person, idsOf(tags));
         return tags.stream().map(tag -> withUsage(tag, counts)).toList();
     }
@@ -113,7 +119,9 @@ public class TagService {
 
     /** The ids of the person's tags with the given normalized names; unknown names are absent. */
     public List<UUID> resolveIds(PersonId person, Collection<String> normalizedNames) {
-        return store.resolveIds(person, Set.copyOf(normalizedNames));
+        List<UUID> ids = store.resolveIds(person, Set.copyOf(normalizedNames));
+        log.debug("Resolved {} tag names of person {} to {} tags.", normalizedNames.size(), person.value(), ids.size());
+        return ids;
     }
 
     /** The same tag-name resolution for a caller that carries only the person id. */
@@ -127,7 +135,9 @@ public class TagService {
         if (unique.isEmpty()) {
             return;
         }
-        if (store.countOwned(person, unique) != unique.size()) {
+        long owned = store.countOwned(person, unique);
+        if (owned != unique.size()) {
+            log.debug("Rejected tag ids of person {}: {} of {} tags are owned.", person.value(), owned, unique.size());
             throw ApiException.atField(TagError.TAG_NOT_FOUND, TAG_POINTER);
         }
     }
@@ -147,7 +157,7 @@ public class TagService {
             if (!isDuplicateName(exception)) {
                 throw exception;
             }
-            log.debug("A tag with the same normalized name already exists.", exception);
+            log.debug("Rejected a tag write: the normalized name is already taken.", exception);
             throw TagError.TAG_NAME_TAKEN.exception();
         }
     }

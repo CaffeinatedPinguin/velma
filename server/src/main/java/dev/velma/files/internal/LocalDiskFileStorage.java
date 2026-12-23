@@ -41,6 +41,7 @@ public class LocalDiskFileStorage implements FileStorage {
             if (!Files.isWritable(root)) {
                 throw new IllegalStateException("velma.files.root is not writable: " + root);
             }
+            log.info("The file storage root is ready.");
         } catch (IOException exception) {
             throw new IllegalStateException("Cannot create velma.files.root: " + root, exception);
         }
@@ -79,7 +80,10 @@ public class LocalDiskFileStorage implements FileStorage {
     public void delete(UUID key) {
         Path path = pathFor(key);
         try {
-            Files.deleteIfExists(path);
+            boolean existed = Files.deleteIfExists(path);
+            if (!existed) {
+                log.debug("The content of key {} was already gone.", key);
+            }
         } catch (IOException exception) {
             throw new UncheckedIOException("Cannot delete the file content.", exception);
         }

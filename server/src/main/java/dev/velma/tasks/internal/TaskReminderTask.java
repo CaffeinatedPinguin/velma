@@ -28,7 +28,7 @@ public class TaskReminderTask implements BackgroundTask {
     private static final String NAME = "task-reminders";
 
     private static final String SUMMARY =
-            "Scheduled {} task reminder delivery attempts. Skipped {} tasks with unreadable reminders.";
+            "Scheduled {} task reminder delivery attempts. Skipped {} tasks with unreadable reminders. Scanned {} tasks.";
 
     private final TaskRepository tasks;
 
@@ -56,11 +56,13 @@ public class TaskReminderTask implements BackgroundTask {
         TaskReminderWindow window = new TaskReminderWindow(from, to);
         int attempts = 0;
         int skipped = 0;
+        int scanned = 0;
         int pageNumber = 0;
         List<UUID> page;
         do {
             PageRequest pageRequest = PageRequest.of(pageNumber, properties.batchSize());
             page = tasks.findOpenWithReminderIds(pageRequest);
+            scanned += page.size();
             for (UUID taskId : page) {
                 try {
                     attempts += planner.plan(taskId, window);
@@ -72,9 +74,9 @@ public class TaskReminderTask implements BackgroundTask {
             pageNumber++;
         } while (page.size() == properties.batchSize());
         if (attempts > 0 || skipped > 0) {
-            log.info(SUMMARY, attempts, skipped);
+            log.info(SUMMARY, attempts, skipped, scanned);
         } else {
-            log.debug(SUMMARY, attempts, skipped);
+            log.debug(SUMMARY, attempts, skipped, scanned);
         }
     }
 }

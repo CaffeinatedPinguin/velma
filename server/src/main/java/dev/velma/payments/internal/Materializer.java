@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
  * before the service ended or its rhythm changed finishes against the new state. Callers that already
  * hold the lock use {@link #materializeLocked}.
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class Materializer {
@@ -53,6 +55,12 @@ public class Materializer {
                 .toList();
         occurrences.saveAll(created);
         occurrences.flush();
-        return created.size();
+        int count = created.size();
+        if (count > 0) {
+            log.info("Generated {} occurrences of service {} of person {}.", count, locked.getId(), owner.value());
+        } else {
+            log.debug("Service {} of person {} has no missing periods.", locked.getId(), owner.value());
+        }
+        return count;
     }
 }

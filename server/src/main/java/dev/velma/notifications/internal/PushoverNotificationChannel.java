@@ -35,6 +35,8 @@ public class PushoverNotificationChannel implements NotificationChannel {
     public SendResult send(NotificationMessage message) {
         Optional<StoredPushoverSetting> stored = settings.find(message.person());
         if (stored.isEmpty() || !encryption.available()) {
+            UUID personId = message.person().value();
+            log.debug("No Pushover keys of person {}; the message goes to the log channel.", personId);
             return LOG.send(message);
         }
         return send(stored.get(), message);

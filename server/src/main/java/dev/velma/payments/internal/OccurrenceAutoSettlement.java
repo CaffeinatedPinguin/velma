@@ -11,6 +11,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Component;
  * transaction. It takes the locks in the order of ADR 0003 and decides on what it reads under them; an empty
  * answer means the ids read before the locks turned out stale and the step has to start again.
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 class OccurrenceAutoSettlement {
@@ -56,6 +58,9 @@ class OccurrenceAutoSettlement {
         if (service != null) {
             boolean stale = route.chosenMethodId() == null && route.defaultMovedTo(service.getDefaultMethodId());
             var target = new AutoTarget(id, service, method);
+            if (stale) {
+                log.debug("The default method of occurrence {} moved; the auto-settlement starts again.", id);
+            }
             result = stale ? Optional.empty() : autoSettleLocked(owner, target, day);
         }
         return result;
@@ -96,6 +101,9 @@ class OccurrenceAutoSettlement {
             occurrence.autoSettle(paidAt, settledWith);
             occurrences.flush();
             cancellations.afterSettle(owner, occurrence, service, before);
+            log.info("Auto-settled occurrence {} of person {}.", target.id, owner.value());
+        } else {
+            log.debug("Occurrence {} of person {} no longer qualifies for auto-settlement.", target.id, owner.value());
         }
         return Optional.of(settle);
     }

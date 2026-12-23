@@ -18,6 +18,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -25,6 +26,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Service;
 
 /** Authenticates a persisted local account without revealing whether its username exists. */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public final class LocalLogin {
@@ -41,6 +43,7 @@ public final class LocalLogin {
 
     public Authentication authenticate(@Nullable String username, @Nullable String password, String clientAddress) {
         if (!enabled()) {
+            log.debug("Rejected a local login: no local accounts exist.");
             throw new ApiException(CommonError.NOT_FOUND);
         }
         if (password == null || LocalPassword.isTooLong(password)) {
@@ -66,10 +69,12 @@ public final class LocalLogin {
                 new LocalPersonUser(personId, local.accountId(), local.version(), local.mustChangePassword());
         Authentication authentication = UsernamePasswordAuthenticationToken.authenticated(principal, null, authorities);
         events.record(SecurityEventKind.LOGIN_SUCCEEDED, SecurityEventReason.LOCAL, authentication, clientAddress);
+        log.info("Person {} signed in with a local account.", personId);
         return authentication;
     }
 
     private ApiException failed(String clientAddress) {
+        log.debug("Rejected a local login: the credentials do not match.");
         events.record(SecurityEventKind.LOGIN_FAILED, SecurityEventReason.BAD_CREDENTIALS, null, clientAddress);
         return new ApiException(LocalLoginError.INVALID_CREDENTIALS);
     }

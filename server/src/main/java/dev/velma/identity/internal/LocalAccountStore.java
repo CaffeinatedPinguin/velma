@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Isolation;
@@ -19,6 +20,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Persistence operations for local credentials and their lazily created person. */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class LocalAccountStore {
@@ -73,6 +75,7 @@ public class LocalAccountStore {
     @Transactional(isolation = Isolation.SERIALIZABLE)
     public void bootstrapAdmin(String username, String passwordHash) {
         if (accounts.existsAny()) {
+            log.debug("Skipped the administrator bootstrap: local accounts already exist.");
             return;
         }
         LocalAccount account = createLocalAccount(username, passwordHash);
@@ -80,6 +83,7 @@ public class LocalAccountStore {
         UUID personId = person.id().value();
         PersonRoleEntity adminRole = new PersonRoleEntity(UUID.randomUUID(), personId, PersonRole.ADMIN.name());
         roles.save(adminRole);
+        log.info("Bootstrapped the administrator account {} of person {}.", account.accountId(), personId);
     }
 
     @Transactional
@@ -88,6 +92,7 @@ public class LocalAccountStore {
         requireText(passwordHash, IdentityLimits.LOCAL_PASSWORD_HASH_MAX_LENGTH, "password hash");
         LocalAccountEntity account = new LocalAccountEntity(UUID.randomUUID(), username, passwordHash);
         LocalAccountEntity saved = accounts.saveAndFlush(account);
+        log.info("Created local account {}.", saved.getId());
         return toAccount(saved);
     }
 
@@ -98,7 +103,15 @@ public class LocalAccountStore {
         Instant updatedAt = clock.instant();
         PasswordValues update = new PasswordValues(passwordHash, mustChangePassword, updatedAt);
         int updatedRows = accounts.updatePasswordIfVersionMatches(accountId, expectedVersion, update);
-        return updatedRows == 1;
+        if (updatedRows != 1) {
+            log.debug(
+                    "Skipped the password update of local account {}: the version {} is stale.",
+                    accountId,
+                    expectedVersion);
+            return false;
+        }
+        log.info("Changed the password of local account {} (temporary: {}).", accountId, mustChangePassword);
+        return true;
     }
 
     @Transactional
@@ -119,6 +132,7 @@ public class LocalAccountStore {
         roles.save(userRole);
         account.attachPerson(person.getId());
         accounts.flush();
+        log.info("Created person {} for local account {}.", person.getId(), accountId);
         return PersonStore.toPerson(person);
     }
 

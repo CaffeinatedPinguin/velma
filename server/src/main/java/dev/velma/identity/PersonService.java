@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.TransactionSystemException;
 
 /** Resolves an external identity to a person; the first login creates the person. */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PersonService {
@@ -35,7 +37,10 @@ public class PersonService {
         Person person;
         try {
             person = store.create(link, displayName, language == null ? null : language.name());
+            PersonId created = person.id();
+            log.info("Created person {} on the first sign-in.", created.value());
         } catch (DataIntegrityViolationException exception) {
+            log.warn("Lost the first sign-in race; reading the person created by the winner.", exception);
             person = store.findByLink(link).orElseThrow(() -> exception);
         }
         return person;
@@ -86,6 +91,9 @@ public class PersonService {
             if (!localAccounts.hasLocalAccounts()) {
                 throw exception;
             }
+            log.warn(
+                    "The administrator bootstrap failed, but local accounts exist now; assuming another replica won.",
+                    exception);
         }
     }
 

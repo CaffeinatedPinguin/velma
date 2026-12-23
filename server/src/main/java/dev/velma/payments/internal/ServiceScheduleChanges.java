@@ -10,10 +10,12 @@ import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Starts a new rhythm of a service at the first period that is not generated yet. */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 class ServiceScheduleChanges {
@@ -45,6 +47,7 @@ class ServiceScheduleChanges {
         LocalDate end = entity.generationEnd(renewed);
         Optional<LocalDate> allowed = ScheduleChangePolicy.nextChangeDate(entity.rule(), end, today);
         if (allowed.filter(change.startsOn()::equals).isEmpty()) {
+            log.debug("Rejected a rhythm change of service {}: the start date is not the first free period.", id);
             throw rules.scheduleChangeNotAllowed(allowed);
         }
         ScheduleRule rule = ScheduleChangePolicy.newRule(entity.rule(), change.rhythm());

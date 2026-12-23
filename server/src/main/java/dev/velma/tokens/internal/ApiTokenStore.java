@@ -13,11 +13,13 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Persistence of a person's API tokens and the hash lookup used by authentication. */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class ApiTokenStore {
@@ -47,6 +49,7 @@ public class ApiTokenStore {
     @Transactional
     public ApiToken create(UUID personId, ApiTokenValues values, @Nullable LocalSessionCredentials localSession) {
         if (localSession != null && !persons.lockLocalAccountCurrent(new PersonId(personId), localSession)) {
+            log.debug("Rejected an API token request of person {}: the local session is not current.", personId);
             throw new ApiException(CommonError.UNAUTHENTICATED);
         }
         ApiTokenEntity entity = new ApiTokenEntity(UUID.randomUUID(), personId, values);
@@ -88,9 +91,11 @@ public class ApiTokenStore {
         UUID personId = entity.getPersonId();
         @Nullable Instant expiresAt = entity.getExpiresAt();
         boolean expired = expiresAt != null && !expiresAt.isAfter(now);
-        boolean inactive = entity.getRevokedAt() != null || expired || !accountActive(personId);
+        boolean revoked = entity.getRevokedAt() != null;
+        boolean inactive = revoked || expired || !accountActive(personId);
         VerificationResult result;
         if (inactive) {
+            log.debug("API token {} is inactive: revoked {}, expired {}.", entity.getId(), revoked, expired);
             result = new VerificationResult(Optional.empty(), new PersonId(personId));
         } else {
             recordUsage(entity, now);

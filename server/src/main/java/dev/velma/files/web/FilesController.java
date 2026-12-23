@@ -18,6 +18,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.NoSuchFileException;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -28,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** The HTTP adapter for downloading stored attachments (ADR 0011). */
 @Tag(name = "files")
+@Slf4j
 @RestController
 @RequiredArgsConstructor
 final class FilesController {
@@ -62,7 +64,10 @@ final class FilesController {
     @GetMapping(path = FILE_PATH)
     ResponseEntity<Resource> downloadFile(@PathVariable UUID fileId, CurrentUser user) {
         PersonId owner = new PersonId(user.personId());
-        StoredFile file = files.find(owner, fileId).orElseThrow(FilesController::notFound);
+        StoredFile file = files.find(owner, fileId).orElseThrow(() -> {
+            log.debug("Rejected a download: file {} of person {} does not exist.", fileId, owner.value());
+            return notFound();
+        });
         return DownloadResponse.of(file, open(file));
     }
 
@@ -71,6 +76,7 @@ final class FilesController {
             return files.open(file);
         } catch (UncheckedIOException exception) {
             if (exception.getCause() instanceof NoSuchFileException) {
+                log.warn("The content of stored file {} is missing from the storage.", file.id());
                 throw notFound();
             }
             throw exception;

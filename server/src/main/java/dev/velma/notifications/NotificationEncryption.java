@@ -1,6 +1,7 @@
 package dev.velma.notifications;
 
 import java.nio.charset.StandardCharsets;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.crypto.codec.Hex;
 import org.springframework.security.crypto.encrypt.AesGcmBytesEncryptor;
@@ -11,6 +12,7 @@ import org.springframework.security.crypto.encrypt.BytesEncryptor;
  * from the environment; a missing pair leaves the store unavailable, while one missing value or an
  * invalid salt stops the startup with a message that never contains a value (ADR 0013).
  */
+@Slf4j
 public final class NotificationEncryption {
 
     private static final int MIN_SALT_BYTES = 8;
@@ -24,6 +26,7 @@ public final class NotificationEncryption {
                 properties.password() != null && !properties.password().isBlank();
         boolean hasSalt = properties.salt() != null && !properties.salt().isBlank();
         this.encryptor = build(properties.password(), properties.salt(), hasPassword, hasSalt);
+        log.info("Notification key encryption is {}.", encryptor == null ? "not configured" : "configured");
     }
 
     /** Whether the server may store keys; without it every key write is rejected. */

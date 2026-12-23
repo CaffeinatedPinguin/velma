@@ -15,26 +15,24 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /** The persistence steps of one note; each write is its own transaction under the owner lock. */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class NoteStore {
 
     private static final String CONTENT_POINTER = "/content";
 
-    private static final String LIST_POINTER = "/listId";
-
     private static final String APPEND_SEPARATOR = "\n\n";
 
     private final NoteRepository notes;
 
     private final NoteLoader loader;
-
-    private final NoteListRepository lists;
 
     private final NoteTagStore noteTags;
 
@@ -49,7 +47,7 @@ public class NoteStore {
     @Transactional
     public Note create(PersonId owner, NoteDraft draft) {
         persons.lock(owner);
-        requireList(owner, draft.listId());
+        loader.requireList(owner, draft.listId());
         List<UUID> tagIds = draft.tagIds();
         noteTags.requireOwned(owner, tagIds);
         NoteEntity saved = notes.saveAndFlush(new NoteEntity(owner, draft));
@@ -65,13 +63,13 @@ public class NoteStore {
     public Note moveToList(PersonId owner, UUID id, @Nullable UUID listId) {
         persons.lock(owner);
         NoteEntity entity = loader.lockedActive(owner, id);
-        if (listId != null) {
-            requireList(owner, listId);
-        }
+        loader.requireList(owner, listId);
         if (!Objects.equals(entity.getListId(), listId)) {
             entity.moveToList(listId);
             entity.touch(clock.instant());
             notes.flush();
+        } else {
+            log.debug("Note {} of person {} is already in the requested list; nothing changes.", id, owner.value());
         }
         List<UUID> tagIds = noteTags.tagIdsOf(owner, id);
         return NoteMapper.toNote(entity, tagIds);
@@ -151,12 +149,16 @@ public class NoteStore {
 
     private AppendResult repeated(NoteAppendEntity accepted, NoteEntity entity, PersonId owner, String hash) {
         if (!accepted.getContentHash().equals(hash)) {
+            log.debug(
+                    "Rejected a repeated append to note {}: the request id was used with other content.",
+                    entity.getId());
             throw NoteError.APPEND_REQUEST_CONFLICT.exception();
         }
         Note note = accepted.getResponseSnapshot() == null
                 ? currentNote(entity, owner)
                 : mapper.readSnapshot(accepted.getResponseSnapshot());
         int start = accepted.getAppendedContentStart();
+        log.debug("Repeated append to note {} answered with the original offset {}.", entity.getId(), start);
         return new AppendResult(note, start);
     }
 
@@ -166,6 +168,10 @@ public class NoteStore {
         String fragment = append.content();
         String updated = current + APPEND_SEPARATOR + fragment;
         if (codePointCount(updated) > NoteDraft.CONTENT_MAX_LENGTH) {
+            log.debug(
+                    "Rejected an append to note {}: the result would exceed {} characters.",
+                    id,
+                    NoteDraft.CONTENT_MAX_LENGTH);
             throw ApiException.atField(NoteError.NOTE_CONTENT_INVALID, CONTENT_POINTER);
         }
         int start = codePointCount(current) + codePointCount(APPEND_SEPARATOR);
@@ -184,15 +190,6 @@ public class NoteStore {
         UUID id = entity.getId();
         List<UUID> tagIds = noteTags.tagIdsOf(owner, id);
         return NoteMapper.toNote(entity, tagIds);
-    }
-
-    private void requireList(PersonId owner, @Nullable UUID listId) {
-        if (listId == null) {
-            return;
-        }
-        if (lists.findByIdAndPersonIdForUpdate(listId, owner.value()).isEmpty()) {
-            throw ApiException.atField(NoteError.NOTE_LIST_NOT_FOUND, LIST_POINTER);
-        }
     }
 
     private static int codePointCount(String value) {

@@ -8,6 +8,7 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Component;
  * instances or a request of the person running at the same time never settle a row twice and never
  * overwrite a decision that was written first. One run settles at most the configured batch.
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class AutoSettler {
@@ -42,6 +44,13 @@ public class AutoSettler {
                 settled++;
             }
         }
-        return new AutoSettleResult(settled, due.size() > limit);
+        boolean more = due.size() > limit;
+        log.debug(
+                "Auto-settled {} of {} due occurrences of person {}; more: {}.",
+                settled,
+                due.size(),
+                person.value(),
+                more);
+        return new AutoSettleResult(settled, more);
     }
 }

@@ -63,7 +63,8 @@ class BackgroundSchedulingConfiguration implements SchedulingConfigurer {
             if (succeeded) {
                 log.debug("Background task '{}' finished.", task.name());
             } else {
-                log.error("Background task '{}' failed.", task.name());
+                // The scheduler logs the exception itself; logging it here would repeat the stack trace.
+                log.error("Background task '{}' failed; the scheduler logs the cause.", task.name());
             }
         }
     }

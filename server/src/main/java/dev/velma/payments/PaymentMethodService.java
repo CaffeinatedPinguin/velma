@@ -10,10 +10,12 @@ import dev.velma.web.PageResponse;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 
 /** The public payment methods of one person: CRUD with the rules of each kind. */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PaymentMethodService {
@@ -39,6 +41,12 @@ public class PaymentMethodService {
     /** One page of the person's active or retired methods, sorted case-insensitively by name. */
     public PageResponse<PaymentMethod> list(PersonId person, boolean retired, PageQuery query) {
         Page<PaymentMethod> page = store.page(person, retired, query);
+        log.debug(
+                "Listed {} of {} payment methods of person {} (retired: {}).",
+                page.getNumberOfElements(),
+                page.getTotalElements(),
+                person.value(),
+                retired);
         return new PageResponse<>(
                 page.getContent(), page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages());
     }
@@ -55,24 +63,35 @@ public class PaymentMethodService {
 
     public PaymentMethod create(PersonId person, PaymentMethodDraft draft) {
         requireValid(draft);
-        return store.create(person, draft);
+        PaymentMethod created = store.create(person, draft);
+        log.info("Created payment method {} of person {} of type {}.", created.id(), person.value(), created.type());
+        return created;
     }
 
     /** Replaces the fields of the method; a missing or another person's method is not found. */
     public PaymentMethod update(PersonId person, UUID id, PaymentMethodDraft draft) {
         requireValid(draft);
-        return store.update(person, id, draft).orElseThrow(PaymentError.PAYMENT_METHOD_NOT_FOUND::exception);
+        PaymentMethod updated = store.update(person, id, draft).orElseThrow(() -> missing(id, person));
+        log.info("Updated payment method {} of person {}.", id, person.value());
+        return updated;
     }
 
     /** Removes the method; a missing or another person's method is not found. */
     public void delete(PersonId person, UUID id) {
         if (!store.delete(person, id)) {
-            throw PaymentError.PAYMENT_METHOD_NOT_FOUND.exception();
+            throw missing(id, person);
         }
+        log.info("Deleted or retired payment method {} of person {}.", id, person.value());
+    }
+
+    private static ApiException missing(UUID id, PersonId person) {
+        log.debug("Payment method {} of person {} does not exist.", id, person.value());
+        return PaymentError.PAYMENT_METHOD_NOT_FOUND.exception();
     }
 
     private static void requireValid(PaymentMethodDraft draft) {
         if (!PaymentLimits.isValidName(draft.name())) {
+            log.debug("Rejected a payment method: the name is blank or too long.");
             throw ApiException.atField(PaymentError.PAYMENT_METHOD_NAME_INVALID, NAME_POINTER);
         }
         PaymentMethodType type = draft.type();
@@ -88,6 +107,7 @@ public class PaymentMethodService {
             return;
         }
         if (!reminder.isConsistent()) {
+            log.debug("Rejected a payment method: the reminder override is inconsistent.");
             throw ApiException.atField(PaymentError.PAYMENT_REMINDER_OVERRIDE_INVALID, REMINDER_DAYS_POINTER);
         }
         rejectUnless(!draft.singleUse(), reminder.mode() != ReminderMode.INHERIT, REMINDER_MODE_POINTER);
@@ -96,6 +116,7 @@ public class PaymentMethodService {
     /** Rejects a field that is present although its owner rule does not allow it. */
     private static void rejectUnless(boolean allowed, boolean present, String pointer) {
         if (present && !allowed) {
+            log.debug("Rejected a payment method: the field {} is not allowed for its type.", pointer);
             throw ApiException.atField(PaymentError.PAYMENT_METHOD_FIELD_NOT_ALLOWED, pointer);
         }
     }

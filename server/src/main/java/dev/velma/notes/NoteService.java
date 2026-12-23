@@ -52,6 +52,12 @@ public class NoteService {
     public PageResponse<Note> list(PersonId person, NoteFilter filter, PageQuery query) {
         requireValidFilter(filter);
         Page<Note> page = pages.page(person, filter, query);
+        log.debug(
+                "Listed {} of {} notes of person {} (page {}).",
+                page.getNumberOfElements(),
+                page.getTotalElements(),
+                person.value(),
+                page.getNumber());
         return new PageResponse<>(
                 page.getContent(), page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages());
     }
@@ -69,12 +75,16 @@ public class NoteService {
     /** The active and archived notes matching the text and every tag inside the list scope. */
     public List<Note> search(PersonId person, NoteSearch search) {
         if (search.listId() != null && Boolean.TRUE.equals(search.inbox())) {
+            log.debug("Rejected a note search of person {}: the list and the inbox are both set.", person.value());
             throw new ApiException(NoteError.INVALID_NOTE_FILTER);
         }
         if (search.limit() < 1) {
+            log.debug("Skipped a note search of person {}: the limit is {}.", person.value(), search.limit());
             return List.of();
         }
-        return searchStore.search(person, search);
+        List<Note> found = searchStore.search(person, search);
+        log.debug("Note search of person {} found {} notes (limit {}).", person.value(), found.size(), search.limit());
+        return found;
     }
 
     /** The same scoped search for a caller that carries only the person id. */
@@ -114,6 +124,8 @@ public class NoteService {
     /** Changes exactly one flag; an archived note can still be pinned, restored, read or deleted. */
     public Note changeFlags(PersonId person, UUID id, @Nullable NoteFlagChange change) {
         if (change == null || !change.isValid()) {
+            log.debug(
+                    "Rejected a flag change of note {} of person {}: not exactly one flag is set.", id, person.value());
             throw new ApiException(NoteError.NOTE_FLAGS_INVALID);
         }
         Note changed = store.changeFlags(person, id, change);
@@ -127,10 +139,12 @@ public class NoteService {
      */
     public AppendResult append(PersonId person, UUID id, @Nullable NoteAppend append) {
         if (append == null) {
+            log.debug("Rejected an append to note {} of person {}: no body.", id, person.value());
             throw new ApiException(NoteError.NOTE_CONTENT_INVALID);
         }
         requireValidFragment(append.content());
         if (append.requestId() == null) {
+            log.debug("Rejected an append to note {} of person {}: no request id.", id, person.value());
             throw ApiException.atField(CommonError.VALIDATION_FAILED, REQUEST_ID_POINTER);
         }
         AppendResult result = store.append(person, id, append);
@@ -149,6 +163,7 @@ public class NoteService {
 
     private static void requireValidFilter(NoteFilter filter) {
         if (filter.listId() != null && Boolean.TRUE.equals(filter.inbox())) {
+            log.debug("Rejected a note filter: the list and the inbox are both set.");
             throw new ApiException(NoteError.INVALID_NOTE_FILTER);
         }
     }
@@ -157,9 +172,12 @@ public class NoteService {
         requireValidContent(draft.content());
         @Nullable String title = draft.title();
         if (title != null && title.codePointCount(0, title.length()) > NoteDraft.TITLE_MAX_LENGTH) {
+            log.debug("Rejected a note draft: the title is longer than {} characters.", NoteDraft.TITLE_MAX_LENGTH);
             throw ApiException.atField(NoteError.NOTE_TITLE_INVALID, TITLE_POINTER);
         }
-        if (draft.tagIds().size() > NoteDraft.TAG_MAX_COUNT) {
+        int tagCount = draft.tagIds().size();
+        if (tagCount > NoteDraft.TAG_MAX_COUNT) {
+            log.debug("Rejected a note draft: {} tags exceed the limit of {}.", tagCount, NoteDraft.TAG_MAX_COUNT);
             throw ApiException.atField(NoteError.NOTE_TAGS_INVALID, TAGS_POINTER);
         }
         return draft;
@@ -168,12 +186,14 @@ public class NoteService {
     private static void requireValidContent(String content) {
         int length = content.codePointCount(0, content.length());
         if (content.isBlank() || length > NoteDraft.CONTENT_MAX_LENGTH) {
+            log.debug("Rejected the note content: blank is {}, length is {}.", content.isBlank(), length);
             throw ApiException.atField(NoteError.NOTE_CONTENT_INVALID, CONTENT_POINTER);
         }
     }
 
     private static void requireValidFragment(String fragment) {
         if (fragment.isBlank()) {
+            log.debug("Rejected an append fragment: it is blank.");
             throw ApiException.atField(NoteError.NOTE_CONTENT_INVALID, CONTENT_POINTER);
         }
     }

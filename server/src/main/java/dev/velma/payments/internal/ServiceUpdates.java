@@ -11,10 +11,12 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Replaces the fields of a service and cancels the reminders the new fields make stale. */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 class ServiceUpdates {
@@ -44,9 +46,11 @@ class ServiceUpdates {
         rules.requireUsableMethod(owner, draft.defaultMethodId(), entity.getDefaultMethodId());
         boolean renewed = services.existsByRenewedFromIdAndPersonId(id, owner.value());
         if (renewed && !Objects.equals(draft.endDate(), entity.getEndDate())) {
+            log.debug("Rejected an update of service {}: the end date of a renewed service is locked.", id);
             throw ApiException.atField(PaymentError.PAYMENT_SERVICE_END_LOCKED, END_DATE_POINTER);
         }
         if (draft.endDate() != null && draft.endDate().isBefore(entity.getStartedOn())) {
+            log.debug("Rejected an update of service {}: the end date is before the start.", id);
             throw ApiException.atField(PaymentError.PAYMENT_SERVICE_END_BEFORE_START, END_DATE_POINTER);
         }
         tags.requireOwned(owner, draft.tagIds());
@@ -64,6 +68,7 @@ class ServiceUpdates {
     void delete(PersonId owner, UUID id) {
         PaymentServiceEntity entity = serviceLoader.locked(owner, id);
         if (services.existsByRenewedFromIdAndPersonId(id, owner.value())) {
+            log.debug("Rejected a delete: service {} of person {} has a renewal.", id, owner.value());
             throw PaymentError.PAYMENT_SERVICE_HAS_RENEWAL.exception();
         }
         cleanup.beforeDelete(owner, id);

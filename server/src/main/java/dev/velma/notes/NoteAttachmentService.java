@@ -31,6 +31,7 @@ public class NoteAttachmentService {
     /** The attachments of the note of the person, oldest first. */
     public List<NoteAttachment> list(PersonId person, UUID noteId) {
         List<UUID> fileIds = store.fileIdsOf(person, noteId);
+        log.debug("Listed {} attachments of note {} of person {}.", fileIds.size(), noteId, person.value());
         List<NoteAttachment> result = new ArrayList<>(fileIds.size());
         for (UUID fileId : fileIds) {
             files.find(person, fileId).ifPresent(file -> result.add(toAttachment(file)));

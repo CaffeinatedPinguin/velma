@@ -37,6 +37,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     protected @Nullable ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException exception, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         ProblemDetail detail = ApiExceptionBodies.of(CommonError.VALIDATION_FAILED, ApiFieldErrors.of(exception));
+        log.debug("Rejected a request body: {} field errors.", exception.getErrorCount());
         return customResponse(detail, headers, status);
     }
 
@@ -44,6 +45,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     protected @Nullable ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException exception, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         ErrorCode error = isUnknownField(exception) ? CommonError.UNKNOWN_FIELD : CommonError.INVALID_BODY;
+        log.debug("Rejected an unreadable request body: {}.", error.getCode());
         return customResponse(ApiExceptionBodies.of(error), headers, status);
     }
 
@@ -51,22 +53,28 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<ProblemDetail> apiException(ApiException exception) {
         ErrorCode error = exception.getErrorCode();
         ProblemDetail detail = ApiExceptionBodies.of(error, exception.getFieldErrors());
+        HttpStatus status = error.getStatus();
+        log.debug("Rejected a request with {} ({}).", error.getCode(), status.value());
         return errorResponse(error.getStatus(), detail);
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
     ResponseEntity<ProblemDetail> constraintViolation(ConstraintViolationException exception) {
         ProblemDetail detail = ApiExceptionBodies.of(CommonError.VALIDATION_FAILED, ApiFieldErrors.of(exception));
+        int violations = exception.getConstraintViolations().size();
+        log.debug("Rejected a request: {} constraint violations.", violations);
         return errorResponse(CommonError.VALIDATION_FAILED.getStatus(), detail);
     }
 
     @ExceptionHandler(AccessDeniedException.class)
     ProblemDetail forbidden() {
+        log.debug("Rejected a request: access denied.");
         return ApiExceptionBodies.of(CommonError.FORBIDDEN);
     }
 
     @ExceptionHandler(AuthenticationException.class)
     ProblemDetail unauthenticated() {
+        log.debug("Rejected a request: not authenticated.");
         return ApiExceptionBodies.of(CommonError.UNAUTHENTICATED);
     }
 

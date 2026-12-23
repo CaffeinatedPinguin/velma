@@ -13,6 +13,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
@@ -22,6 +23,7 @@ import org.springframework.stereotype.Component;
  * ids read before the locks turned out stale and the step has to start again. A settled occurrence cancels the
  * reminders its new state made pointless.
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 class OccurrenceSettlement {
@@ -45,7 +47,9 @@ class OccurrenceSettlement {
         boolean usesDefault = paying && !explicit && route.chosenMethodId() == null;
         boolean staleDefault = usesDefault && service != null && route.defaultMovedTo(service.getDefaultMethodId());
         Optional<PaymentOccurrence> settled = Optional.empty();
-        if (!staleDefault) {
+        if (staleDefault) {
+            log.debug("The default method of payment {} moved; the settlement starts again.", id);
+        } else {
             PaymentOccurrenceEntity occurrence = locks.lockOccurrence(owner, id);
             ManualPayment payment = paying ? paymentOf(command, occurrence, service) : null;
             checkPolicy(occurrence, command, payment);
@@ -78,6 +82,7 @@ class OccurrenceSettlement {
     private static void checkPolicy(
             PaymentOccurrenceEntity occurrence, SettleCommand command, @Nullable ManualPayment payment) {
         SettlePolicy.check(occurrence.getStatus(), command.target(), payment).ifPresent(violation -> {
+            log.debug("Rejected a settlement of payment {}: {}.", occurrence.getId(), violation);
             throw SettleRejections.of(violation);
         });
     }

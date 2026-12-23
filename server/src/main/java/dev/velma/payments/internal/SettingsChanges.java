@@ -10,6 +10,7 @@ import dev.velma.payments.domain.ReminderSetting;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Component;
  * stale: the services that inherit the kind, the payments outside any service and the cards that inherit it.
  * Objects with an own override are left alone.
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 class SettingsChanges {
@@ -36,9 +38,16 @@ class SettingsChanges {
         boolean missing = stale(before.missingInvoice(), after.missingInvoice());
         boolean end = stale(before.serviceEnd(), after.serviceEnd());
         if (dueSoon || missing || end) {
+            log.debug(
+                    "The settings of person {} made reminders stale: due soon {}, missing invoice {}, end {}.",
+                    person.value(),
+                    dueSoon,
+                    missing,
+                    end);
             cancelServices(person, new StaleKinds(dueSoon, missing, end));
         }
         if (stale(before.cardExpiry(), after.cardExpiry())) {
+            log.debug("The settings of person {} made the card expiry reminders stale.", person.value());
             cancelCards(person);
         }
     }

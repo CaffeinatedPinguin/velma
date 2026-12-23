@@ -64,16 +64,22 @@ class PushoverClient {
     }
 
     private SendResult classify(ResponseEntity<JsonNode> response) {
-        if (response.getStatusCode().value() != HttpStatus.OK.value()) {
+        int status = response.getStatusCode().value();
+        if (status != HttpStatus.OK.value()) {
+            log.debug("Pushover answered with the unexpected HTTP status {}.", status);
             return SendResult.permanentFailure("pushover-rejected");
         }
         JsonNode body = response.getBody();
         boolean accepted = body != null && body.path(STATUS_FIELD).asInt() == STATUS_OK;
+        if (!accepted) {
+            log.debug("Pushover answered 200 without an accepted status.");
+        }
         return accepted ? SendResult.success() : SendResult.permanentFailure("pushover-rejected");
     }
 
     private static SendResult failureFor(RestClientResponseException response) {
         HttpStatusCode status = response.getStatusCode();
+        log.debug("Pushover answered with HTTP status {}.", status.value());
         if (status.is4xxClientError()) {
             return SendResult.permanentFailure("pushover-rejected");
         }

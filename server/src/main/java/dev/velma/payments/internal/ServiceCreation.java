@@ -11,11 +11,13 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Creates a service, fresh or as the renewal of another one. Lock order (ADR 0003): method, service, occurrences. */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 class ServiceCreation {
@@ -61,15 +63,18 @@ class ServiceCreation {
         PaymentServiceEntity old = serviceLoader.locked(owner, id);
         rules.requireUsableMethod(owner, draft.defaultMethodId(), null);
         if (services.existsByRenewedFromIdAndPersonId(id, owner.value())) {
+            log.debug("Rejected a renewal: service {} of person {} is already renewed.", id, owner.value());
             throw PaymentError.PAYMENT_SERVICE_ALREADY_RENEWED.exception();
         }
         LocalDate cut = ServiceStatePolicy.renewalCut(rule.anchor());
         if (!cut.isAfter(old.getStartedOn())) {
+            log.debug("Rejected a renewal of service {}: the anchor is not after the start.", id);
             throw ApiException.atField(PaymentError.PAYMENT_RENEWAL_ANCHOR_INVALID, ANCHOR_POINTER);
         }
         rules.requireWithinLimit(rule, draft.endDate(), today);
         tags.requireOwned(owner, draft.tagIds());
         if (occurrences.existsScheduledFromOutside(id, cut, ServiceCleanup.OPEN_STATES)) {
+            log.debug("Rejected a renewal of service {}: a settled payment exists from the cut.", id);
             throw ApiException.atField(PaymentError.PAYMENT_RENEWAL_CONFLICTS_WITH_HISTORY, ANCHOR_POINTER);
         }
         cleanup.beforeRenewalCut(owner, id, cut);

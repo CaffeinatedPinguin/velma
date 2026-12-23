@@ -15,9 +15,11 @@ import dev.velma.web.ApiException;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /** Composes the search from the public operations of the notes, tags and tasks modules. */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class SearchService {
@@ -38,14 +40,24 @@ public class SearchService {
     /** The result with the notes and task lists limited by their independent scopes. */
     public SearchResult search(UUID person, SearchQuery query, SearchScope scope) {
         if (scope.noteListId() != null && Boolean.TRUE.equals(scope.noteInbox())) {
+            log.debug("Rejected a search of person {}: the note list and the inbox are both set.", person);
             throw new ApiException(NoteError.INVALID_NOTE_FILTER);
         }
         if (query.isEmpty()) {
+            log.debug("Skipped a search of person {}: the query is empty.", person);
             return new SearchResult(List.of(), List.of());
         }
         int limit = properties.limit();
         List<UUID> tagIds = resolveTags(person, query.tagNames());
-        boolean unmatchedTag = query.tagNames().size() != tagIds.size();
+        int named = query.tagNames().size();
+        boolean unmatchedTag = named != tagIds.size();
+        if (unmatchedTag) {
+            log.debug(
+                    "Search of person {} names {} tags, {} exist; the results are empty.",
+                    person,
+                    named,
+                    tagIds.size());
+        }
         NoteSearch noteInput = new NoteSearch(query.text(), tagIds, scope.noteListId(), scope.noteInbox(), limit);
         List<Note> notesFound = unmatchedTag ? List.of() : notes.search(person, noteInput);
         List<Tag> tagsFound = findTags(person, query, limit);
@@ -53,6 +65,13 @@ public class SearchService {
         TaskSearchResult tasksFound = taskSearch.search(person, taskInput);
         List<TaskSearchHit> tasks = tasksFound.tasks();
         List<TaskList> taskLists = tasksFound.taskLists();
+        log.debug(
+                "Search of person {} found {} notes, {} tags, {} tasks and {} task lists.",
+                person,
+                notesFound.size(),
+                tagsFound.size(),
+                tasks.size(),
+                taskLists.size());
         return new SearchResult(notesFound, tagsFound, tasks, taskLists);
     }
 

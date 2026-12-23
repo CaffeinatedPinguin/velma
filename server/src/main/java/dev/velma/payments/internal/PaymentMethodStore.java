@@ -15,6 +15,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -27,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
  * A method that a settlement used keeps its card identity; a method that is anywhere in the history or a
  * default is retired instead of deleted.
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class PaymentMethodStore {
@@ -61,6 +63,7 @@ public class PaymentMethodStore {
         PaymentMethodEntity entity = found.get();
         long defaults = services.countByDefaultMethodIdAndPersonId(id, owner.value());
         if (draft.singleUse() && !entity.isSingleUse() && defaults > 0) {
+            log.debug("Rejected an update of payment method {}: it is the default of {} services.", id, defaults);
             throw ApiException.atField(PaymentError.PAYMENT_METHOD_SINGLE_USE_DEFAULT, "/singleUse");
         }
         MethodSettlementUsage usage = usageOf(owner, id);
@@ -94,8 +97,10 @@ public class PaymentMethodStore {
         if (referenced) {
             entity.retire();
             methods.flush();
+            log.debug("Retired payment method {} instead of deleting it: it is still referenced.", id);
         } else {
             methods.delete(entity);
+            log.debug("Deleted payment method {}: nothing references it.", id);
         }
         return true;
     }
