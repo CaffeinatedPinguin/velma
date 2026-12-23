@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../../../app/i18n'
 import { Language } from '../../../shared/i18n/language'
 import { mockApi, restoreApi } from '../../../test/apiAdapter'
-import { occurrenceServer, occurrence } from '../../../test/paymentOccurrencesApi'
+import { occurrenceServer, occurrence, TAGS_PATH } from '../../../test/paymentOccurrencesApi'
 import { historyPath } from '../../../test/paymentServicesApi'
 import { PaymentForm } from './PaymentForm'
 
@@ -72,6 +72,25 @@ describe('a one-off payment', () => {
     })
     const call = requests.find((request) => request.method === 'POST')
     expect(JSON.parse(String(call?.data))).toMatchObject({ amount: 0 })
+  })
+})
+
+describe('the tag counters', () => {
+  it('are reloaded after a one-off payment was added', async () => {
+    const { requests, onSaved } = renderForm()
+    const tagLoads = (): number =>
+      requests.filter((request) => request.method === 'GET' && request.url === TAGS_PATH).length
+    await waitFor(() => {
+      expect(tagLoads()).toBe(1)
+    })
+    fireEvent.change(screen.getByLabelText('Tytuł'), { target: { value: 'Rower' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }))
+    await waitFor(() => {
+      expect(onSaved).toHaveBeenCalled()
+    })
+    await waitFor(() => {
+      expect(tagLoads()).toBe(2)
+    })
   })
 })
 

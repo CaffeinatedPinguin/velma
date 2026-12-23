@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { QueryClient, UseMutationResult, UseQueryResult } from '@tanstack/react-query'
 import { isNotFoundException, toApiException } from '../../../../shared/api'
 import type { CreatePaymentOccurrenceRequest } from '../../../../shared/api/generated/types'
+import { tagsQueryKey } from '../../../tags'
 import { paymentsQueryKey } from '../../methods/api/methods.queries'
 import type { PaymentOccurrence } from '../state'
 import {
@@ -43,8 +44,15 @@ function refreshWhenStale(queryClient: QueryClient, error: Error): void {
   }
 }
 
+// A one-off payment carries its own tags, so creating or deleting one moves the
+// usage counters of the tag catalog too.
+function refreshTags(queryClient: QueryClient): Promise<void> {
+  return queryClient.invalidateQueries({ queryKey: tagsQueryKey })
+}
+
 function useChange<Input>(
   mutationFn: (input: Input) => Promise<PaymentOccurrence>,
+  changesTags = false,
 ): UseMutationResult<PaymentOccurrence, Error, Input> {
   const queryClient = useQueryClient()
   return useMutation({
@@ -52,6 +60,9 @@ function useChange<Input>(
     onSuccess: async (occurrence) => {
       queryClient.setQueryData(detailKey(occurrence.id), occurrence)
       await refreshPayments(queryClient)
+      if (changesTags) {
+        await refreshTags(queryClient)
+      }
     },
     onError: (error) => {
       refreshWhenStale(queryClient, error)
@@ -76,7 +87,7 @@ export function useCreateOneOff(): UseMutationResult<
   Error,
   CreatePaymentOccurrenceRequest
 > {
-  return useChange(createOneOff)
+  return useChange(createOneOff, true)
 }
 
 export function useCreateAdditional(): UseMutationResult<
@@ -95,6 +106,7 @@ export function useDeleteOccurrence(): UseMutationResult<void, Error, string> {
       // The row is gone: its details must not be asked for again.
       queryClient.removeQueries({ queryKey: detailKey(id) })
       await refreshPayments(queryClient)
+      await refreshTags(queryClient)
     },
     onError: (error) => {
       refreshWhenStale(queryClient, error)
