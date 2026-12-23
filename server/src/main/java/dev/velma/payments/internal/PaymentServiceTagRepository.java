@@ -27,4 +27,6 @@ interface PaymentServiceTagRepository extends JpaRepository<PaymentServiceTagEnt
             + " select b.tagId, count(b) from PaymentOccurrenceTagEntity b"
             + " where b.personId = :personId and b.tagId in :tagIds group by b.tagId")
     List<Object[]> usageCounts(@Param("personId") UUID personId, @Param("tagIds") Collection<UUID> tagIds);
+
+    List<PaymentServiceTagEntity> findAllByPersonId(UUID personId);
 }

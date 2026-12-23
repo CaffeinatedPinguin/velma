@@ -13,8 +13,7 @@ import org.jspecify.annotations.Nullable;
  *     default of its service
  * @param settleMode how the service settles; a one-off payment counts as {@code MANUAL}
  */
-public record PaymentFilter(List<UUID> tagIds, @Nullable UUID methodId, @Nullable SettleMode settleMode) {
-
-    /** No filter. */
-    public static final PaymentFilter NONE = new PaymentFilter(List.of(), null, null);
-}
+public record PaymentFilter(
+        List<UUID> tagIds,
+        @Nullable UUID methodId,
+        @Nullable SettleMode settleMode) {}

@@ -71,4 +71,6 @@ interface PaymentServiceRepository extends JpaRepository<PaymentServiceEntity, U
             + " where s.personId = :personId group by s")
     List<Object[]> withScheduledCounts(
             @Param("personId") UUID personId, @Param("today") LocalDate today, @Param("monthEnd") LocalDate monthEnd);
+
+    List<PaymentServiceEntity> findAllByPersonId(UUID personId);
 }

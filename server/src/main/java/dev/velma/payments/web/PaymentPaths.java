@@ -24,6 +24,10 @@ final class PaymentPaths {
 
     static final String SERVICE_OCCURRENCES = SERVICE + "/occurrences";
 
+    static final String DASHBOARD = ApiPaths.PREFIX + "/payments/dashboard";
+
+    static final String STATISTICS = ApiPaths.PREFIX + "/payments/statistics";
+
     static final String OCCURRENCES = ApiPaths.PREFIX + "/payments/occurrences";
 
     static final String OCCURRENCE = OCCURRENCES + "/{id}";
