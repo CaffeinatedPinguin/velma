@@ -3,6 +3,7 @@ import type { MeResponse, PaymentOccurrenceResponse } from '../shared/api/genera
 import { mockApi } from './apiAdapter'
 import type { ApiReply, ApiRequest, ApiResponder } from './apiAdapter'
 import { errorReply, method, methodsServer } from './paymentMethodsApi'
+import { SERVICES_PATH, service, toItem } from './paymentServicesApi'
 import { renderApp } from './renderApp'
 import { TAGS, tagPage } from './tagsApi'
 
@@ -58,10 +59,6 @@ interface ServerOptions {
 
 type Body = Record<string, unknown>
 
-export function servicePath(serviceId: string): string {
-  return `${API}/payments/services/${serviceId}/occurrences`
-}
-
 function settled(current: PaymentOccurrenceResponse, body: Body): PaymentOccurrenceResponse {
   const skipped = body.status === 'SKIPPED'
   return {
@@ -92,6 +89,13 @@ function staticReply(request: ApiRequest): ApiReply | undefined {
       status: 201,
       data: { ...occurrence({ id: 'new', origin: 'ADDITIONAL' }), ...bodyOf(request) },
     }
+  }
+  if (key === `GET ${SERVICES_PATH}`) {
+    const items = [
+      toItem(service()),
+      toItem(service({ id: 'svc-eur', title: 'Hosting', currency: 'EUR' })),
+    ]
+    return { status: 200, data: { items, page: 0, size: 100, totalElements: 2, totalPages: 1 } }
   }
   return key === `GET ${TAGS_PATH}` ? { status: 200, data: tagPage(TAGS) } : undefined
 }

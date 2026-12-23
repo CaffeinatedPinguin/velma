@@ -5,10 +5,13 @@ import {
   DEFAULT_CURRENCY,
   initialPaymentDraft,
   isPaymentDraftDirty,
+  PaymentKind,
   isPaymentValid,
   toAdditionalRequest,
   toOneOffRequest,
   validatePayment,
+  withKind,
+  withService,
 } from './paymentFormModel'
 import type { PaymentDraft, PaymentErrors } from './paymentFormModel'
 import type { PaymentOccurrence } from './state'
@@ -25,13 +28,16 @@ export interface PaymentFormModel {
   readonly pending: boolean
   readonly failure: Failure | null
   readonly change: (patch: Partial<PaymentDraft>) => void
+  readonly setKind: (kind: PaymentKind) => void
+  /** Chooses the service of an additional payment; its currency fills an untyped currency. */
+  readonly setService: (serviceId: string, currency: string | null | undefined) => void
   readonly submit: () => void
 }
 
 interface Options {
-  /** With a service id the payment is an additional one of that service. */
+  /** Set by the caller: the payment is an additional one of that service and the kind is fixed. */
   readonly serviceId?: string | undefined
-  /** The currency of the service; a one-off payment starts with the default currency. */
+  /** The currency of the fixed service; a one-off payment starts with the default currency. */
   readonly defaultCurrency?: string | null | undefined
   readonly onSaved: (occurrence: PaymentOccurrence) => void
 }
@@ -46,13 +52,15 @@ interface Sender {
   readonly send: (draft: PaymentDraft, callbacks: Callbacks) => void
 }
 
-/** One-off or additional: the request and the endpoint follow the service id. */
-function useSender(serviceId: string | undefined): Sender {
+/** One-off or additional: the request and the endpoint follow the chosen service. */
+function useSender(fixedServiceId: string | undefined): Sender {
   const oneOff = useCreateOneOff()
   const additional = useCreateAdditional()
   return {
     pending: oneOff.isPending || additional.isPending,
     send: (draft, callbacks) => {
+      const serviceId =
+        fixedServiceId ?? (draft.kind === PaymentKind.SERVICE ? draft.serviceId : undefined)
       if (serviceId === undefined) {
         oneOff.mutate(toOneOffRequest(draft), callbacks)
       } else {
@@ -62,15 +70,23 @@ function useSender(serviceId: string | undefined): Sender {
   }
 }
 
+function initialOf(options: Options): PaymentDraft {
+  const fixed = options.serviceId !== undefined
+  const currency = options.defaultCurrency ?? (fixed ? null : DEFAULT_CURRENCY)
+  return { ...initialPaymentDraft(currency, fixed), currencyTyped: false }
+}
+
 export function usePaymentForm(options: Options): PaymentFormModel {
-  const { serviceId } = options
-  const currency = options.defaultCurrency ?? (serviceId === undefined ? DEFAULT_CURRENCY : null)
-  const [initial] = useState(() => initialPaymentDraft(currency))
+  const [initial] = useState(() => initialOf(options))
   const [draft, setDraft] = useState(initial)
   const failure = useFormFailure()
   const shown = useShownFields()
-  const sender = useSender(serviceId)
-  const errors = validatePayment(draft, serviceId !== undefined)
+  const sender = useSender(options.serviceId)
+  const errors = validatePayment(draft, options.serviceId !== undefined)
+  const update = (next: (current: PaymentDraft) => PaymentDraft): void => {
+    failure.clear()
+    setDraft(next)
+  }
   return {
     draft,
     errors,
@@ -80,8 +96,17 @@ export function usePaymentForm(options: Options): PaymentFormModel {
     pending: sender.pending,
     failure: failure.banner,
     change: (patch) => {
-      failure.clear()
-      setDraft((current) => ({ ...current, ...patch }))
+      update((current) => ({
+        ...current,
+        ...patch,
+        currencyTyped: current.currencyTyped || patch.currency !== undefined,
+      }))
+    },
+    setKind: (kind) => {
+      update((current) => withKind(current, kind))
+    },
+    setService: (id, currency) => {
+      update((current) => withService(current, id, currency))
     },
     submit: () => {
       if (!isPaymentValid(errors)) {

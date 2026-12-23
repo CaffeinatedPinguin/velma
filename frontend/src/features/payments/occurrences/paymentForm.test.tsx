@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../../../app/i18n'
 import { Language } from '../../../shared/i18n/language'
 import { mockApi, restoreApi } from '../../../test/apiAdapter'
-import { occurrenceServer, occurrence, servicePath } from '../../../test/paymentOccurrencesApi'
+import { occurrenceServer, occurrence } from '../../../test/paymentOccurrencesApi'
+import { historyPath } from '../../../test/paymentServicesApi'
 import { PaymentForm } from './PaymentForm'
 
 beforeEach(async () => {
@@ -84,8 +85,57 @@ describe('an additional payment', () => {
       expect(onSaved).toHaveBeenCalled()
     })
     const call = requests.find((request) => request.method === 'POST')
-    expect(call?.url).toBe(servicePath('service-1'))
+    expect(call?.url).toBe(historyPath('service-1'))
     expect(JSON.parse(String(call?.data))).not.toHaveProperty('tagIds')
     expect(within(document.body).queryByLabelText('Tagi')).toBeNull()
+  })
+})
+
+describe('the kind of the payment', () => {
+  async function chooseService(title: string): Promise<void> {
+    fireEvent.click(screen.getByRole('radio', { name: 'Do usługi' }))
+    const picker = screen.getByRole<HTMLInputElement>('combobox', { name: 'Usługa' })
+    await waitFor(() => {
+      expect(picker.disabled).toBe(false)
+    })
+    fireEvent.click(picker)
+    fireEvent.click(await screen.findByRole('option', { name: title }))
+  }
+
+  it('offers the switch only when the caller does not fix a service', () => {
+    renderForm()
+    expect(screen.getByRole('radio', { name: 'Jednorazowa' })).toBeTruthy()
+    cleanup()
+    renderForm('service-1')
+    expect(screen.queryByRole('radio', { name: 'Jednorazowa' })).toBeNull()
+  })
+
+  it('needs a service for an additional payment', async () => {
+    const { requests } = renderForm()
+    fireEvent.click(screen.getByRole('radio', { name: 'Do usługi' }))
+    fireEvent.change(screen.getByLabelText('Tytuł'), { target: { value: 'Dopłata' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }))
+    expect(await screen.findByText('Wybierz usługę.')).toBeTruthy()
+    expect(requests.some((request) => request.method === 'POST')).toBe(false)
+  })
+
+  it('takes the currency of the service when none was typed and keeps the common fields', async () => {
+    const { requests, onSaved } = renderForm()
+    fireEvent.change(screen.getByLabelText('Tytuł'), { target: { value: 'Dopłata' } })
+    await chooseService('Hosting')
+    expect(screen.getByLabelText<HTMLInputElement>(/Waluta/).value).toBe('EUR')
+    expect(screen.getByLabelText<HTMLInputElement>('Tytuł').value).toBe('Dopłata')
+    fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }))
+    await waitFor(() => {
+      expect(onSaved).toHaveBeenCalled()
+    })
+    expect(requests.find((request) => request.method === 'POST')?.url).toBe(historyPath('svc-eur'))
+  })
+
+  it('keeps a currency the person typed', async () => {
+    renderForm()
+    fireEvent.change(screen.getByLabelText('Waluta'), { target: { value: 'usd' } })
+    await chooseService('Hosting')
+    expect(screen.getByLabelText<HTMLInputElement>(/Waluta/).value).toBe('USD')
   })
 })
