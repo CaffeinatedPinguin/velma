@@ -121,9 +121,10 @@ public class OccurrenceStore {
         SettlePolicy.check(occurrence.getStatus(), command.target(), payment).ifPresent(violation -> {
             throw settleRejection(violation);
         });
+        PaymentStatus before = occurrence.getStatus();
         if (!paying) {
             occurrence.skip(command.note());
-            return Optional.of(saved(occurrence));
+            return Optional.of(closed(owner, occurrence, service, before));
         }
         ManualPayment paid = Objects.requireNonNull(payment);
         BigDecimal amount = PaymentAmounts.normalize(Objects.requireNonNull(paid.amount()));
@@ -131,7 +132,7 @@ public class OccurrenceStore {
         Instant paidAt = command.paidAt() == null ? now : command.paidAt();
         UUID settledWith = method == null ? null : useForManualSettlement(method, explicit);
         occurrence.pay(amount, currency, paidAt, settledWith, command.note());
-        return Optional.of(saved(occurrence));
+        return Optional.of(closed(owner, occurrence, service, before));
     }
 
     /**
@@ -172,8 +173,9 @@ public class OccurrenceStore {
         Instant paidAt = Objects.requireNonNull(occurrence.getDueDate())
                 .atStartOfDay(zone)
                 .toInstant();
+        PaymentStatus before = occurrence.getStatus();
         occurrence.autoSettle(paidAt, settledWith);
-        occurrences.flush();
+        closed(owner, occurrence, service, before);
         return Optional.of(true);
     }
 
@@ -256,8 +258,20 @@ public class OccurrenceStore {
         if (amount != null && currency == null) {
             throw ApiException.atField(PaymentError.OCCURRENCE_CURRENCY_REQUIRED, CURRENCY_POINTER);
         }
+        PaymentStatus before = occurrence.getStatus();
+        boolean changed = !Objects.equals(occurrence.getDueDate(), correction.dueDate())
+                || !Objects.equals(occurrence.getAmount(), amount)
+                || !Objects.equals(occurrence.getCurrency(), currency);
         occurrence.correct(amount, currency, correction.dueDate(), correction.note());
-        return saved(occurrence);
+        PaymentOccurrence result = saved(occurrence);
+        if (changed && !occurrence.getStatus().isSettled()) {
+            cancellations.dueSoonOf(owner, occurrence);
+            cancellations.snoozeOf(owner, id);
+            if (before == PaymentStatus.AWAITING_INVOICE && service != null) {
+                cancellations.missingInvoiceMonthOf(owner, occurrence, service);
+            }
+        }
+        return result;
     }
 
     /** Deletes a one-off payment with its tag assignments; every other occurrence answers 409. */
@@ -267,6 +281,8 @@ public class OccurrenceStore {
         if (occurrence.getOrigin() != OccurrenceOrigin.ONE_OFF) {
             throw PaymentError.OCCURRENCE_NOT_ONE_OFF.exception();
         }
+        cancellations.dueSoonOf(owner, occurrence);
+        cancellations.snoozeOf(owner, id);
         files.detachAll(owner, attachments.fileIdsOfOccurrence(id));
         occurrences.delete(occurrence);
         occurrences.flush();
@@ -347,6 +363,7 @@ public class OccurrenceStore {
     private void spendIfSingleUse(PaymentMethodEntity method) {
         if (method.isSingleUse() && !method.isRetired()) {
             method.spend();
+            cancellations.card(new PersonId(method.getPersonId()), method.getId());
         }
     }
 
@@ -357,6 +374,22 @@ public class OccurrenceStore {
             throw ApiException.atField(PaymentError.OCCURRENCE_CURRENCY_REQUIRED, CURRENCY_POINTER);
         }
         return new OccurrenceFields(draft.title(), amount, currency, draft.dueDate(), draft.methodId(), draft.note());
+    }
+
+    /** Flushes a settled occurrence and cancels the reminders its new state made pointless. */
+    private PaymentOccurrence closed(
+            PersonId owner,
+            PaymentOccurrenceEntity occurrence,
+            @Nullable PaymentServiceEntity service,
+            PaymentStatus before) {
+        PaymentOccurrence result = saved(occurrence);
+        if (service == null) {
+            cancellations.dueSoonOf(owner, occurrence);
+            cancellations.snoozeOf(owner, occurrence.getId());
+        } else {
+            cancellations.occurrenceClosed(owner, occurrence, service, before);
+        }
+        return result;
     }
 
     private PaymentOccurrence saved(PaymentOccurrenceEntity occurrence) {

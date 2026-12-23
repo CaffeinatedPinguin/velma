@@ -71,4 +71,13 @@ interface PaymentServiceRepository extends JpaRepository<PaymentServiceEntity, U
             + " where s.personId = :personId group by s")
     List<Object[]> withScheduledCounts(
             @Param("personId") UUID personId, @Param("today") LocalDate today, @Param("monthEnd") LocalDate monthEnd);
+
+    List<PaymentServiceEntity> findAllByPersonId(UUID personId);
+
+    @Query("select s.id from PaymentServiceEntity s where s.personId = :personId order by s.id")
+    List<UUID> findIdsByPersonId(@Param("personId") UUID personId);
+
+    /** Up to a page of the owners of services after the given owner, in the order of the database. */
+    @Query("select distinct s.personId from PaymentServiceEntity s where s.personId > :after order by s.personId")
+    List<UUID> personIdsAfter(@Param("after") UUID after, Pageable limit);
 }

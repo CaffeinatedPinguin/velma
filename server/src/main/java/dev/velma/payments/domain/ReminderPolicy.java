@@ -128,6 +128,11 @@ public final class ReminderPolicy {
         return kind + ":" + OCCURRENCE + ":" + occurrenceId + ":";
     }
 
+    /** The prefix of the keys of a kind of every occurrence outside the schedule of the person. */
+    public static String offSchedulePrefix(ReminderKind kind) {
+        return kind + ":" + OCCURRENCE + ":";
+    }
+
     /** The prefix of the {@code CARD_EXPIRY} keys of a method. */
     public static String cardExpiryPrefix(UUID methodId) {
         return ReminderKind.CARD_EXPIRY + ":" + METHOD + ":" + methodId + ":";

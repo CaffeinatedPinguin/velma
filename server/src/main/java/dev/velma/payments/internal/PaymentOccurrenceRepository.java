@@ -91,4 +91,38 @@ interface PaymentOccurrenceRepository extends JpaRepository<PaymentOccurrenceEnt
             + " group by o.settledMethodId")
     List<MethodSettlementUsage> settlementUsage(
             @Param("personId") UUID personId, @Param("methodIds") Collection<UUID> methodIds);
+
+    /** The scheduled and additional occurrences of a service, for the reminder planner. */
+    List<PaymentOccurrenceEntity> findAllByServiceIdAndPersonId(UUID serviceId, UUID personId);
+
+    /** The state of the stored scheduled occurrence of each period of a service. */
+    @Query("select new dev.velma.payments.internal.PeriodStatus(o.expectedDate, o.status)"
+            + " from PaymentOccurrenceEntity o where o.serviceId = :serviceId"
+            + " and o.origin = dev.velma.payments.OccurrenceOrigin.SCHEDULE")
+    List<PeriodStatus> periodStatuses(@Param("serviceId") UUID serviceId);
+
+    /** The open one-off payments of the person that carry a due date or a reminder day. */
+    @Query("select o.id from PaymentOccurrenceEntity o where o.personId = :personId and o.serviceId is null"
+            + " and o.status in (dev.velma.payments.domain.PaymentStatus.EXPECTED,"
+            + " dev.velma.payments.domain.PaymentStatus.AWAITING_INVOICE)"
+            + " and (o.dueDate is not null or o.reminderAt is not null) order by o.id")
+    List<UUID> findOpenOneOffIds(@Param("personId") UUID personId);
+
+    /** The occurrences of a service that can own a pending reminder of their own: additional or with a reminder day. */
+    @Query("select o from PaymentOccurrenceEntity o where o.serviceId = :serviceId"
+            + " and (o.origin = dev.velma.payments.OccurrenceOrigin.ADDITIONAL or o.reminderAt is not null)")
+    List<PaymentOccurrenceEntity> findReminderOwners(@Param("serviceId") UUID serviceId);
+
+    /** The scheduled occurrences a renewal removes that have a reminder day. */
+    @Query("select o.id from PaymentOccurrenceEntity o where o.serviceId = :serviceId"
+            + " and o.origin = dev.velma.payments.OccurrenceOrigin.SCHEDULE and o.expectedDate >= :from"
+            + " and o.status in :states and o.reminderAt is not null")
+    List<UUID> findRemindedScheduledFrom(
+            @Param("serviceId") UUID serviceId,
+            @Param("from") LocalDate from,
+            @Param("states") Collection<PaymentStatus> states);
+
+    /** Up to a page of the owners of occurrences after the given owner, in the order of the database. */
+    @Query("select distinct o.personId from PaymentOccurrenceEntity o where o.personId > :after order by o.personId")
+    List<UUID> personIdsAfter(@Param("after") UUID after, Pageable limit);
 }

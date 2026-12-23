@@ -9,8 +9,10 @@ import dev.velma.payments.PaymentService;
 import dev.velma.payments.PaymentServiceDraft;
 import dev.velma.payments.ScheduleChange;
 import dev.velma.payments.ServiceFilter;
+import dev.velma.payments.ServiceReminders;
 import dev.velma.payments.domain.PaymentScheduleCalculator;
 import dev.velma.payments.domain.PaymentStatus;
+import dev.velma.payments.domain.ReminderKind;
 import dev.velma.payments.domain.ScheduleChangePolicy;
 import dev.velma.payments.domain.ScheduleRule;
 import dev.velma.payments.domain.ServiceStatePolicy;
@@ -18,6 +20,7 @@ import dev.velma.web.ApiException;
 import dev.velma.web.PageQuery;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -67,6 +70,8 @@ public class PaymentServiceStore {
     private final PaymentAttachmentStore attachments;
 
     private final FileService files;
+
+    private final ReminderCancellations cancellations;
 
     private final PaymentProperties properties;
 
@@ -119,7 +124,9 @@ public class PaymentServiceStore {
             throw ApiException.atField(PaymentError.PAYMENT_SERVICE_END_BEFORE_START, END_DATE_POINTER);
         }
         tags.requireOwned(owner, draft.tagIds());
+        Set<ReminderKind> stale = staleKinds(entity, draft);
         entity.apply(draft);
+        cancellations.serviceKinds(owner, id, stale);
         tags.replace(owner, id, draft.tagIds());
         entity.touch(clock.instant());
         services.flush();
@@ -133,6 +140,7 @@ public class PaymentServiceStore {
         if (services.existsByRenewedFromIdAndPersonId(id, owner.value())) {
             throw PaymentError.PAYMENT_SERVICE_HAS_RENEWAL.exception();
         }
+        cancellations.serviceRemoved(owner, id);
         files.detachAll(owner, attachments.fileIdsOfServiceTree(owner, id));
         services.delete(entity);
         services.flush();
@@ -157,6 +165,7 @@ public class PaymentServiceStore {
                 entity.rule(), change.startsOn(), change.unit(), change.interval(), change.variant());
         requireWithinLimit(rule, end, today);
         entity.applyRule(rule);
+        cancellations.serviceKinds(owner, id, List.of(ReminderKind.DUE_SOON, ReminderKind.MISSING_INVOICE));
         entity.touch(clock.instant());
         services.flush();
         return PaymentServiceMapper.toService(entity, tags.tagIdsOf(entity));
@@ -186,6 +195,11 @@ public class PaymentServiceStore {
         if (occurrences.existsScheduledFromOutside(id, cut, OPEN_STATES)) {
             throw ApiException.atField(PaymentError.PAYMENT_RENEWAL_CONFLICTS_WITH_HISTORY, ANCHOR_POINTER);
         }
+        for (UUID reminded : occurrences.findRemindedScheduledFrom(id, cut, OPEN_STATES)) {
+            cancellations.snoozeOf(owner, reminded);
+        }
+        cancellations.serviceKinds(
+                owner, id, List.of(ReminderKind.DUE_SOON, ReminderKind.MISSING_INVOICE, ReminderKind.SERVICE_END));
         files.detachAll(owner, attachments.fileIdsOfScheduledFrom(id, cut, OPEN_STATES));
         occurrences.deleteScheduledFrom(id, cut, OPEN_STATES);
         old.endAt(cut);
@@ -200,6 +214,29 @@ public class PaymentServiceStore {
             throw PaymentError.PAYMENT_SERVICE_NOT_FOUND.exception();
         }
         return occurrences.findHistory(id, owner.value(), pageable).map(PaymentServiceMapper::toOccurrence);
+    }
+
+    /**
+     * The kinds whose pending deliveries the new fields make stale: every kind when the end date or a text
+     * the messages show (title, default amount, currency) changes, otherwise the kinds whose override changed.
+     */
+    private static Set<ReminderKind> staleKinds(PaymentServiceEntity entity, PaymentServiceDraft draft) {
+        boolean text = !Objects.equals(entity.getTitle(), draft.title())
+                || !Objects.equals(entity.getDefaultAmount(), draft.defaultAmount())
+                || !Objects.equals(entity.getCurrency(), draft.currency())
+                || !Objects.equals(entity.getEndDate(), draft.endDate());
+        Set<ReminderKind> kinds = EnumSet.noneOf(ReminderKind.class);
+        ServiceReminders before = entity.reminders();
+        if (text || !before.dueSoon().equals(draft.reminders().dueSoon())) {
+            kinds.add(ReminderKind.DUE_SOON);
+        }
+        if (text || !before.missingInvoice().equals(draft.reminders().missingInvoice())) {
+            kinds.add(ReminderKind.MISSING_INVOICE);
+        }
+        if (text || !before.serviceEnd().equals(draft.reminders().serviceEnd())) {
+            kinds.add(ReminderKind.SERVICE_END);
+        }
+        return kinds;
     }
 
     private PaymentService insert(
