@@ -187,22 +187,31 @@ class PaymentScheduleCalculatorTest {
     @Test
     void countingPeriodsAgreesWithListingThemForEveryUnitAndClampedMonthEnds() {
         // given
+        LocalDate januaryEnd = d(2026, 1, 31);
+        LocalDate leapDay = d(2028, 2, 29);
+        LocalDate monday = d(2026, 3, 2);
+        LocalDate february = d(2026, 2, 27);
+        LocalDate november = d(2025, 11, 30);
         List<ScheduleRule> rules = List.of(
-                rule(d(2026, 1, 31), ScheduleUnit.MONTHS, 1),
-                rule(d(2028, 2, 29), ScheduleUnit.YEARS, 1),
-                rule(d(2026, 3, 2), ScheduleUnit.WEEKS, 3),
-                rule(d(2026, 2, 27), ScheduleUnit.DAYS, 4),
-                rule(d(2025, 11, 30), ScheduleUnit.MONTHS, 2));
+                rule(januaryEnd, ScheduleUnit.MONTHS, 1),
+                rule(leapDay, ScheduleUnit.YEARS, 1),
+                rule(monday, ScheduleUnit.WEEKS, 3),
+                rule(february, ScheduleUnit.DAYS, 4),
+                rule(november, ScheduleUnit.MONTHS, 2));
         LocalDate from = d(2026, 2, 1);
         LocalDate to = d(2031, 6, 30);
 
-        // when / then
-        for (ScheduleRule rule : rules) {
-            long counted = PaymentScheduleCalculator.countPeriodsBetween(rule, from, to);
-            int listed =
-                    PaymentScheduleCalculator.periodsBetween(rule, from, to).size();
-            assertThat(counted).as(rule.toString()).isEqualTo(listed);
-        }
+        // when
+        List<Long> counted = rules.stream()
+                .map(rule -> PaymentScheduleCalculator.countPeriodsBetween(rule, from, to))
+                .toList();
+        List<Long> listed = rules.stream()
+                .map(rule -> (long)
+                        PaymentScheduleCalculator.periodsBetween(rule, from, to).size())
+                .toList();
+
+        // then
+        assertThat(counted).isEqualTo(listed);
     }
 
     @Test
@@ -214,10 +223,10 @@ class PaymentScheduleCalculatorTest {
         long counted = PaymentScheduleCalculator.countPeriodsBetween(rule, d(1900, 1, 1), d(2026, 3, 10));
 
         // then
+        long reversed = PaymentScheduleCalculator.countPeriodsBetween(rule, d(2026, 3, 11), d(2026, 3, 10));
+        long beforeAnchor = PaymentScheduleCalculator.countPeriodsBetween(rule, d(1800, 1, 1), d(1899, 12, 31));
         assertThat(counted).isEqualTo(46_090L);
-        assertThat(PaymentScheduleCalculator.countPeriodsBetween(rule, d(2026, 3, 11), d(2026, 3, 10)))
-                .isZero();
-        assertThat(PaymentScheduleCalculator.countPeriodsBetween(rule, d(1800, 1, 1), d(1899, 12, 31)))
-                .isZero();
+        assertThat(reversed).isZero();
+        assertThat(beforeAnchor).isZero();
     }
 }

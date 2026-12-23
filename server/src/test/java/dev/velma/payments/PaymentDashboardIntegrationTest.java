@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import dev.velma.identity.Person;
 import dev.velma.tags.TagDraft;
@@ -11,6 +12,7 @@ import dev.velma.tags.TagService;
 import dev.velma.testsupport.QueryCountingDataSource;
 import dev.velma.testsupport.SecurityIntegrationTest;
 import dev.velma.testsupport.TestClock;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -59,35 +61,28 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
         JsonNode march = dashboard(owner, "month", "2026-03");
 
         // then
-        assertThat(march.path("today").asString()).isEqualTo("2026-03-10");
-        assertThat(march.path("progress").path("settled").asInt()).isEqualTo(2);
-        assertThat(march.path("progress").path("total").asInt()).isEqualTo(4);
+        assertThat(textAt(march, "today")).isEqualTo("2026-03-10");
+        assertThat(intAt(march, "progress", "settled")).isEqualTo(2);
+        assertThat(intAt(march, "progress", "total")).isEqualTo(4);
         List<String> carried = new ArrayList<>();
         for (JsonNode row : march.path("rows")) {
-            if (row.path("carried").asBoolean()) {
-                carried.add(
-                        row.path("title").asString() + ":" + row.path("month").asString());
+            if (flagAt(row, "carried")) {
+                String label = textAt(row, "title") + ":" + textAt(row, "month");
+                carried.add(label);
             }
         }
         assertThat(carried).containsExactlyInAnyOrder("Rent:2026-01", "Rent:2026-02", "Water:2026-01", "Water:2026-02");
         assertThat(march.path("rows")).hasSize(8);
         JsonNode pln = currency(march.path("currencies"), "PLN");
-        assertThat(pln.path("remaining").path("known").decimalValue()).isEqualByComparingTo("100");
-        assertThat(pln.path("overdue").path("hasData").asBoolean()).isFalse();
-        assertThat(pln.path("carriedOverdue").path("known").decimalValue()).isEqualByComparingTo("200");
-        assertThat(pln.path("awaitingInvoice").path("unknownCount").asInt()).isEqualTo(0);
+        assertThat(decimalAt(pln, "remaining", "known")).isEqualByComparingTo("100");
+        assertThat(flagAt(pln, "overdue", "hasData")).isFalse();
+        assertThat(decimalAt(pln, "carriedOverdue", "known")).isEqualByComparingTo("200");
+        assertThat(intAt(pln, "awaitingInvoice", "unknownCount")).isEqualTo(0);
         JsonNode noCurrency = currency(march.path("currencies"), null);
-        assertThat(noCurrency.path("awaitingInvoice").path("unknownCount").asInt())
-                .isEqualTo(1);
-        assertThat(noCurrency
-                        .path("carriedAwaitingInvoice")
-                        .path("unknownCount")
-                        .asInt())
-                .isEqualTo(2);
-        assertThat(noCurrency.path("awaitingInvoice").path("incomplete").asBoolean())
-                .isTrue();
-        assertThat(march.path("averageMonthlyCost").path(0).path("currency").asString())
-                .isEqualTo("EUR");
+        assertThat(intAt(noCurrency, "awaitingInvoice", "unknownCount")).isEqualTo(1);
+        assertThat(intAt(noCurrency, "carriedAwaitingInvoice", "unknownCount")).isEqualTo(2);
+        assertThat(flagAt(noCurrency, "awaitingInvoice", "incomplete")).isTrue();
+        assertThat(textAt(march, "averageMonthlyCost", 0, "currency")).isEqualTo("EUR");
     }
 
     @Test
@@ -103,16 +98,16 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
         // then
         for (JsonNode view : List.of(march, january, may)) {
             JsonNode owed = view.path("owed");
-            assertThat(owed.path("overdueCount").asInt()).isEqualTo(2);
-            assertThat(owed.path("queueCount").asInt()).isEqualTo(3);
-            assertThat(owed.path("awaitingCount").asInt()).isEqualTo(3);
+            assertThat(intAt(owed, "overdueCount")).isEqualTo(2);
+            assertThat(intAt(owed, "queueCount")).isEqualTo(3);
+            assertThat(intAt(owed, "awaitingCount")).isEqualTo(3);
             JsonNode pln = currency(owed.path("currencies"), "PLN");
-            assertThat(pln.path("toPay").path("known").decimalValue()).isEqualByComparingTo("300");
+            assertThat(decimalAt(pln, "toPay", "known")).isEqualByComparingTo("300");
         }
         List<String> queue = new ArrayList<>();
         for (JsonNode row : march.path("rows")) {
-            if (row.path("payNow").asBoolean()) {
-                queue.add(row.path("dueDate").asString());
+            if (flagAt(row, "payNow")) {
+                queue.add(textAt(row, "dueDate"));
             }
         }
         assertThat(queue).containsExactly("2026-01-10", "2026-02-10", "2026-03-10");
@@ -129,21 +124,18 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
 
         // then
         assertThat(march.path("projections")).isEmpty();
-        assertThat(april.path("progress").path("total").asInt()).isZero();
+        assertThat(intAt(april, "progress", "total")).isZero();
         JsonNode projections = april.path("projections");
         assertThat(projections).hasSize(4);
         for (JsonNode projection : projections) {
             assertThat(projection.has("id")).isFalse();
-            assertThat(projection.path("period").asString()).isEqualTo("2026-04-10");
+            assertThat(textAt(projection, "period")).isEqualTo("2026-04-10");
         }
-        assertThat(currency(april.path("currencies"), "PLN")
-                        .path("remaining")
-                        .path("hasData")
-                        .asBoolean())
-                .isFalse();
+        JsonNode picked1 = currency(april.path("currencies"), "PLN");
+        assertThat(flagAt(picked1, "remaining", "hasData")).isFalse();
         JsonNode water = projections.path(0);
         assertThat(projections.toString()).contains("\"dueDate\":\"2026-04-10\"");
-        assertThat(water.path("service").path("title").asString()).isNotEmpty();
+        assertThat(textAt(water, "service", "title")).isNotEmpty();
     }
 
     @Test
@@ -162,21 +154,16 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
 
         // then
         assertThat(april.path("projections")).hasSize(1);
-        assertThat(april.path("projections")
-                        .path(0)
-                        .path("service")
-                        .path("title")
-                        .asString())
-                .isEqualTo("Moved");
+        assertThat(textAt(april, "projections", 0, "service", "title")).isEqualTo("Moved");
         List<String> inMay = new ArrayList<>();
         may.path("rows").forEach(row -> {
-            if (!row.path("carried").asBoolean()) {
-                inMay.add(row.path("title").asString());
+            if (!flagAt(row, "carried")) {
+                inMay.add(textAt(row, "title"));
             }
         });
         assertThat(inMay).containsExactly("Moved");
         for (JsonNode projection : may.path("projections")) {
-            assertThat(projection.path("period").asString()).isNotEqualTo("2026-03-10");
+            assertThat(textAt(projection, "period")).isNotEqualTo("2026-03-10");
         }
     }
 
@@ -194,15 +181,15 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
         JsonNode auto = dashboard(owner, "month", "2026-03", "settleMode", "AUTO");
         JsonNode manual = dashboard(owner, "month", "2026-03", "settleMode", "MANUAL");
         JsonNode foreign = dashboard(owner, "month", "2026-03", "tagId", foreignTag.toString());
-        JsonNode foreignMethod = dashboard(
-                owner, "month", "2026-03", "methodId", UUID.randomUUID().toString());
+        String unknownMethod = UUID.randomUUID().toString();
+        JsonNode foreignMethod = dashboard(owner, "month", "2026-03", "methodId", unknownMethod);
 
         // then
         assertThat(titles(home)).containsOnly("Rent");
         assertThat(titles(auto)).containsOnly("Netflix", "Gym");
         assertThat(titles(manual)).doesNotContain("Netflix");
         assertThat(foreign.path("rows")).isEmpty();
-        assertThat(foreign.path("owed").path("queueCount").asInt()).isZero();
+        assertThat(intAt(foreign, "owed", "queueCount")).isZero();
         assertThat(foreignMethod.path("rows")).isEmpty();
         assertThat(foreignMethod.path("averageMonthlyCost")).isEmpty();
     }
@@ -221,18 +208,18 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
 
         // then
         JsonNode months = march.path("history");
-        assertThat(months.path(0).path("month").asString()).isEqualTo("2026-02");
-        assertThat(months.path(2).path("month").asString()).isEqualTo("2025-12");
-        JsonNode february = currency(months.path(0).path("currencies"), "PLN").path("settled");
-        JsonNode january = currency(months.path(1).path("currencies"), "PLN").path("settled");
-        JsonNode december = currency(months.path(2).path("currencies"), "PLN").path("settled");
-        assertThat(february.path("known").decimalValue()).isEqualByComparingTo("120");
-        assertThat(january.path("hasData").asBoolean()).isTrue();
-        assertThat(january.path("known").decimalValue()).isEqualByComparingTo("0");
-        assertThat(december.path("hasData").asBoolean()).isFalse();
-        JsonNode unknown = currency(months.path(0).path("currencies"), null).path("settled");
-        assertThat(unknown.path("unknownCount").asInt()).isEqualTo(1);
-        assertThat(unknown.path("incomplete").asBoolean()).isTrue();
+        assertThat(textAt(months, 0, "month")).isEqualTo("2026-02");
+        assertThat(textAt(months, 2, "month")).isEqualTo("2025-12");
+        JsonNode february = currency(at(months, 0, "currencies"), "PLN").path("settled");
+        JsonNode january = currency(at(months, 1, "currencies"), "PLN").path("settled");
+        JsonNode december = currency(at(months, 2, "currencies"), "PLN").path("settled");
+        assertThat(decimalAt(february, "known")).isEqualByComparingTo("120");
+        assertThat(flagAt(january, "hasData")).isTrue();
+        assertThat(decimalAt(january, "known")).isEqualByComparingTo("0");
+        assertThat(flagAt(december, "hasData")).isFalse();
+        JsonNode unknown = currency(at(months, 0, "currencies"), null).path("settled");
+        assertThat(intAt(unknown, "unknownCount")).isEqualTo(1);
+        assertThat(flagAt(unknown, "incomplete")).isTrue();
     }
 
     @Test
@@ -248,25 +235,22 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
         JsonNode february = dashboard(owner, "month", "2026-02");
 
         // then
-        assertThat(statistics.path("from").asString()).isEqualTo("2025-10");
+        assertThat(textAt(statistics, "from")).isEqualTo("2025-10");
         assertThat(statistics.path("months")).hasSize(6);
         JsonNode pln = currency(statistics.path("tables"), "PLN");
-        JsonNode monthTotal = pln.path("monthTotals").path(4);
-        assertThat(monthTotal.path("known").decimalValue())
-                .isEqualByComparingTo(currency(february.path("currencies"), "PLN")
-                        .path("settled")
-                        .path("known")
-                        .decimalValue());
-        assertThat(pln.path("grandTotal").path("known").decimalValue()).isEqualByComparingTo("120");
-        assertThat(pln.path("averagePerMonth").decimalValue()).isEqualByComparingTo("20");
+        JsonNode monthTotal = at(pln, "monthTotals", 4);
+        JsonNode februaryPln = currency(february.path("currencies"), "PLN");
+        BigDecimal februarySettled = decimalAt(februaryPln, "settled", "known");
+        assertThat(decimalAt(monthTotal, "known")).isEqualByComparingTo(februarySettled);
+        assertThat(decimalAt(pln, "grandTotal", "known")).isEqualByComparingTo("120");
+        assertThat(decimalAt(pln, "averagePerMonth")).isEqualByComparingTo("20");
         JsonNode eur = currency(statistics.path("tables"), "EUR");
-        assertThat(eur.path("rows").path(0).path("service").path("title").asString())
-                .isEqualTo("Netflix");
-        assertThat(eur.path("rows").path(0).path("ended").asBoolean()).isFalse();
+        assertThat(textAt(eur, "rows", 0, "service", "title")).isEqualTo("Netflix");
+        assertThat(flagAt(eur, "rows", 0, "ended")).isFalse();
         JsonNode shifted = json(read(owner, STATISTICS + "?from=2026-03"));
         assertThat(shifted.path("tables")).hasSize(2);
-        assertThat(json(read(owner, STATISTICS + "?from=2025-01")).path("tables"))
-                .isEmpty();
+        JsonNode earlier = json(read(owner, STATISTICS + "?from=2025-01"));
+        assertThat(earlier.path("tables")).isEmpty();
     }
 
     @Test
@@ -295,12 +279,8 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
         UUID tag = bean(TagService.class)
                 .create(owner.id(), new TagDraft("Loose", null))
                 .id();
-        MvcResult created = mvc(post("/api/v1/payments/occurrences")
-                .with(login(owner))
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(MAPPER.writeValueAsString(
-                        body("title", "Loose", "amount", 25, "currency", "PLN", "tagIds", List.of(tag)))));
+        Map<String, Object> loose = body("title", "Loose", "amount", 25, "currency", "PLN", "tagIds", List.of(tag));
+        MvcResult created = postJson(owner, "/api/v1/payments/occurrences", loose);
         assertThat(statusOf(created)).as(bodyOf(created)).isEqualTo(201);
 
         // when
@@ -312,28 +292,22 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
         // then
         JsonNode rows = march.path("rows");
         JsonNode last = rows.path(rows.size() - 1);
-        assertThat(last.path("title").asString()).isEqualTo("Loose");
-        assertThat(last.path("undated").asBoolean()).isTrue();
-        assertThat(last.path("month").isNull()).isTrue();
-        assertThat(last.path("bucket").asString()).isEqualTo("AWAITING_INVOICE");
-        assertThat(last.path("carried").asBoolean()).isFalse();
-        assertThat(last.path("payNow").asBoolean()).isFalse();
-        assertThat(last.path("dueInDays").isNull()).isTrue();
-        assertThat(march.path("progress").path("total").asInt()).isEqualTo(4);
-        assertThat(march.path("owed").path("awaitingCount").asInt()).isEqualTo(4);
-        assertThat(march.path("owed").path("queueCount").asInt()).isEqualTo(3);
-        assertThat(currency(march.path("owed").path("currencies"), "PLN")
-                        .path("awaitingInvoice")
-                        .path("known")
-                        .decimalValue())
-                .isEqualByComparingTo("25");
-        assertThat(currency(march.path("currencies"), "PLN")
-                        .path("awaitingInvoice")
-                        .path("hasData")
-                        .asBoolean())
-                .isFalse();
+        assertThat(textAt(last, "title")).isEqualTo("Loose");
+        assertThat(flagAt(last, "undated")).isTrue();
+        assertThat(nullAt(last, "month")).isTrue();
+        assertThat(textAt(last, "bucket")).isEqualTo("AWAITING_INVOICE");
+        assertThat(flagAt(last, "carried")).isFalse();
+        assertThat(flagAt(last, "payNow")).isFalse();
+        assertThat(nullAt(last, "dueInDays")).isTrue();
+        assertThat(intAt(march, "progress", "total")).isEqualTo(4);
+        assertThat(intAt(march, "owed", "awaitingCount")).isEqualTo(4);
+        assertThat(intAt(march, "owed", "queueCount")).isEqualTo(3);
+        JsonNode picked2 = currency(at(march, "owed", "currencies"), "PLN");
+        assertThat(decimalAt(picked2, "awaitingInvoice", "known")).isEqualByComparingTo("25");
+        JsonNode picked3 = currency(march.path("currencies"), "PLN");
+        assertThat(flagAt(picked3, "awaitingInvoice", "hasData")).isFalse();
         assertThat(titles(february)).doesNotContain("Loose");
-        assertThat(february.path("owed").path("awaitingCount").asInt()).isEqualTo(4);
+        assertThat(intAt(february, "owed", "awaitingCount")).isEqualTo(4);
         assertThat(titles(tagged)).containsExactly("Loose");
         assertThat(titles(other)).doesNotContain("Loose");
     }
@@ -383,8 +357,10 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
         Person owner = person("dash-" + UUID.randomUUID());
 
         // when
-        MvcResult garbage = perform(get(DASHBOARD).param("month", "2026-13").with(login(owner)));
-        MvcResult far = perform(get(DASHBOARD).param("month", "9999-01").with(login(owner)));
+        var garbageRequest = get(DASHBOARD).param("month", "2026-13").with(login(owner));
+        var farRequest = get(DASHBOARD).param("month", "9999-01").with(login(owner));
+        MvcResult garbage = perform(garbageRequest);
+        MvcResult far = perform(farRequest);
 
         // then
         assertThat(statusOf(garbage)).isEqualTo(400);
@@ -419,22 +395,14 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
         if (body.get("endDate") == null && !body.containsKey("autoRenew")) {
             body.put("autoRenew", true);
         }
-        MvcResult result = mvc(post(SERVICES)
-                .with(login(owner))
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(MAPPER.writeValueAsString(body)));
+        MvcResult result = postJson(owner, SERVICES, body);
         assertThat(statusOf(result)).as(bodyOf(result)).isEqualTo(201);
         return json(result).path("id").asString();
     }
 
     private void settle(Person owner, String id, Object amount) throws Exception {
-        MvcResult result = mvc(post("/api/v1/payments/occurrences/" + id + "/settle")
-                .with(login(owner))
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                        MAPPER.writeValueAsString(body("status", "PAID_MANUAL", "amount", amount, "currency", "PLN"))));
+        Map<String, Object> payload = body("status", "PAID_MANUAL", "amount", amount, "currency", "PLN");
+        MvcResult result = postJson(owner, "/api/v1/payments/occurrences/" + id + "/settle", payload);
         assertThat(statusOf(result)).as(bodyOf(result)).isEqualTo(200);
     }
 
@@ -443,29 +411,35 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
         for (int index = 0; index < params.length; index += 2) {
             request = request.param(params[index], params[index + 1]);
         }
-        MvcResult result = mvc(request);
+        MvcResult result = perform(request);
         assertThat(statusOf(result)).as(bodyOf(result)).isEqualTo(200);
         return json(result);
     }
 
     private MvcResult read(Person owner, String path) throws Exception {
-        return mvc(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(path)
-                .with(login(owner)));
+        var request = get(path).with(login(owner));
+        return perform(request);
     }
 
-    private void correct(Person owner, String id, Map<String, Object> body) throws Exception {
-        MvcResult result = mvc(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
-                        "/api/v1/payments/occurrences/" + id)
+    private MvcResult postJson(Person owner, String path, Map<String, Object> body) throws Exception {
+        String json = MAPPER.writeValueAsString(body);
+        var request = post(path)
                 .with(login(owner))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(MAPPER.writeValueAsString(body)));
-        assertThat(statusOf(result)).as(bodyOf(result)).isEqualTo(200);
+                .content(json);
+        return perform(request);
     }
 
-    private MvcResult mvc(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request)
-            throws Exception {
-        return perform(request);
+    private void correct(Person owner, String id, Map<String, Object> body) throws Exception {
+        String json = MAPPER.writeValueAsString(body);
+        var request = put("/api/v1/payments/occurrences/" + id)
+                .with(login(owner))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json);
+        MvcResult result = perform(request);
+        assertThat(statusOf(result)).as(bodyOf(result)).isEqualTo(200);
     }
 
     private String tagOf(Person owner, String name) {
@@ -478,16 +452,44 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
 
     private static String idOfPeriod(String historyJson, String period) throws Exception {
         for (JsonNode item : MAPPER.readTree(historyJson).path("items")) {
-            if (period.equals(item.path("expectedDate").asString())) {
-                return item.path("id").asString();
+            if (period.equals(textAt(item, "expectedDate"))) {
+                return textAt(item, "id");
             }
         }
         throw new AssertionError("no occurrence of " + period);
     }
 
+    private static JsonNode at(JsonNode root, Object... path) {
+        JsonNode node = root;
+        for (Object step : path) {
+            node = step instanceof Integer index ? node.path(index) : node.path((String) step);
+        }
+        return node;
+    }
+
+    private static int intAt(JsonNode root, Object... path) {
+        return at(root, path).asInt();
+    }
+
+    private static String textAt(JsonNode root, Object... path) {
+        return at(root, path).asString();
+    }
+
+    private static boolean flagAt(JsonNode root, Object... path) {
+        return at(root, path).asBoolean();
+    }
+
+    private static BigDecimal decimalAt(JsonNode root, Object... path) {
+        return at(root, path).decimalValue();
+    }
+
+    private static boolean nullAt(JsonNode root, Object... path) {
+        return at(root, path).isNull();
+    }
+
     private static List<String> titles(JsonNode view) {
         List<String> titles = new ArrayList<>();
-        view.path("rows").forEach(row -> titles.add(row.path("title").asString()));
+        view.path("rows").forEach(row -> titles.add(textAt(row, "title")));
         return titles;
     }
 
