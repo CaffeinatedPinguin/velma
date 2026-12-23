@@ -27,6 +27,7 @@ import dev.velma.payments.PaymentMethodDraft;
 import dev.velma.payments.PaymentMethodService;
 import dev.velma.payments.PaymentMethodType;
 import dev.velma.payments.PaymentOccurrence;
+import dev.velma.payments.PaymentService;
 import dev.velma.payments.PaymentServiceCatalog;
 import dev.velma.payments.PaymentServiceDraft;
 import dev.velma.payments.PaymentServiceView;
@@ -78,6 +79,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -457,7 +459,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         Person owner = person("service-owner-" + UUID.randomUUID());
         Person other = person("service-other-" + UUID.randomUUID());
         PaymentServiceView service = paymentServiceOf(owner);
-        String path = operation.path().replace("{id}", service.service().id().toString());
+        String path = servicePath(operation, service);
         MockHttpServletRequestBuilder read = get(path).with(login(other));
 
         // when
@@ -465,11 +467,8 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
 
         // then
         assertThat(statusOf(result)).isEqualTo(404);
-        assertThat(paymentServiceCatalog()
-                        .get(owner.id(), service.service().id())
-                        .service()
-                        .title())
-                .isEqualTo(service.service().title());
+        PaymentServiceView stored = storedService(owner, service);
+        assertThat(serviceTitleOf(stored)).isEqualTo(serviceTitleOf(service));
     }
 
     private void updatePaymentService(ContractOperation operation) throws Exception {
@@ -477,7 +476,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         Person owner = person("service-owner-" + UUID.randomUUID());
         Person other = person("service-other-" + UUID.randomUUID());
         PaymentServiceView service = paymentServiceOf(owner);
-        String path = operation.path().replace("{id}", service.service().id().toString());
+        String path = servicePath(operation, service);
         String body = "{\"type\":\"BILL\",\"title\":\"renamed-" + UUID.randomUUID() + "\"}";
         MockHttpServletRequestBuilder update = request(HttpMethod.PUT, path)
                 .with(login(other))
@@ -489,12 +488,9 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         MvcResult result = perform(update);
 
         // then
-        String title = paymentServiceCatalog()
-                .get(owner.id(), service.service().id())
-                .service()
-                .title();
+        PaymentServiceView stored = storedService(owner, service);
         assertThat(statusOf(result)).isEqualTo(404);
-        assertThat(title).isEqualTo(service.service().title());
+        assertThat(serviceTitleOf(stored)).isEqualTo(serviceTitleOf(service));
     }
 
     private void deletePaymentService(ContractOperation operation) throws Exception {
@@ -502,7 +498,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         Person owner = person("service-owner-" + UUID.randomUUID());
         Person other = person("service-other-" + UUID.randomUUID());
         PaymentServiceView service = paymentServiceOf(owner);
-        String path = operation.path().replace("{id}", service.service().id().toString());
+        String path = servicePath(operation, service);
         MockHttpServletRequestBuilder deletion =
                 request(HttpMethod.DELETE, path).with(login(other)).with(csrf());
 
@@ -510,10 +506,9 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         MvcResult result = perform(deletion);
 
         // then
-        PaymentServiceView stored =
-                paymentServiceCatalog().get(owner.id(), service.service().id());
+        PaymentServiceView stored = storedService(owner, service);
         assertThat(statusOf(result)).isEqualTo(404);
-        assertThat(stored.service().id()).isEqualTo(service.service().id());
+        assertThat(serviceIdOf(stored)).isEqualTo(serviceIdOf(service));
     }
 
     private void changePaymentServiceSchedule(ContractOperation operation) throws Exception {
@@ -521,7 +516,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         Person owner = person("service-owner-" + UUID.randomUUID());
         Person other = person("service-other-" + UUID.randomUUID());
         PaymentServiceView service = paymentServiceOf(owner);
-        String path = operation.path().replace("{id}", service.service().id().toString());
+        String path = servicePath(operation, service);
         String body = "{\"startsOn\":\"2999-01-01\",\"unit\":\"WEEKS\",\"interval\":1," + "\"variant\":\"FIXED_DAY\"}";
         MockHttpServletRequestBuilder change = request(HttpMethod.POST, path)
                 .with(login(other))
@@ -533,10 +528,9 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         MvcResult result = perform(change);
 
         // then
-        PaymentServiceView stored =
-                paymentServiceCatalog().get(owner.id(), service.service().id());
+        PaymentServiceView stored = storedService(owner, service);
         assertThat(statusOf(result)).isEqualTo(404);
-        assertThat(stored.service().schedule()).isEqualTo(service.service().schedule());
+        assertThat(scheduleOf(stored)).isEqualTo(scheduleOf(service));
     }
 
     private void renewPaymentService(ContractOperation operation) throws Exception {
@@ -544,7 +538,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         Person owner = person("service-owner-" + UUID.randomUUID());
         Person other = person("service-other-" + UUID.randomUUID());
         PaymentServiceView service = paymentServiceOf(owner);
-        String path = operation.path().replace("{id}", service.service().id().toString());
+        String path = servicePath(operation, service);
         String body = "{\"type\":\"BILL\",\"title\":\"renewal\",\"schedule\":{\"anchor\":\"2999-01-01\","
                 + "\"unit\":\"MONTHS\",\"interval\":1,\"variant\":\"FIXED_DAY\"}}";
         MockHttpServletRequestBuilder renewal = request(HttpMethod.POST, path)
@@ -557,11 +551,10 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         MvcResult result = perform(renewal);
 
         // then
-        PaymentServiceView stored =
-                paymentServiceCatalog().get(owner.id(), service.service().id());
+        PaymentServiceView stored = storedService(owner, service);
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(stored.next()).isNull();
-        assertThat(stored.service().endDate()).isNull();
+        assertThat(endDateOf(stored)).isNull();
     }
 
     private void getPaymentServiceOccurrences(ContractOperation operation) throws Exception {
@@ -569,7 +562,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         Person owner = person("service-owner-" + UUID.randomUUID());
         Person other = person("service-other-" + UUID.randomUUID());
         PaymentServiceView service = paymentServiceOf(owner);
-        String path = operation.path().replace("{id}", service.service().id().toString());
+        String path = servicePath(operation, service);
         MockHttpServletRequestBuilder read = get(path).with(login(other));
 
         // when
@@ -577,7 +570,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
 
         // then
         Long generated = jdbc().sql("select count(*) from payment_occurrence where service_id = ?")
-                .param(service.service().id())
+                .param(serviceIdOf(service))
                 .query(Long.class)
                 .single();
         assertThat(statusOf(result)).isEqualTo(404);
@@ -589,7 +582,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         Person owner = person("service-owner-" + UUID.randomUUID());
         Person other = person("service-other-" + UUID.randomUUID());
         PaymentServiceView service = paymentServiceOf(owner);
-        String path = operation.path().replace("{id}", service.service().id().toString());
+        String path = servicePath(operation, service);
         MockHttpServletRequestBuilder creation = request(HttpMethod.POST, path)
                 .with(login(other))
                 .with(csrf())
@@ -601,7 +594,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
 
         // then
         Long created = jdbc().sql("select count(*) from payment_occurrence where service_id = ?")
-                .param(service.service().id())
+                .param(serviceIdOf(service))
                 .query(Long.class)
                 .single();
         assertThat(statusOf(result)).isEqualTo(404);
@@ -613,18 +606,16 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         Person owner = person("occurrence-owner-" + UUID.randomUUID());
         Person other = person("occurrence-other-" + UUID.randomUUID());
         PaymentOccurrence occurrence = oneOffPaymentOf(owner);
-        String path = operation.path().replace("{id}", occurrence.id().toString());
+        String path = occurrencePath(operation, occurrence);
 
         // when
-        MvcResult result = perform(get(path).with(login(other)));
+        var read = get(path).with(login(other));
+        MvcResult result = perform(read);
 
         // then
         assertThat(statusOf(result)).isEqualTo(404);
-        assertThat(occurrenceService()
-                        .get(owner.id(), occurrence.id())
-                        .occurrence()
-                        .id())
-                .isEqualTo(occurrence.id());
+        PaymentOccurrence stored = storedOccurrence(owner, occurrence);
+        assertThat(stored.id()).isEqualTo(occurrence.id());
     }
 
     private void correctPaymentOccurrence(ContractOperation operation) throws Exception {
@@ -632,7 +623,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         Person owner = person("occurrence-owner-" + UUID.randomUUID());
         Person other = person("occurrence-other-" + UUID.randomUUID());
         PaymentOccurrence occurrence = oneOffPaymentOf(owner);
-        String path = operation.path().replace("{id}", occurrence.id().toString());
+        String path = occurrencePath(operation, occurrence);
         MockHttpServletRequestBuilder correction = request(HttpMethod.PUT, path)
                 .with(login(other))
                 .with(csrf())
@@ -644,11 +635,8 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
 
         // then
         assertThat(statusOf(result)).isEqualTo(404);
-        assertThat(occurrenceService()
-                        .get(owner.id(), occurrence.id())
-                        .occurrence()
-                        .amount())
-                .isNull();
+        PaymentOccurrence stored = storedOccurrence(owner, occurrence);
+        assertThat(stored.amount()).isNull();
     }
 
     private void deletePaymentOccurrence(ContractOperation operation) throws Exception {
@@ -656,19 +644,16 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         Person owner = person("occurrence-owner-" + UUID.randomUUID());
         Person other = person("occurrence-other-" + UUID.randomUUID());
         PaymentOccurrence occurrence = oneOffPaymentOf(owner);
-        String path = operation.path().replace("{id}", occurrence.id().toString());
+        String path = occurrencePath(operation, occurrence);
 
         // when
-        MvcResult result =
-                perform(request(HttpMethod.DELETE, path).with(login(other)).with(csrf()));
+        var deletion = request(HttpMethod.DELETE, path).with(login(other)).with(csrf());
+        MvcResult result = perform(deletion);
 
         // then
         assertThat(statusOf(result)).isEqualTo(404);
-        assertThat(occurrenceService()
-                        .get(owner.id(), occurrence.id())
-                        .occurrence()
-                        .id())
-                .isEqualTo(occurrence.id());
+        PaymentOccurrence stored = storedOccurrence(owner, occurrence);
+        assertThat(stored.id()).isEqualTo(occurrence.id());
     }
 
     private void settlePaymentOccurrence(ContractOperation operation) throws Exception {
@@ -676,7 +661,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         Person owner = person("occurrence-owner-" + UUID.randomUUID());
         Person other = person("occurrence-other-" + UUID.randomUUID());
         PaymentOccurrence occurrence = oneOffPaymentOf(owner);
-        String path = operation.path().replace("{id}", occurrence.id().toString());
+        String path = occurrencePath(operation, occurrence);
         MockHttpServletRequestBuilder settlement = request(HttpMethod.POST, path)
                 .with(login(other))
                 .with(csrf())
@@ -688,11 +673,8 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
 
         // then
         assertThat(statusOf(result)).isEqualTo(404);
-        assertThat(occurrenceService()
-                        .get(owner.id(), occurrence.id())
-                        .occurrence()
-                        .status())
-                .isEqualTo(dev.velma.payments.domain.PaymentStatus.EXPECTED);
+        PaymentOccurrence stored = storedOccurrence(owner, occurrence);
+        assertThat(stored.status()).isEqualTo(dev.velma.payments.domain.PaymentStatus.EXPECTED);
     }
 
     private void reopenPaymentOccurrence(ContractOperation operation) throws Exception {
@@ -706,24 +688,63 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
                         occurrence.id(),
                         new SettleCommand(
                                 dev.velma.payments.domain.PaymentStatus.SKIPPED, null, null, null, null, null));
-        String path = operation.path().replace("{id}", occurrence.id().toString());
+        String path = occurrencePath(operation, occurrence);
 
         // when
-        MvcResult result =
-                perform(request(HttpMethod.POST, path).with(login(other)).with(csrf()));
+        var reopening = request(HttpMethod.POST, path).with(login(other)).with(csrf());
+        MvcResult result = perform(reopening);
 
         // then
         assertThat(statusOf(result)).isEqualTo(404);
-        assertThat(occurrenceService()
-                        .get(owner.id(), occurrence.id())
-                        .occurrence()
-                        .status())
-                .isEqualTo(dev.velma.payments.domain.PaymentStatus.SKIPPED);
+        PaymentOccurrence stored = storedOccurrence(owner, occurrence);
+        assertThat(stored.status()).isEqualTo(dev.velma.payments.domain.PaymentStatus.SKIPPED);
     }
 
     private PaymentOccurrence oneOffPaymentOf(Person owner) {
         var draft = new OccurrenceDraft("one-off-" + UUID.randomUUID(), null, null, ANCHOR, null, null);
         return occurrenceService().createOneOff(owner.id(), draft, List.of()).occurrence();
+    }
+
+    private static String servicePath(ContractOperation operation, PaymentServiceView service) {
+        UUID id = serviceIdOf(service);
+        String template = operation.path();
+        return template.replace("{id}", id.toString());
+    }
+
+    private static String occurrencePath(ContractOperation operation, PaymentOccurrence occurrence) {
+        UUID id = occurrence.id();
+        String template = operation.path();
+        return template.replace("{id}", id.toString());
+    }
+
+    private static UUID serviceIdOf(PaymentServiceView view) {
+        PaymentService service = view.service();
+        return service.id();
+    }
+
+    private static String serviceTitleOf(PaymentServiceView view) {
+        PaymentService service = view.service();
+        return service.title();
+    }
+
+    private static ScheduleRule scheduleOf(PaymentServiceView view) {
+        PaymentService service = view.service();
+        return service.schedule();
+    }
+
+    private static @Nullable LocalDate endDateOf(PaymentServiceView view) {
+        PaymentService service = view.service();
+        return service.endDate();
+    }
+
+    private PaymentServiceView storedService(Person owner, PaymentServiceView service) {
+        UUID id = serviceIdOf(service);
+        return paymentServiceCatalog().get(owner.id(), id);
+    }
+
+    private PaymentOccurrence storedOccurrence(Person owner, PaymentOccurrence occurrence) {
+        var details = occurrenceService().get(owner.id(), occurrence.id());
+        return details.occurrence();
     }
 
     private OccurrenceService occurrenceService() {

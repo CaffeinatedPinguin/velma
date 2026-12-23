@@ -96,7 +96,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         assertThat(statusOf(zero)).as(bodyOf(zero)).isEqualTo(200);
         JsonNode paid = json(zero);
         assertThat(text(paid, "status")).isEqualTo("PAID_MANUAL");
-        assertThat(paid.path("amount").decimalValue()).isEqualByComparingTo("0");
+        assertThat(decimalAt(paid, "amount")).isEqualByComparingTo("0");
         assertThat(isNull(paid, "paidAt")).isFalse();
         assertThat(text(paid, "bucket")).isEqualTo("SETTLED");
     }
@@ -110,12 +110,12 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         String paidAt = "2026-03-09T08:30:00Z";
 
         // when
-        JsonNode paid = json(settle(owner, id, body("status", "PAID_MANUAL", "amount", 12.5, "paidAt", paidAt)));
+        JsonNode paid = settled(owner, id, "status", "PAID_MANUAL", "amount", 12.5, "paidAt", paidAt);
 
         // then
         assertThat(text(paid, "currency")).isEqualTo("EUR");
-        assertThat(Instant.parse(text(paid, "paidAt"))).isEqualTo(Instant.parse(paidAt));
-        assertThat(paid.path("amount").decimalValue()).isEqualByComparingTo("12.50");
+        assertThat(instantAt(paid, "paidAt")).isEqualTo(Instant.parse(paidAt));
+        assertThat(decimalAt(paid, "amount")).isEqualByComparingTo("12.50");
     }
 
     @Test
@@ -125,16 +125,16 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         String id = occurrenceOf(owner, service(owner, "Press", "defaultAmount", 30, "currency", "PLN"), "2026-03-10");
 
         // when
-        JsonNode skipped = json(settle(owner, id, body("status", "SKIPPED")));
+        JsonNode skipped = settled(owner, id, "status", "SKIPPED");
         JsonNode reopened = json(reopen(owner, id));
 
         // then
         assertThat(text(skipped, "status")).isEqualTo("SKIPPED");
         assertThat(text(skipped, "bucket")).isEqualTo("SKIPPED");
-        assertThat(skipped.path("amount").decimalValue()).isEqualByComparingTo("30");
+        assertThat(decimalAt(skipped, "amount")).isEqualByComparingTo("30");
         assertThat(isNull(skipped, "paidAt")).isTrue();
         assertThat(text(reopened, "status")).isEqualTo("EXPECTED");
-        assertThat(reopened.path("amount").decimalValue()).isEqualByComparingTo("30");
+        assertThat(decimalAt(reopened, "amount")).isEqualByComparingTo("30");
     }
 
     @Test
@@ -150,7 +150,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
 
         // then
         assertThat(text(reopened, "status")).isEqualTo("AWAITING_INVOICE");
-        assertThat(reopened.path("amount").decimalValue()).isEqualByComparingTo("0");
+        assertThat(decimalAt(reopened, "amount")).isEqualByComparingTo("0");
         assertThat(isNull(reopened, "paidAt")).isTrue();
     }
 
@@ -172,9 +172,9 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         assertThat(statusOf(again)).isEqualTo(CONFLICT);
         assertThat(codeOf(again)).isEqualTo("OCCURRENCE_ALREADY_SETTLED");
         assertThat(codeOf(skip)).isEqualTo("OCCURRENCE_ALREADY_SETTLED");
-        JsonNode stored = json(fetch(owner, id));
+        JsonNode stored = fetched(owner, id);
         assertThat(text(stored, "status")).isEqualTo("PAID_MANUAL");
-        assertThat(stored.path("amount").decimalValue()).isEqualByComparingTo("100");
+        assertThat(decimalAt(stored, "amount")).isEqualByComparingTo("100");
     }
 
     @Test
@@ -183,13 +183,12 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         Person owner = owner();
         String serviceId = service(owner, "Electricity", "schedule", schedule("2026-03-01", "UNTIL_INVOICE"));
         String id = occurrenceOf(owner, serviceId, "2026-03-01");
-        JsonNode before = json(fetch(owner, id));
-        JsonNode serviceBefore =
-                json(perform(get(SERVICES_PATH + "/{id}", serviceId).with(login(owner))));
+        JsonNode before = fetched(owner, id);
+        JsonNode serviceBefore = fetchedService(owner, serviceId);
 
         // when
-        JsonNode dated = json(correct(owner, id, body("amount", 186.4, "currency", "PLN", "dueDate", "2026-03-20")));
-        JsonNode undated = json(correct(owner, id, body("amount", 186.4, "currency", "PLN")));
+        JsonNode dated = corrected(owner, id, "amount", 186.4, "currency", "PLN", "dueDate", "2026-03-20");
+        JsonNode undated = corrected(owner, id, "amount", 186.4, "currency", "PLN");
 
         // then
         assertThat(text(before, "status")).isEqualTo("AWAITING_INVOICE");
@@ -200,8 +199,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         assertThat(text(undated, "id")).isEqualTo(id);
         assertThat(text(undated, "status")).isEqualTo("AWAITING_INVOICE");
         assertThat(isNull(undated, "dueDate")).isTrue();
-        JsonNode serviceAfter =
-                json(perform(get(SERVICES_PATH + "/{id}", serviceId).with(login(owner))));
+        JsonNode serviceAfter = fetchedService(owner, serviceId);
         assertThat(serviceAfter.path("schedule")).isEqualTo(serviceBefore.path("schedule"));
         assertThat(rowCount(serviceId)).isEqualTo(1);
     }
@@ -212,20 +210,18 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         Person owner = owner();
         String serviceId = service(owner, "Internet");
         String id = occurrenceOf(owner, serviceId, "2026-02-10");
-        JsonNode serviceBefore =
-                json(perform(get(SERVICES_PATH + "/{id}", serviceId).with(login(owner))));
+        JsonNode serviceBefore = fetchedService(owner, serviceId);
 
         // when
-        JsonNode corrected = json(correct(owner, id, body("amount", 89, "currency", "PLN", "dueDate", "2026-03-30")));
+        JsonNode corrected = corrected(owner, id, "amount", 89, "currency", "PLN", "dueDate", "2026-03-30");
         JsonNode generated = json(history(owner, serviceId));
 
         // then
         assertThat(text(corrected, "expectedDate")).isEqualTo("2026-02-10");
         assertThat(text(corrected, "dueDate")).isEqualTo("2026-03-30");
-        assertThat(corrected.path("overdue").asBoolean()).isFalse();
+        assertThat(flagAt(corrected, "overdue")).isFalse();
         assertThat(generated.path("items")).hasSize(3);
-        JsonNode serviceAfter =
-                json(perform(get(SERVICES_PATH + "/{id}", serviceId).with(login(owner))));
+        JsonNode serviceAfter = fetchedService(owner, serviceId);
         assertThat(serviceAfter.path("schedule")).isEqualTo(serviceBefore.path("schedule"));
     }
 
@@ -238,13 +234,13 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
 
         // when
         MvcResult cleared = correct(owner, id, body("currency", "PLN"));
-        JsonNode corrected = json(correct(owner, id, body("amount", 120, "currency", "PLN", "dueDate", "2026-03-12")));
+        JsonNode corrected = corrected(owner, id, "amount", 120, "currency", "PLN", "dueDate", "2026-03-12");
         MvcResult invalid = correct(owner, id, body("amount", 1.234, "currency", "PLN"));
 
         // then
         assertThat(codeOf(cleared)).isEqualTo("OCCURRENCE_AMOUNT_REQUIRED");
         assertThat(text(corrected, "status")).isEqualTo("PAID_MANUAL");
-        assertThat(corrected.path("amount").decimalValue()).isEqualByComparingTo("120");
+        assertThat(decimalAt(corrected, "amount")).isEqualByComparingTo("120");
         assertThat(text(corrected, "dueDate")).isEqualTo("2026-03-12");
         assertThat(isNull(corrected, "note")).isTrue();
         assertThat(statusOf(invalid)).isEqualTo(BAD_REQUEST);
@@ -257,21 +253,21 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         String serviceId = service(owner, "Phone");
         String late = occurrenceOf(owner, serviceId, "2026-02-10");
         String today = occurrenceOf(owner, serviceId, "2026-03-10");
-        String waiting = occurrenceOf(
-                owner, service(owner, "Gas", "schedule", schedule("2026-01-01", "UNTIL_INVOICE")), "2026-01-01");
+        String gas = service(owner, "Gas", "schedule", schedule("2026-01-01", "UNTIL_INVOICE"));
+        String waiting = occurrenceOf(owner, gas, "2026-01-01");
 
         // when
-        JsonNode overdue = json(fetch(owner, late));
-        JsonNode due = json(fetch(owner, today));
-        JsonNode invoice = json(fetch(owner, waiting));
+        JsonNode overdue = fetched(owner, late);
+        JsonNode due = fetched(owner, today);
+        JsonNode invoice = fetched(owner, waiting);
 
         // then
-        assertThat(overdue.path("overdue").asBoolean()).isTrue();
+        assertThat(flagAt(overdue, "overdue")).isTrue();
         assertThat(text(overdue, "bucket")).isEqualTo("OVERDUE");
         assertThat(text(overdue, "dashboardMonth")).isEqualTo("2026-02");
-        assertThat(due.path("overdue").asBoolean()).isFalse();
+        assertThat(flagAt(due, "overdue")).isFalse();
         assertThat(text(due, "bucket")).isEqualTo("DUE");
-        assertThat(invoice.path("overdue").asBoolean()).isFalse();
+        assertThat(flagAt(invoice, "overdue")).isFalse();
         assertThat(text(invoice, "bucket")).isEqualTo("AWAITING_INVOICE");
         assertThat(text(invoice, "dashboardMonth")).isEqualTo("2026-01");
     }
@@ -299,14 +295,12 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
                 List.of(home));
 
         // when
-        MvcResult created = perform(post(OCCURRENCES_PATH)
-                .with(login(owner))
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(MAPPER.writeValueAsString(request)));
+        MvcResult created = postJson(owner, OCCURRENCES_PATH, request);
         JsonNode oneOff = json(created);
         String id = text(oneOff, "id");
-        MvcResult scheduled = remove(owner, occurrenceOf(owner, service(owner, "Rent"), "2026-03-10"));
+        String rent = service(owner, "Rent");
+        String rentPeriod = occurrenceOf(owner, rent, "2026-03-10");
+        MvcResult scheduled = remove(owner, rentPeriod);
         MvcResult removed = remove(owner, id);
 
         // then
@@ -318,13 +312,13 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         assertThat(text(oneOff, "note")).isEqualTo("once");
         assertThat(isNull(oneOff, "service")).isTrue();
         assertThat(isNull(oneOff, "provider")).isTrue();
-        assertThat(text(oneOff.path("tags").get(0), "name")).isEqualTo("Home");
-        assertThat(text(oneOff.path("suggestedMethod"), "name")).isEqualTo("Cash");
+        assertThat(textAt(oneOff, "tags", 0, "name")).isEqualTo("Home");
+        assertThat(textAt(oneOff, "suggestedMethod", "name")).isEqualTo("Cash");
         assertThat(text(oneOff, "dashboardMonth")).isEqualTo("2026-03");
         assertThat(statusOf(scheduled)).isEqualTo(CONFLICT);
         assertThat(codeOf(scheduled)).isEqualTo("OCCURRENCE_NOT_ONE_OFF");
         assertThat(statusOf(removed)).isEqualTo(204);
-        assertThat(statusOf(fetch(owner, id))).isEqualTo(NOT_FOUND);
+        assertThat(fetchedStatus(owner, id)).isEqualTo(NOT_FOUND);
         assertThat(count("payment_occurrence_tag", "occurrence_id", id)).isZero();
     }
 
@@ -334,21 +328,9 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         Person owner = owner();
 
         // when
-        JsonNode oneOff = json(perform(post(OCCURRENCES_PATH)
-                .with(login(owner))
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(MAPPER.writeValueAsString(body("title", "Unknown bill")))));
-        MvcResult noCurrency = perform(post(OCCURRENCES_PATH)
-                .with(login(owner))
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(MAPPER.writeValueAsString(body("title", "Bill", "amount", 10))));
-        MvcResult blank = perform(post(OCCURRENCES_PATH)
-                .with(login(owner))
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(MAPPER.writeValueAsString(body("title", "   "))));
+        JsonNode oneOff = createdOneOff(owner, "title", "Unknown bill");
+        MvcResult noCurrency = createOneOff(owner, body("title", "Bill", "amount", 10));
+        MvcResult blank = createOneOff(owner, body("title", "   "));
 
         // then
         assertThat(text(oneOff, "status")).isEqualTo("AWAITING_INVOICE");
@@ -368,12 +350,8 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         history(owner, serviceId);
 
         // when
-        MvcResult created = perform(post(SERVICES_PATH + "/{id}/occurrences", serviceId)
-                .with(login(owner))
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                        MAPPER.writeValueAsString(body("title", "Meter swap", "amount", 40, "dueDate", "2026-03-18"))));
+        MvcResult created =
+                addToService(owner, serviceId, body("title", "Meter swap", "amount", 40, "dueDate", "2026-03-18"));
         JsonNode additional = json(created);
         JsonNode generated = json(history(owner, serviceId));
 
@@ -382,10 +360,11 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         assertThat(text(additional, "origin")).isEqualTo("ADDITIONAL");
         assertThat(text(additional, "currency")).isEqualTo("EUR");
         assertThat(isNull(additional, "expectedDate")).isTrue();
-        assertThat(text(additional.path("service"), "id")).isEqualTo(serviceId);
-        assertThat(text(additional.path("tags").get(0), "name")).isEqualTo("Home");
+        assertThat(textAt(additional, "service", "id")).isEqualTo(serviceId);
+        assertThat(textAt(additional, "tags", 0, "name")).isEqualTo("Home");
         assertThat(generated.path("items")).hasSize(4);
-        assertThat(count("payment_occurrence_tag", "occurrence_id", text(additional, "id")))
+        String additionalId = text(additional, "id");
+        assertThat(count("payment_occurrence_tag", "occurrence_id", additionalId))
                 .isZero();
     }
 
@@ -427,19 +406,19 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         // then
         JsonNode details = json(result);
         assertThat(text(details, "title")).isEqualTo("Rent");
-        assertThat(text(details.path("service"), "title")).isEqualTo("Rent");
+        assertThat(textAt(details, "service", "title")).isEqualTo("Rent");
         assertThat(text(details, "serviceSettleMode")).isEqualTo("AUTO");
-        assertThat(text(details.path("provider"), "recipient")).isEqualTo("Example Co-op");
-        assertThat(text(details.path("provider"), "accountNumber")).isEqualTo("PL00 0000");
-        assertThat(text(details.path("provider"), "transferTitle")).isEqualTo("Rent 03");
-        assertThat(text(details.path("provider"), "url")).isEqualTo("https://provider.example.com");
-        assertThat(text(details.path("suggestedMethod"), "name")).isEqualTo("Main card");
+        assertThat(textAt(details, "provider", "recipient")).isEqualTo("Example Co-op");
+        assertThat(textAt(details, "provider", "accountNumber")).isEqualTo("PL00 0000");
+        assertThat(textAt(details, "provider", "transferTitle")).isEqualTo("Rent 03");
+        assertThat(textAt(details, "provider", "url")).isEqualTo("https://provider.example.com");
+        assertThat(textAt(details, "suggestedMethod", "name")).isEqualTo("Main card");
         assertThat(isNull(details, "chosenMethod")).isTrue();
-        assertThat(text(details.path("tags").get(0), "name")).isEqualTo("Home");
+        assertThat(textAt(details, "tags", 0, "name")).isEqualTo("Home");
         assertThat(text(details, "bucket")).isEqualTo("DUE");
         assertThat(text(details, "dashboardMonth")).isEqualTo("2026-03");
-        assertThat(details.path("overdue").asBoolean()).isFalse();
-        assertThat(details.path("amount").decimalValue()).isEqualByComparingTo("2450");
+        assertThat(flagAt(details, "overdue")).isFalse();
+        assertThat(decimalAt(details, "amount")).isEqualByComparingTo("2450");
     }
 
     @Test
@@ -449,16 +428,12 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         UUID method = method(owner, "Card");
         UUID first = tag(owner, "First");
         String small = service(owner, "Small", "tagIds", List.of(first), "defaultMethodId", method);
-        String large = service(
-                owner,
-                "Large",
-                "tagIds",
-                List.of(first, tag(owner, "Second"), tag(owner, "Third")),
-                "defaultMethodId",
-                method);
+        UUID second = tag(owner, "Second");
+        UUID third = tag(owner, "Third");
+        String large = service(owner, "Large", "tagIds", List.of(first, second, third), "defaultMethodId", method);
         String smallId = occurrenceOf(owner, small, "2026-03-10");
         String largeId = occurrenceOf(owner, large, "2026-03-10");
-        settle(owner, largeId, withMethod(body("status", "PAID_MANUAL", "amount", 1, "currency", "PLN"), method));
+        payWithMethod(owner, largeId, 1, method);
         QueryCountingDataSource counting = (QueryCountingDataSource) bean(DataSource.class);
 
         // when
@@ -482,29 +457,21 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         String serviceId = service(owner, "Phone", "defaultMethodId", byDefault);
         history(owner, serviceId);
         String additional = text(
-                json(perform(post(SERVICES_PATH + "/{id}/occurrences", serviceId)
-                        .with(login(owner))
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(MAPPER.writeValueAsString(
-                                body("title", "Extra", "methodId", chosen, "dueDate", "2026-03-20"))))),
-                "id");
+                addedToService(owner, serviceId, "title", "Extra", "methodId", chosen, "dueDate", "2026-03-20"), "id");
         String scheduled = occurrenceOf(owner, serviceId, "2026-03-10");
 
         // when
-        JsonNode extra = json(fetch(owner, additional));
-        JsonNode regular = json(fetch(owner, scheduled));
-        JsonNode paidExtra =
-                json(settle(owner, additional, body("status", "PAID_MANUAL", "amount", 5, "currency", "PLN")));
-        JsonNode paidRegular =
-                json(settle(owner, scheduled, body("status", "PAID_MANUAL", "amount", 5, "currency", "PLN")));
+        JsonNode extra = fetched(owner, additional);
+        JsonNode regular = fetched(owner, scheduled);
+        JsonNode paidExtra = settled(owner, additional, "status", "PAID_MANUAL", "amount", 5, "currency", "PLN");
+        JsonNode paidRegular = settled(owner, scheduled, "status", "PAID_MANUAL", "amount", 5, "currency", "PLN");
 
         // then
-        assertThat(text(extra.path("suggestedMethod"), "name")).isEqualTo("Chosen");
-        assertThat(text(extra.path("chosenMethod"), "name")).isEqualTo("Chosen");
-        assertThat(text(regular.path("suggestedMethod"), "name")).isEqualTo("Default");
-        assertThat(text(paidExtra.path("settledMethod"), "name")).isEqualTo("Chosen");
-        assertThat(text(paidRegular.path("settledMethod"), "name")).isEqualTo("Default");
+        assertThat(textAt(extra, "suggestedMethod", "name")).isEqualTo("Chosen");
+        assertThat(textAt(extra, "chosenMethod", "name")).isEqualTo("Chosen");
+        assertThat(textAt(regular, "suggestedMethod", "name")).isEqualTo("Default");
+        assertThat(textAt(paidExtra, "settledMethod", "name")).isEqualTo("Chosen");
+        assertThat(textAt(paidRegular, "settledMethod", "name")).isEqualTo("Default");
     }
 
     @Test
@@ -525,14 +492,15 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         // when
         MvcResult retiredResult = settle(owner, id, withMethod(paid, retired));
         MvcResult foreignResult = settle(owner, id, withMethod(paid, foreign));
-        JsonNode settled = json(settle(owner, id, withMethod(paid, mine)));
+        MvcResult settledResult = settle(owner, id, withMethod(paid, mine));
+        JsonNode settled = json(settledResult);
 
         // then
         assertThat(statusOf(retiredResult)).isEqualTo(BAD_REQUEST);
         assertThat(codeOf(retiredResult)).isEqualTo("PAYMENT_METHOD_RETIRED");
         assertThat(statusOf(foreignResult)).isEqualTo(NOT_FOUND);
         assertThat(codeOf(foreignResult)).isEqualTo("PAYMENT_METHOD_NOT_FOUND");
-        assertThat(text(settled.path("settledMethod"), "name")).isEqualTo("Mine");
+        assertThat(textAt(settled, "settledMethod", "name")).isEqualTo("Mine");
     }
 
     @Test
@@ -553,17 +521,17 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         MvcResult secondAfterReopen = settle(owner, second, paid);
 
         // then
-        assertThat(text(settled.path("settledMethod"), "name")).isEqualTo("Virtual");
-        assertThat(retired.path("retired").asBoolean()).isTrue();
-        assertThat(retired.path("identityLocked").asBoolean()).isTrue();
+        assertThat(textAt(settled, "settledMethod", "name")).isEqualTo("Virtual");
+        assertThat(flagAt(retired, "retired")).isTrue();
+        assertThat(flagAt(retired, "identityLocked")).isTrue();
         assertThat(isNull(retired, "usedAt")).isFalse();
-        assertThat(Instant.parse(text(retired, "usedAt"))).isEqualTo(Instant.parse(text(settled, "paidAt")));
+        assertThat(instantAt(retired, "usedAt")).isEqualTo(instantAt(settled, "paidAt"));
         assertThat(statusOf(secondTry)).isEqualTo(CONFLICT);
         assertThat(codeOf(secondTry)).isEqualTo("PAYMENT_METHOD_SINGLE_USE_SPENT");
         assertThat(text(reopened, "status")).isEqualTo("EXPECTED");
         assertThat(isNull(reopened, "settledMethod")).isTrue();
-        assertThat(restored.path("retired").asBoolean()).isFalse();
-        assertThat(restored.path("identityLocked").asBoolean()).isFalse();
+        assertThat(flagAt(restored, "retired")).isFalse();
+        assertThat(flagAt(restored, "identityLocked")).isFalse();
         assertThat(isNull(restored, "usedAt")).isTrue();
         assertThat(statusOf(secondAfterReopen)).isEqualTo(200);
     }
@@ -574,15 +542,15 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         Person owner = owner();
         UUID card = singleUseCard(owner);
         String id = oneOff(owner, "Once");
-        settle(owner, id, withMethod(body("status", "PAID_MANUAL", "amount", 5, "currency", "PLN"), card));
-        perform(delete(METHODS_PATH + "/{id}", card).with(login(owner)).with(csrf()));
+        payWithMethod(owner, id, 5, card);
+        deleteMethod(owner, card);
 
         // when
         reopen(owner, id);
 
         // then
         JsonNode method = json(getMethod(owner, card));
-        assertThat(method.path("retired").asBoolean()).isTrue();
+        assertThat(flagAt(method, "retired")).isTrue();
         assertThat(retiredByUse(card)).isFalse();
     }
 
@@ -590,14 +558,12 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
     void aMethodUsedInASettlementKeepsItsCardIdentityButNotItsName() throws Exception {
         // given
         Person owner = owner();
-        String methodId = text(json(createMethod(owner, card("Main", "4242", 2030, 5))), "id");
-        assertThat(flag(json(getMethod(owner, UUID.fromString(methodId))), "identityLocked"))
-                .isFalse();
+        String methodId = createdMethodId(owner, card("Main", "4242", 2030, 5));
+        UUID methodUuid = UUID.fromString(methodId);
+        JsonNode before = json(getMethod(owner, methodUuid));
+        assertThat(flag(before, "identityLocked")).isFalse();
         String id = oneOff(owner, "Pay");
-        settle(
-                owner,
-                id,
-                withMethod(body("status", "PAID_MANUAL", "amount", 5, "currency", "PLN"), UUID.fromString(methodId)));
+        payWithMethod(owner, id, 5, methodUuid);
 
         // when
         MvcResult digits = updateMethod(owner, methodId, card("Main", "1111", 2030, 5));
@@ -609,7 +575,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         single.put("singleUse", true);
         MvcResult singleUse = updateMethod(owner, methodId, single);
         MvcResult renamed = updateMethod(owner, methodId, card("Renamed", "4242", 2030, 5));
-        JsonNode locked = json(getMethod(owner, UUID.fromString(methodId)));
+        JsonNode locked = json(getMethod(owner, methodUuid));
         reopen(owner, id);
         MvcResult afterReopen = updateMethod(owner, methodId, card("Renamed", "1111", 2031, 6));
 
@@ -623,7 +589,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         assertThat(pointerOf(otherType)).isEqualTo("/type");
         assertThat(pointerOf(singleUse)).isEqualTo("/singleUse");
         assertThat(statusOf(renamed)).as(bodyOf(renamed)).isEqualTo(200);
-        assertThat(text(json(renamed), "name")).isEqualTo("Renamed");
+        assertThat(fieldOf(renamed, "name")).isEqualTo("Renamed");
         assertThat(flag(locked, "identityLocked")).isTrue();
         assertThat(statusOf(afterReopen))
                 .as("the history is gone with the reopening")
@@ -635,29 +601,24 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         // given
         Person owner = owner();
         UUID chosen = method(owner, "Chosen");
-        MvcResult created = perform(post(OCCURRENCES_PATH)
-                .with(login(owner))
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(MAPPER.writeValueAsString(body("title", "Bill", "methodId", chosen))));
-        String id = text(json(created), "id");
+        MvcResult created = createOneOff(owner, body("title", "Bill", "methodId", chosen));
+        String id = fieldOf(created, "id");
         UUID unused = method(owner, "Unused");
 
         // when
-        MvcResult retired = perform(
-                delete(METHODS_PATH + "/{id}", chosen).with(login(owner)).with(csrf()));
-        MvcResult removed = perform(
-                delete(METHODS_PATH + "/{id}", unused).with(login(owner)).with(csrf()));
+        MvcResult retired = deleteMethod(owner, chosen);
+        MvcResult removed = deleteMethod(owner, unused);
 
         // then
         assertThat(statusOf(retired)).isEqualTo(204);
         assertThat(statusOf(removed)).isEqualTo(204);
         JsonNode method = json(getMethod(owner, chosen));
-        assertThat(method.path("retired").asBoolean()).isTrue();
-        assertThat(statusOf(getMethod(owner, unused))).isEqualTo(NOT_FOUND);
-        JsonNode details = json(fetch(owner, id));
-        assertThat(text(details.path("chosenMethod"), "name")).isEqualTo("Chosen");
-        assertThat(details.path("chosenMethod").path("retired").asBoolean()).isTrue();
+        assertThat(flagAt(method, "retired")).isTrue();
+        MvcResult unusedAfter = getMethod(owner, unused);
+        assertThat(statusOf(unusedAfter)).isEqualTo(NOT_FOUND);
+        JsonNode details = fetched(owner, id);
+        assertThat(textAt(details, "chosenMethod", "name")).isEqualTo("Chosen");
+        assertThat(flagAt(details, "chosenMethod", "retired")).isTrue();
     }
 
     @Test
@@ -666,17 +627,16 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         Person owner = owner();
         UUID used = method(owner, "Used");
         String id = oneOff(owner, "Paid");
-        settle(owner, id, withMethod(body("status", "PAID_MANUAL", "amount", 5, "currency", "PLN"), used));
+        payWithMethod(owner, id, 5, used);
 
         // when
-        MvcResult deleted =
-                perform(delete(METHODS_PATH + "/{id}", used).with(login(owner)).with(csrf()));
+        MvcResult deleted = deleteMethod(owner, used);
 
         // then
         assertThat(statusOf(deleted)).isEqualTo(204);
-        JsonNode details = json(fetch(owner, id));
-        assertThat(text(details.path("settledMethod"), "name")).isEqualTo("Used");
-        assertThat(details.path("settledMethod").path("retired").asBoolean()).isTrue();
+        JsonNode details = fetched(owner, id);
+        assertThat(textAt(details, "settledMethod", "name")).isEqualTo("Used");
+        assertThat(flagAt(details, "settledMethod", "retired")).isTrue();
     }
 
     @Test
@@ -686,19 +646,19 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         QueryCountingDataSource counting = (QueryCountingDataSource) bean(DataSource.class);
         createMethod(owner, card("One", "1111", 2030, 5));
         counting.reset();
-        perform(get(METHODS_PATH).with(login(owner)));
+        listMethods(owner);
         int one = counting.selectCount();
         for (int index = 0; index < MANY; index++) {
-            UUID used = UUID.fromString(text(json(createMethod(owner, card("Card " + index, "2222", 2030, 5))), "id"));
-            settle(
-                    owner,
-                    oneOff(owner, "Pay " + index),
-                    withMethod(body("status", "PAID_MANUAL", "amount", 5, "currency", "PLN"), used));
+            Map<String, Object> cardBody = card("Card " + index, "2222", 2030, 5);
+            String usedId = createdMethodId(owner, cardBody);
+            UUID used = UUID.fromString(usedId);
+            String payment = oneOff(owner, "Pay " + index);
+            payWithMethod(owner, payment, 5, used);
         }
         counting.reset();
 
         // when
-        JsonNode page = json(perform(get(METHODS_PATH).with(login(owner))));
+        JsonNode page = json(listMethods(owner));
         int many = counting.selectCount();
 
         // then
@@ -718,13 +678,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         history(owner, auto);
         history(owner, manual);
         history(owner, waiting);
-        String tomorrow = text(
-                json(perform(post(SERVICES_PATH + "/{id}/occurrences", auto)
-                        .with(login(owner))
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(MAPPER.writeValueAsString(body("title", "Later", "dueDate", "2026-03-11"))))),
-                "id");
+        String tomorrow = text(addedToService(owner, auto, "title", "Later", "dueDate", "2026-03-11"), "id");
 
         // when
         AutoSettleResult result = bean(OccurrenceService.class).autoSettle(owner.id());
@@ -736,20 +690,21 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
                 .isEqualTo(3);
         assertThat(result.more()).isFalse();
         assertThat(second.settled()).isZero();
-        JsonNode today = json(fetch(owner, occurrenceOf(owner, auto, "2026-03-10")));
+        String autoToday = occurrenceOf(owner, auto, "2026-03-10");
+        JsonNode today = fetched(owner, autoToday);
         assertThat(text(today, "status")).isEqualTo("AUTO_SETTLED");
         assertThat(isNull(today, "amount"))
                 .as("an unknown amount stays unknown")
                 .isTrue();
-        assertThat(text(today.path("settledMethod"), "name")).isEqualTo("Auto card");
+        assertThat(textAt(today, "settledMethod", "name")).isEqualTo("Auto card");
         var zone = bean(ProfileService.class).effectiveZone(owner.id());
-        assertThat(Instant.parse(text(today, "paidAt")))
-                .isEqualTo(LocalDate.of(2026, 3, 10).atStartOfDay(zone).toInstant());
-        assertThat(text(json(fetch(owner, tomorrow)), "status")).isEqualTo("EXPECTED");
-        assertThat(text(json(fetch(owner, occurrenceOf(owner, manual, "2026-03-10"))), "status"))
-                .isEqualTo("EXPECTED");
-        assertThat(text(json(fetch(owner, occurrenceOf(owner, waiting, "2026-03-01"))), "status"))
-                .isEqualTo("AWAITING_INVOICE");
+        Instant dueStart = LocalDate.of(2026, 3, 10).atStartOfDay(zone).toInstant();
+        assertThat(instantAt(today, "paidAt")).isEqualTo(dueStart);
+        assertThat(fetchedField(owner, tomorrow, "status")).isEqualTo("EXPECTED");
+        String manualToday = occurrenceOf(owner, manual, "2026-03-10");
+        String waitingFirst = occurrenceOf(owner, waiting, "2026-03-01");
+        assertThat(fetchedField(owner, manualToday, "status")).isEqualTo("EXPECTED");
+        assertThat(fetchedField(owner, waitingFirst, "status")).isEqualTo("AWAITING_INVOICE");
     }
 
     @Test
@@ -768,7 +723,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         assertThat(statusOf(manual)).isEqualTo(CONFLICT);
         assertThat(codeOf(manual)).isEqualTo("OCCURRENCE_ALREADY_SETTLED");
         assertThat(text(reopened, "status")).isEqualTo("EXPECTED");
-        assertThat(reopened.path("amount").decimalValue()).isEqualByComparingTo("89");
+        assertThat(decimalAt(reopened, "amount")).isEqualByComparingTo("89");
     }
 
     @Test
@@ -796,26 +751,21 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         UUID shared = tag(owner, "Shared");
         UUID alone = tag(owner, "Alone");
         service(owner, "Rent", "tagIds", List.of(shared));
-        perform(post(OCCURRENCES_PATH)
-                .with(login(owner))
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(MAPPER.writeValueAsString(body("title", "Once", "tagIds", List.of(shared, alone)))));
+        List<UUID> both = List.of(shared, alone);
+        createOneOff(owner, body("title", "Once", "tagIds", both));
         QueryCountingDataSource counting = (QueryCountingDataSource) bean(DataSource.class);
 
         // when
         counting.reset();
-        JsonNode tags = json(perform(get(TAGS_PATH).with(login(owner))));
+        JsonNode tags = listTags(owner);
         int queries = counting.selectCount();
         tag(owner, "Another");
         counting.reset();
-        perform(get(TAGS_PATH).with(login(owner)));
+        listTags(owner);
 
         // then
         Map<String, Integer> usage = new LinkedHashMap<>();
-        tags.path("items")
-                .forEach(item ->
-                        usage.put(text(item, "name"), item.path("usageCount").asInt()));
+        tags.path("items").forEach(item -> usage.put(text(item, "name"), intAt(item, "usageCount")));
         assertThat(usage).containsEntry("Shared", 2).containsEntry("Alone", 1);
         assertThat(counting.selectCount()).isEqualTo(queries);
     }
@@ -836,26 +786,21 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         results.add(fetch(other, id));
         results.add(settle(other, id, paid));
         results.add(reopen(other, id));
-        results.add(correct(other, id, body("amount", 1, "currency", "PLN")));
+        Map<String, Object> correction = body("amount", 1, "currency", "PLN");
+        results.add(correct(other, id, correction));
         results.add(remove(other, oneOff));
-        results.add(perform(post(SERVICES_PATH + "/{id}/occurrences", serviceId)
-                .with(login(other))
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(MAPPER.writeValueAsString(body("title", "Extra")))));
-        MvcResult foreignTagResult = perform(post(OCCURRENCES_PATH)
-                .with(login(owner))
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(MAPPER.writeValueAsString(body("title", "Tagged", "tagIds", List.of(foreignTag)))));
+        Map<String, Object> extra = body("title", "Extra");
+        results.add(addToService(other, serviceId, extra));
+        List<UUID> foreignTags = List.of(foreignTag);
+        MvcResult foreignTagResult = createOneOff(owner, body("title", "Tagged", "tagIds", foreignTags));
 
         // then
         for (MvcResult result : results) {
             assertThat(statusOf(result)).isEqualTo(NOT_FOUND);
         }
         assertThat(statusOf(foreignTagResult)).isEqualTo(NOT_FOUND);
-        assertThat(text(json(fetch(owner, id)), "status")).isEqualTo("EXPECTED");
-        assertThat(statusOf(fetch(owner, oneOff))).isEqualTo(200);
+        assertThat(fetchedField(owner, id, "status")).isEqualTo("EXPECTED");
+        assertThat(fetchedStatus(owner, oneOff)).isEqualTo(200);
         assertThat(rowCount(serviceId)).isEqualTo(3);
     }
 
@@ -892,24 +837,22 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         for (int index = 0; index < fields.length; index += 2) {
             body.put((String) fields[index], fields[index + 1]);
         }
-        MvcResult result = perform(post(SERVICES_PATH)
-                .with(login(owner))
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(MAPPER.writeValueAsString(body)));
+        MvcResult result = postJson(owner, SERVICES_PATH, body);
         assertThat(statusOf(result)).as(bodyOf(result)).isEqualTo(201);
-        return text(json(result), "id");
+        return fieldOf(result, "id");
     }
 
     private MvcResult history(Person owner, String serviceId) throws Exception {
-        return perform(get(SERVICES_PATH + "/{id}/occurrences", serviceId)
+        var request = get(SERVICES_PATH + "/{id}/occurrences", serviceId)
                 .param("size", "50")
-                .with(login(owner)));
+                .with(login(owner));
+        return perform(request);
     }
 
     /** The id of the occurrence of the period; the history read generates the periods that have come. */
     private String occurrenceOf(Person owner, String serviceId, String period) throws Exception {
-        for (JsonNode item : json(history(owner, serviceId)).path("items")) {
+        JsonNode page = json(history(owner, serviceId));
+        for (JsonNode item : page.path("items")) {
             if (period.equals(text(item, "expectedDate"))) {
                 return text(item, "id");
             }
@@ -918,61 +861,143 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
     }
 
     private String oneOff(Person owner, String title) throws Exception {
-        MvcResult result = perform(post(OCCURRENCES_PATH)
-                .with(login(owner))
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(MAPPER.writeValueAsString(body("title", title, "dueDate", "2026-03-20"))));
+        Map<String, Object> body = body("title", title, "dueDate", "2026-03-20");
+        MvcResult result = postJson(owner, OCCURRENCES_PATH, body);
         assertThat(statusOf(result)).as(bodyOf(result)).isEqualTo(201);
-        return text(json(result), "id");
+        return fieldOf(result, "id");
     }
 
     private MvcResult fetch(Person owner, String id) throws Exception {
-        return perform(get(OCCURRENCE_PATH, id).with(login(owner)));
+        var request = get(OCCURRENCE_PATH, id).with(login(owner));
+        return perform(request);
+    }
+
+    private JsonNode fetched(Person owner, String id) throws Exception {
+        MvcResult result = fetch(owner, id);
+        return json(result);
+    }
+
+    private String fetchedField(Person owner, String id, String field) throws Exception {
+        JsonNode occurrence = fetched(owner, id);
+        return text(occurrence, field);
+    }
+
+    private int fetchedStatus(Person owner, String id) throws Exception {
+        MvcResult result = fetch(owner, id);
+        return statusOf(result);
     }
 
     private MvcResult settle(Person owner, String id, Map<String, Object> body) throws Exception {
-        return perform(post(OCCURRENCE_PATH + "/settle", id)
-                .with(login(owner))
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(MAPPER.writeValueAsString(body)));
+        return postJson(owner, OCCURRENCE_PATH.replace("{id}", id) + "/settle", body);
+    }
+
+    /** The answer of settling with the given pairs as the body. */
+    private JsonNode settled(Person owner, String id, Object... pairs) throws Exception {
+        Map<String, Object> body = body(pairs);
+        MvcResult result = settle(owner, id, body);
+        return json(result);
+    }
+
+    /** Settles as paid with the method: the amount is the given one and the currency is PLN. */
+    private MvcResult payWithMethod(Person owner, String id, int amount, UUID method) throws Exception {
+        Map<String, Object> paid = body("status", "PAID_MANUAL", "amount", amount, "currency", "PLN");
+        return settle(owner, id, withMethod(paid, method));
     }
 
     private MvcResult reopen(Person owner, String id) throws Exception {
-        return perform(post(OCCURRENCE_PATH + "/reopen", id).with(login(owner)).with(csrf()));
+        var request = post(OCCURRENCE_PATH + "/reopen", id).with(login(owner)).with(csrf());
+        return perform(request);
     }
 
     private MvcResult correct(Person owner, String id, Map<String, Object> body) throws Exception {
-        return perform(put(OCCURRENCE_PATH, id)
-                .with(login(owner))
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(MAPPER.writeValueAsString(body)));
+        return putJson(owner, OCCURRENCE_PATH.replace("{id}", id), body);
+    }
+
+    /** The answer of correcting with the given pairs as the body. */
+    private JsonNode corrected(Person owner, String id, Object... pairs) throws Exception {
+        Map<String, Object> body = body(pairs);
+        MvcResult result = correct(owner, id, body);
+        return json(result);
     }
 
     private MvcResult remove(Person owner, String id) throws Exception {
-        return perform(delete(OCCURRENCE_PATH, id).with(login(owner)).with(csrf()));
+        var request = delete(OCCURRENCE_PATH, id).with(login(owner)).with(csrf());
+        return perform(request);
     }
 
     private MvcResult getMethod(Person owner, UUID id) throws Exception {
-        return perform(get(METHODS_PATH + "/{id}", id).with(login(owner)));
+        var request = get(METHODS_PATH + "/{id}", id).with(login(owner));
+        return perform(request);
+    }
+
+    private MvcResult deleteMethod(Person owner, UUID id) throws Exception {
+        var request = delete(METHODS_PATH + "/{id}", id).with(login(owner)).with(csrf());
+        return perform(request);
+    }
+
+    private MvcResult listMethods(Person owner) throws Exception {
+        var request = get(METHODS_PATH).with(login(owner));
+        return perform(request);
+    }
+
+    private JsonNode listTags(Person owner) throws Exception {
+        var request = get(TAGS_PATH).with(login(owner));
+        MvcResult result = perform(request);
+        return json(result);
+    }
+
+    private JsonNode fetchedService(Person owner, String serviceId) throws Exception {
+        var request = get(SERVICES_PATH + "/{id}", serviceId).with(login(owner));
+        MvcResult result = perform(request);
+        return json(result);
+    }
+
+    private MvcResult addToService(Person owner, String serviceId, Map<String, Object> body) throws Exception {
+        return postJson(owner, SERVICES_PATH + "/" + serviceId + "/occurrences", body);
+    }
+
+    private JsonNode createdOneOff(Person owner, Object... pairs) throws Exception {
+        Map<String, Object> body = body(pairs);
+        MvcResult result = createOneOff(owner, body);
+        return json(result);
+    }
+
+    private JsonNode addedToService(Person owner, String serviceId, Object... pairs) throws Exception {
+        Map<String, Object> body = body(pairs);
+        MvcResult result = addToService(owner, serviceId, body);
+        return json(result);
+    }
+
+    private MvcResult createOneOff(Person owner, Map<String, Object> body) throws Exception {
+        return postJson(owner, OCCURRENCES_PATH, body);
     }
 
     private MvcResult createMethod(Person owner, Map<String, Object> body) throws Exception {
-        return perform(post(METHODS_PATH)
-                .with(login(owner))
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(MAPPER.writeValueAsString(body)));
+        return postJson(owner, METHODS_PATH, body);
     }
 
     private MvcResult updateMethod(Person owner, String id, Map<String, Object> body) throws Exception {
-        return perform(put(METHODS_PATH + "/{id}", id)
+        return putJson(owner, METHODS_PATH + "/" + id, body);
+    }
+
+    private MvcResult postJson(Person owner, String path, Map<String, Object> body) throws Exception {
+        String json = MAPPER.writeValueAsString(body);
+        var request = post(path)
                 .with(login(owner))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(MAPPER.writeValueAsString(body)));
+                .content(json);
+        return perform(request);
+    }
+
+    private MvcResult putJson(Person owner, String path, Map<String, Object> body) throws Exception {
+        String json = MAPPER.writeValueAsString(body);
+        var request = put(path)
+                .with(login(owner))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json);
+        return perform(request);
     }
 
     private static Map<String, Object> card(
@@ -1012,18 +1037,58 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
     }
 
     private boolean retiredByUse(UUID method) {
-        return Boolean.TRUE.equals(jdbc().sql("select retired_by_use from payment_method where id = ?")
+        Boolean retired = jdbc().sql("select retired_by_use from payment_method where id = ?")
                 .param(method)
                 .query(Boolean.class)
-                .single());
+                .single();
+        return Boolean.TRUE.equals(retired);
     }
 
     private static String codeOf(MvcResult result) throws Exception {
-        return text(json(result), "code").toUpperCase(Locale.ROOT);
+        return fieldOf(result, "code").toUpperCase(Locale.ROOT);
     }
 
     private static String pointerOf(MvcResult result) throws Exception {
-        return text(json(result).path("errors").path(0), "pointer");
+        JsonNode body = json(result);
+        return textAt(body, "errors", 0, "pointer");
+    }
+
+    private static Instant instantAt(JsonNode root, String field) {
+        return Instant.parse(text(root, field));
+    }
+
+    private String createdMethodId(Person owner, Map<String, Object> body) throws Exception {
+        MvcResult result = createMethod(owner, body);
+        return fieldOf(result, "id");
+    }
+
+    private static String fieldOf(MvcResult result, String field) throws Exception {
+        JsonNode body = json(result);
+        return text(body, field);
+    }
+
+    private static JsonNode at(JsonNode root, Object... path) {
+        JsonNode node = root;
+        for (Object step : path) {
+            node = step instanceof Integer index ? node.path(index) : node.path((String) step);
+        }
+        return node;
+    }
+
+    private static int intAt(JsonNode root, Object... path) {
+        return at(root, path).asInt();
+    }
+
+    private static String textAt(JsonNode root, Object... path) {
+        return at(root, path).asString();
+    }
+
+    private static boolean flagAt(JsonNode root, Object... path) {
+        return at(root, path).asBoolean();
+    }
+
+    private static java.math.BigDecimal decimalAt(JsonNode root, Object... path) {
+        return at(root, path).decimalValue();
     }
 
     private static boolean flag(JsonNode node, String field) {

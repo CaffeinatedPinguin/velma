@@ -140,9 +140,9 @@ class PaymentOccurrenceConcurrencyTest extends SecurityIntegrationTest {
         try {
             Future<?> correction =
                     executor.submit(() -> new TransactionTemplate(transactions).executeWithoutResult(status -> {
+                        UUID personId = owner.id().value();
                         var entity = bean(PaymentOccurrenceRepository.class)
-                                .findLockedByIdAndPersonId(
-                                        occurrence, owner.id().value())
+                                .findLockedByIdAndPersonId(occurrence, personId)
                                 .orElseThrow();
                         entity.correct(null, null, MARCH_TENTH.plusDays(1), null);
                         locked.countDown();
@@ -182,18 +182,19 @@ class PaymentOccurrenceConcurrencyTest extends SecurityIntegrationTest {
 
         // then
         assertThat(result.settled()).isZero();
-        assertThat(jdbc().sql("select count(*) from payment_occurrence where service_id = ? and status = 'EXPECTED'")
-                        .param(service)
-                        .query(Long.class)
-                        .single())
-                .isEqualTo(1);
+        long open = jdbc().sql("select count(*) from payment_occurrence where service_id = ? and status = 'EXPECTED'")
+                .param(service)
+                .query(Long.class)
+                .single();
+        assertThat(open).isEqualTo(1);
     }
 
     @Test
     void parallelAutomaticRunsSettleEveryDueRowExactlyOnce() throws Exception {
         // given
         Person owner = owner();
-        UUID service = serviceWith(owner, SettleMode.AUTO, null, dailyFrom(MARCH_TENTH.minusDays(DUE_ROWS - 1)));
+        LocalDate firstDue = MARCH_TENTH.minusDays(DUE_ROWS - 1);
+        UUID service = serviceWith(owner, SettleMode.AUTO, null, dailyFrom(firstDue));
         bean(PaymentServiceCatalog.class).materialize(owner.id(), service);
 
         // when
@@ -201,13 +202,14 @@ class PaymentOccurrenceConcurrencyTest extends SecurityIntegrationTest {
                 inParallel(RUNS, () -> bean(OccurrenceService.class).autoSettle(owner.id()));
 
         // then
-        assertThat(results.stream().mapToInt(AutoSettleResult::settled).sum()).isEqualTo(DUE_ROWS);
-        assertThat(jdbc().sql(
-                                "select count(*) from payment_occurrence where service_id = ? and status = 'AUTO_SETTLED'")
-                        .param(service)
-                        .query(Long.class)
-                        .single())
-                .isEqualTo(DUE_ROWS);
+        int settledTotal = results.stream().mapToInt(AutoSettleResult::settled).sum();
+        assertThat(settledTotal).isEqualTo(DUE_ROWS);
+        long autoSettled = jdbc().sql(
+                        "select count(*) from payment_occurrence where service_id = ? and status = 'AUTO_SETTLED'")
+                .param(service)
+                .query(Long.class)
+                .single();
+        assertThat(autoSettled).isEqualTo(DUE_ROWS);
     }
 
     @Test
@@ -260,16 +262,16 @@ class PaymentOccurrenceConcurrencyTest extends SecurityIntegrationTest {
                 // then
                 assertThat(outcomes)
                         .containsExactlyInAnyOrder("settled", PaymentError.PAYMENT_METHOD_SINGLE_USE_SPENT.getCode());
-                assertThat(jdbc().sql("select count(*) from payment_occurrence where settled_method_id = ?")
-                                .param(card)
-                                .query(Long.class)
-                                .single())
-                        .isEqualTo(1);
-                assertThat(jdbc().sql("select retired from payment_method where id = ?")
-                                .param(card)
-                                .query(Boolean.class)
-                                .single())
-                        .isTrue();
+                long uses = jdbc().sql("select count(*) from payment_occurrence where settled_method_id = ?")
+                        .param(card)
+                        .query(Long.class)
+                        .single();
+                Boolean retired = jdbc().sql("select retired from payment_method where id = ?")
+                        .param(card)
+                        .query(Boolean.class)
+                        .single();
+                assertThat(uses).isEqualTo(1);
+                assertThat(retired).isTrue();
             } finally {
                 executor.shutdownNow();
             }
