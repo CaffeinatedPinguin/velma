@@ -73,6 +73,14 @@ zapadły w grill-me 2026-11-30.
   (rosnąco po id). Materializacja, zmiana rytmu, zmiana i usunięcie usługi, koniec i odnowienie czytają
   usługę ponownie pod `@Lock(PESSIMISTIC_WRITE)` (`PaymentServiceRepository.findLockedByIdAndPersonId`)
   i dopiero wtedy decydują; wystąpienie blokuje się po usłudze, nigdy odwrotnie.
+- **Blokady wystąpień:** rozliczenie, auto-rozliczenie, wznowienie, korekta i dodanie płatności
+  dodatkowej bierze metodę (gdy ją używa), potem usługę, potem wiersz wystąpienia
+  (`PaymentOccurrenceRepository.findLockedByIdAndPersonId`); płatność jednorazowa bierze tylko swoją
+  metodę i własny wiersz. Metodę i usługę trzeba znać przed blokadą, więc krok czyta je wcześniej
+  zapytaniem skalarnym (`OccurrenceRoute`, bez ładowania encji), a po blokadach sprawdza je ponownie; gdy
+  domyślna metoda usługi zmieniła się w międzyczasie, krok się wycofuje i powtarza (do 3 razy, potem 409
+  `OCCURRENCE_CHANGED`), zamiast brać blokadę metody po usłudze. Stan, termin i tryb rozliczenia
+  auto-rozliczenia są sprawdzane dopiero po blokadach; wygrywa pierwszy zapis.
 - **Kolejność list zadań osoby:** każda zmiana katalogu list (utworzenie, usunięcie, zmiana
   kolejności, nazwa, archiwizacja) bierze `@Lock(PESSIMISTIC_WRITE)` na wierszu osoby, bo ona jest
   rodzicem katalogu. Gęstość pozycji 1..N, także z listami archiwalnymi, pilnuje transakcja z tą

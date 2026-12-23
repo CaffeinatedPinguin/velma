@@ -24,12 +24,24 @@ final class PaymentPaths {
 
     static final String SERVICE_OCCURRENCES = SERVICE + "/occurrences";
 
+    static final String OCCURRENCES = ApiPaths.PREFIX + "/payments/occurrences";
+
+    static final String OCCURRENCE = OCCURRENCES + "/{id}";
+
+    static final String OCCURRENCE_SETTLEMENT = OCCURRENCE + "/settle";
+
+    static final String OCCURRENCE_REOPENING = OCCURRENCE + "/reopen";
+
     static final String JSON = MediaType.APPLICATION_JSON_VALUE;
 
     private PaymentPaths() {}
 
     static URI locationOf(UUID id) {
         return URI.create(METHODS + "/" + id);
+    }
+
+    static URI occurrenceLocationOf(UUID id) {
+        return URI.create(OCCURRENCES + "/" + id);
     }
 
     static URI serviceLocationOf(UUID id) {

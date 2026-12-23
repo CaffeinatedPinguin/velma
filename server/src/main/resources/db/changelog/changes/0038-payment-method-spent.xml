@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="payment-method-spent" author="velma">
+    <!--
+      Set only when a single-use card was retired by its first settlement. Reopening that payment may
+      bring the card back; a card the person retired or deleted themselves never comes back.
+    -->
+    <addColumn tableName="payment_method">
+      <column name="retired_by_use" type="BOOLEAN" defaultValueBoolean="false">
+        <constraints nullable="false"/>
+      </column>
+    </addColumn>
+
+    <!-- The history checks of a method (settlement usage, deletion) look occurrences up by method. -->
+    <createIndex tableName="payment_occurrence" indexName="payment_occurrence_settled_method_idx">
+      <column name="settled_method_id"/>
+    </createIndex>
+    <createIndex tableName="payment_occurrence" indexName="payment_occurrence_chosen_method_idx">
+      <column name="chosen_method_id"/>
+    </createIndex>
+  </changeSet>
+</databaseChangeLog>

@@ -18,6 +18,8 @@ public enum PaymentError implements ErrorCode {
     PAYMENT_REMINDER_OVERRIDE_INVALID(HttpStatus.BAD_REQUEST, "The reminder mode and the number of days do not agree."),
     PAYMENT_METHOD_IN_USE(
             HttpStatus.CONFLICT, "The payment method is in the settlement history; its card identity is fixed."),
+    PAYMENT_METHOD_RETIRED(HttpStatus.BAD_REQUEST, "A retired payment method cannot be chosen."),
+    PAYMENT_METHOD_SINGLE_USE_SPENT(HttpStatus.CONFLICT, "The single-use card was already used by another payment."),
     PAYMENT_METHOD_SINGLE_USE_DEFAULT(
             HttpStatus.BAD_REQUEST, "A method that is the default of a service cannot become a single-use card."),
     PAYMENT_SERVICE_NOT_FOUND(HttpStatus.NOT_FOUND, "The payment service was not found."),
@@ -43,7 +45,20 @@ public enum PaymentError implements ErrorCode {
     PAYMENT_RENEWAL_ANCHOR_INVALID(
             HttpStatus.BAD_REQUEST, "The renewal must start after the start of the renewed service."),
     PAYMENT_RENEWAL_CONFLICTS_WITH_HISTORY(
-            HttpStatus.CONFLICT, "The renewed service already has settled payments on or after the renewal date.");
+            HttpStatus.CONFLICT, "The renewed service already has settled payments on or after the renewal date."),
+    OCCURRENCE_NOT_FOUND(HttpStatus.NOT_FOUND, "The payment was not found."),
+    OCCURRENCE_ALREADY_SETTLED(
+            HttpStatus.CONFLICT, "The payment is already paid or skipped; reopen it before settling again."),
+    OCCURRENCE_CHANGED(HttpStatus.CONFLICT, "The payment changed while it was being settled; try again."),
+    OCCURRENCE_NOT_SETTLED(HttpStatus.CONFLICT, "Only a paid or skipped payment can be reopened."),
+    OCCURRENCE_NOT_ONE_OFF(HttpStatus.CONFLICT, "Only a one-off payment can be deleted."),
+    OCCURRENCE_TITLE_INVALID(HttpStatus.BAD_REQUEST, "The payment title is invalid."),
+    OCCURRENCE_TARGET_NOT_ALLOWED(
+            HttpStatus.BAD_REQUEST, "A payment can be settled only as paid manually or as skipped."),
+    OCCURRENCE_AMOUNT_REQUIRED(HttpStatus.BAD_REQUEST, "A paid payment needs an amount; zero is allowed."),
+    OCCURRENCE_AMOUNT_INVALID(HttpStatus.BAD_REQUEST, "The amount must be at least 0 with at most two decimal places."),
+    OCCURRENCE_CURRENCY_REQUIRED(HttpStatus.BAD_REQUEST, "The payment needs a currency."),
+    OCCURRENCE_MOMENT_OUT_OF_RANGE(HttpStatus.BAD_REQUEST, "The moment of payment is outside the supported years.");
 
     private final HttpStatus status;
 

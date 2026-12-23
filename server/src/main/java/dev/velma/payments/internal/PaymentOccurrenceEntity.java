@@ -3,6 +3,7 @@ package dev.velma.payments.internal;
 import dev.velma.identity.PersonId;
 import dev.velma.payments.OccurrenceOrigin;
 import dev.velma.payments.PaymentLimits;
+import dev.velma.payments.domain.OccurrenceClassifier;
 import dev.velma.payments.domain.OccurrenceStatus;
 import dev.velma.persistence.BaseEntity;
 import jakarta.persistence.Column;
@@ -109,5 +110,80 @@ class PaymentOccurrenceEntity extends BaseEntity {
                 fixed ? service.getCurrency() : null,
                 period,
                 variant.dueDate(period));
+    }
+
+    /** A one-off payment: no service, its own title; it starts open by its due date. */
+    static PaymentOccurrenceEntity oneOff(PersonId owner, OccurrenceFields fields) {
+        return new PaymentOccurrenceEntity(owner, null, OccurrenceOrigin.ONE_OFF, fields);
+    }
+
+    /** An additional payment of a service: outside the rhythm, so it has no period of its own. */
+    static PaymentOccurrenceEntity additional(PersonId owner, UUID serviceId, OccurrenceFields fields) {
+        return new PaymentOccurrenceEntity(owner, serviceId, OccurrenceOrigin.ADDITIONAL, fields);
+    }
+
+    private PaymentOccurrenceEntity(
+            PersonId owner, @Nullable UUID serviceId, OccurrenceOrigin origin, OccurrenceFields fields) {
+        super(UUID.randomUUID());
+        this.personId = owner.value();
+        this.serviceId = serviceId;
+        this.origin = origin;
+        this.status = OccurrenceClassifier.stateAfterReopen(fields.dueDate());
+        this.title = fields.title();
+        this.amount = fields.amount();
+        this.currency = fields.currency();
+        this.dueDate = fields.dueDate();
+        this.chosenMethodId = fields.chosenMethodId();
+        this.note = fields.note();
+    }
+
+    /** Pays the occurrence by hand. */
+    void pay(BigDecimal paidAmount, String paidCurrency, Instant moment, @Nullable UUID method, @Nullable String text) {
+        this.status = OccurrenceStatus.PAID_MANUAL;
+        this.amount = paidAmount;
+        this.currency = paidCurrency;
+        this.paidAt = moment;
+        this.settledMethodId = method;
+        if (text != null) {
+            this.note = text;
+        }
+    }
+
+    /** Skips the occurrence; the known amount stays and nothing was paid. */
+    void skip(@Nullable String text) {
+        this.status = OccurrenceStatus.SKIPPED;
+        if (text != null) {
+            this.note = text;
+        }
+    }
+
+    /** Settles the occurrence for velma; the amount stays as it was, also when unknown. */
+    void autoSettle(Instant moment, @Nullable UUID method) {
+        this.status = OccurrenceStatus.AUTO_SETTLED;
+        this.paidAt = moment;
+        this.settledMethodId = method;
+    }
+
+    /** Opens a closed occurrence again; the known amount stays, the moment and the method of payment go. */
+    void reopen() {
+        this.status = OccurrenceClassifier.stateAfterReopen(dueDate);
+        this.paidAt = null;
+        this.settledMethodId = null;
+    }
+
+    /**
+     * Corrects the amount, currency, due date and note. The period never moves. An open occurrence follows
+     * its due date (with it {@code EXPECTED}, without it {@code AWAITING_INVOICE}); a closed one keeps its state.
+     */
+    void correct(
+            @Nullable BigDecimal newAmount,
+            @Nullable String newCurrency,
+            @Nullable LocalDate newDue,
+            @Nullable String text) {
+        this.amount = newAmount;
+        this.currency = newCurrency;
+        this.dueDate = newDue;
+        this.note = text;
+        this.status = OccurrenceClassifier.stateAfterDueDateCorrection(status, newDue);
     }
 }

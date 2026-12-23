@@ -30,6 +30,7 @@ export function method(overrides: Partial<PaymentMethodResponse> = {}): PaymentM
     name: 'Gotówka',
     retired: false,
     singleUse: false,
+    defaultServiceCount: 0,
     ...overrides,
   }
 }

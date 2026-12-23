@@ -1,10 +1,11 @@
 import { schemaResolver, useForm } from '@mantine/form'
 import type { UseFormReturnType } from '@mantine/form'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import type { RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isNotFoundException } from '../../../shared/api'
 import type { TaskResponse } from '../../../shared/api/generated/types'
+import { useDirtyReport } from '../../../shared/ui'
 import { useDeleteTask } from '../api/taskCommands.queries'
 import { isDraftDirty } from './taskEditorCreateModel'
 import { taskEditorSchema, taskEditorValues } from './taskEditorModel'
@@ -126,33 +127,6 @@ function useTaskEditorDiscard(
   }
 }
 
-/** Reports every draft change so the host can ask before it switches tasks. */
-interface DirtyReportOptions {
-  readonly create: boolean
-  readonly onDirtyChange: (dirty: boolean) => void
-}
-
-function useDirtyReport(
-  task: TaskResponse,
-  form: UseFormReturnType<TaskEditorValues>,
-  options: DirtyReportOptions,
-): void {
-  const dirty = isDraftDirty(form.values, task, options.create)
-  const report = useRef(options.onDirtyChange)
-  useEffect(() => {
-    report.current = options.onDirtyChange
-  }, [options.onDirtyChange])
-  useEffect(() => {
-    report.current(dirty)
-  }, [dirty])
-  useEffect(
-    () => () => {
-      report.current(false)
-    },
-    [],
-  )
-}
-
 /** One draft above the desktop/mobile switch; both presentations share it (ADR 0008). */
 export function useTaskEditorModel(options: TaskEditorOptions): TaskEditorModel {
   const { task, create, onClose, onMissing, onDirtyChange } = options
@@ -162,7 +136,7 @@ export function useTaskEditorModel(options: TaskEditorOptions): TaskEditorModel 
     validateInputOnChange: true,
   })
   const saveOptions = { create, onClose, onMissing }
-  useDirtyReport(task, form, { create, onDirtyChange })
+  useDirtyReport(isDraftDirty(form.values, task, create), onDirtyChange)
   const save = useTaskEditorSave(task, form, saveOptions)
   const deletion = useTaskEditorDelete(task, onClose, onMissing)
   const discard = useTaskEditorDiscard(task, form, saveOptions)

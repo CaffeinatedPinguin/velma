@@ -10,6 +10,8 @@ export const errorTexts = {
       'Metoda jest w historii płatności, więc cyfr karty i daty ważności nie można zmienić.',
     payment_method_single_use_default:
       'Metoda jest domyślna w usłudze, więc nie może być kartą jednorazową.',
+    payment_method_retired: 'Wycofana metoda nie może być wybrana.',
+    payment_method_single_use_spent: 'Ta karta jednorazowa została już użyta przy innej płatności.',
     payment_service_not_found: 'Nie znaleziono usługi.',
     payment_service_title_invalid: 'Nazwa usługi jest nieprawidłowa.',
     payment_service_currency_required: 'Kwota domyślna wymaga waluty.',
@@ -30,6 +32,18 @@ export const errorTexts = {
     payment_renewal_anchor_invalid: 'Odnowienie musi zaczynać się po początku odnawianej usługi.',
     payment_renewal_conflicts_with_history:
       'Usługa ma już rozliczone płatności od daty odnowienia.',
+    occurrence_not_found: 'Nie znaleziono płatności.',
+    occurrence_already_settled: 'Płatność jest już rozliczona. Wczytano jej aktualny stan.',
+    occurrence_changed: 'Płatność zmieniła się w trakcie rozliczania. Spróbuj ponownie.',
+    occurrence_not_settled: 'Wznowić można tylko płatność zapłaconą albo pominiętą.',
+    occurrence_not_one_off: 'Usunąć można tylko płatność jednorazową.',
+    occurrence_title_invalid: 'Tytuł płatności jest nieprawidłowy.',
+    occurrence_target_not_allowed: 'Płatność można rozliczyć tylko jako zapłaconą albo pominiętą.',
+    occurrence_amount_required: 'Zapłacona płatność wymaga kwoty. Zero jest dozwolone.',
+    occurrence_amount_invalid:
+      'Kwota musi być co najmniej 0 i mieć najwyżej dwa miejsca po przecinku.',
+    occurrence_currency_required: 'Podaj walutę płatności.',
+    occurrence_moment_out_of_range: 'Data zapłaty jest poza obsługiwanym zakresem lat.',
   },
   en: {
     payment_method_not_found: 'The payment method was not found.',
@@ -41,6 +55,8 @@ export const errorTexts = {
       'The method is in the payment history, so the card digits and the expiry cannot change.',
     payment_method_single_use_default:
       'The method is the default of a service, so it cannot be a single-use card.',
+    payment_method_retired: 'A retired method cannot be chosen.',
+    payment_method_single_use_spent: 'This single-use card was already used for another payment.',
     payment_service_not_found: 'The service was not found.',
     payment_service_title_invalid: 'The service name is invalid.',
     payment_service_currency_required: 'A default amount needs a currency.',
@@ -63,5 +79,16 @@ export const errorTexts = {
       'The renewal must start after the start of the renewed service.',
     payment_renewal_conflicts_with_history:
       'The service already has settled payments on or after the renewal date.',
+    occurrence_not_found: 'The payment was not found.',
+    occurrence_already_settled: 'The payment is already settled. Its current state was loaded.',
+    occurrence_changed: 'The payment changed while it was being settled. Try again.',
+    occurrence_not_settled: 'Only a paid or skipped payment can be reopened.',
+    occurrence_not_one_off: 'Only a one-off payment can be deleted.',
+    occurrence_title_invalid: 'The payment title is invalid.',
+    occurrence_target_not_allowed: 'A payment can be settled only as paid or as skipped.',
+    occurrence_amount_required: 'A paid payment needs an amount. Zero is allowed.',
+    occurrence_amount_invalid: 'The amount must be at least 0 with at most two decimal places.',
+    occurrence_currency_required: 'Enter the currency of the payment.',
+    occurrence_moment_out_of_range: 'The date of payment is outside the supported years.',
   },
 } as const

@@ -4,7 +4,7 @@
       "ApiException" : {
         "properties" : {
           "code" : {
-            "enum" : [ "file_too_large", "file_type_not_allowed", "file_name_invalid", "note_not_found", "note_archived", "note_content_invalid", "note_title_invalid", "note_tags_invalid", "note_flags_invalid", "note_list_not_found", "note_list_name_invalid", "note_list_position_invalid", "note_list_not_empty", "invalid_note_filter", "append_request_conflict", "notification_encryption_unavailable", "pushover_not_configured", "pushover_test_failed", "payment_method_not_found", "payment_method_name_invalid", "payment_method_field_not_allowed", "payment_method_expiry_incomplete", "payment_reminder_override_invalid", "payment_method_in_use", "payment_method_single_use_default", "payment_service_not_found", "payment_service_title_invalid", "payment_service_currency_required", "payment_provider_url_invalid", "payment_service_end_date_required", "payment_service_end_before_start", "payment_service_method_retired", "payment_service_method_single_use", "payment_date_out_of_range", "payment_schedule_too_long", "schedule_change_not_allowed", "payment_service_already_renewed", "payment_service_has_renewal", "payment_service_end_locked", "payment_renewal_anchor_invalid", "payment_renewal_conflicts_with_history", "search_query_invalid", "invalid_credentials", "local_username_taken", "credential_conflict", "password_change_required", "invalid_password", "password_mismatch", "tag_not_found", "tag_name_taken", "tag_name_invalid", "task_list_not_found", "task_list_name_invalid", "task_list_position_invalid", "kanban_column_not_found", "kanban_column_name_invalid", "kanban_column_position_invalid", "kanban_column_not_in_list", "task_list_not_empty", "task_not_found", "task_archived", "task_not_active", "task_not_reorderable", "task_position_invalid", "task_title_invalid", "task_description_invalid", "task_zone_invalid", "task_tags_too_many", "invalid_task_filter", "invalid_schedule", "invalid_schedule_range", "recurrence_requires_schedule", "recurrence_not_allowed_for_multi_day_range", "recurrence_weekdays_anchor_invalid", "invalid_occurrence_window", "occurrence_not_in_series", "task_not_recurring", "occurrence_status_invalid", "invalid_reminder", "reminder_requires_schedule", "reminder_not_allowed_for_range", "token_not_found", "token_name_invalid", "token_expiry_invalid", "bad_request", "validation_failed", "invalid_body", "unknown_field", "invalid_sort", "valid_time_zone", "unauthenticated", "forbidden", "not_found", "method_not_allowed", "not_acceptable", "unsupported_media_type", "payload_too_large", "too_many_requests", "internal_error" ],
+            "enum" : [ "file_too_large", "file_type_not_allowed", "file_name_invalid", "note_not_found", "note_archived", "note_content_invalid", "note_title_invalid", "note_tags_invalid", "note_flags_invalid", "note_list_not_found", "note_list_name_invalid", "note_list_position_invalid", "note_list_not_empty", "invalid_note_filter", "append_request_conflict", "notification_encryption_unavailable", "pushover_not_configured", "pushover_test_failed", "payment_method_not_found", "payment_method_name_invalid", "payment_method_field_not_allowed", "payment_method_expiry_incomplete", "payment_reminder_override_invalid", "payment_method_in_use", "payment_method_retired", "payment_method_single_use_spent", "payment_method_single_use_default", "payment_service_not_found", "payment_service_title_invalid", "payment_service_currency_required", "payment_provider_url_invalid", "payment_service_end_date_required", "payment_service_end_before_start", "payment_service_method_retired", "payment_service_method_single_use", "payment_date_out_of_range", "payment_schedule_too_long", "schedule_change_not_allowed", "payment_service_already_renewed", "payment_service_has_renewal", "payment_service_end_locked", "payment_renewal_anchor_invalid", "payment_renewal_conflicts_with_history", "occurrence_not_found", "occurrence_already_settled", "occurrence_changed", "occurrence_not_settled", "occurrence_not_one_off", "occurrence_title_invalid", "occurrence_target_not_allowed", "occurrence_amount_required", "occurrence_amount_invalid", "occurrence_currency_required", "occurrence_moment_out_of_range", "search_query_invalid", "invalid_credentials", "local_username_taken", "credential_conflict", "password_change_required", "invalid_password", "password_mismatch", "tag_not_found", "tag_name_taken", "tag_name_invalid", "task_list_not_found", "task_list_name_invalid", "task_list_position_invalid", "kanban_column_not_found", "kanban_column_name_invalid", "kanban_column_position_invalid", "kanban_column_not_in_list", "task_list_not_empty", "task_not_found", "task_archived", "task_not_active", "task_not_reorderable", "task_position_invalid", "task_title_invalid", "task_description_invalid", "task_zone_invalid", "task_tags_too_many", "invalid_task_filter", "invalid_schedule", "invalid_schedule_range", "recurrence_requires_schedule", "recurrence_not_allowed_for_multi_day_range", "recurrence_weekdays_anchor_invalid", "invalid_occurrence_window", "occurrence_not_in_series", "task_not_recurring", "occurrence_status_invalid", "invalid_reminder", "reminder_requires_schedule", "reminder_not_allowed_for_range", "token_not_found", "token_name_invalid", "token_expiry_invalid", "bad_request", "validation_failed", "invalid_body", "unknown_field", "invalid_sort", "valid_time_zone", "unauthenticated", "forbidden", "not_found", "method_not_allowed", "not_acceptable", "unsupported_media_type", "payload_too_large", "too_many_requests", "internal_error" ],
             "type" : "string"
           },
           "detail" : {
@@ -144,6 +144,34 @@
           }
         },
         "required" : [ "currentPassword", "newPassword" ],
+        "type" : "object"
+      },
+      "CorrectPaymentRequest" : {
+        "properties" : {
+          "amount" : {
+            "description" : "The amount, at least 0 with two decimals; empty means unknown, never zero; a paid payment keeps an amount",
+            "example" : 89.0,
+            "minimum" : 0,
+            "type" : [ "number", "null" ]
+          },
+          "currency" : {
+            "description" : "The currency, three capital letters (ISO 4217); the current currency when omitted",
+            "example" : "PLN",
+            "pattern" : "[A-Z]{3}",
+            "type" : [ "string", "null" ]
+          },
+          "dueDate" : {
+            "description" : "The due date; setting it moves AWAITING_INVOICE to EXPECTED, removing it of an open payment the other way; a paid or skipped payment keeps its state",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "note" : {
+            "description" : "A plain-text note, up to 1000 characters; empty clears it",
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          }
+        },
         "type" : "object"
       },
       "CreatedApiTokenResponse" : {
@@ -380,6 +408,57 @@
         "required" : [ "temporaryPassword", "username" ],
         "type" : "object"
       },
+      "NewOneOffPaymentRequest" : {
+        "properties" : {
+          "amount" : {
+            "description" : "The amount, at least 0 with two decimals; empty means unknown, never zero",
+            "example" : 180.0,
+            "minimum" : 0,
+            "type" : [ "number", "null" ]
+          },
+          "currency" : {
+            "description" : "The currency, three capital letters (ISO 4217); required with an amount",
+            "example" : "PLN",
+            "pattern" : "[A-Z]{3}",
+            "type" : [ "string", "null" ]
+          },
+          "dueDate" : {
+            "description" : "The due date; without it the payment waits for an invoice",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "methodId" : {
+            "description" : "The method chosen now and suggested again at the settlement; not retired",
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "note" : {
+            "description" : "A plain-text note, up to 1000 characters",
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
+          "tagIds" : {
+            "description" : "The ids of the person's tags; none when omitted",
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 100,
+            "minItems" : 0,
+            "type" : [ "array", "null" ]
+          },
+          "title" : {
+            "description" : "The title; edges are trimmed",
+            "example" : "Bicycle insurance",
+            "maxLength" : 255,
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "title" ],
+        "type" : "object"
+      },
       "NewPaymentServiceRequest" : {
         "properties" : {
           "autoRenew" : {
@@ -465,6 +544,47 @@
           }
         },
         "required" : [ "schedule", "title", "type" ],
+        "type" : "object"
+      },
+      "NewServicePaymentRequest" : {
+        "properties" : {
+          "amount" : {
+            "description" : "The amount, at least 0 with two decimals; empty means unknown, never zero",
+            "example" : 45.0,
+            "minimum" : 0,
+            "type" : [ "number", "null" ]
+          },
+          "currency" : {
+            "description" : "The currency, three capital letters (ISO 4217); the currency of the service when omitted",
+            "example" : "PLN",
+            "pattern" : "[A-Z]{3}",
+            "type" : [ "string", "null" ]
+          },
+          "dueDate" : {
+            "description" : "The due date; without it the payment waits for an invoice",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "methodId" : {
+            "description" : "The method chosen now and suggested again at the settlement; not retired",
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "note" : {
+            "description" : "A plain-text note, up to 1000 characters",
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "description" : "The title; edges are trimmed",
+            "example" : "Extra settlement",
+            "maxLength" : 255,
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "title" ],
         "type" : "object"
       },
       "NoteAppendRequest" : {
@@ -686,6 +806,10 @@
         },
         "required" : [ "archived", "content", "createdAt", "id", "pinned", "tagIds", "updatedAt" ],
         "type" : "object"
+      },
+      "OccurrenceBucket" : {
+        "enum" : [ "SETTLED", "SKIPPED", "AWAITING_INVOICE", "OVERDUE", "DUE" ],
+        "type" : "string"
       },
       "OccurrenceOrigin" : {
         "enum" : [ "SCHEDULE", "ADDITIONAL", "ONE_OFF" ],
@@ -1060,6 +1184,10 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "identityLocked" : {
+            "description" : "Whether a settlement used the method, so its type, last four digits, expiry and single-use flag cannot change (409 PAYMENT_METHOD_IN_USE); the name stays editable",
+            "type" : "boolean"
+          },
           "lastFour" : {
             "description" : "The last four digits of a card; null when not set",
             "example" : "4242",
@@ -1086,14 +1214,138 @@
           "type" : {
             "$ref" : "#/components/schemas/PaymentMethodType",
             "description" : "The kind of the method"
+          },
+          "usedAt" : {
+            "description" : "When a retired single-use card was used: the moment of its settlement; null otherwise",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "defaultServiceCount", "id", "name", "retired", "singleUse", "type" ],
+        "required" : [ "defaultServiceCount", "id", "identityLocked", "name", "retired", "singleUse", "type" ],
         "type" : "object"
       },
       "PaymentMethodType" : {
         "enum" : [ "CARD", "BANK_ACCOUNT", "PAYPAL", "CASH", "OTHER" ],
         "type" : "string"
+      },
+      "PaymentOccurrenceResponse" : {
+        "properties" : {
+          "amount" : {
+            "description" : "The amount; null when unknown, never zero for unknown",
+            "type" : [ "number", "null" ]
+          },
+          "bucket" : {
+            "$ref" : "#/components/schemas/OccurrenceBucket",
+            "description" : "The dashboard group"
+          },
+          "chosenMethod" : {
+            "description" : "The method chosen while adding the payment",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ServiceMethodBody"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "currency" : {
+            "description" : "The currency of the amount",
+            "example" : "PLN",
+            "type" : [ "string", "null" ]
+          },
+          "dashboardMonth" : {
+            "description" : "The dashboard month, yyyy-MM: the month of the due date, otherwise of the period; null for a one-off payment without a date",
+            "example" : "2027-01",
+            "type" : [ "string", "null" ]
+          },
+          "dueDate" : {
+            "description" : "The due date; null for a payment that waits for an invoice",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "expectedDate" : {
+            "description" : "The schedule period; it never moves with the due date",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "description" : "The occurrence id",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "note" : {
+            "description" : "The note",
+            "type" : [ "string", "null" ]
+          },
+          "origin" : {
+            "$ref" : "#/components/schemas/OccurrenceOrigin",
+            "description" : "Where the payment comes from"
+          },
+          "overdue" : {
+            "description" : "Whether the payment is EXPECTED with a due date before today in the zone of the person; computed, never stored",
+            "type" : "boolean"
+          },
+          "paidAt" : {
+            "description" : "The moment of payment of a paid payment",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "provider" : {
+            "description" : "The provider and transfer data of the service; null for a one-off payment",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ProviderBody"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "service" : {
+            "description" : "The service; null for a one-off payment",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ServiceLinkBody"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "serviceSettleMode" : {
+            "description" : "How the service settles; null for a one-off payment",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/SettleMode"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "settledMethod" : {
+            "description" : "The method the payment was settled with",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ServiceMethodBody"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/OccurrenceStatus",
+            "description" : "The stored state"
+          },
+          "suggestedMethod" : {
+            "description" : "The method to suggest at the settlement: the chosen one, else the default of the service",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ServiceMethodBody"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "tags" : {
+            "description" : "The own tags of a one-off payment, otherwise the tags of its service",
+            "items" : {
+              "$ref" : "#/components/schemas/ServiceTagBody"
+            },
+            "type" : "array"
+          },
+          "title" : {
+            "description" : "The title of the payment; the title of its service for a scheduled one",
+            "type" : "string"
+          }
+        },
+        "required" : [ "bucket", "id", "origin", "overdue", "status", "tags", "title" ],
+        "type" : "object"
       },
       "PaymentScheduleChangeRequest" : {
         "properties" : {
@@ -1990,6 +2242,44 @@
       "SettleMode" : {
         "enum" : [ "MANUAL", "AUTO" ],
         "type" : "string"
+      },
+      "SettlePaymentRequest" : {
+        "properties" : {
+          "amount" : {
+            "description" : "The paid amount of PAID_MANUAL, at least 0; zero is valid; ignored for SKIPPED",
+            "example" : 2450.0,
+            "minimum" : 0,
+            "type" : [ "number", "null" ]
+          },
+          "currency" : {
+            "description" : "The currency, three capital letters (ISO 4217); the currency of the payment and then of its service when omitted; 400 when none is known",
+            "example" : "PLN",
+            "pattern" : "[A-Z]{3}",
+            "type" : [ "string", "null" ]
+          },
+          "methodId" : {
+            "description" : "The method paid with, not retired; the method chosen on the payment and then the default of its service when omitted. A single-use card is retired by this settlement",
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "note" : {
+            "description" : "A plain-text note, up to 1000 characters; replaces the note when given",
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
+          "paidAt" : {
+            "description" : "The moment of payment; now when omitted",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/OccurrenceStatus",
+            "description" : "PAID_MANUAL or SKIPPED; AUTO_SETTLED is never accepted (400)"
+          }
+        },
+        "required" : [ "status" ],
+        "type" : "object"
       },
       "TagColor" : {
         "enum" : [ "INDIGO", "BLUE", "GREEN", "ORANGE", "RED", "TEAL", "VIOLET", "PINK" ],
@@ -4992,6 +5282,414 @@
         "tags" : [ "payments" ]
       }
     },
+    "/api/v1/payments/occurrences" : {
+      "post" : {
+        "operationId" : "createPaymentOccurrence",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewOneOffPaymentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentOccurrenceResponse"
+                }
+              }
+            },
+            "description" : "The new one-off payment, with its Location."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "A field is invalid, the amount has no currency, or the chosen method is retired."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "A tag or the chosen method was not found."
+          }
+        },
+        "summary" : "Add a one-off payment of the authenticated person",
+        "tags" : [ "payments" ]
+      }
+    },
+    "/api/v1/payments/occurrences/{id}" : {
+      "delete" : {
+        "operationId" : "deletePaymentOccurrence",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "The payment was removed."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The payment was not found."
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Only a one-off payment can be deleted."
+          }
+        },
+        "summary" : "Delete one one-off payment of the authenticated person",
+        "tags" : [ "payments" ]
+      },
+      "get" : {
+        "operationId" : "getPaymentOccurrence",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentOccurrenceResponse"
+                }
+              }
+            },
+            "description" : "The payment with its service, transfer data, suggested method, bucket, overdue flag, dashboard month and tags."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The payment was not found."
+          }
+        },
+        "summary" : "Read one payment with everything its details and settle dialog show",
+        "tags" : [ "payments" ]
+      },
+      "put" : {
+        "operationId" : "correctPaymentOccurrence",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CorrectPaymentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentOccurrenceResponse"
+                }
+              }
+            },
+            "description" : "The corrected payment; the rhythm of its service is untouched."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "A field is invalid, a paid payment lost its amount, or the amount has no currency."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The payment was not found."
+          }
+        },
+        "summary" : "Correct the amount, currency, due date and note of one payment",
+        "tags" : [ "payments" ]
+      }
+    },
+    "/api/v1/payments/occurrences/{id}/reopen" : {
+      "post" : {
+        "operationId" : "reopenPaymentOccurrence",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentOccurrenceResponse"
+                }
+              }
+            },
+            "description" : "The payment is EXPECTED with a due date or AWAITING_INVOICE without; a known amount stays."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The payment was not found."
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The payment is neither paid nor skipped."
+          }
+        },
+        "summary" : "Open a paid or skipped payment again",
+        "tags" : [ "payments" ]
+      }
+    },
+    "/api/v1/payments/occurrences/{id}/settle" : {
+      "post" : {
+        "operationId" : "settlePaymentOccurrence",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SettlePaymentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentOccurrenceResponse"
+                }
+              }
+            },
+            "description" : "The settled payment."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The target is not PAID_MANUAL or SKIPPED, a paid payment has no valid amount or currency, or the method is retired."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The payment or the method was not found."
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The payment is already paid or skipped (OCCURRENCE_ALREADY_SETTLED), or the single-use card was already used."
+          }
+        },
+        "summary" : "Settle one payment by hand as paid or skipped",
+        "tags" : [ "payments" ]
+      }
+    },
     "/api/v1/payments/services" : {
       "get" : {
         "operationId" : "getPaymentServices",
@@ -5432,6 +6130,82 @@
           }
         },
         "summary" : "List the history of one payment service after generating the periods that have come",
+        "tags" : [ "payments" ]
+      },
+      "post" : {
+        "operationId" : "createPaymentServiceOccurrence",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewServicePaymentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentOccurrenceResponse"
+                }
+              }
+            },
+            "description" : "The new additional payment, with its Location; it shows the tags of the service."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "A field is invalid, the amount has no currency, or the chosen method is retired."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The service or the chosen method was not found."
+          }
+        },
+        "summary" : "Add a payment to a service of the authenticated person outside its rhythm",
         "tags" : [ "payments" ]
       }
     },

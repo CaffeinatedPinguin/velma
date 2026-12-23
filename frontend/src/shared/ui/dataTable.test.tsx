@@ -5,7 +5,15 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import i18n from '../../app/i18n'
 import { DEFAULT_LANGUAGE } from '../i18n/language'
 import { renderWithProviders } from '../../test/providers'
-import { DataCell, DataGroupHeader, DataRow, DataTable, InspectorTabs, RowMarkTone } from './index'
+import {
+  DataCell,
+  DataGroupHeader,
+  DataRow,
+  DataRowTitle,
+  DataTable,
+  InspectorTabs,
+  RowMarkTone,
+} from './index'
 import type { DataColumn } from './index'
 
 beforeEach(async () => {
@@ -115,5 +123,22 @@ describe('InspectorTabs', () => {
     fireEvent.click(screen.getByRole('tab', { name: /Tagi/ }))
     expect(screen.getByRole('tab', { name: /Tagi/ }).getAttribute('aria-selected')).toBe('true')
     expect(document.querySelector('input[aria-label="Tytuł"]')).not.toBeNull()
+  })
+})
+
+describe('DataRowTitle', () => {
+  it('is a button that calls back when clicked', () => {
+    let clicks = 0
+    renderWithProviders(
+      <DataRowTitle
+        onClick={() => {
+          clicks += 1
+        }}
+      >
+        Czynsz
+      </DataRowTitle>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Czynsz' }))
+    expect(clicks).toBe(1)
   })
 })

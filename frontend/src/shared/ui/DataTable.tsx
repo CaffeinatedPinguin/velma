@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import type { CSSProperties, ReactElement, ReactNode } from 'react'
 import { createContext, useContext, useMemo } from 'react'
 import { RowMark } from './RowMark'
@@ -117,5 +118,37 @@ export function DataGroupHeader({ title, meta, tone }: DataGroupHeaderProps): Re
       <span>{title}</span>
       {meta === undefined ? null : <span className={styles.groupMeta}>{meta}</span>}
     </li>
+  )
+}
+
+interface DataRowTitleButtonProps {
+  readonly children: ReactNode
+  readonly onClick: () => void
+  readonly to?: undefined
+}
+
+interface DataRowTitleLinkProps {
+  readonly children: ReactNode
+  /** The router address of the record; a link keeps open-in-new-tab and middle click. */
+  readonly to: string
+  readonly onClick?: undefined
+}
+
+/**
+ * The clickable title of a row: a button when the row opens a panel (`onClick`),
+ * a router link when it opens a page (`to`). Both look the same.
+ */
+export function DataRowTitle(props: DataRowTitleButtonProps | DataRowTitleLinkProps): ReactElement {
+  if (props.to !== undefined) {
+    return (
+      <Link to={props.to} className={styles.rowTitle}>
+        {props.children}
+      </Link>
+    )
+  }
+  return (
+    <button type="button" className={styles.rowTitle} onClick={props.onClick}>
+      {props.children}
+    </button>
   )
 }

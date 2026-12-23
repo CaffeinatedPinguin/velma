@@ -72,6 +72,12 @@ class PaymentServiceEntity extends BaseEntity {
     @Column(name = "anchor_date", nullable = false)
     private LocalDate anchorDate;
 
+    @Column(name = "effective_from", nullable = false)
+    private LocalDate effectiveFrom;
+
+    @Column(name = "started_on", nullable = false)
+    private LocalDate startedOn;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "schedule_unit", nullable = false, length = ENUM_COLUMN_LENGTH)
     private ScheduleUnit scheduleUnit;
@@ -139,6 +145,8 @@ class PaymentServiceEntity extends BaseEntity {
         this.title = draft.title();
         this.settleMode = draft.settleMode();
         this.anchorDate = rule.anchor();
+        this.effectiveFrom = rule.effectiveFrom();
+        this.startedOn = rule.effectiveFrom();
         this.scheduleUnit = rule.unit();
         this.intervalCount = rule.interval();
         this.variant = rule.variant();
@@ -163,9 +171,10 @@ class PaymentServiceEntity extends BaseEntity {
         applyReminders(draft.reminders());
     }
 
-    /** Replaces the whole rhythm: the new rule is counted from its anchor. */
+    /** Replaces the whole rhythm; the start of the service itself stays. */
     void applyRule(ScheduleRule rule) {
         this.anchorDate = rule.anchor();
+        this.effectiveFrom = rule.effectiveFrom();
         this.scheduleUnit = rule.unit();
         this.intervalCount = rule.interval();
         this.variant = rule.variant();
@@ -177,7 +186,7 @@ class PaymentServiceEntity extends BaseEntity {
     }
 
     ScheduleRule rule() {
-        return ScheduleRule.fromAnchor(anchorDate, scheduleUnit, intervalCount, variant);
+        return new ScheduleRule(anchorDate, scheduleUnit, intervalCount, effectiveFrom, variant);
     }
 
     ProviderDetails provider() {

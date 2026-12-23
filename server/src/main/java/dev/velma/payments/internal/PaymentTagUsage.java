@@ -13,8 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * The payment side of the tag usage port: the number of payment records per tag in one query for the
- * whole set of tag ids. Today a record is a service; the tags of occurrences join this same query when
- * they exist.
+ * whole set of tag ids. A record is a service or a one-off payment; a scheduled or an additional
+ * occurrence shows the tags of its service and adds nothing of its own.
  */
 @Component
 @RequiredArgsConstructor
@@ -28,10 +28,10 @@ class PaymentTagUsage implements TagUsage {
         if (tagIds.isEmpty()) {
             return Map.of();
         }
-        List<TagUsageCount> rows = assignments.usageCounts(person.value(), tagIds);
+        List<Object[]> rows = assignments.usageCounts(person.value(), tagIds);
         Map<UUID, Long> counts = new HashMap<>();
-        for (TagUsageCount row : rows) {
-            counts.merge(row.tagId(), row.count(), Long::sum);
+        for (Object[] row : rows) {
+            counts.merge((UUID) row[0], (Long) row[1], Long::sum);
         }
         return counts;
     }

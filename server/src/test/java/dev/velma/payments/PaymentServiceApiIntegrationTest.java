@@ -528,6 +528,120 @@ class PaymentServiceApiIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
+    void aServiceWhoseNewRhythmStartsLaterCanStillBeEndedOrRenewedBeforeThatStart() throws Exception {
+        // given: the new rhythm of both services starts on 30 April
+        Person owner = owner();
+        String ended = createdId(owner, service("Ended", "schedule", schedule("2026-01-31", "MONTHS", 1)));
+        String renewed = createdId(owner, service("Renewed", "schedule", schedule("2026-01-31", "MONTHS", 1)));
+        changeSchedule(owner, ended, "2026-04-30", "WEEKS", 2);
+        changeSchedule(owner, renewed, "2026-04-30", "WEEKS", 2);
+        Map<String, Object> end = service("Ended", "endDate", "2026-04-05");
+        end.remove("schedule");
+        Map<String, Object> renewal = service("Renewal");
+        renewal.put("schedule", schedule("2026-04-10", "MONTHS", 1));
+
+        // when
+        MvcResult endResult = replace(owner, ended, end);
+        MvcResult renewResult = renew(owner, renewed, renewal);
+        bean(TestClock.class).pinAt(Instant.parse("2026-05-20T09:00:00Z"));
+        JsonNode endedHistory = json(history(owner, ended));
+        JsonNode renewedHistory = json(history(owner, renewed));
+        JsonNode newHistory = json(history(owner, text(json(renewResult), "id")));
+
+        // then
+        assertThat(statusOf(endResult)).isEqualTo(200);
+        assertThat(statusOf(renewResult)).isEqualTo(201);
+        assertThat(datesOf(endedHistory, "expectedDate")).containsExactly("2026-03-31", "2026-02-28", "2026-01-31");
+        assertThat(datesOf(renewedHistory, "expectedDate")).containsExactly("2026-03-31", "2026-02-28", "2026-01-31");
+        assertThat(datesOf(newHistory, "expectedDate")).containsExactly("2026-05-10", "2026-04-10");
+        assertThat(text(json(fetch(owner, renewed)), "endDate")).isEqualTo("2026-04-10");
+    }
+
+    @Test
+    void aServiceCannotBeEndedBeforeItsOwnFirstPeriod() throws Exception {
+        // given
+        Person owner = owner();
+        String id = createdId(owner, service("Early", "schedule", schedule("2026-01-31", "MONTHS", 1)));
+        changeSchedule(owner, id, "2026-04-30", "WEEKS", 2);
+        Map<String, Object> end = service("Early", "endDate", "2026-01-30");
+        end.remove("schedule");
+
+        // when
+        MvcResult result = replace(owner, id, end);
+
+        // then
+        assertThat(statusOf(result)).isEqualTo(BAD_REQUEST);
+        assertThat(text(json(result), "code")).isEqualTo(PaymentError.PAYMENT_SERVICE_END_BEFORE_START.getCode());
+    }
+
+    @Test
+    void theDayOfTheMonthSurvivesAChangeStartedOnAClampedDate() throws Exception {
+        // given: 31 January monthly; the change starts on 30 April, the clamped form of the 31st
+        Person owner = owner();
+        String variant = createdId(owner, service("Variant", "schedule", schedule("2026-01-31", "MONTHS", 1)));
+        String quarterly = createdId(owner, service("Quarterly", "schedule", schedule("2026-01-31", "MONTHS", 1)));
+
+        // when
+        MvcResult variantChanged = changeSchedule(owner, variant, "2026-04-30", "MONTHS", 1, "UNTIL_INVOICE");
+        MvcResult quarterlyChanged = changeSchedule(owner, quarterly, "2026-04-30", "MONTHS", 3, "FIXED_DAY");
+        bean(TestClock.class).pinAt(Instant.parse("2026-08-05T09:00:00Z"));
+        List<String> variantPeriods = datesOf(json(history(owner, variant)), "expectedDate");
+        List<String> quarterlyPeriods = datesOf(json(history(owner, quarterly)), "expectedDate");
+
+        // then
+        assertThat(text(json(variantChanged).path("schedule"), "effectiveFrom")).isEqualTo("2026-04-30");
+        assertThat(text(json(quarterlyChanged).path("schedule"), "effectiveFrom"))
+                .isEqualTo("2026-04-30");
+        assertThat(variantPeriods)
+                .containsExactly(
+                        "2026-08-31",
+                        "2026-07-31",
+                        "2026-06-30",
+                        "2026-05-31",
+                        "2026-04-30",
+                        "2026-03-31",
+                        "2026-02-28",
+                        "2026-01-31");
+        assertThat(quarterlyPeriods)
+                .containsExactly("2026-07-31", "2026-04-30", "2026-03-31", "2026-02-28", "2026-01-31");
+    }
+
+    @Test
+    void aLeapDayYearlyServiceKeepsTheLeapDayAfterAChange() throws Exception {
+        // given
+        Person owner = owner();
+        bean(TestClock.class).pinAt(Instant.parse("2027-01-15T09:00:00Z"));
+        String id = createdId(owner, service("Leap", "schedule", schedule("2024-02-29", "YEARS", 1)));
+
+        // when
+        MvcResult changed = changeSchedule(owner, id, "2027-02-28", "YEARS", 1, "UNTIL_INVOICE");
+        bean(TestClock.class).pinAt(Instant.parse("2028-03-10T09:00:00Z"));
+        List<String> periods = datesOf(json(history(owner, id)), "expectedDate");
+
+        // then
+        assertThat(statusOf(changed)).isEqualTo(200);
+        assertThat(periods).containsExactly("2028-02-29", "2027-02-28", "2026-02-28", "2025-02-28", "2024-02-29");
+    }
+
+    @Test
+    void anOrdinaryDayOfTheMonthStaysTheAnchorOfTheNewRhythm() throws Exception {
+        // given
+        Person owner = owner();
+        String id = createdId(owner, service("Ordinary", "schedule", schedule("2026-01-10", "MONTHS", 1)));
+
+        // when
+        MvcResult changed = changeSchedule(owner, id, "2026-04-10", "MONTHS", 2);
+        bean(TestClock.class).pinAt(Instant.parse("2026-06-20T09:00:00Z"));
+        List<String> periods = datesOf(json(history(owner, id)), "expectedDate");
+
+        // then
+        JsonNode schedule = json(changed).path("schedule");
+        assertThat(text(schedule, "anchor")).isEqualTo("2026-04-10");
+        assertThat(text(schedule, "effectiveFrom")).isEqualTo("2026-04-10");
+        assertThat(periods).containsExactly("2026-06-10", "2026-04-10", "2026-03-10", "2026-02-10", "2026-01-10");
+    }
+
+    @Test
     void anEndedServiceHasNoRhythmChange() throws Exception {
         // given
         Person owner = owner();
@@ -863,11 +977,16 @@ class PaymentServiceApiIntegrationTest extends SecurityIntegrationTest {
 
     private MvcResult changeSchedule(Person owner, String id, String startsOn, String unit, int interval)
             throws Exception {
+        return changeSchedule(owner, id, startsOn, unit, interval, "FIXED_DAY");
+    }
+
+    private MvcResult changeSchedule(
+            Person owner, String id, String startsOn, String unit, int interval, String variant) throws Exception {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("startsOn", startsOn);
         body.put("unit", unit);
         body.put("interval", interval);
-        body.put("variant", "FIXED_DAY");
+        body.put("variant", variant);
         return perform(post(SERVICE_PATH + "/schedule-change", id)
                 .with(login(owner))
                 .with(csrf())
