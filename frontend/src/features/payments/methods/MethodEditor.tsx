@@ -11,13 +11,13 @@ import {
   MOBILE_QUERY,
   TooltipActionIcon,
   TOUCH_TARGET_REM,
+  useDirtyReport,
   useOpenFocus,
 } from '../../../shared/ui'
 import { MethodDeleteDialog } from './MethodDeleteDialog'
 import { MethodFields } from './MethodFields'
 import { SaveFailure, useMethodEditor } from './useMethodEditor'
 import type { MethodEditorModel } from './useMethodEditor'
-import { useDirtyReport } from './useDirtyReport'
 import styles from './methods.module.css'
 
 const ICON_SIZE = '1rem'

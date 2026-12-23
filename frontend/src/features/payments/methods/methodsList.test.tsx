@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../../../app/i18n'
 import { Language } from '../../../shared/i18n/language'
 import { mockApi, restoreApi } from '../../../test/apiAdapter'
-import { METHODS_PATH, errorReply, methodsServer } from '../../../test/paymentMethodsApi'
+import { METHODS_PATH, errorReply, method, methodsServer } from '../../../test/paymentMethodsApi'
 import { bar, CASH, fakeToday, openMethods, row } from '../../../test/paymentMethodsScreen'
 import { renderApp } from '../../../test/renderApp'
 import { DESKTOP_WIDTH, viewport } from '../../../test/viewport'
@@ -97,9 +97,18 @@ describe('the empty and the error states', () => {
   })
 })
 
-describe('the columns', () => {
-  it('have no usage column until the API carries the number', async () => {
-    await openMethods()
-    expect(screen.queryByText('Użycie')).toBeNull()
+describe('the usage column', () => {
+  it('says in how many services a method is the default, with Polish plurals', async () => {
+    await openMethods([
+      method({ id: 'a', name: 'Jedna', defaultServiceCount: 1 }),
+      method({ id: 'b', name: 'Trzy', defaultServiceCount: 3 }),
+      method({ id: 'c', name: 'Pięć', defaultServiceCount: 5 }),
+      method({ id: 'd', name: 'Żadna' }),
+    ])
+    expect(within(row('Jedna')).getByText('domyślna w 1 usłudze')).toBeTruthy()
+    expect(within(row('Trzy')).getByText('domyślna w 3 usługach')).toBeTruthy()
+    expect(within(row('Pięć')).getByText('domyślna w 5 usługach')).toBeTruthy()
+    expect(within(row('Żadna')).queryByText(/domyślna/)).toBeNull()
+    expect(screen.getByText('Użycie')).toBeTruthy()
   })
 })

@@ -2,23 +2,17 @@ import type { TFunction } from 'i18next'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PaymentMethodResponse } from '../../../shared/api/generated/types'
-import { DataCell, DataRow, DataTable, TagChip } from '../../../shared/ui'
+import { DataCell, DataRow, DataRowTitle, DataTable, TagChip } from '../../../shared/ui'
 import type { DataColumn } from '../../../shared/ui'
 import { expiryWarning } from './expiry'
 import { expiryText, PaymentMethodType } from './model'
 import type { ExpiryWarning } from './expiry'
 import styles from './methods.module.css'
 
-/**
- * The columns of the methods table, in order. The "Użycie" column of the mockup
- * (the number of services where the method is the default) is not here: the
- * method response does not carry that number yet. When it does, add a column
- * `{ key: 'usage', header, width: '9rem' }` here and a `<DataCell column="usage">`
- * in `MethodRow`; nothing else changes.
- */
 const KEY_NAME = 'name'
 const KEY_KIND = 'kind'
 const KEY_DETAILS = 'details'
+const KEY_USAGE = 'usage'
 
 function columnsOf(t: TFunction): readonly DataColumn[] {
   return [
@@ -30,6 +24,7 @@ function columnsOf(t: TFunction): readonly DataColumn[] {
     },
     { key: KEY_KIND, header: t('payments.methods.table.kind'), width: '8.5rem' },
     { key: KEY_DETAILS, header: t('payments.methods.table.details'), width: 'minmax(0, 18rem)' },
+    { key: KEY_USAGE, header: t('payments.methods.table.usage'), width: '9rem' },
   ]
 }
 
@@ -70,6 +65,15 @@ function detailsOf(t: TFunction, method: PaymentMethodResponse): string {
   }
 }
 
+function UsageCell({ count }: { readonly count: number }): ReactElement {
+  const { t } = useTranslation()
+  return (
+    <DataCell column={KEY_USAGE}>
+      {count > 0 ? t('payments.methods.defaultIn', { count }) : ''}
+    </DataCell>
+  )
+}
+
 function ExpiryText({ warning }: { readonly warning: ExpiryWarning }): ReactElement {
   const { t } = useTranslation()
   return (
@@ -95,15 +99,13 @@ function MethodRow({ method, today, selected, onOpen }: MethodRowProps): ReactEl
       <DataCell column={KEY_NAME}>
         <span className={styles.nameBlock}>
           <span className={styles.nameLine}>
-            <button
-              type="button"
-              className={styles.link}
+            <DataRowTitle
               onClick={() => {
                 onOpen(method)
               }}
             >
               {method.name}
-            </button>
+            </DataRowTitle>
             {method.singleUse ? <TagChip name={t('payments.methods.singleUse')} /> : null}
           </span>
           <span className={styles.narrowSub}>
@@ -123,6 +125,7 @@ function MethodRow({ method, today, selected, onOpen }: MethodRowProps): ReactEl
           </>
         )}
       </DataCell>
+      <UsageCell count={method.defaultServiceCount} />
     </DataRow>
   )
 }
