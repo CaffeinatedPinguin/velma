@@ -86,7 +86,7 @@ export function SettleScreen({ timeZone, search }: SettleScreenProps): ReactElem
           to: PaymentsRoutePath.MONTH,
           search: {
             month: search.month,
-            scope: search.scope,
+            scope: search.scope === 'all' ? 'all' : undefined,
             open: undefined,
             add: undefined,
             tags: search.tags,

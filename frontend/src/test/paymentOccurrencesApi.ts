@@ -121,6 +121,14 @@ export function occurrenceServer(options: ServerOptions): OccurrenceServer {
       current = { ...current, ...bodyOf(request), status: current.status }
       return { status: 200, data: current }
     },
+    [`PUT ${occurrencePath(current.id)}/reminder`]: (request) => {
+      current = { ...current, reminderDate: String(bodyOf(request).date) }
+      return { status: 200, data: current }
+    },
+    [`DELETE ${occurrencePath(current.id)}/reminder`]: () => {
+      current = { ...current, reminderDate: null }
+      return { status: 200, data: current }
+    },
     [`DELETE ${occurrencePath(current.id)}`]: () => ({ status: 204 }),
   }
   const respond: ApiResponder = (request) => {

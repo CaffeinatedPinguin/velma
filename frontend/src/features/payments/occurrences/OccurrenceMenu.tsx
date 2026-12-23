@@ -4,9 +4,9 @@ import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TooltipActionIcon, TOUCH_TARGET_REM } from '../../../shared/ui'
 import { OccurrenceOrigin } from '../../../shared/api/generated/enums'
-import { ReminderMenuSlot } from './slots'
 import { isClosed, isOpen } from './state'
 import type { PaymentOccurrence } from './state'
+import { isSet } from './util'
 
 interface OccurrenceMenuProps {
   readonly occurrence: PaymentOccurrence
@@ -14,10 +14,13 @@ interface OccurrenceMenuProps {
   readonly onSkip: () => void
   readonly onReopen: () => void
   readonly onDelete: () => void
+  /** Opens the "remind me later" dialog: sets or changes the reminder date. */
+  readonly onRemind: () => void
+  readonly onCancelReminder: () => void
 }
 
 /**
- * The "···" menu: skip (and the reminder, later) of an open payment, reopen of a
+ * The "···" menu: skip and the reminder (set, change, cancel) of an open payment, reopen of a
  * settled or skipped one, delete of a one-off payment.
  */
 export function OccurrenceMenu({
@@ -26,6 +29,8 @@ export function OccurrenceMenu({
   onSkip,
   onReopen,
   onDelete,
+  onRemind,
+  onCancelReminder,
 }: OccurrenceMenuProps): ReactElement {
   const { t } = useTranslation()
   const oneOff = occurrence.origin === OccurrenceOrigin.ONE_OFF
@@ -46,7 +51,20 @@ export function OccurrenceMenu({
         {isOpen(occurrence) ? (
           <Menu.Item onClick={onSkip}>{t('payments.occurrences.actions.skip')}</Menu.Item>
         ) : null}
-        {isOpen(occurrence) ? <ReminderMenuSlot /> : null}
+        {isOpen(occurrence) ? (
+          <Menu.Item onClick={onRemind}>
+            {t(
+              !isSet(occurrence.reminderDate)
+                ? 'payments.occurrences.actions.remind'
+                : 'payments.occurrences.actions.changeReminder',
+            )}
+          </Menu.Item>
+        ) : null}
+        {isOpen(occurrence) && isSet(occurrence.reminderDate) ? (
+          <Menu.Item onClick={onCancelReminder}>
+            {t('payments.occurrences.actions.cancelReminder')}
+          </Menu.Item>
+        ) : null}
         {isClosed(occurrence) ? (
           <Menu.Item onClick={onReopen}>{t('payments.occurrences.actions.reopen')}</Menu.Item>
         ) : null}

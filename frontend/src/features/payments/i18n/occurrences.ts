@@ -26,6 +26,7 @@ const pl = {
   details: {
     title: 'Szczegóły',
     dueDate: 'Termin',
+    reminder: 'Przypomnienie',
     paidAt: 'Zapłacono',
     method: 'Metoda',
     service: 'Usługa',
@@ -44,6 +45,8 @@ const pl = {
     skip: 'Pomiń',
     reopen: 'Wznów',
     remind: 'Przypomnij później',
+    changeReminder: 'Zmień przypomnienie',
+    cancelReminder: 'Anuluj przypomnienie',
     delete: 'Usuń płatność',
     menu: 'Akcje płatności',
     close: 'Zamknij szczegóły',
@@ -174,6 +177,7 @@ const en = {
   details: {
     title: 'Details',
     dueDate: 'Due date',
+    reminder: 'Reminder',
     paidAt: 'Paid',
     method: 'Method',
     service: 'Service',
@@ -192,6 +196,8 @@ const en = {
     skip: 'Skip',
     reopen: 'Reopen',
     remind: 'Remind me later',
+    changeReminder: 'Change the reminder',
+    cancelReminder: 'Cancel the reminder',
     delete: 'Delete payment',
     menu: 'Payment actions',
     close: 'Close details',

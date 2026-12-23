@@ -108,6 +108,14 @@ function paymentReply(
     stored.set(id, next)
     return { status: 200, data: next }
   }
+  if (action === 'reminder') {
+    const next = {
+      ...current,
+      reminderDate: request.method === 'PUT' ? String(bodyOf(request).date) : null,
+    }
+    stored.set(id, next)
+    return { status: 200, data: next }
+  }
   return failing.has(id) ? { status: 500 } : { status: 200, data: current }
 }
 

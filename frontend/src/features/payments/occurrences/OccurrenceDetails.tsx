@@ -137,6 +137,9 @@ function TimeRows(props: OccurrenceDetailsProps): ReactElement {
       <Row label={label('dueDate')} show={isSet(occurrence.dueDate)}>
         {isSet(occurrence.dueDate) ? formatDay(occurrence.dueDate, i18n.language) : null}
       </Row>
+      <Row label={label('reminder')} show={isSet(occurrence.reminderDate)}>
+        {isSet(occurrence.reminderDate) ? formatDay(occurrence.reminderDate, i18n.language) : null}
+      </Row>
       <Row label={label('paidAt')} show={isPaid(occurrence) && isSet(occurrence.paidAt)}>
         {isSet(occurrence.paidAt)
           ? formatInstant(occurrence.paidAt, timeZone, i18n.language)

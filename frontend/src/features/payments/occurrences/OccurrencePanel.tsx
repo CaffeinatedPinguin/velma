@@ -11,6 +11,7 @@ import { DeleteOccurrenceDialog } from './DeleteOccurrenceDialog'
 import { OccurrenceDetails } from './OccurrenceDetails'
 import { OccurrenceMenu } from './OccurrenceMenu'
 import { PanelShell } from './PanelShell'
+import { RemindLaterDialog } from './RemindLaterDialog'
 import { SettleDialog } from './SettleDialog'
 import { isOpen } from './state'
 import type { PaymentOccurrence } from './state'
@@ -107,11 +108,15 @@ interface Dialogs {
   readonly closeSettle: () => void
   readonly openDelete: () => void
   readonly closeDelete: () => void
+  readonly reminding: boolean
+  readonly openRemind: () => void
+  readonly closeRemind: () => void
 }
 
 function useDialogs(): Dialogs {
   const [settling, settle] = useDisclosure(false)
   const [deleting, remove] = useDisclosure(false)
+  const [reminding, remind] = useDisclosure(false)
   return {
     settling,
     deleting,
@@ -119,6 +124,9 @@ function useDialogs(): Dialogs {
     closeSettle: settle.close,
     openDelete: remove.open,
     closeDelete: remove.close,
+    reminding,
+    openRemind: remind.open,
+    closeRemind: remind.close,
   }
 }
 
@@ -141,6 +149,14 @@ function PanelDialogs(props: PartsProps): ReactElement {
             dialogs.closeSettle()
             props.actions.alreadySettled()
           }}
+        />
+      ) : null}
+      {dialogs.reminding ? (
+        <RemindLaterDialog
+          occurrence={occurrence}
+          timeZone={props.timeZone}
+          onClose={dialogs.closeRemind}
+          onSet={dialogs.closeRemind}
         />
       ) : null}
       {dialogs.deleting ? (
@@ -167,6 +183,8 @@ function HeaderActions(props: PartsProps & { readonly onEdit: () => void }): Rea
         onSkip={props.actions.skip}
         onReopen={props.actions.reopen}
         onDelete={props.dialogs.openDelete}
+        onRemind={props.dialogs.openRemind}
+        onCancelReminder={props.actions.cancelReminder}
       />
     </>
   )
