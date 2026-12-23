@@ -190,21 +190,21 @@ function gone(state: QueueState, id: string, details: GoneDetails): QueueState {
  * late response never repeats a step, reorders the queue or brings an item back.
  */
 export function queueReducer(state: QueueState, action: QueueAction): QueueState {
+  if (action.type === QueueActionType.ADVANCE) {
+    return state.notice === null ? state : { ...state, current: state.notice.next, notice: null }
+  }
+  if (!state.remaining.includes(action.id)) {
+    return state
+  }
   switch (action.type) {
     case QueueActionType.JUMP:
-      return state.remaining.includes(action.id)
-        ? { ...state, current: action.id, notice: null }
-        : state
+      return { ...state, current: action.id, notice: null }
     case QueueActionType.POSTPONE:
-      return state.remaining.includes(action.id) ? postpone(state, action.id) : state
+      return postpone(state, action.id)
     case QueueActionType.FINISH:
-      return state.remaining.includes(action.id)
-        ? leave(state, action.id, outcomeOf(state, action.id, action.kind, action.paid))
-        : state
+      return leave(state, action.id, outcomeOf(state, action.id, action.kind, action.paid))
     case QueueActionType.GONE:
-      return state.remaining.includes(action.id) ? gone(state, action.id, action.details) : state
-    case QueueActionType.ADVANCE:
-      return state.notice === null ? state : { ...state, current: state.notice.next, notice: null }
+      return gone(state, action.id, action.details)
   }
 }
 
