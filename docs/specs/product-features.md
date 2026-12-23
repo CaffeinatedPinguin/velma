@@ -532,6 +532,18 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
   ([0010](../decisions/0010-background-and-notifications.md)).
 - Zadanie w tle (przy starcie i co godzinę): materializacja, auto-rozliczenie, uzupełnienie horyzontu
   przypomnień. Wysyłka przypomnień co minutę.
+- Okno przeszłości: przypomnienie, którego moment minął nie dawniej niż `velma.payments.reminders.past-window`
+  (domyślnie 24 h), jest jeszcze wysyłane (przerwa zadania, „przypomnij później” na dziś); starsze jest
+  pomijane, więc włączenie rodzaju albo dodanie dawnej usługi nie zalewa osoby przypomnieniami.
+- „Przypomnij później”: data nie wcześniejsza niż dziś w strefie osoby (400 `REMINDER_DATE_IN_PAST`);
+  tylko dla otwartego wystąpienia (zapłata, pominięcie i usunięcie kasują datę i oczekującą dostawę).
+  Przypomnienie nie zależy od ustawień rodzajów.
+- `MISSING_INVOICE` ma jeden klucz na usługę i miesiąc; zmiana, która go unieważnia (faktura, rozliczenie),
+  kasuje go dopiero, gdy żaden inny okres tego miesiąca nie czeka na fakturę. Dwa okresy usługi ze wspólnym
+  skorygowanym terminem mają osobne przypomnienia `DUE_SOON` (klucz zawiera datę okresu).
+- Usługa zakończona oraz karta wycofana albo jednorazowa nie dostają przypomnień automatycznych.
+- Załączniki płatności: tylko PDF, JPEG, PNG i WEBP (TXT jest odrzucany); dokument usługi nie odłącza się
+  przez identyfikator wystąpienia (404, plik zostaje).
 
 ## 12. Załączniki
 

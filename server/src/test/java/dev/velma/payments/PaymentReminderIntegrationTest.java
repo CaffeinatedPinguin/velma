@@ -459,6 +459,35 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
+    void switchingTheOverrideOffOrRenewingTheServiceCancelsItsPendingReminders() {
+        // given
+        Person owner = owner();
+        enable(owner, new ReminderSetting(true, 3), OFF, OFF, OFF);
+        UUID first = service(
+                owner, "Pierwsza", LocalDate.of(2026, 3, 14), ScheduleVariant.FIXED_DAY, ServiceReminders.INHERIT);
+        UUID second =
+                service(owner, "Druga", LocalDate.of(2026, 3, 15), ScheduleVariant.FIXED_DAY, ServiceReminders.INHERIT);
+        plan(owner);
+        assertThat(keys(owner)).hasSize(2);
+
+        // when the first service switches the kind off
+        var off = PaymentFixtures.draft(
+                "Pierwsza", PaymentFixtures.dueSoon(ReminderOverride.OFF), null, SettleMode.MANUAL);
+        bean(PaymentServiceCatalog.class).update(owner.id(), first, off);
+
+        // then only its reminders go
+        assertThat(keys(owner)).hasSize(1).allMatch(key -> key.contains(second.toString()));
+
+        // when the second service is renewed
+        var renewal = PaymentFixtures.draft("Druga", ServiceReminders.INHERIT, null, SettleMode.MANUAL);
+        var rule = PaymentFixtures.monthly(LocalDate.of(2026, 4, 15), ScheduleVariant.FIXED_DAY);
+        bean(PaymentServiceCatalog.class).renew(owner.id(), second, renewal, rule);
+
+        // then the old service has nothing pending
+        assertThat(keys(owner)).noneMatch(key -> key.contains(second.toString()));
+    }
+
+    @Test
     void theDeliveryBelongsToTheOwnerAndTwoConcurrentRunsCreateItOnce() throws Exception {
         // given
         Person owner = owner();

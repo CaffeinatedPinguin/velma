@@ -52,6 +52,10 @@ Wspólny przebieg dla notatek, zadań, usług i wystąpień (relacja rodzic–pl
 Odłączenie: najpierw relacja i metadane (transakcja), potem plik z magazynu. Skasowanie rodzica
 kasuje relacje (`ON DELETE CASCADE`) i jego pliki.
 
+- Rodzic może zawęzić zbiór typów (`FileService.attach` z listą przyjętych typów, sprawdzaną po
+  wykryciu typu z zawartości i rozszerzenia): załączniki płatności przyjmują tylko PDF, JPEG, PNG
+  i WEBP, a TXT daje 400 `FILE_TYPE_NOT_ALLOWED`. Usunięcie usługi kasuje pliki usługi i wszystkich jej
+  wystąpień, usunięcie wystąpienia jednorazowego jego pliki, a odnowienie pliki usuniętych otwartych okresów.
 - Na froncie jeden wspólny komponent załączników w `shared/ui` (lista, upload, pobranie,
   kasowanie z potwierdzeniem), używany przez notatki, zadania i płatności.
 

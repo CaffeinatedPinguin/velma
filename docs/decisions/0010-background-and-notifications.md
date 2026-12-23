@@ -75,6 +75,20 @@ trzyma własny store i repozytorium w `internal`, a `background` daje tylko harm
   wołającego — klucz deduplikacji chroni przed powtórzeniem.
 - Bez lidera: dwie instancje mogą działać jednocześnie, bo `SKIP LOCKED` daje każdej inne wiersze.
 
+### Płatności: zadanie i przypomnienia
+
+- Zadanie `payments` (przy starcie i co `velma.payments.task.period`, domyślnie 1 h; wyłącznik
+  `velma.background.tasks.payments.enabled`) odwiedza osoby z danymi płatności partiami
+  (`velma.payments.task.batch-size`): materializacja, auto-rozliczenie do skutku (najwyżej
+  `max-settle-rounds` rund) i planowanie przypomnień. Błąd jednej osoby nie zatrzymuje pozostałych;
+  wiele instancji jest bezpiecznych dzięki blokadom wierszy usługi, wystąpienia i metody oraz kluczom.
+- Planer czyta stan pod blokadą wiersza obiektu, a każdy zapis, który unieważnia przypomnienie, kasuje
+  oczekujące dostawy po najwęższym prefiksie `ReminderPolicy` w swojej transakcji (lista w
+  `ReminderCancellations`). Już wysłane dostawy zostają. Horyzont dotyczy daty wysyłki
+  (`velma.payments.reminders.horizon-days`, 30), okno przeszłości to `past-window` (24 h).
+- Treść: klucz `payments.reminder.<rodzaj>`, parametry `title`, `amount` (pusty = „nieznana”) i `date`,
+  adres `/payments/occurrences/<id>`, `/payments/services/<id>` albo `/payments/methods`.
+
 ### Powiadomienia (D14)
 - Port `NotificationChannel` jest generyczny: `send(NotificationMessage)` zwraca wynik (sukces albo
   błąd z powodem). Na start jedna implementacja: `LogNotificationChannel` (loguje klucz i zwraca
