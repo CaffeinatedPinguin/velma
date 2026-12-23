@@ -1,0 +1,105 @@
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import i18n from '../../../app/i18n'
+import { Language } from '../../../shared/i18n/language'
+import { mockApi, restoreApi } from '../../../test/apiAdapter'
+import { METHODS_PATH, errorReply, methodsServer } from '../../../test/paymentMethodsApi'
+import { bar, CASH, fakeToday, openMethods, row } from '../../../test/paymentMethodsScreen'
+import { renderApp } from '../../../test/renderApp'
+import { DESKTOP_WIDTH, viewport } from '../../../test/viewport'
+
+beforeEach(async () => {
+  fakeToday()
+  await i18n.changeLanguage(Language.PL)
+  viewport(DESKTOP_WIDTH)
+})
+
+afterEach(() => {
+  cleanup()
+  restoreApi()
+  vi.useRealTimers()
+})
+
+describe('the expiry bar of a row', () => {
+  it('is red when expired or within a month, orange within three months', async () => {
+    await openMethods()
+    expect(bar('Karta główna')).toBe('danger')
+    expect(bar('Stara')).toBe('danger')
+    expect(bar('Wspólna')).toBe('warning')
+  })
+
+  it('is absent for a far card, a single-use card and the other kinds', async () => {
+    await openMethods()
+    for (const quiet of ['Firmowa', 'Wirtualna', 'Konto główne', 'Gotówka']) {
+      expect(bar(quiet)).toBeNull()
+    }
+  })
+})
+
+describe('the expiry text of a row', () => {
+  it('always accompanies the bar', async () => {
+    await openMethods()
+    expect(within(row('Karta główna')).getAllByText('wygasa za 8 dni').length).toBeGreaterThan(0)
+    expect(within(row('Wspólna')).getAllByText('wygasa za 67 dni').length).toBeGreaterThan(0)
+    expect(within(row('Stara')).getAllByText('wygasła').length).toBeGreaterThan(0)
+  })
+
+  it('shows the single-use label and the details of each kind', async () => {
+    await openMethods()
+    expect(within(row('Wirtualna')).getByText('jednorazowa')).toBeTruthy()
+    expect(within(row('Karta główna')).getAllByText(/•••• 4242 · ważna do 12\/2026/)).toHaveLength(
+      2,
+    )
+    expect(within(row('Konto główne')).getAllByText('Bank').length).toBeGreaterThan(0)
+  })
+})
+
+describe('the status switch', () => {
+  it('lists the active methods first and counts them', async () => {
+    await openMethods()
+    expect(screen.queryByText('Stary bank')).toBeNull()
+    expect(screen.getByText('7 aktywnych')).toBeTruthy()
+  })
+
+  it('switches to the retired methods', async () => {
+    const { requests } = await openMethods()
+    fireEvent.click(screen.getByRole('radio', { name: 'Wycofane' }))
+    await screen.findByText('Stary bank')
+    expect(screen.queryByRole('button', { name: 'Gotówka' })).toBeNull()
+    expect(screen.getByText('1 wycofana')).toBeTruthy()
+    const asked = requests.map((request) => request.params)
+    expect(asked).toContainEqual({ retired: true, page: 0, size: 100 })
+  })
+})
+
+describe('the empty and the error states', () => {
+  it('says so when there are no methods, active or retired', async () => {
+    mockApi(methodsServer({ methods: [] }).respond)
+    renderApp('/payments/methods')
+    expect(await screen.findByText('Nie masz jeszcze metod płatności')).toBeTruthy()
+    fireEvent.click(screen.getByRole('radio', { name: 'Wycofane' }))
+    expect(await screen.findByText('Brak wycofanych metod')).toBeTruthy()
+  })
+
+  it('shows a load error with a retry', async () => {
+    let fail = true
+    const server = methodsServer({ methods: [CASH] })
+    mockApi((request) =>
+      fail && request.url === METHODS_PATH
+        ? errorReply(500, 'internal_error')
+        : server.respond(request),
+    )
+    renderApp('/payments/methods')
+    expect(await screen.findByText('Nie udało się wczytać metod')).toBeTruthy()
+    fail = false
+    fireEvent.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }))
+    expect(await screen.findByRole('button', { name: 'Gotówka' })).toBeTruthy()
+  })
+})
+
+describe('the columns', () => {
+  it('have no usage column until the API carries the number', async () => {
+    await openMethods()
+    expect(screen.queryByText('Użycie')).toBeNull()
+  })
+})
