@@ -1,6 +1,7 @@
 import { AmountParseKind, parseAmountInput } from '../format/amountInput'
 import { amountFormatError, currencyError, noteError } from './formRules'
 import { paidAtOf } from './moments'
+import { isSet } from './util'
 import { amountToInput } from './moments'
 import type { SettlePaymentOccurrenceRequest } from '../../../shared/api/generated/types'
 import { PaymentStatus } from '../../../shared/api/generated/enums'
@@ -16,6 +17,9 @@ export interface SettleDraft {
   readonly note: string
 }
 
+/** The drafted fields typed as text. */
+export type SettleTextKey = Exclude<keyof SettleDraft, 'methodId'>
+
 export interface SettleErrors {
   readonly amount: string | null
   readonly currency: string | null
@@ -26,9 +30,9 @@ export interface SettleErrors {
 export function initialSettleDraft(occurrence: PaymentOccurrence, language: string): SettleDraft {
   const suggested = occurrence.suggestedMethod
   return {
-    amount: occurrence.amount == null ? '' : amountToInput(occurrence.amount, language),
+    amount: isSet(occurrence.amount) ? amountToInput(occurrence.amount, language) : '',
     currency: occurrence.currency ?? '',
-    methodId: suggested != null && !suggested.retired ? suggested.id : null,
+    methodId: isSet(suggested) && !suggested.retired ? suggested.id : null,
     paidOn: null,
     note: occurrence.note ?? '',
   }
@@ -83,7 +87,10 @@ export interface SettleContext {
 }
 
 /** The body of a paid settlement; the draft must be valid. */
-export function toSettleRequest(draft: SettleDraft, context: SettleContext): SettlePaymentOccurrenceRequest {
+export function toSettleRequest(
+  draft: SettleDraft,
+  context: SettleContext,
+): SettlePaymentOccurrenceRequest {
   const parsed = parseAmountInput(draft.amount)
   const note = draft.note.trim()
   const hadNote = (context.occurrence.note ?? '') !== ''

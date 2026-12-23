@@ -1,6 +1,5 @@
-import { Alert, Button, Stack, Text, Textarea, TextInput } from '@mantine/core'
+import { Stack, Text, TextInput } from '@mantine/core'
 import type { ReactElement } from 'react'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   NEW_ONE_OFF_PAYMENT_REQUEST_NOTE_MAX_LENGTH,
@@ -8,16 +7,19 @@ import {
 } from '../../../shared/api/generated/limits'
 import { DiscardChangesDialog, TOUCH_TARGET_REM, useDirtyReport } from '../../../shared/ui'
 import { TagPicker } from '../../tags'
+import { FormArea, makeBinder, serverMessage } from './binder'
 import { FormField } from './failures'
-import { fieldMessage } from './fieldMessage'
-import { currencyInput } from './formRules'
+import { AmountField, CurrencyField, DateField, NoteField } from './Fields'
+import { FormAlert } from './FormAlert'
+import { FormFooter } from './FormFooter'
 import { MethodSelect } from './MethodSelect'
 import { PanelShell } from './PanelShell'
+import type { PaymentTextKey } from './paymentFormModel'
 import type { PaymentOccurrence } from './state'
+import { useDiscardGuard } from './useDiscardGuard'
 import { usePaymentForm } from './usePaymentForm'
+import type { PaymentFormModel } from './usePaymentForm'
 import styles from './occurrences.module.css'
-
-const FIELD_STYLES = { input: { minHeight: TOUCH_TARGET_REM } }
 
 interface PaymentFormProps {
   /** Set: an additional payment of this service. Absent: a one-off payment. */
@@ -29,6 +31,138 @@ interface PaymentFormProps {
   readonly onDirtyChange?: ((dirty: boolean) => void) | undefined
 }
 
+function TitleField({ model }: { readonly model: PaymentFormModel }): ReactElement {
+  const { t } = useTranslation()
+  const binding = makeBinder<PaymentTextKey>(
+    t,
+    FormArea.PAYMENT,
+    model,
+  )({
+    key: 'title',
+    field: FormField.TITLE,
+    rule: model.errors.title,
+  })
+  return (
+    <TextInput
+      label={t('payments.occurrences.form.titleField')}
+      value={binding.value}
+      maxLength={NEW_ONE_OFF_PAYMENT_REQUEST_TITLE_MAX_LENGTH}
+      autoComplete="off"
+      error={binding.error}
+      styles={{ input: { minHeight: TOUCH_TARGET_REM } }}
+      onChange={(event) => {
+        binding.onChange(event.currentTarget.value)
+      }}
+      onBlur={binding.onBlur}
+    />
+  )
+}
+
+function Tags({
+  model,
+  additional,
+}: {
+  readonly model: PaymentFormModel
+  readonly additional: boolean
+}): ReactElement {
+  const { t } = useTranslation()
+  if (additional) {
+    return (
+      <Text size="sm" c="dimmed">
+        {t('payments.occurrences.form.inheritedTags')}
+      </Text>
+    )
+  }
+  return (
+    <TagPicker
+      label={t('payments.occurrences.form.tags')}
+      value={model.draft.tagIds}
+      onChange={(tagIds) => {
+        model.change({ tagIds })
+      }}
+    />
+  )
+}
+
+function useBinding(model: PaymentFormModel): ReturnType<typeof makeBinder<PaymentTextKey>> {
+  const { t } = useTranslation()
+  return makeBinder<PaymentTextKey>(t, FormArea.PAYMENT, model)
+}
+
+function useLabel(): (key: string) => string {
+  const { t } = useTranslation()
+  return (key) => t(`payments.occurrences.form.${key}`)
+}
+
+function MoneyRow(props: {
+  readonly model: PaymentFormModel
+  readonly additional: boolean
+}): ReactElement {
+  const { model } = props
+  const bind = useBinding(model)
+  const label = useLabel()
+  return (
+    <div className={styles.fieldGrid}>
+      <AmountField
+        label={label('amount')}
+        description={label('amountHint')}
+        binding={bind({ key: 'amount', field: FormField.AMOUNT, rule: model.errors.amount })}
+      />
+      <CurrencyField
+        label={label('currency')}
+        description={props.additional ? label('currencyHint') : undefined}
+        binding={bind({ key: 'currency', field: FormField.CURRENCY, rule: model.errors.currency })}
+      />
+    </div>
+  )
+}
+
+function DueMethodRow({ model }: { readonly model: PaymentFormModel }): ReactElement {
+  const { t } = useTranslation()
+  const bind = useBinding(model)
+  const label = useLabel()
+  return (
+    <div className={styles.fieldGrid}>
+      <DateField
+        label={label('dueDate')}
+        description={label('dueHint')}
+        binding={bind({ key: 'dueDate', field: FormField.DUE_DATE })}
+      />
+      <MethodSelect
+        label={label('method')}
+        noneLabel={label('methodNone')}
+        value={model.draft.methodId}
+        error={serverMessage(t, FormArea.PAYMENT, model.serverErrors.method)}
+        onChange={(methodId) => {
+          model.change({ methodId })
+        }}
+      />
+    </div>
+  )
+}
+
+function PaymentFields(props: {
+  readonly model: PaymentFormModel
+  readonly additional: boolean
+}): ReactElement {
+  const { model } = props
+  const bind = useBinding(model)
+  const label = useLabel()
+  return (
+    <Stack gap="sm">
+      <TitleField model={model} />
+      <MoneyRow model={model} additional={props.additional} />
+      <DueMethodRow model={model} />
+      <NoteField
+        label={label('note')}
+        maxLength={NEW_ONE_OFF_PAYMENT_REQUEST_NOTE_MAX_LENGTH}
+        binding={bind({ key: 'note', field: FormField.NOTE, rule: model.errors.note })}
+      />
+      <Tags model={model} additional={props.additional} />
+    </Stack>
+  )
+}
+
 /**
  * The form of a payment outside the schedule: a one-off one (own tags) or, with
  * a service id, an additional one of that service (tags inherited). It is a panel
@@ -36,159 +170,34 @@ interface PaymentFormProps {
  */
 export function PaymentForm(props: PaymentFormProps): ReactElement {
   const { t } = useTranslation()
-  const model = usePaymentForm({
-    serviceId: props.serviceId,
-    defaultCurrency: props.defaultCurrency,
-    onSaved: props.onSaved,
-  })
-  const [discarding, setDiscarding] = useState(false)
+  const model = usePaymentForm(props)
+  const guard = useDiscardGuard(model.dirty, props.onClose)
   useDirtyReport(model.dirty, props.onDirtyChange)
-  const { draft, errors, shown, serverErrors } = model
-  const additional = props.serviceId !== undefined
-  const message = (field: FormField, rule: string | null): string | undefined =>
-    fieldMessage(t, 'form', field, rule, shown, serverErrors[field])
-  const requestClose = (): void => {
-    if (model.dirty) {
-      setDiscarding(true)
-      return
-    }
-    props.onClose()
-  }
+  const saving = model.pending ? 'saving' : 'save'
   return (
     <>
       <PanelShell
-        label={t('payments.occurrences.form.title')}
         title={t('payments.occurrences.form.title')}
-        closeLabel={t('payments.occurrences.form.close')}
-        onClose={requestClose}
+        onClose={guard.requestClose}
         onSubmit={model.submit}
         notice={
           model.failure === null ? null : (
-            <div className={styles.notice}>
-              <Alert color="red" role="alert">
-                {t('payments.occurrences.form.failed')}
-              </Alert>
-            </div>
+            <FormAlert message={t('payments.occurrences.form.failed')} />
           )
         }
         footer={
-          <div className={styles.footerActions}>
-            <Button variant="default" onClick={requestClose}>
-              {t('payments.occurrences.form.cancel')}
-            </Button>
-            <Button type="submit" loading={model.pending} disabled={model.pending}>
-              {t(
-                model.pending
-                  ? 'payments.occurrences.form.saving'
-                  : 'payments.occurrences.form.save',
-              )}
-            </Button>
-          </div>
+          <FormFooter
+            saveLabel={t(`payments.occurrences.form.${saving}`)}
+            pending={model.pending}
+            disabled={false}
+            onCancel={guard.requestClose}
+          />
         }
       >
-        <Stack gap="sm">
-          <TextInput
-            label={t('payments.occurrences.form.titleField')}
-            value={draft.title}
-            maxLength={NEW_ONE_OFF_PAYMENT_REQUEST_TITLE_MAX_LENGTH}
-            autoComplete="off"
-            error={message(FormField.TITLE, errors.title)}
-            styles={FIELD_STYLES}
-            onChange={(event) => {
-              model.change({ title: event.currentTarget.value })
-            }}
-            onBlur={() => {
-              shown.touch(FormField.TITLE)
-            }}
-          />
-          <div className={styles.fieldGrid}>
-            <TextInput
-              label={t('payments.occurrences.form.amount')}
-              description={t('payments.occurrences.form.amountHint')}
-              value={draft.amount}
-              inputMode="decimal"
-              autoComplete="off"
-              error={message(FormField.AMOUNT, errors.amount)}
-              styles={FIELD_STYLES}
-              onChange={(event) => {
-                model.change({ amount: event.currentTarget.value })
-              }}
-              onBlur={() => {
-                shown.touch(FormField.AMOUNT)
-              }}
-            />
-            <TextInput
-              label={t('payments.occurrences.form.currency')}
-              description={additional ? t('payments.occurrences.form.currencyHint') : undefined}
-              value={draft.currency}
-              maxLength={3}
-              autoComplete="off"
-              error={message(FormField.CURRENCY, errors.currency)}
-              styles={FIELD_STYLES}
-              onChange={(event) => {
-                model.change({ currency: currencyInput(event.currentTarget.value) })
-              }}
-              onBlur={() => {
-                shown.touch(FormField.CURRENCY)
-              }}
-            />
-          </div>
-          <div className={styles.fieldGrid}>
-            <TextInput
-              type="date"
-              label={t('payments.occurrences.form.dueDate')}
-              description={t('payments.occurrences.form.dueHint')}
-              value={draft.dueDate}
-              error={message(FormField.DUE_DATE, null)}
-              styles={FIELD_STYLES}
-              onChange={(event) => {
-                model.change({ dueDate: event.currentTarget.value })
-              }}
-            />
-            <MethodSelect
-              label={t('payments.occurrences.form.method')}
-              noneLabel={t('payments.occurrences.form.methodNone')}
-              value={draft.methodId}
-              error={message(FormField.METHOD, null)}
-              onChange={(methodId) => {
-                model.change({ methodId })
-              }}
-            />
-          </div>
-          <Textarea
-            label={t('payments.occurrences.form.note')}
-            value={draft.note}
-            autosize
-            minRows={1}
-            maxRows={4}
-            maxLength={NEW_ONE_OFF_PAYMENT_REQUEST_NOTE_MAX_LENGTH}
-            error={message(FormField.NOTE, errors.note)}
-            onChange={(event) => {
-              model.change({ note: event.currentTarget.value })
-            }}
-          />
-          {additional ? (
-            <Text size="sm" c="dimmed">
-              {t('payments.occurrences.form.inheritedTags')}
-            </Text>
-          ) : (
-            <TagPicker
-              label={t('payments.occurrences.form.tags')}
-              value={draft.tagIds}
-              onChange={(tagIds) => {
-                model.change({ tagIds })
-              }}
-            />
-          )}
-        </Stack>
+        <PaymentFields model={model} additional={props.serviceId !== undefined} />
       </PanelShell>
-      {discarding ? (
-        <DiscardChangesDialog
-          onCancel={() => {
-            setDiscarding(false)
-          }}
-          onDiscard={props.onClose}
-        />
+      {guard.asking ? (
+        <DiscardChangesDialog onCancel={guard.keepEditing} onDiscard={props.onClose} />
       ) : null}
     </>
   )

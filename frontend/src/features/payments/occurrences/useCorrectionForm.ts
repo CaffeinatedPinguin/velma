@@ -9,9 +9,9 @@ import {
   validateCorrection,
 } from './correctModel'
 import type { CorrectDraft, CorrectErrors } from './correctModel'
-import { FailureKind, failureOf } from './failures'
 import type { Failure, ServerFieldErrors } from './failures'
 import type { PaymentOccurrence } from './state'
+import { useFormFailure } from './useFormFailure'
 import { useShownFields } from './useShownFields'
 import type { ShownFields } from './useShownFields'
 
@@ -35,7 +35,7 @@ export function useCorrectionForm(
   const { i18n } = useTranslation()
   const [initial] = useState(() => initialCorrectDraft(occurrence, i18n.language))
   const [draft, setDraft] = useState(initial)
-  const [failure, setFailure] = useState<Failure | null>(null)
+  const failure = useFormFailure()
   const shown = useShownFields()
   const correct = useCorrectOccurrence()
   const errors = validateCorrection(draft, occurrence)
@@ -43,12 +43,12 @@ export function useCorrectionForm(
     draft,
     errors,
     shown,
-    serverErrors: failure?.kind === FailureKind.FIELD ? failure.fields : {},
+    serverErrors: failure.serverErrors,
     dirty: isCorrectDraftDirty(draft, initial),
     pending: correct.isPending,
-    failure: failure?.kind === FailureKind.FIELD ? null : failure,
+    failure: failure.banner,
     change: (patch) => {
-      setFailure(null)
+      failure.clear()
       setDraft((current) => ({ ...current, ...patch }))
     },
     submit: () => {
@@ -56,14 +56,12 @@ export function useCorrectionForm(
         shown.showAll()
         return
       }
-      setFailure(null)
+      failure.clear()
       correct.mutate(
         { id: occurrence.id, request: toCorrectRequest(draft) },
         {
           onSuccess: onSaved,
-          onError: (error) => {
-            setFailure(failureOf(error))
-          },
+          onError: failure.record,
         },
       )
     },

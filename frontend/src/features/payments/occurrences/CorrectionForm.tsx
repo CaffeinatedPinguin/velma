@@ -1,19 +1,21 @@
-import { Alert, Button, Stack, Textarea, TextInput } from '@mantine/core'
+import { Stack } from '@mantine/core'
 import type { ReactElement } from 'react'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CORRECT_PAYMENT_REQUEST_NOTE_MAX_LENGTH } from '../../../shared/api/generated/limits'
-import { DiscardChangesDialog, TOUCH_TARGET_REM, useDirtyReport } from '../../../shared/ui'
-import { FailureKind, FormField } from './failures'
-import { fieldMessage } from './fieldMessage'
-import { currencyInput } from './formRules'
-import { PanelShell } from './PanelShell'
 import { PaymentStatus } from '../../../shared/api/generated/enums'
+import { DiscardChangesDialog, useDirtyReport } from '../../../shared/ui'
+import { FormArea, makeBinder } from './binder'
+import { FailureKind, FormField } from './failures'
+import { AmountField, CurrencyField, DateField, NoteField } from './Fields'
+import { FormAlert } from './FormAlert'
+import { FormFooter } from './FormFooter'
+import { PanelShell } from './PanelShell'
+import type { CorrectTextKey } from './correctModel'
 import type { PaymentOccurrence } from './state'
 import { useCorrectionForm } from './useCorrectionForm'
+import type { CorrectionModel } from './useCorrectionForm'
+import { useDiscardGuard } from './useDiscardGuard'
 import styles from './occurrences.module.css'
-
-const FIELD_STYLES = { input: { minHeight: TOUCH_TARGET_REM } }
 
 interface CorrectionFormProps {
   readonly occurrence: PaymentOccurrence
@@ -23,16 +25,48 @@ interface CorrectionFormProps {
 }
 
 function dueHintKey(status: PaymentStatus): string {
-  switch (status) {
-    case PaymentStatus.EXPECTED:
-      return 'dueHintExpected'
-    case PaymentStatus.AWAITING_INVOICE:
-      return 'dueHintAwaiting'
-    case PaymentStatus.PAID_MANUAL:
-    case PaymentStatus.AUTO_SETTLED:
-    case PaymentStatus.SKIPPED:
-      return 'dueHintClosed'
+  if (status === PaymentStatus.EXPECTED) {
+    return 'dueHintExpected'
   }
+  return status === PaymentStatus.AWAITING_INVOICE ? 'dueHintAwaiting' : 'dueHintClosed'
+}
+
+function CorrectionFields(props: {
+  readonly model: CorrectionModel
+  readonly status: PaymentStatus
+}): ReactElement {
+  const { t } = useTranslation()
+  const { model } = props
+  const bind = makeBinder<CorrectTextKey>(t, FormArea.CORRECT, model)
+  const label = (key: string): string => t(`payments.occurrences.correct.${key}`)
+  return (
+    <Stack gap="sm">
+      <div className={styles.fieldGrid}>
+        <AmountField
+          label={label('amount')}
+          binding={bind({ key: 'amount', field: FormField.AMOUNT, rule: model.errors.amount })}
+        />
+        <CurrencyField
+          label={label('currency')}
+          binding={bind({
+            key: 'currency',
+            field: FormField.CURRENCY,
+            rule: model.errors.currency,
+          })}
+        />
+      </div>
+      <DateField
+        label={label('dueDate')}
+        description={label(dueHintKey(props.status))}
+        binding={bind({ key: 'dueDate', field: FormField.DUE_DATE })}
+      />
+      <NoteField
+        label={label('note')}
+        maxLength={CORRECT_PAYMENT_REQUEST_NOTE_MAX_LENGTH}
+        binding={bind({ key: 'note', field: FormField.NOTE, rule: model.errors.note })}
+      />
+    </Stack>
+  )
 }
 
 /**
@@ -43,114 +77,36 @@ function dueHintKey(status: PaymentStatus): string {
 export function CorrectionForm(props: CorrectionFormProps): ReactElement {
   const { t } = useTranslation()
   const model = useCorrectionForm(props.occurrence, props.onSaved)
-  const [discarding, setDiscarding] = useState(false)
+  const guard = useDiscardGuard(model.dirty, props.onClose)
   useDirtyReport(model.dirty, props.onDirtyChange)
-  const { draft, errors, shown, serverErrors } = model
-  const message = (field: FormField, rule: string | null): string | undefined =>
-    fieldMessage(t, 'correct', field, rule, shown, serverErrors[field])
-  const requestClose = (): void => {
-    if (model.dirty) {
-      setDiscarding(true)
-      return
-    }
-    props.onClose()
-  }
-  const failureKey = model.failure?.kind === FailureKind.MISSING ? 'missing' : 'failed'
+  const missing = model.failure?.kind === FailureKind.MISSING
+  const saving = model.pending ? 'saving' : 'save'
   return (
     <>
       <PanelShell
-        label={t('payments.occurrences.correct.title')}
         title={t('payments.occurrences.correct.title')}
-        closeLabel={t('payments.occurrences.actions.close')}
-        onClose={requestClose}
+        onClose={guard.requestClose}
         onSubmit={model.submit}
         notice={
           model.failure === null ? null : (
-            <div className={styles.notice}>
-              <Alert color="red" role="alert">
-                {t(`payments.occurrences.correct.${failureKey}`)}
-              </Alert>
-            </div>
+            <FormAlert
+              message={t(`payments.occurrences.correct.${missing ? 'missing' : 'failed'}`)}
+            />
           )
         }
         footer={
-          <div className={styles.footerActions}>
-            <Button variant="default" onClick={requestClose}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit" loading={model.pending} disabled={!model.dirty || model.pending}>
-              {t(
-                model.pending
-                  ? 'payments.occurrences.correct.saving'
-                  : 'payments.occurrences.correct.save',
-              )}
-            </Button>
-          </div>
+          <FormFooter
+            saveLabel={t(`payments.occurrences.correct.${saving}`)}
+            pending={model.pending}
+            disabled={!model.dirty}
+            onCancel={guard.requestClose}
+          />
         }
       >
-        <Stack gap="sm">
-          <div className={styles.fieldGrid}>
-            <TextInput
-              label={t('payments.occurrences.correct.amount')}
-              value={draft.amount}
-              inputMode="decimal"
-              autoComplete="off"
-              error={message(FormField.AMOUNT, errors.amount)}
-              styles={FIELD_STYLES}
-              onChange={(event) => {
-                model.change({ amount: event.currentTarget.value })
-              }}
-              onBlur={() => {
-                shown.touch(FormField.AMOUNT)
-              }}
-            />
-            <TextInput
-              label={t('payments.occurrences.correct.currency')}
-              value={draft.currency}
-              maxLength={3}
-              autoComplete="off"
-              error={message(FormField.CURRENCY, errors.currency)}
-              styles={FIELD_STYLES}
-              onChange={(event) => {
-                model.change({ currency: currencyInput(event.currentTarget.value) })
-              }}
-              onBlur={() => {
-                shown.touch(FormField.CURRENCY)
-              }}
-            />
-          </div>
-          <TextInput
-            type="date"
-            label={t('payments.occurrences.correct.dueDate')}
-            description={t(`payments.occurrences.correct.${dueHintKey(props.occurrence.status)}`)}
-            value={draft.dueDate}
-            error={message(FormField.DUE_DATE, null)}
-            styles={FIELD_STYLES}
-            onChange={(event) => {
-              model.change({ dueDate: event.currentTarget.value })
-            }}
-          />
-          <Textarea
-            label={t('payments.occurrences.correct.note')}
-            value={draft.note}
-            autosize
-            minRows={1}
-            maxRows={4}
-            maxLength={CORRECT_PAYMENT_REQUEST_NOTE_MAX_LENGTH}
-            error={message(FormField.NOTE, errors.note)}
-            onChange={(event) => {
-              model.change({ note: event.currentTarget.value })
-            }}
-          />
-        </Stack>
+        <CorrectionFields model={model} status={props.occurrence.status} />
       </PanelShell>
-      {discarding ? (
-        <DiscardChangesDialog
-          onCancel={() => {
-            setDiscarding(false)
-          }}
-          onDiscard={props.onClose}
-        />
+      {guard.asking ? (
+        <DiscardChangesDialog onCancel={guard.keepEditing} onDiscard={props.onClose} />
       ) : null}
     </>
   )

@@ -19,6 +19,8 @@ export interface PaymentDraft {
   readonly tagIds: readonly string[]
 }
 
+export type PaymentTextKey = Exclude<keyof PaymentDraft, 'methodId' | 'tagIds'>
+
 export interface PaymentErrors {
   readonly title: string | null
   readonly amount: string | null

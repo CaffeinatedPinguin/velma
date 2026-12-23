@@ -80,7 +80,8 @@ const pl = {
       server: 'Sprawdź to pole.',
     },
     conflict: {
-      singleUseSpent: 'Ta karta jednorazowa jest już użyta. Wybierz inną metodę i rozlicz ponownie.',
+      singleUseSpent:
+        'Ta karta jednorazowa jest już użyta. Wybierz inną metodę i rozlicz ponownie.',
       changed: 'Płatność zmieniła się w trakcie rozliczania. Sprawdź dane i rozlicz ponownie.',
       missing: 'Płatność została usunięta.',
       failed: 'Nie udało się rozliczyć płatności. Spróbuj ponownie.',
@@ -222,7 +223,8 @@ const en = {
       server: 'Check this field.',
     },
     conflict: {
-      singleUseSpent: 'This single-use card is already used. Choose another method and settle again.',
+      singleUseSpent:
+        'This single-use card is already used. Choose another method and settle again.',
       changed: 'The payment changed while it was being settled. Check the data and settle again.',
       missing: 'The payment was deleted.',
       failed: 'The payment could not be settled. Try again.',

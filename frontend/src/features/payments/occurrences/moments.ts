@@ -2,10 +2,11 @@ import { dayjs } from '../../../shared/date/dayjs'
 
 /** The hour a chosen payment day is stamped with: midday keeps the day in every zone shift. */
 const PAID_HOUR = '12:00'
+const MONEY_DECIMALS = 2
 
 /** `2450` as typed text: two decimals and the decimal sign of the language. */
 export function amountToInput(amount: number, language: string): string {
-  const text = amount.toFixed(2)
+  const text = amount.toFixed(MONEY_DECIMALS)
   return language.startsWith('pl') ? text.replace('.', ',') : text
 }
 

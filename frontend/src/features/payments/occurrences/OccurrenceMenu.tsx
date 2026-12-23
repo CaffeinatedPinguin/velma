@@ -46,7 +46,7 @@ export function OccurrenceMenu({
         {isOpen(occurrence) ? (
           <Menu.Item onClick={onSkip}>{t('payments.occurrences.actions.skip')}</Menu.Item>
         ) : null}
-        {isOpen(occurrence) ? <ReminderMenuSlot occurrenceId={occurrence.id} /> : null}
+        {isOpen(occurrence) ? <ReminderMenuSlot /> : null}
         {isClosed(occurrence) ? (
           <Menu.Item onClick={onReopen}>{t('payments.occurrences.actions.reopen')}</Menu.Item>
         ) : null}

@@ -10,7 +10,9 @@ function PaymentsOccurrencePage(): ReactElement | null {
   if (me.data === undefined) {
     return null
   }
-  return <OccurrenceScreen occurrenceId={occurrenceId} timeZone={me.data.timeZone} editing={false} />
+  return (
+    <OccurrenceScreen occurrenceId={occurrenceId} timeZone={me.data.timeZone} editing={false} />
+  )
 }
 
 export const paymentsOccurrenceRoute = createRoute({

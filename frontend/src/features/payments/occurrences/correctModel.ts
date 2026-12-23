@@ -1,6 +1,7 @@
 import type { CorrectPaymentOccurrenceRequest } from '../../../shared/api/generated/types'
 import { AmountParseKind, parseAmountInput } from '../format/amountInput'
 import { amountFormatError, currencyError, noteError } from './formRules'
+import { isSet } from './util'
 import { amountToInput } from './moments'
 import { PaymentStatus } from '../../../shared/api/generated/enums'
 import type { PaymentOccurrence } from './state'
@@ -13,6 +14,8 @@ export interface CorrectDraft {
   readonly note: string
 }
 
+export type CorrectTextKey = keyof CorrectDraft
+
 export interface CorrectErrors {
   readonly amount: string | null
   readonly currency: string | null
@@ -21,7 +24,7 @@ export interface CorrectErrors {
 
 export function initialCorrectDraft(occurrence: PaymentOccurrence, language: string): CorrectDraft {
   return {
-    amount: occurrence.amount == null ? '' : amountToInput(occurrence.amount, language),
+    amount: isSet(occurrence.amount) ? amountToInput(occurrence.amount, language) : '',
     currency: occurrence.currency ?? '',
     dueDate: occurrence.dueDate ?? '',
     note: occurrence.note ?? '',

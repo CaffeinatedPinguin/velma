@@ -1,17 +1,15 @@
 import { IconX } from '@tabler/icons-react'
+import { useTranslation } from 'react-i18next'
 import type { ReactElement, ReactNode, SyntheticEvent } from 'react'
 import { inspectorStyles, TooltipActionIcon, useOpenFocus } from '../../../shared/ui'
 import styles from './occurrences.module.css'
 
 interface PanelShellProps {
-  /** The accessible name of the whole panel. */
-  readonly label: string
   readonly title: string
   /** The line under the title; the status in words. */
   readonly status?: string | undefined
   /** Buttons between the title and the close button. */
   readonly actions?: ReactNode
-  readonly closeLabel: string
   readonly onClose: () => void
   /** Makes the body and the footer one form. */
   readonly onSubmit?: (() => void) | undefined
@@ -21,7 +19,10 @@ interface PanelShellProps {
   readonly children: ReactNode
 }
 
-function Body({ onSubmit, children }: Pick<PanelShellProps, 'onSubmit' | 'children'>): ReactElement {
+function Body({
+  onSubmit,
+  children,
+}: Pick<PanelShellProps, 'onSubmit' | 'children'>): ReactElement {
   if (onSubmit === undefined) {
     return <div className={inspectorStyles.body}>{children}</div>
   }
@@ -42,13 +43,14 @@ function Body({ onSubmit, children }: Pick<PanelShellProps, 'onSubmit' | 'childr
  * scroll. The host (the month view, the own screen) decides where it sits.
  */
 export function PanelShell(props: PanelShellProps): ReactElement {
+  const { t } = useTranslation()
   const section = useOpenFocus()
   return (
     <section
       ref={section}
       tabIndex={-1}
       className={inspectorStyles.editor}
-      aria-label={props.label}
+      aria-label={props.title}
     >
       <header className={styles.header}>
         <div className={styles.headerText}>
@@ -63,7 +65,7 @@ export function PanelShell(props: PanelShellProps): ReactElement {
         <TooltipActionIcon
           variant="subtle"
           color="gray"
-          label={props.closeLabel}
+          label={t('payments.occurrences.actions.close')}
           onClick={props.onClose}
         >
           <IconX size="1rem" aria-hidden />
@@ -72,7 +74,9 @@ export function PanelShell(props: PanelShellProps): ReactElement {
       {props.notice}
       <Body onSubmit={props.onSubmit}>
         <div className={inspectorStyles.scroll}>{props.children}</div>
-        {props.footer === undefined ? null : <div className={inspectorStyles.footer}>{props.footer}</div>}
+        {props.footer === undefined ? null : (
+          <div className={inspectorStyles.footer}>{props.footer}</div>
+        )}
       </Body>
     </section>
   )

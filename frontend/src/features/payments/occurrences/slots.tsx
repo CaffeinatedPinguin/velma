@@ -3,11 +3,9 @@ import type { ReactElement } from 'react'
 /**
  * The place of the payment attachments, above the footer of the details (mockup
  * 5a). The attachment API of payments arrives with the settle session round; until
- * then nothing is drawn here. Render `<AttachmentsSlot occurrenceId=... />` once the
- * API exists and keep this one place.
+ * then nothing is drawn here. Render the attachments here once the API exists.
  */
-export function AttachmentsSlot(props: { readonly occurrenceId: string }): ReactElement | null {
-  void props.occurrenceId
+export function AttachmentsSlot(): ReactElement | null {
   return null
 }
 
@@ -16,7 +14,6 @@ export function AttachmentsSlot(props: { readonly occurrenceId: string }): React
  * "Anuluj przypomnienie" after it). The reminder API arrives next round; until then
  * the menu has no such item.
  */
-export function ReminderMenuSlot(props: { readonly occurrenceId: string }): ReactElement | null {
-  void props.occurrenceId
+export function ReminderMenuSlot(): ReactElement | null {
   return null
 }

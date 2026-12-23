@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useBusinessDate } from '../../../shared/date'
 import { useSettleOccurrence } from './api/occurrences.queries'
-import { FailureKind, failureOf } from './failures'
+import { FailureKind } from './failures'
 import type { Failure, ServerFieldErrors } from './failures'
 import {
   initialSettleDraft,
@@ -13,6 +13,8 @@ import {
 } from './settleModel'
 import type { SettleDraft, SettleErrors } from './settleModel'
 import type { PaymentOccurrence } from './state'
+import { useFormFailure } from './useFormFailure'
+import type { FormFailure } from './useFormFailure'
 import { useShownFields } from './useShownFields'
 import type { ShownFields } from './useShownFields'
 
@@ -40,40 +42,58 @@ interface Options {
   readonly onAlreadySettled: () => void
 }
 
+interface Sender {
+  readonly pending: boolean
+  readonly send: (draft: SettleDraft) => void
+}
+
+/** Sends the settlement and sorts the answer: done, already settled, or a failure to show. */
+function useSender(options: Options, today: string, failure: FormFailure): Sender {
+  const { occurrence, timeZone } = options
+  const settle = useSettleOccurrence()
+  return {
+    pending: settle.isPending,
+    send: (draft) => {
+      const request = toSettleRequest(draft, { occurrence, today, timeZone })
+      settle.mutate(
+        { id: occurrence.id, request },
+        {
+          onSuccess: options.onSettled,
+          onError: (error) => {
+            if (failure.record(error).kind === FailureKind.ALREADY_SETTLED) {
+              options.onAlreadySettled()
+            }
+          },
+        },
+      )
+    },
+  }
+}
+
 /**
  * The state of the settle fields, apart from any dialog around them: the dialog
  * and the step of the settle session both own one and render `SettleFields`.
  */
 export function useSettleForm(options: Options): SettleFormModel {
-  const { occurrence, timeZone } = options
   const { i18n } = useTranslation()
-  const today = useBusinessDate(timeZone)
-  const [initial] = useState(() => initialSettleDraft(occurrence, i18n.language))
+  const today = useBusinessDate(options.timeZone)
+  const [initial] = useState(() => initialSettleDraft(options.occurrence, i18n.language))
   const [draft, setDraft] = useState(initial)
-  const [failure, setFailure] = useState<Failure | null>(null)
+  const failure = useFormFailure()
   const shown = useShownFields()
-  const settle = useSettleOccurrence()
+  const sender = useSender(options, today, failure)
   const errors = validateSettle(draft, today)
-
-  const fail = (error: unknown): void => {
-    const next = failureOf(error)
-    setFailure(next)
-    if (next.kind === FailureKind.ALREADY_SETTLED) {
-      options.onAlreadySettled()
-    }
-  }
-
   return {
     draft,
     today,
     errors,
     shown,
-    serverErrors: failure?.kind === FailureKind.FIELD ? failure.fields : {},
+    serverErrors: failure.serverErrors,
     dirty: isSettleDraftDirty(draft, initial),
-    pending: settle.isPending,
-    failure: failure?.kind === FailureKind.FIELD ? null : failure,
+    pending: sender.pending,
+    failure: failure.banner,
     change: (patch) => {
-      setFailure(null)
+      failure.clear()
       setDraft((current) => ({ ...current, ...patch }))
     },
     submit: () => {
@@ -81,11 +101,8 @@ export function useSettleForm(options: Options): SettleFormModel {
         shown.showAll()
         return
       }
-      setFailure(null)
-      settle.mutate(
-        { id: occurrence.id, request: toSettleRequest(draft, { occurrence, today, timeZone }) },
-        { onSuccess: options.onSettled, onError: fail },
-      )
+      failure.clear()
+      sender.send(draft)
     },
   }
 }

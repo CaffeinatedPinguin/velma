@@ -27,7 +27,11 @@ export function DeleteOccurrenceDialog(props: DeleteOccurrenceDialogProps): Reac
     })
   }
   return (
-    <AppDialog title={t('payments.occurrences.delete.title')} onClose={props.onClose} icon={IconTrash}>
+    <AppDialog
+      title={t('payments.occurrences.delete.title')}
+      onClose={props.onClose}
+      icon={IconTrash}
+    >
       <Stack gap="md">
         <Text size="sm">{t('payments.occurrences.delete.text')}</Text>
         {failed ? (
