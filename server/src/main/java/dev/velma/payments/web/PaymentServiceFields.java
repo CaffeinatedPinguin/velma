@@ -59,6 +59,7 @@ interface PaymentServiceFields {
         List<UUID> tagIds = tagIds();
         SettleMode settleMode = settleMode();
         Boolean autoRenew = autoRenew();
+        var reminders = ServiceRemindersBody.toReminders(reminders());
         return new PaymentServiceDraft(
                 type(),
                 title(),
@@ -71,6 +72,6 @@ interface PaymentServiceFields {
                 autoRenew == null || autoRenew,
                 end,
                 provider == null ? ProviderDetails.EMPTY : provider.toDetails(),
-                ServiceRemindersBody.toReminders(reminders()));
+                reminders);
     }
 }

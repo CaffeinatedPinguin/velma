@@ -55,7 +55,8 @@ class PersonMaterializationIntegrationTest extends SecurityIntegrationTest {
         assertThat(first).isEqualTo(5);
         assertThat(second).isZero();
         assertThat(selects).as("one read to find the services, no lock").isLessThanOrEqualTo(3);
-        assertThat(catalog.materializeAll(other.id())).isEqualTo(3);
+        int others = catalog.materializeAll(other.id());
+        assertThat(others).isEqualTo(3);
     }
 
     private void service(Person owner, String title, String anchor) throws Exception {
@@ -66,11 +67,13 @@ class PersonMaterializationIntegrationTest extends SecurityIntegrationTest {
                 title,
                 "schedule",
                 Map.of("anchor", anchor, "unit", "MONTHS", "interval", 1, "variant", "FIXED_DAY"));
-        MvcResult result = perform(post("/api/v1/payments/services")
+        String json = MAPPER.writeValueAsString(body);
+        var request = post("/api/v1/payments/services")
                 .with(login(owner))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(MAPPER.writeValueAsString(body)));
+                .content(json);
+        MvcResult result = perform(request);
         assertThat(statusOf(result)).as(bodyOf(result)).isEqualTo(201);
     }
 }

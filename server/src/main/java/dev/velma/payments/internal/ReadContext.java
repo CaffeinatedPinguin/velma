@@ -9,11 +9,11 @@ import dev.velma.tags.Tag;
 import dev.velma.tags.TagService;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -23,6 +23,9 @@ import org.jspecify.annotations.Nullable;
  * and the lookups of tags and methods for the rows that are shown. Every lookup is one query.
  */
 final class ReadContext {
+
+    private static final Comparator<Tag> TAG_ORDER =
+            Comparator.comparing(Tag::name, String.CASE_INSENSITIVE_ORDER).thenComparing(Tag::id);
 
     private final PersonId owner;
 
@@ -103,24 +106,21 @@ final class ReadContext {
         Map<UUID, ServiceMethod> byId = new HashMap<>();
         if (!ids.isEmpty()) {
             for (PaymentMethodEntity method : methods.findAllByIdInAndPersonId(new HashSet<>(ids), owner.value())) {
-                byId.put(
-                        method.getId(),
-                        new ServiceMethod(
-                                method.getId(),
-                                method.getName(),
-                                method.getType(),
-                                method.getLastFour(),
-                                method.isRetired()));
+                byId.put(method.getId(), PaymentMethodMapper.toServiceMethod(method));
             }
         }
         return byId;
     }
 
     static List<Tag> pick(Map<UUID, Tag> byId, Collection<UUID> ids) {
-        List<Tag> picked = new ArrayList<>(
-                ids.stream().map(byId::get).filter(Objects::nonNull).toList());
-        picked.sort(java.util.Comparator.comparing(Tag::name, String.CASE_INSENSITIVE_ORDER)
-                .thenComparing(Tag::id));
+        List<Tag> picked = new ArrayList<>();
+        for (UUID id : ids) {
+            Tag tag = byId.get(id);
+            if (tag != null) {
+                picked.add(tag);
+            }
+        }
+        picked.sort(TAG_ORDER);
         return picked;
     }
 }

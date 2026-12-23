@@ -3,13 +3,11 @@ package dev.velma.payments;
 import dev.velma.identity.PersonId;
 import dev.velma.identity.profile.ProfileService;
 import dev.velma.payments.domain.OccurrenceClassifier;
-import dev.velma.payments.domain.ReminderOverride;
 import dev.velma.payments.domain.ScheduleRule;
 import dev.velma.payments.internal.Materializer;
 import dev.velma.payments.internal.PaymentServiceStore;
 import dev.velma.payments.internal.PaymentServiceViews;
 import dev.velma.payments.internal.PersonMaterializer;
-import dev.velma.web.ApiException;
 import dev.velma.web.PageQuery;
 import dev.velma.web.PageResponse;
 import java.time.Clock;
@@ -17,7 +15,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -29,18 +26,6 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class PaymentServiceCatalog {
-
-    private static final String TITLE_POINTER = "/title";
-
-    private static final String CURRENCY_POINTER = "/currency";
-
-    private static final String URL_POINTER = "/provider/url";
-
-    private static final String END_DATE_POINTER = "/endDate";
-
-    private static final String REMINDERS_POINTER = "/reminders/";
-
-    private static final String REMINDER_DAYS_SUFFIX = "/days";
 
     private final PaymentServiceStore store;
 
@@ -71,13 +56,15 @@ public class PaymentServiceCatalog {
 
     /** Creates a service. Its occurrences are generated when its history is read. */
     public PaymentServiceView create(PersonId person, PaymentServiceDraft draft, ScheduleRule rule) {
-        requireValid(draft, rule);
-        return viewOf(person, store.create(person, draft, rule, today(person)));
+        ServiceDraftValidation.requireValid(draft, rule);
+        LocalDate today = today(person);
+        var created = store.create(person, draft, rule, today);
+        return viewOf(person, created);
     }
 
     /** Replaces the fields of the service; the rhythm stays. */
     public PaymentServiceView update(PersonId person, UUID id, PaymentServiceDraft draft) {
-        requireValid(draft, null);
+        ServiceDraftValidation.requireValid(draft, null);
         return viewOf(person, store.update(person, id, draft));
     }
 
@@ -88,13 +75,17 @@ public class PaymentServiceCatalog {
 
     /** Starts a new rhythm at the first period that is not generated yet; any other date is a conflict. */
     public PaymentServiceView changeSchedule(PersonId person, UUID id, ScheduleChange change) {
-        return viewOf(person, store.changeSchedule(person, id, change, today(person)));
+        LocalDate today = today(person);
+        var changed = store.changeSchedule(person, id, change, today);
+        return viewOf(person, changed);
     }
 
     /** Renews the service with a new, linked one; the old one ends on the anchor of the new one. */
     public PaymentServiceView renew(PersonId person, UUID id, PaymentServiceDraft draft, ScheduleRule rule) {
-        requireValid(draft, rule);
-        return viewOf(person, store.renew(person, id, draft, rule, today(person)));
+        ServiceDraftValidation.requireValid(draft, rule);
+        LocalDate today = today(person);
+        var renewed = store.renew(person, id, draft, rule, today);
+        return viewOf(person, renewed);
     }
 
     /**
@@ -137,39 +128,5 @@ public class PaymentServiceCatalog {
 
     private static boolean isOverdue(PaymentOccurrence occurrence, LocalDate today) {
         return OccurrenceClassifier.isOverdue(occurrence.status(), occurrence.dueDate(), today);
-    }
-
-    private static void requireValid(PaymentServiceDraft draft, @Nullable ScheduleRule rule) {
-        requireValidFields(draft);
-        LocalDate end = draft.endDate();
-        if (rule != null && end != null && end.isBefore(rule.anchor())) {
-            throw ApiException.atField(PaymentError.PAYMENT_SERVICE_END_BEFORE_START, END_DATE_POINTER);
-        }
-    }
-
-    private static void requireValidFields(PaymentServiceDraft draft) {
-        if (!PaymentLimits.isValidTitle(draft.title())) {
-            throw ApiException.atField(PaymentError.PAYMENT_SERVICE_TITLE_INVALID, TITLE_POINTER);
-        }
-        if (draft.defaultAmount() != null && draft.currency() == null) {
-            throw ApiException.atField(PaymentError.PAYMENT_SERVICE_CURRENCY_REQUIRED, CURRENCY_POINTER);
-        }
-        String url = draft.provider().url();
-        if (url != null && !ProviderUrls.isValid(url)) {
-            throw ApiException.atField(PaymentError.PAYMENT_PROVIDER_URL_INVALID, URL_POINTER);
-        }
-        requireConsistent("dueSoon", draft.reminders().dueSoon());
-        requireConsistent("missingInvoice", draft.reminders().missingInvoice());
-        requireConsistent("serviceEnd", draft.reminders().serviceEnd());
-        if (!draft.autoRenew() && draft.endDate() == null) {
-            throw ApiException.atField(PaymentError.PAYMENT_SERVICE_END_DATE_REQUIRED, END_DATE_POINTER);
-        }
-    }
-
-    private static void requireConsistent(String kind, ReminderOverride override) {
-        if (!override.isConsistent()) {
-            throw ApiException.atField(
-                    PaymentError.PAYMENT_REMINDER_OVERRIDE_INVALID, REMINDERS_POINTER + kind + REMINDER_DAYS_SUFFIX);
-        }
     }
 }

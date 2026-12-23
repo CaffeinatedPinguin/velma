@@ -58,18 +58,21 @@ record PaymentServiceItemResponse(
 
     static PaymentServiceItemResponse from(PaymentServiceView view) {
         PaymentService service = view.service();
+        var tags = Bodies.list(view.tags(), ServiceTagBody::from);
+        var schedule = ServiceScheduleBody.from(service.schedule());
+        var method = Bodies.nullable(view.method(), ServiceMethodBody::from);
         return new PaymentServiceItemResponse(
                 service.id(),
                 service.type(),
                 service.title(),
                 view.state(),
-                view.tags().stream().map(ServiceTagBody::from).toList(),
-                ServiceScheduleBody.from(service.schedule()),
+                tags,
+                schedule,
                 view.nextDueDate(),
                 service.endDate(),
                 service.settleMode(),
                 service.defaultAmount(),
                 service.currency(),
-                view.method() == null ? null : ServiceMethodBody.from(view.method()));
+                method);
     }
 }

@@ -15,6 +15,7 @@ import dev.velma.payments.domain.StatisticsRow;
 import dev.velma.payments.domain.StatisticsTable;
 import dev.velma.payments.domain.StatisticsWindow;
 import java.math.BigDecimal;
+import java.math.MathContext;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -66,9 +67,9 @@ public class StatisticsViews {
     private static PaymentStatistics.Table table(StatisticsTable table, ReadContext context, LocalDate today) {
         List<PaymentStatistics.Line> rows =
                 table.rows().stream().map(row -> line(row, context, today)).toList();
-        BigDecimal average = PaymentAmounts.round(table.grandTotal()
-                .known()
-                .divide(BigDecimal.valueOf(WINDOW_MONTHS), PaymentAmounts.SCALE + 4, PaymentAmounts.ROUNDING));
+        BigDecimal known = table.grandTotal().known();
+        BigDecimal exact = known.divide(BigDecimal.valueOf(WINDOW_MONTHS), MathContext.DECIMAL128);
+        BigDecimal average = PaymentAmounts.round(exact);
         return new PaymentStatistics.Table(table.currency(), rows, table.monthTotals(), table.grandTotal(), average);
     }
 

@@ -43,7 +43,8 @@ public class Materializer {
     /** The same generation for a service the caller has just read with the lock in its own transaction. */
     int materializeLocked(PaymentServiceEntity locked, LocalDate today) {
         boolean renewed = services.existsByRenewedFromIdAndPersonId(locked.getId(), locked.getPersonId());
-        Set<LocalDate> existing = new HashSet<>(occurrences.expectedDatesOf(locked.getId()));
+        List<LocalDate> stored = occurrences.expectedDatesOf(locked.getId());
+        Set<LocalDate> existing = new HashSet<>(stored);
         var request = new MaterializationRequest(locked.rule(), locked.generationEnd(renewed), today, existing);
         List<LocalDate> missing = MaterializationPlanner.missingPeriods(request);
         PersonId owner = new PersonId(locked.getPersonId());

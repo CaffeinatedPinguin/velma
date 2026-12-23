@@ -38,6 +38,9 @@ public final class PaymentLimits {
 
     public static final int AMOUNT_FRACTION_DIGITS = 2;
 
+    /** The precision of the stored amount column. */
+    public static final int AMOUNT_PRECISION = AMOUNT_INTEGER_DIGITS + AMOUNT_FRACTION_DIGITS;
+
     /** Three capital letters; the ISO 4217 shape of a currency code. */
     public static final String CURRENCY_PATTERN = "[A-Z]{3}";
 

@@ -13,7 +13,7 @@ record PaymentMonthHistoryCurrencyBody(
         PaymentAmountTotalBody settled) {
 
     static PaymentMonthHistoryCurrencyBody from(Dashboard.HistoryCurrency currency) {
-        return new PaymentMonthHistoryCurrencyBody(
-                currency.currency(), PaymentAmountTotalBody.from(currency.settled()));
+        var settled = PaymentAmountTotalBody.from(currency.settled());
+        return new PaymentMonthHistoryCurrencyBody(currency.currency(), settled);
     }
 }

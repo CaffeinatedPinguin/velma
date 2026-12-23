@@ -77,7 +77,8 @@ class PaymentsConcurrencyTest extends SecurityIntegrationTest {
                 inParallel(PARALLEL, () -> bean(Materializer.class).materialize(owner.id(), id, MARCH_TENTH));
 
         // then
-        assertThat(created.stream().mapToInt(Integer::intValue).sum()).isEqualTo(3);
+        int total = created.stream().mapToInt(Integer::intValue).sum();
+        assertThat(total).isEqualTo(3);
         assertThat(periodsOf(id)).containsExactly("2026-01-10", "2026-02-10", "2026-03-10");
     }
 
@@ -93,8 +94,9 @@ class PaymentsConcurrencyTest extends SecurityIntegrationTest {
         try {
             Future<?> holder =
                     executor.submit(() -> new TransactionTemplate(transactions).executeWithoutResult(status -> {
+                        UUID personId = owner.id().value();
                         var entity = bean(PaymentServiceRepository.class)
-                                .findLockedByIdAndPersonId(id, owner.id().value())
+                                .findLockedByIdAndPersonId(id, personId)
                                 .orElseThrow();
                         entity.endAt(LocalDate.of(2026, 2, 10));
                         locked.countDown();
@@ -127,7 +129,9 @@ class PaymentsConcurrencyTest extends SecurityIntegrationTest {
         List<UUID> ids = new ArrayList<>();
         Person owner = owner();
         for (int round = 0; round < ROUNDS; round++) {
-            ids.add(createService(owner, LocalDate.of(2026, 1, 31), null));
+            LocalDate anchor = LocalDate.of(2026, 1, 31);
+            UUID serviceId = createService(owner, anchor, null);
+            ids.add(serviceId);
         }
         ExecutorService executor = Executors.newFixedThreadPool(2 * ROUNDS);
         try {
@@ -167,9 +171,11 @@ class PaymentsConcurrencyTest extends SecurityIntegrationTest {
         // given
         Person owner = owner();
         UUID id = createService(owner, LocalDate.of(2026, 1, 10), null);
+        LocalDate may = LocalDate.of(2026, 5, 10);
+        LocalDate june = LocalDate.of(2026, 6, 10);
         List<ScheduleRule> rules = List.of(
-                ScheduleRule.fromAnchor(LocalDate.of(2026, 5, 10), ScheduleUnit.MONTHS, 1, ScheduleVariant.FIXED_DAY),
-                ScheduleRule.fromAnchor(LocalDate.of(2026, 6, 10), ScheduleUnit.MONTHS, 1, ScheduleVariant.FIXED_DAY));
+                ScheduleRule.fromAnchor(may, ScheduleUnit.MONTHS, 1, ScheduleVariant.FIXED_DAY),
+                ScheduleRule.fromAnchor(june, ScheduleUnit.MONTHS, 1, ScheduleVariant.FIXED_DAY));
         CountDownLatch start = new CountDownLatch(1);
         ExecutorService executor = Executors.newFixedThreadPool(rules.size());
         try {
@@ -196,11 +202,11 @@ class PaymentsConcurrencyTest extends SecurityIntegrationTest {
             // then
             assertThat(outcomes)
                     .containsExactlyInAnyOrder("renewed", PaymentError.PAYMENT_SERVICE_ALREADY_RENEWED.getCode());
-            assertThat(jdbc().sql("select count(*) from payment_service where renewed_from_id = ?")
-                            .param(id)
-                            .query(Long.class)
-                            .single())
-                    .isEqualTo(1);
+            Long storedRenewals = jdbc().sql("select count(*) from payment_service where renewed_from_id = ?")
+                    .param(id)
+                    .query(Long.class)
+                    .single();
+            assertThat(storedRenewals).isEqualTo(1);
         } finally {
             executor.shutdownNow();
         }
@@ -224,8 +230,9 @@ class PaymentsConcurrencyTest extends SecurityIntegrationTest {
                 Future<String> creation = executor.submit(() -> {
                     start.await();
                     try {
-                        PaymentServiceView view = bean(PaymentServiceCatalog.class)
-                                .create(person, draft(method), anchoredAt(LocalDate.of(2026, 1, 10)));
+                        LocalDate anchor = LocalDate.of(2026, 1, 10);
+                        PaymentServiceView view =
+                                bean(PaymentServiceCatalog.class).create(person, draft(method), anchoredAt(anchor));
                         return view.service().id().toString();
                     } catch (ApiException exception) {
                         return exception.getErrorCode().getCode();

@@ -119,7 +119,8 @@ public class OccurrenceService {
      */
     public AutoSettleResult autoSettle(PersonId person) {
         ZoneId zone = profiles.effectiveZone(person);
-        return autoSettler.settleDue(person, clock.instant().atZone(zone).toLocalDate(), zone);
+        LocalDate today = clock.instant().atZone(zone).toLocalDate();
+        return autoSettler.settleDue(person, today, zone);
     }
 
     private LocalDate today(PersonId person) {

@@ -32,13 +32,13 @@ record PaymentMonthCurrencyBody(
         PaymentAmountTotalBody carriedAwaitingInvoice) {
 
     static PaymentMonthCurrencyBody from(CurrencyTotal total) {
+        var settled = PaymentAmountTotalBody.from(total.settled());
+        var remaining = PaymentAmountTotalBody.from(total.remaining());
+        var overdue = PaymentAmountTotalBody.from(total.overdue());
+        var carriedOverdue = PaymentAmountTotalBody.from(total.carriedOverdue());
+        var awaiting = PaymentAmountTotalBody.from(total.awaitingInvoice());
+        var carriedAwaiting = PaymentAmountTotalBody.from(total.carriedAwaitingInvoice());
         return new PaymentMonthCurrencyBody(
-                total.currency(),
-                PaymentAmountTotalBody.from(total.settled()),
-                PaymentAmountTotalBody.from(total.remaining()),
-                PaymentAmountTotalBody.from(total.overdue()),
-                PaymentAmountTotalBody.from(total.carriedOverdue()),
-                PaymentAmountTotalBody.from(total.awaitingInvoice()),
-                PaymentAmountTotalBody.from(total.carriedAwaitingInvoice()));
+                total.currency(), settled, remaining, overdue, carriedOverdue, awaiting, carriedAwaiting);
     }
 }

@@ -78,24 +78,31 @@ record PaymentServiceResponse(
 
     static PaymentServiceResponse from(PaymentServiceView view) {
         PaymentService service = view.service();
+        var tags = Bodies.list(view.tags(), ServiceTagBody::from);
+        var schedule = ServiceScheduleBody.from(service.schedule());
+        var method = Bodies.nullable(view.method(), ServiceMethodBody::from);
+        var provider = ProviderBody.from(service.provider());
+        var reminders = ServiceRemindersBody.from(service.reminders());
+        var previous = Bodies.nullable(view.previous(), ServiceLinkBody::from);
+        var next = Bodies.nullable(view.next(), ServiceLinkBody::from);
         return new PaymentServiceResponse(
                 service.id(),
                 service.type(),
                 service.title(),
                 service.description(),
                 view.state(),
-                view.tags().stream().map(ServiceTagBody::from).toList(),
-                ServiceScheduleBody.from(service.schedule()),
+                tags,
+                schedule,
                 view.nextDueDate(),
                 service.endDate(),
                 service.settleMode(),
                 service.autoRenew(),
                 service.defaultAmount(),
                 service.currency(),
-                view.method() == null ? null : ServiceMethodBody.from(view.method()),
-                ProviderBody.from(service.provider()),
-                ServiceRemindersBody.from(service.reminders()),
-                view.previous() == null ? null : ServiceLinkBody.from(view.previous()),
-                view.next() == null ? null : ServiceLinkBody.from(view.next()));
+                method,
+                provider,
+                reminders,
+                previous,
+                next);
     }
 }

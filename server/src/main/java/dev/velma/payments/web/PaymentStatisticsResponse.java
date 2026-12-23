@@ -26,14 +26,10 @@ record PaymentStatisticsResponse(
         List<PaymentStatisticsSkippedBody> skipped) {
 
     static PaymentStatisticsResponse from(PaymentStatistics statistics) {
-        return new PaymentStatisticsResponse(
-                statistics.first().toString(),
-                statistics.months().stream().map(Object::toString).toList(),
-                statistics.tables().stream()
-                        .map(PaymentStatisticsTableBody::from)
-                        .toList(),
-                statistics.skipped().stream()
-                        .map(PaymentStatisticsSkippedBody::from)
-                        .toList());
+        String from = statistics.first().toString();
+        var months = Bodies.list(statistics.months(), Object::toString);
+        var tables = Bodies.list(statistics.tables(), PaymentStatisticsTableBody::from);
+        var skipped = Bodies.list(statistics.skipped(), PaymentStatisticsSkippedBody::from);
+        return new PaymentStatisticsResponse(from, months, tables, skipped);
     }
 }

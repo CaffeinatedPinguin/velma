@@ -53,21 +53,15 @@ record PaymentMonthResponse(
         List<PaymentMonthProjectionBody> projections) {
 
     static PaymentMonthResponse from(Dashboard dashboard) {
+        String month = dashboard.month().toString();
+        var currencies = Bodies.list(dashboard.currencies(), PaymentMonthCurrencyBody::from);
+        var progress = PaymentMonthProgressBody.from(dashboard.progress());
+        var owed = PaymentMonthOwedBody.from(dashboard.payNow());
+        var average = Bodies.list(dashboard.averageMonthlyCost(), PaymentCurrencyAmountBody::from);
+        var history = Bodies.list(dashboard.history(), PaymentMonthHistoryBody::from);
+        var rows = Bodies.list(dashboard.rows(), PaymentMonthRowBody::from);
+        var projections = Bodies.list(dashboard.projections(), PaymentMonthProjectionBody::from);
         return new PaymentMonthResponse(
-                dashboard.today(),
-                dashboard.month().toString(),
-                dashboard.currencies().stream()
-                        .map(PaymentMonthCurrencyBody::from)
-                        .toList(),
-                PaymentMonthProgressBody.from(dashboard.progress()),
-                PaymentMonthOwedBody.from(dashboard.payNow()),
-                dashboard.averageMonthlyCost().stream()
-                        .map(PaymentCurrencyAmountBody::from)
-                        .toList(),
-                dashboard.history().stream().map(PaymentMonthHistoryBody::from).toList(),
-                dashboard.rows().stream().map(PaymentMonthRowBody::from).toList(),
-                dashboard.projections().stream()
-                        .map(PaymentMonthProjectionBody::from)
-                        .toList());
+                dashboard.today(), month, currencies, progress, owed, average, history, rows, projections);
     }
 }

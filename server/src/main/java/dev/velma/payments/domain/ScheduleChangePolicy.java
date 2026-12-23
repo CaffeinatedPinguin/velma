@@ -38,20 +38,23 @@ public final class ScheduleChangePolicy {
      * is moved back by whole intervals to a date with that day. For days and weeks the anchor is
      * {@code startsOn}.
      */
-    public static ScheduleRule newRule(
-            ScheduleRule current, LocalDate startsOn, ScheduleUnit unit, int interval, ScheduleVariant variant) {
+    public static ScheduleRule newRule(ScheduleRule current, ScheduleRhythm rhythm) {
+        LocalDate startsOn = rhythm.startsOn();
+        ScheduleUnit unit = rhythm.unit();
+        int interval = rhythm.interval();
         LocalDate anchor = startsOn;
         if (unit.keepsDayOfMonth()) {
             int day = current.unit().keepsDayOfMonth() ? current.anchor().getDayOfMonth() : startsOn.getDayOfMonth();
             anchor = anchorKeepingDay(startsOn, unit, interval, day);
         }
-        return new ScheduleRule(anchor, unit, interval, startsOn, variant);
+        return new ScheduleRule(anchor, unit, interval, startsOn, rhythm.variant());
     }
 
     private static LocalDate anchorKeepingDay(LocalDate startsOn, ScheduleUnit unit, int interval, int day) {
         for (int back = 0; back <= MAX_PERIODS_BACK; back++) {
             LocalDate base = unit.addTo(startsOn, -(long) back * interval);
-            LocalDate candidate = base.withDayOfMonth(Math.min(day, base.lengthOfMonth()));
+            int lastDay = base.lengthOfMonth();
+            LocalDate candidate = base.withDayOfMonth(Math.min(day, lastDay));
             boolean keepsDay = candidate.getDayOfMonth() == day;
             if (keepsDay && unit.addTo(candidate, (long) back * interval).equals(startsOn)) {
                 return candidate;

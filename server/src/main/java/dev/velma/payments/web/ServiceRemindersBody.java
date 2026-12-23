@@ -20,10 +20,10 @@ record ServiceRemindersBody(
     private static final String DAYS_POINTER = "/reminders/%s/days";
 
     static ServiceRemindersBody from(ServiceReminders reminders) {
-        return new ServiceRemindersBody(
-                ReminderOverrideBody.from(reminders.dueSoon()),
-                ReminderOverrideBody.from(reminders.missingInvoice()),
-                ReminderOverrideBody.from(reminders.serviceEnd()));
+        var dueSoon = ReminderOverrideBody.from(reminders.dueSoon());
+        var missingInvoice = ReminderOverrideBody.from(reminders.missingInvoice());
+        var serviceEnd = ReminderOverrideBody.from(reminders.serviceEnd());
+        return new ServiceRemindersBody(dueSoon, missingInvoice, serviceEnd);
     }
 
     /** The reminders of a request body that may leave the whole object out. */

@@ -140,9 +140,10 @@ class MaterializationPlannerTest {
         long endedCount = MaterializationPlanner.reachedPeriodCount(weekly, d(2026, 3, 10), today);
         long notStarted = MaterializationPlanner.reachedPeriodCount(weekly, null, d(2026, 2, 1));
         // then
-        assertThat(monthlyCount).isEqualTo(plan(monthly, null, today, Set.of()).size());
-        assertThat(endedCount)
-                .isEqualTo(plan(weekly, d(2026, 3, 10), today, Set.of()).size());
+        int monthlyPlanned = plan(monthly, null, today, Set.of()).size();
+        int endedPlanned = plan(weekly, d(2026, 3, 10), today, Set.of()).size();
+        assertThat(monthlyCount).isEqualTo(monthlyPlanned);
+        assertThat(endedCount).isEqualTo(endedPlanned);
         assertThat(notStarted).isZero();
     }
 }

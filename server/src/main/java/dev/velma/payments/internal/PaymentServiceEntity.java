@@ -56,7 +56,10 @@ class PaymentServiceEntity extends BaseEntity {
     @Column(name = "default_method_id")
     private @Nullable UUID defaultMethodId;
 
-    @Column(name = "default_amount", precision = 12, scale = 2)
+    @Column(
+            name = "default_amount",
+            precision = PaymentLimits.AMOUNT_PRECISION,
+            scale = PaymentLimits.AMOUNT_FRACTION_DIGITS)
     private @Nullable BigDecimal defaultAmount;
 
     @Column(name = "currency", length = PaymentLimits.CURRENCY_LENGTH)

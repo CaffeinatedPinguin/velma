@@ -2,14 +2,10 @@ package dev.velma.payments.web;
 
 import dev.velma.identity.PersonId;
 import dev.velma.payments.PaymentDashboardService;
-import dev.velma.payments.PaymentFilter;
-import dev.velma.payments.SettleMode;
 import dev.velma.web.CurrentUser;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.YearMonth;
-import java.util.List;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,21 +27,10 @@ final class PaymentDashboardController {
                     @RequestParam(name = "month", required = false)
                     @Nullable
                     YearMonth month,
-            @Parameter(description = "Tags a payment must all carry; repeat the parameter")
-                    @RequestParam(name = "tagId", required = false)
-                    @Nullable
-                    List<UUID> tagIds,
-            @Parameter(description = "The method of the payment")
-                    @RequestParam(name = "methodId", required = false)
-                    @Nullable
-                    UUID methodId,
-            @Parameter(description = "How the service settles")
-                    @RequestParam(name = "settleMode", required = false)
-                    @Nullable
-                    SettleMode settleMode,
+            PaymentFilterRequest filter,
             CurrentUser user) {
-        var filter = new PaymentFilter(tagIds == null ? List.of() : tagIds, methodId, settleMode);
-        return PaymentMonthResponse.from(dashboard.dashboard(personIdOf(user), month, filter));
+        var view = dashboard.dashboard(personIdOf(user), month, filter.toFilter());
+        return PaymentMonthResponse.from(view);
     }
 
     @GetPaymentStatisticsOperation
@@ -58,21 +43,10 @@ final class PaymentDashboardController {
                     @RequestParam(name = "from", required = false)
                     @Nullable
                     YearMonth from,
-            @Parameter(description = "Tags a payment must all carry; repeat the parameter")
-                    @RequestParam(name = "tagId", required = false)
-                    @Nullable
-                    List<UUID> tagIds,
-            @Parameter(description = "The method of the payment")
-                    @RequestParam(name = "methodId", required = false)
-                    @Nullable
-                    UUID methodId,
-            @Parameter(description = "How the service settles")
-                    @RequestParam(name = "settleMode", required = false)
-                    @Nullable
-                    SettleMode settleMode,
+            PaymentFilterRequest filter,
             CurrentUser user) {
-        var filter = new PaymentFilter(tagIds == null ? List.of() : tagIds, methodId, settleMode);
-        return PaymentStatisticsResponse.from(dashboard.statistics(personIdOf(user), from, filter));
+        var statistics = dashboard.statistics(personIdOf(user), from, filter.toFilter());
+        return PaymentStatisticsResponse.from(statistics);
     }
 
     private static PersonId personIdOf(CurrentUser user) {

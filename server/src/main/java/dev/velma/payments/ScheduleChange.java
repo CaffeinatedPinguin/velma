@@ -1,5 +1,6 @@
 package dev.velma.payments;
 
+import dev.velma.payments.domain.ScheduleRhythm;
 import dev.velma.payments.domain.ScheduleUnit;
 import dev.velma.payments.domain.ScheduleVariant;
 import java.time.LocalDate;
@@ -10,4 +11,10 @@ import java.time.LocalDate;
  *
  * @param startsOn the date the new rhythm starts, which is also its anchor
  */
-public record ScheduleChange(LocalDate startsOn, ScheduleUnit unit, int interval, ScheduleVariant variant) {}
+public record ScheduleChange(LocalDate startsOn, ScheduleUnit unit, int interval, ScheduleVariant variant) {
+
+    /** The rhythm the change asks for. */
+    public ScheduleRhythm rhythm() {
+        return new ScheduleRhythm(startsOn, unit, interval, variant);
+    }
+}

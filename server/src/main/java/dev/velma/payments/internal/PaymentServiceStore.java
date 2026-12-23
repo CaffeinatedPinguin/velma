@@ -89,7 +89,8 @@ public class PaymentServiceStore {
         Pageable pageable = PaymentSorting.pageable(query, SORTABLE_FIELDS, "title");
         boolean active = filter != ServiceFilter.ENDED;
         boolean ended = filter != ServiceFilter.ACTIVE;
-        Page<PaymentServiceEntity> page = services.findPage(owner.value(), active, ended, today, pageable);
+        Page<PaymentServiceEntity> page =
+                services.findPage(owner.value(), new StateWindow(active, ended, today), pageable);
         List<UUID> ids =
                 page.getContent().stream().map(PaymentServiceEntity::getId).toList();
         Map<UUID, List<UUID>> tagIds = tags.tagIdsByService(owner, ids);
@@ -147,8 +148,7 @@ public class PaymentServiceStore {
         if (allowed.filter(change.startsOn()::equals).isEmpty()) {
             throw scheduleChangeNotAllowed(allowed);
         }
-        ScheduleRule rule = ScheduleChangePolicy.newRule(
-                entity.rule(), change.startsOn(), change.unit(), change.interval(), change.variant());
+        ScheduleRule rule = ScheduleChangePolicy.newRule(entity.rule(), change.rhythm());
         requireWithinLimit(rule, end, today);
         entity.applyRule(rule);
         entity.touch(clock.instant());

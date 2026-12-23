@@ -7,6 +7,7 @@ import dev.velma.payments.ServiceLink;
 import dev.velma.payments.ServiceMethod;
 import dev.velma.payments.domain.PaymentScheduleCalculator;
 import dev.velma.payments.domain.ScheduleRule;
+import dev.velma.payments.domain.ServiceState;
 import dev.velma.payments.domain.ServiceStatePolicy;
 import dev.velma.tags.Tag;
 import dev.velma.tags.TagService;
@@ -49,18 +50,22 @@ public class PaymentServiceViews {
         Map<UUID, PaymentServiceEntity> predecessors = predecessorsOf(owner, list);
         Map<UUID, ServiceMethod> methodsById = methodsOf(owner, list);
         Map<UUID, Tag> tagsById = tagsOf(owner, list);
-        return list.stream()
-                .map(service -> viewOf(service, today, successors, predecessors, methodsById, tagsById))
-                .toList();
+        var lookups = new Lookups(successors, predecessors, methodsById, tagsById);
+        return list.stream().map(service -> viewOf(service, today, lookups)).toList();
     }
 
-    private static PaymentServiceView viewOf(
-            PaymentService service,
-            LocalDate today,
+    /** What the views of one list share: the neighbours in the renewal chain, the methods and the tags. */
+    private record Lookups(
             Map<UUID, PaymentServiceEntity> successors,
             Map<UUID, PaymentServiceEntity> predecessors,
             Map<UUID, ServiceMethod> methodsById,
-            Map<UUID, Tag> tagsById) {
+            Map<UUID, Tag> tagsById) {}
+
+    private static PaymentServiceView viewOf(PaymentService service, LocalDate today, Lookups lookups) {
+        Map<UUID, PaymentServiceEntity> successors = lookups.successors();
+        Map<UUID, PaymentServiceEntity> predecessors = lookups.predecessors();
+        Map<UUID, ServiceMethod> methodsById = lookups.methodsById();
+        Map<UUID, Tag> tagsById = lookups.tagsById();
         PaymentServiceEntity successor = successors.get(service.id());
         UUID previousId = service.renewedFromId();
         PaymentServiceEntity predecessor = previousId == null ? null : predecessors.get(previousId);
@@ -69,9 +74,10 @@ public class PaymentServiceViews {
                 .map(tagsById::get)
                 .filter(Objects::nonNull)
                 .toList();
+        ServiceState state = ServiceStatePolicy.state(service.endDate(), today);
         return new PaymentServiceView(
                 service,
-                ServiceStatePolicy.state(service.endDate(), today),
+                state,
                 nextDueDate(service, successor != null, today),
                 methodId == null ? null : methodsById.get(methodId),
                 serviceTags,
@@ -133,14 +139,7 @@ public class PaymentServiceViews {
         Map<UUID, ServiceMethod> byId = new HashMap<>();
         if (!ids.isEmpty()) {
             for (PaymentMethodEntity method : methods.findAllByIdInAndPersonId(ids, owner.value())) {
-                byId.put(
-                        method.getId(),
-                        new ServiceMethod(
-                                method.getId(),
-                                method.getName(),
-                                method.getType(),
-                                method.getLastFour(),
-                                method.isRetired()));
+                byId.put(method.getId(), PaymentMethodMapper.toServiceMethod(method));
             }
         }
         return byId;

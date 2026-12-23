@@ -46,16 +46,20 @@ record PaymentMonthProjectionBody(
         ServiceMethodBody method) {
 
     static PaymentMonthProjectionBody from(Dashboard.Projection projection) {
+        var service = ServiceLinkBody.from(projection.service());
+        var provider = ProviderBody.from(projection.provider());
+        var tags = Bodies.list(projection.tags(), ServiceTagBody::from);
+        var method = Bodies.nullable(projection.method(), ServiceMethodBody::from);
         return new PaymentMonthProjectionBody(
-                ServiceLinkBody.from(projection.service()),
+                service,
                 projection.serviceSettleMode(),
-                ProviderBody.from(projection.provider()),
+                provider,
                 projection.period(),
                 projection.dueDate(),
                 projection.amount(),
                 projection.currency(),
                 projection.dueInDays(),
-                projection.tags().stream().map(ServiceTagBody::from).toList(),
-                projection.method() == null ? null : ServiceMethodBody.from(projection.method()));
+                tags,
+                method);
     }
 }

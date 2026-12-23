@@ -46,14 +46,10 @@ interface PaymentServiceRepository extends JpaRepository<PaymentServiceEntity, U
 
     /** The page of services filtered by the end date: active ones end today or later or never. */
     @Query("select s from PaymentServiceEntity s where s.personId = :personId"
-            + " and (:active = true and (s.endDate is null or s.endDate >= :today)"
-            + " or :ended = true and s.endDate < :today)")
+            + " and (:#{#w.active} = true and (s.endDate is null or s.endDate >= :#{#w.today})"
+            + " or :#{#w.ended} = true and s.endDate < :#{#w.today})")
     Page<PaymentServiceEntity> findPage(
-            @Param("personId") UUID personId,
-            @Param("active") boolean active,
-            @Param("ended") boolean ended,
-            @Param("today") LocalDate today,
-            Pageable pageable);
+            @Param("personId") UUID personId, @Param("w") StateWindow window, Pageable pageable);
 
     /**
      * Every service of the person with the number of its scheduled occurrences inside the range the
