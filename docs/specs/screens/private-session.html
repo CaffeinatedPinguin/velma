@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makieta: sesja prywatna, przycisk i okno odblokowania (szkic)</title>
+<style>
+/* Tokeny: docs/specs/theme.md. Powłoka, wiersze i sekcje jak w task-search.html (wartości z działającego UI). */
+.t-dark{--tag-blue:#3B82F6;--tag-green:#10B981;--tag-orange:#F59E0B;--page:#121316;--surface:#1B1B1F;--sidebar:#18191D;--heading:#EDEDF1;--body:#C6C6CE;--muted:#93939F;--soft:#2D2D34;--border:#74747F;--subtle:#17171B;--accent:#7367F0;--accent-text:#8E84F5;--primary:#665AD8;--on-primary:#FFFFFF;--selected:color-mix(in srgb,#7367F0 12%,#1B1B1F);--danger:#FF8586;--danger-bg:color-mix(in srgb,#F43F5E 16%,#1B1B1F);--focus:#8E84F5;--shadow:0 6px 16px rgba(0,0,0,.5)}
+.t-light{--tag-blue:#2563EB;--tag-green:#059669;--tag-orange:#CC6F05;--page:#F6F6F8;--surface:#FFFFFF;--sidebar:#FBFBFC;--heading:#1C1C23;--body:#3D3D48;--muted:#62626F;--soft:#E3E3E9;--border:#8A8A97;--subtle:#F1F1F4;--accent:#7367F0;--accent-text:#5B4FD3;--primary:#665AD8;--on-primary:#FFFFFF;--selected:color-mix(in srgb,#7367F0 8%,#FFFFFF);--danger:#B22F31;--danger-bg:#FEE2E2;--focus:#5B4FD3;--shadow:0 6px 16px rgba(16,16,24,.16)}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#E9E9EE;font:14px/20px Geist,Inter,-apple-system,"Segoe UI",sans-serif;color:#1C1C23}
+h1{font-size:20px;line-height:28px;margin:0 0 4px}
+.note{color:#333;margin:0 0 20px;max-width:1100px}
+.lbl{font-weight:600;margin:0 0 4px;color:#1C1C23}
+.sub{margin:0 0 10px;color:#444;font-size:13px;max-width:1100px}
+button{font-family:inherit}
+.ic{flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Ramka desktopu: sidebar 240 px na pełną wysokość, pasek 56 px na prawo od niego (layout alt). */
+.frame{border:1px solid #C9C9D1;border-radius:10px;overflow:hidden;background:var(--page);color:var(--body);margin-bottom:28px}
+.t-dark.frame{border-color:#000}
+.app{min-height:660px;display:grid;grid-template-columns:240px minmax(0,1fr)}
+.side{display:flex;flex-direction:column;background:var(--sidebar);border-right:1px solid var(--soft);padding:12px;color:var(--body)}
+.switcher{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 8px;border-radius:5px;color:var(--muted);margin-bottom:12px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--heading);font-size:15px;font-weight:600}
+.logo{display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:6px;background:var(--accent);color:#fff;font-size:13px;font-weight:700}
+.navs{display:flex;flex-direction:column}
+.nav{display:flex;align-items:center;gap:10px;min-height:32px;padding:0 8px;border-radius:5px;color:var(--body);font-size:14px}
+.navHeading{display:flex;align-items:center;min-height:32px;padding:0 8px;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.sideFoot{margin-top:auto;padding-top:8px;border-top:1px solid var(--soft)}
+.col{display:flex;flex-direction:column;min-width:0}
+.top{height:56px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;border-bottom:1px solid var(--soft);background:var(--surface)}
+.topSearch{position:relative;flex:1;max-width:26rem;min-width:0}
+.searchField{display:flex;align-items:center;gap:8px;min-width:0;min-height:36px;padding-inline:10px;border:1px solid var(--border);border-radius:5px;background:var(--subtle);color:var(--muted)}
+.searchField .query{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--heading)}
+.searchField .query.ph{color:var(--muted)}
+.iconButton{display:inline-flex;flex:none;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--muted)}
+.btn{display:inline-flex;flex:none;align-items:center;gap:8px;height:36px;padding:0 14px;border:0;border-radius:5px;background:var(--primary);color:var(--on-primary);font:500 14px/1 Geist,Inter,sans-serif}
+.content{padding:16px;display:flex;flex-direction:column;gap:12px}
+
+/* Wyniki: te same klasy co search.module.css. */
+.scopeRow{display:flex;flex-wrap:wrap;gap:6px}
+.scopeChip{min-height:32px;padding:0 10px;border:1px solid var(--soft);border-radius:5px;background:var(--subtle);color:var(--body);font:500 12px/1 Geist,Inter,sans-serif}
+.scopeChip.on{border-color:var(--accent-text);color:var(--heading)}
+.results{display:flex;flex-direction:column;gap:16px}
+.section{overflow:hidden;border:1px solid var(--soft);border-radius:10px;background:var(--surface)}
+.sectionHeader{display:flex;align-items:center;gap:8px;min-height:34px;padding:0 12px;border-bottom:1px solid var(--soft);background:var(--subtle)}
+.sectionTitle{margin:0;color:var(--muted);font-size:12px;line-height:16px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.count{color:var(--muted);font-size:12px;font-weight:500}
+.list{margin:0;padding:0;list-style:none}
+/* Wiersze istniejących komponentów: TaskRow + TaskRowMetaLine (zadanie), wiersz listy z tasks.module.css. */
+.taskRow,.listRow{border-bottom:1px solid var(--soft);color:var(--heading);font-size:14px}
+.taskRow:last-child,.listRow:last-child{border-bottom:0}
+.taskBody{display:flex;align-items:center;gap:12px;width:100%;min-height:40px;padding:0 16px 0 31px;border:0;background:transparent;color:inherit;font:inherit;text-align:left}
+.taskTitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.taskMeta{display:flex;flex:none;align-items:center;gap:10px;color:var(--muted);font-size:12px;white-space:nowrap}
+.taskMeta.overdue{color:var(--danger);font-weight:600}
+.taskTag{flex:0 1 auto;min-width:0;overflow:hidden;padding:0 5px;border:1px solid var(--soft);border-radius:5px;color:var(--muted);font-size:11px;font-weight:400;line-height:16px;text-overflow:ellipsis;white-space:nowrap}
+.taskDue{flex:none}
+.listLink{display:flex;align-items:center;gap:12px;min-height:42px;padding:0 16px;color:inherit;text-decoration:none}
+.listTitle{flex:1;min-width:0;overflow-wrap:anywhere}
+/* Tagi: jeden zwarty blok etykiet zamiast wiersza na tag; kolor tagu to pasek z lewej (theme.md 1a). */
+.tagCloud{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:8px 12px;list-style:none}
+.tagCloud li{max-width:100%}
+.tagChip{display:inline-flex;align-items:center;max-width:100%;color:var(--body);text-decoration:none}
+.tagLabel{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:0 6px;overflow:hidden;border:1px solid var(--soft);border-radius:4px;font-size:12px;line-height:18px}
+.tagBar{flex:none;align-self:stretch;width:3px;margin-left:-6px}
+.suggestion .tagBar{width:4px;margin-left:-10px}
+.tagName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tagUse{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+
+/* Stany */
+.empty{margin:0;padding:16px;color:var(--muted)}
+.alert{display:flex;align-items:flex-start;gap:10px;padding:12px 16px;border:1px solid transparent;border-radius:8px;background:var(--danger-bg);color:var(--danger);font-size:14px}
+.alert strong{display:block;margin-bottom:4px;font-weight:600}
+.tryButton{display:block;min-height:36px;margin-top:8px;padding:0 14px;border:1px solid var(--border);border-radius:5px;background:var(--surface);color:var(--heading);font:500 14px/1 Geist,Inter,sans-serif}
+.skeletonList{margin:0;padding:0;list-style:none}
+.skeletonRow{display:flex;align-items:center;min-height:56px;padding:0 12px;border-bottom:1px solid var(--soft)}
+.skeletonRow:last-child{border-bottom:0}
+.skeletonBar{display:block;width:60%;height:16px;border-radius:4px;background:var(--soft)}
+.suggestions{position:absolute;z-index:2;top:calc(100% + 4px);left:0;right:0;margin:0;padding:4px;list-style:none;border:1px solid var(--soft);border-radius:8px;background:var(--surface);box-shadow:var(--shadow)}
+.suggestion{display:flex;align-items:center;gap:8px;overflow:hidden;width:100%;min-height:36px;padding:0 10px;border:0;border-radius:5px;background:transparent;color:var(--heading);font-size:14px;text-align:left}
+.suggestions li:first-child .suggestion{background:var(--selected)}
+.sugSpacer{height:96px}
+.states{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:28px}
+.stateBox{display:flex;flex-direction:column;gap:8px}
+.stateTitle{color:#1C1C23;font-size:14px}
+.miniPage{flex:1;display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--soft);border-radius:10px;background:var(--page);color:var(--body)}
+.states.t-dark .miniPage{border-color:#000}
+.stateNote{margin:0;color:#444;font-size:12px}
+.miniPage .topSearch{max-width:none}
+
+/* Telefon: 375 px, dolny pasek jak w kodzie (Dziś, Listy, Dodaj, Więcej), cele dotyku 44 px. */
+.phones{display:flex;gap:24px;flex-wrap:wrap;align-items:stretch;margin-bottom:28px}
+.phoneWrap{margin:0;display:flex;flex-direction:column;gap:8px;width:375px;max-width:100%}
+.phoneWrap figcaption{color:#444;font-size:12px}
+.phone{flex:1;display:flex;flex-direction:column;min-height:812px;overflow:hidden;border:1px solid #C9C9D1;border-radius:24px;background:var(--page);color:var(--body)}
+.t-dark.phone{border-color:#000}
+.phoneHeader{display:flex;align-items:center;gap:8px;min-height:56px;padding:0 4px 0 16px;border-bottom:1px solid var(--soft)}
+.phoneField{flex:1;min-width:0}
+.phone .searchField{min-height:44px;padding-inline:10px 0;font-size:16px}
+.phone .searchField .iconButton,.phone .closeButton{width:44px;height:44px}
+.phoneBody{flex:1;display:flex;flex-direction:column;gap:12px;padding:16px}
+.phone .scopeChip{min-width:44px;min-height:44px;padding:0 12px}
+/* Etykieta zostaje mała; 44 px ma tylko niewidoczne pole dotyku. */
+.phone .tagCloud{gap:0 6px;padding-block:0}
+.phone .tagChip{min-width:44px;min-height:44px}
+/* Telefon: metadane w drugiej linii pod tytułem, jak w TaskRow. */
+.phone .taskBody{flex-direction:column;align-items:stretch;justify-content:center;gap:2px;min-height:56px;padding:8px 16px 8px 31px}
+.phone .taskTitle{flex:none;font-size:16px}
+.phone .listLink{min-height:52px;font-size:16px}
+.footer{display:flex;flex:none;align-items:center;height:72px;padding-bottom:0;border-top:1px solid var(--soft);background:var(--sidebar)}
+.navHalf{display:flex;flex:1;min-width:0}
+.navItem{align-self:stretch;text-decoration:none;display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px;color:var(--muted)}
+.navItem.on{color:var(--accent-text)}
+.navItem.on .navLabel{font-weight:600}
+.navLabel{font-size:12px;line-height:16px}
+.addButton{border:0;padding:0;display:inline-flex;flex:none;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:var(--primary);color:var(--on-primary)}
+
+@media (max-width:767px){
+  body{padding:10px;overflow-x:hidden}
+  .frame .app{display:block;min-height:0}
+  .frame .side{display:none}
+  .phones{gap:16px;justify-content:center}
+  .states{grid-template-columns:1fr}
+}
+@media (max-width:1100px){.states{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:767px){.states{grid-template-columns:1fr}}
+
+/* Sesja prywatna */
+.topActions{display:flex;flex:none;align-items:center;gap:8px}
+.lockButton{display:inline-flex;flex:none;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:1px solid var(--soft);border-radius:5px;background:transparent;color:var(--muted)}
+.timer{display:inline-flex;flex:none;align-items:center;gap:6px;height:36px;padding:0 10px;border:1px solid var(--accent-text);border-radius:5px;background:var(--selected);color:var(--accent-text);font:600 13px/1 Geist,Inter,sans-serif;font-variant-numeric:tabular-nums}
+.timer.last{border-color:var(--danger);background:var(--danger-bg);color:var(--danger)}
+.stage{position:relative}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.5)}
+.t-light .scrim{background:rgba(16,16,24,.32)}
+.dialog{width:400px;max-width:100%;border:1px solid var(--soft);border-radius:10px;background:var(--surface);color:var(--body);box-shadow:var(--shadow)}
+.stage>.dialog{position:absolute;top:96px;left:50%;transform:translateX(-50%)}
+.dialogHead{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 8px 0 16px;border-bottom:1px solid var(--soft);color:var(--heading);font-size:16px;font-weight:600}
+.dialogBody{display:flex;flex-direction:column;gap:14px;padding:16px}
+.dialogBody p{margin:0;font-size:13px}
+.dialogFoot{display:flex;justify-content:flex-end;gap:8px;padding:0 16px 16px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field>span{color:var(--heading);font-size:13px;font-weight:500}
+.input{display:flex;align-items:center;height:36px;padding:0 10px;border:1px solid var(--border);border-radius:5px;background:var(--subtle);color:var(--heading)}
+.input.err{border-color:var(--danger)}
+.fieldError{color:var(--danger)!important;font-size:12px!important;font-weight:400!important}
+.seg{display:flex;overflow:hidden;border:1px solid var(--soft);border-radius:6px;background:var(--subtle)}
+.seg b{flex:1;height:34px;line-height:34px;text-align:center;color:var(--muted);font-size:13px;font-weight:500}
+.seg b.on{background:var(--selected);color:var(--accent-text);font-weight:600}
+.ghost{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:1px solid var(--soft);border-radius:5px;background:transparent;color:var(--heading);font:500 14px/1 Geist,Inter,sans-serif}
+.warn{padding:10px 12px;border-radius:6px;background:var(--danger-bg);color:var(--danger);font-size:13px}
+.popover{position:absolute;top:52px;right:16px;width:260px;padding:12px;border:1px solid var(--soft);border-radius:8px;background:var(--surface);box-shadow:var(--shadow)}
+.popover strong{display:block;color:var(--heading);font-size:14px}
+.popover p{margin:2px 0 12px;color:var(--muted);font-size:13px}
+.pair{display:flex;gap:8px}
+.pair>*{flex:1;justify-content:center;padding:0 8px}
+.toast{display:flex;align-items:center;gap:12px;width:360px;max-width:100%;padding:10px 8px 10px 14px;border:1px solid var(--danger);border-radius:8px;background:var(--surface);color:var(--heading);font-size:14px;box-shadow:var(--shadow)}
+.toast>span{flex:1}
+.stage>.toast{position:absolute;right:16px;bottom:16px}
+.nav.on{background:var(--selected);box-shadow:inset 3px 0 0 var(--accent-text);color:var(--accent-text);font-weight:600}
+.pageHead{display:flex;align-items:center;gap:12px}
+.pageHead h2{margin:0;color:var(--heading);font-size:24px;line-height:30px;font-weight:600}
+.short .app{min-height:480px}
+.boxes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:28px;padding:16px;border-radius:10px;background:var(--page)}
+.boxes .dialog{align-self:start;box-shadow:none}
+.boxes figcaption{margin-bottom:8px;color:var(--muted);font-size:12px}
+.boxes figure{margin:0;min-width:0}
+.phone{position:relative;flex:none;height:760px;min-height:0}
+.phoneHeader h2{flex:1;margin:0;color:var(--heading);font-size:18px;line-height:24px;font-weight:600}
+.phoneHeader .iconButton,.phoneTools .iconButton{width:44px;height:44px}
+.phoneHeader .timer{margin-right:12px}
+.phoneMeta{color:var(--muted);font-size:13px;white-space:nowrap}
+.phoneTools{display:flex;align-items:center;gap:8px}
+.phoneTools .seg{flex:1}
+.phoneHeader .timer,.phone .ghost,.phone .btn{height:44px}
+.phone .seg b{height:44px;line-height:44px;font-size:14px}
+.phone .input{height:44px;font-size:16px}
+.phoneBody{overflow:hidden}
+.sheet{position:absolute;inset:auto 0 0;padding:0 16px 16px;border-top:1px solid var(--soft);border-radius:16px 16px 0 0;background:var(--surface)}
+.sheetHead{display:flex;align-items:center;justify-content:space-between;min-height:56px;color:var(--heading);font-size:16px;font-weight:600}
+.sheetHead .iconButton{width:44px;height:44px;margin-right:-12px}
+.sheet .dialogBody{padding:0 0 16px}
+.phone>.toast{position:absolute;left:12px;right:12px;bottom:84px;width:auto}
+.toast .btn{height:36px}
+.phone .toast .btn{height:44px}
+.variant{margin:0 0 4px;font-size:16px;font-weight:600}
+@media (max-width:1100px){.boxes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:767px){.boxes{grid-template-columns:1fr}.stage>.dialog{width:calc(100% - 24px)}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-layout" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="6" rx="1"/><rect x="4" y="14" width="16" height="6" rx="1"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 8V5a1 1 0 0 0-1-1H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-3M9 12h12m-3-3 3 3-3 3"/></symbol>
+  <symbol id="i-folders" viewBox="0 0 24 24"><path d="M9 4h4l2 2h4a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM16 19H5a2 2 0 0 1-2-2V9"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></symbol>
+</svg>
+<h1>Sesja prywatna: przycisk i okno odblokowania (szkic)</h1>
+<p class="note">Kłódka jest widoczna zawsze i u każdego, także bez hasła i bez szyfrowanych list, więc niczego nie zdradza. Po odblokowaniu zamienia się w odliczanie. Na telefonie kłódka jest w nagłówku ekranu (wariant B, wybór właściciela 2026-12-23). Wygląd szyfrowanych list i Ustawienia będą w kolejnych makietach.</p>
+
+<p class="lbl">1. Desktop, ciemny: zablokowana, kłódka obok „Dodaj”</p>
+<div class="frame short t-dark"><div class="stage"><div class="app"><aside class="side">
+  <div class="switcher"><span class="brand"><span class="logo">V</span>Notatki</span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-chev"/></svg></div>
+  <div class="navs"><span class="nav on"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-layout"/></svg>Wszystkie notatki</span><span class="nav"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-folders"/></svg>Skrzynka</span></div>
+  <div class="navHeading">Moje listy</div>
+  <div class="navs"><span class="nav">Praca</span><span class="nav">Dom</span></div>
+  <div class="navs sideFoot"><span class="nav"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-tag"/></svg>Tagi</span><span class="nav"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-gear"/></svg>Ustawienia</span><span class="nav"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-out"/></svg>Wyloguj</span></div>
+</aside>
+<div class="col"><header class="top"><div class="topSearch"><div class="searchField"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg><span class="query ph">Szukaj notatek i tagów</span></div></div>
+<div class="topActions"><button type="button" class="lockButton" aria-label="Sesja prywatna" title="Sesja prywatna"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-lock"/></svg></button><button type="button" class="btn"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg>Dodaj<svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-chev"/></svg></button></div></header>
+<main class="content"><div class="pageHead"><h2>Wszystkie notatki</h2></div><section class="section" aria-label="Notatki"><div class="sectionHeader"><h3 class="sectionTitle">Notatki</h3><span class="count">(4)</span></div><ul class="list">
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Plan na kwartał</span><span class="taskMeta"><span class="taskTag">Praca</span><span class="taskDue">wczoraj</span></span></button></li>
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Lista zakupów na weekend</span><span class="taskMeta"><span class="taskTag">Dom</span><span class="taskDue">dziś</span></span></button></li>
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Spotkanie z klientem</span><span class="taskMeta"><span class="taskTag">Praca</span><span class="taskDue">15 gru</span></span></button></li>
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Książki do przeczytania</span><span class="taskMeta"><span class="taskTag">Skrzynka</span><span class="taskDue">2 gru</span></span></button></li>
+</ul></section></main></div></div></div></div>
+<p class="lbl">2. Desktop, ciemny: okno po kliknięciu kłódki</p>
+<div class="frame short t-dark"><div class="stage"><div class="app"><aside class="side">
+  <div class="switcher"><span class="brand"><span class="logo">V</span>Notatki</span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-chev"/></svg></div>
+  <div class="navs"><span class="nav on"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-layout"/></svg>Wszystkie notatki</span><span class="nav"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-folders"/></svg>Skrzynka</span></div>
+  <div class="navHeading">Moje listy</div>
+  <div class="navs"><span class="nav">Praca</span><span class="nav">Dom</span></div>
+  <div class="navs sideFoot"><span class="nav"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-tag"/></svg>Tagi</span><span class="nav"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-gear"/></svg>Ustawienia</span><span class="nav"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-out"/></svg>Wyloguj</span></div>
+</aside>
+<div class="col"><header class="top"><div class="topSearch"><div class="searchField"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg><span class="query ph">Szukaj notatek i tagów</span></div></div>
+<div class="topActions"><button type="button" class="lockButton" aria-label="Sesja prywatna" title="Sesja prywatna"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-lock"/></svg></button><button type="button" class="btn"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg>Dodaj<svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-chev"/></svg></button></div></header>
+<main class="content"><div class="pageHead"><h2>Wszystkie notatki</h2></div><section class="section" aria-label="Notatki"><div class="sectionHeader"><h3 class="sectionTitle">Notatki</h3><span class="count">(4)</span></div><ul class="list">
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Plan na kwartał</span><span class="taskMeta"><span class="taskTag">Praca</span><span class="taskDue">wczoraj</span></span></button></li>
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Lista zakupów na weekend</span><span class="taskMeta"><span class="taskTag">Dom</span><span class="taskDue">dziś</span></span></button></li>
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Spotkanie z klientem</span><span class="taskMeta"><span class="taskTag">Praca</span><span class="taskDue">15 gru</span></span></button></li>
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Książki do przeczytania</span><span class="taskMeta"><span class="taskTag">Skrzynka</span><span class="taskDue">2 gru</span></span></button></li>
+</ul></section></main></div></div><div class="scrim"></div><div class="dialog" role="dialog" aria-label="Sesja prywatna"><div class="dialogHead">Sesja prywatna<button type="button" class="iconButton" aria-label="Zamknij" title="Zamknij"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="dialogBody"><label class="field"><span>Hasło sesji prywatnej</span><div class="input">••••••••••••</div></label><div class="field"><span>Odblokuj na</span><div class="seg" role="radiogroup" aria-label="Odblokuj na"><b>5 min</b><b class="on">15 min</b><b>30 min</b><b>60 min</b></div></div></div><div class="dialogFoot"><button type="button" class="ghost">Anuluj</button><button type="button" class="btn">Odblokuj</button></div></div></div></div>
+<p class="lbl">3. Desktop, jasny: odblokowana, kliknięte odliczanie</p>
+<div class="frame short t-light"><div class="stage"><div class="app"><aside class="side">
+  <div class="switcher"><span class="brand"><span class="logo">V</span>Notatki</span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-chev"/></svg></div>
+  <div class="navs"><span class="nav on"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-layout"/></svg>Wszystkie notatki</span><span class="nav"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-folders"/></svg>Skrzynka</span></div>
+  <div class="navHeading">Moje listy</div>
+  <div class="navs"><span class="nav">Praca</span><span class="nav">Dom</span></div>
+  <div class="navs sideFoot"><span class="nav"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-tag"/></svg>Tagi</span><span class="nav"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-gear"/></svg>Ustawienia</span><span class="nav"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-out"/></svg>Wyloguj</span></div>
+</aside>
+<div class="col"><header class="top"><div class="topSearch"><div class="searchField"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg><span class="query ph">Szukaj notatek i tagów</span></div></div>
+<div class="topActions"><button type="button" class="timer" aria-label="Sesja prywatna, pozostało 14:32" title="Sesja prywatna"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-unlock"/></svg>14:32</button><button type="button" class="btn"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg>Dodaj<svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-chev"/></svg></button></div></header>
+<main class="content"><div class="pageHead"><h2>Wszystkie notatki</h2></div><section class="section" aria-label="Notatki"><div class="sectionHeader"><h3 class="sectionTitle">Notatki</h3><span class="count">(4)</span></div><ul class="list">
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Plan na kwartał</span><span class="taskMeta"><span class="taskTag">Praca</span><span class="taskDue">wczoraj</span></span></button></li>
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Lista zakupów na weekend</span><span class="taskMeta"><span class="taskTag">Dom</span><span class="taskDue">dziś</span></span></button></li>
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Spotkanie z klientem</span><span class="taskMeta"><span class="taskTag">Praca</span><span class="taskDue">15 gru</span></span></button></li>
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Książki do przeczytania</span><span class="taskMeta"><span class="taskTag">Skrzynka</span><span class="taskDue">2 gru</span></span></button></li>
+</ul></section></main></div></div><div class="popover" role="dialog" aria-label="Sesja prywatna"><strong>Sesja prywatna jest odblokowana</strong><p>Zostało 14:32. „Przedłuż” ustawi znowu 15 minut.</p><div class="pair"><button type="button" class="ghost">Zablokuj</button><button type="button" class="btn">Przedłuż</button></div></div></div></div>
+<p class="lbl">4. Desktop, jasny: ostatnia minuta</p>
+<p class="sub">Przy niezapisanych zmianach po upływie czasu blokada czeka na zapis lub zamknięcie edytora, a zamiast czasu widać „Czeka na zapis”.</p>
+<div class="frame short t-light"><div class="stage"><div class="app"><aside class="side">
+  <div class="switcher"><span class="brand"><span class="logo">V</span>Notatki</span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-chev"/></svg></div>
+  <div class="navs"><span class="nav on"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-layout"/></svg>Wszystkie notatki</span><span class="nav"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-folders"/></svg>Skrzynka</span></div>
+  <div class="navHeading">Moje listy</div>
+  <div class="navs"><span class="nav">Praca</span><span class="nav">Dom</span></div>
+  <div class="navs sideFoot"><span class="nav"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-tag"/></svg>Tagi</span><span class="nav"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-gear"/></svg>Ustawienia</span><span class="nav"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-out"/></svg>Wyloguj</span></div>
+</aside>
+<div class="col"><header class="top"><div class="topSearch"><div class="searchField"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg><span class="query ph">Szukaj notatek i tagów</span></div></div>
+<div class="topActions"><button type="button" class="timer last" aria-label="Sesja prywatna, pozostało 0:45" title="Sesja prywatna"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-unlock"/></svg>0:45</button><button type="button" class="btn"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg>Dodaj<svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-chev"/></svg></button></div></header>
+<main class="content"><div class="pageHead"><h2>Wszystkie notatki</h2></div><section class="section" aria-label="Notatki"><div class="sectionHeader"><h3 class="sectionTitle">Notatki</h3><span class="count">(4)</span></div><ul class="list">
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Plan na kwartał</span><span class="taskMeta"><span class="taskTag">Praca</span><span class="taskDue">wczoraj</span></span></button></li>
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Lista zakupów na weekend</span><span class="taskMeta"><span class="taskTag">Dom</span><span class="taskDue">dziś</span></span></button></li>
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Spotkanie z klientem</span><span class="taskMeta"><span class="taskTag">Praca</span><span class="taskDue">15 gru</span></span></button></li>
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Książki do przeczytania</span><span class="taskMeta"><span class="taskTag">Skrzynka</span><span class="taskDue">2 gru</span></span></button></li>
+</ul></section></main></div></div><div class="toast" role="status"><span>Sesja prywatna kończy się za 0:45</span><button type="button" class="btn">Przedłuż</button></div></div></div>
+
+<p class="lbl">5. Stany okna, ciemny i jasny</p>
+<div class="boxes t-dark">
+<figure><figcaption>Odblokowanie</figcaption><div class="dialog" role="dialog" aria-label="Sesja prywatna"><div class="dialogHead">Sesja prywatna<button type="button" class="iconButton" aria-label="Zamknij" title="Zamknij"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="dialogBody"><label class="field"><span>Hasło sesji prywatnej</span><div class="input">••••••••••••</div></label><div class="field"><span>Odblokuj na</span><div class="seg" role="radiogroup" aria-label="Odblokuj na"><b>5 min</b><b class="on">15 min</b><b>30 min</b><b>60 min</b></div></div></div><div class="dialogFoot"><button type="button" class="ghost">Anuluj</button><button type="button" class="btn">Odblokuj</button></div></div></figure>
+<figure><figcaption>Złe hasło</figcaption><div class="dialog" role="dialog" aria-label="Sesja prywatna"><div class="dialogHead">Sesja prywatna<button type="button" class="iconButton" aria-label="Zamknij" title="Zamknij"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="dialogBody"><label class="field"><span>Hasło sesji prywatnej</span><div class="input err">••••••••••••</div><span class="fieldError">Nieprawidłowe hasło.</span></label><div class="field"><span>Odblokuj na</span><div class="seg" role="radiogroup" aria-label="Odblokuj na"><b>5 min</b><b class="on">15 min</b><b>30 min</b><b>60 min</b></div></div></div><div class="dialogFoot"><button type="button" class="ghost">Anuluj</button><button type="button" class="btn">Odblokuj</button></div></div></figure>
+<figure><figcaption>Pierwsze użycie, hasła jeszcze nie ma</figcaption><div class="dialog" role="dialog" aria-label="Ustaw hasło sesji prywatnej"><div class="dialogHead">Ustaw hasło sesji prywatnej<button type="button" class="iconButton" aria-label="Zamknij" title="Zamknij"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="dialogBody"><p>To hasło jest inne niż hasło do konta.</p><label class="field"><span>Nowe hasło</span><div class="input">••••••••••••</div></label><label class="field"><span>Powtórz hasło</span><div class="input">••••••••••••</div></label><div class="field"><span>Odblokuj na</span><div class="seg" role="radiogroup" aria-label="Odblokuj na"><b>5 min</b><b class="on">15 min</b><b>30 min</b><b>60 min</b></div></div><div class="warn">Zapomnianego hasła nie da się odzyskać. Bez niego zaszyfrowane dane przepadną.</div></div><div class="dialogFoot"><button type="button" class="ghost">Anuluj</button><button type="button" class="btn">Ustaw i odblokuj</button></div></div></figure>
+<figure><figcaption>Błąd sieci lub serwera</figcaption><div class="dialog" role="dialog" aria-label="Sesja prywatna"><div class="dialogHead">Sesja prywatna<button type="button" class="iconButton" aria-label="Zamknij" title="Zamknij"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="dialogBody"><div class="warn">Nie udało się odblokować sesji. Spróbuj ponownie.</div><label class="field"><span>Hasło sesji prywatnej</span><div class="input">••••••••••••</div></label><div class="field"><span>Odblokuj na</span><div class="seg" role="radiogroup" aria-label="Odblokuj na"><b>5 min</b><b class="on">15 min</b><b>30 min</b><b>60 min</b></div></div></div><div class="dialogFoot"><button type="button" class="ghost">Anuluj</button><button type="button" class="btn">Odblokuj</button></div></div></figure>
+<figure><figcaption>Aplikacja otwarta bez HTTPS</figcaption><div class="dialog" role="dialog" aria-label="Sesja prywatna"><div class="dialogHead">Sesja prywatna<button type="button" class="iconButton" aria-label="Zamknij" title="Zamknij"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="dialogBody"><div class="warn">Sesja prywatna wymaga połączenia HTTPS. Otwórz aplikację pod adresem, który zaczyna się od https://.</div></div><div class="dialogFoot"><button type="button" class="ghost">Zamknij</button></div></div></figure>
+</div>
+<div class="boxes t-light">
+<figure><figcaption>Odblokowanie</figcaption><div class="dialog" role="dialog" aria-label="Sesja prywatna"><div class="dialogHead">Sesja prywatna<button type="button" class="iconButton" aria-label="Zamknij" title="Zamknij"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="dialogBody"><label class="field"><span>Hasło sesji prywatnej</span><div class="input">••••••••••••</div></label><div class="field"><span>Odblokuj na</span><div class="seg" role="radiogroup" aria-label="Odblokuj na"><b>5 min</b><b class="on">15 min</b><b>30 min</b><b>60 min</b></div></div></div><div class="dialogFoot"><button type="button" class="ghost">Anuluj</button><button type="button" class="btn">Odblokuj</button></div></div></figure>
+<figure><figcaption>Złe hasło</figcaption><div class="dialog" role="dialog" aria-label="Sesja prywatna"><div class="dialogHead">Sesja prywatna<button type="button" class="iconButton" aria-label="Zamknij" title="Zamknij"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="dialogBody"><label class="field"><span>Hasło sesji prywatnej</span><div class="input err">••••••••••••</div><span class="fieldError">Nieprawidłowe hasło.</span></label><div class="field"><span>Odblokuj na</span><div class="seg" role="radiogroup" aria-label="Odblokuj na"><b>5 min</b><b class="on">15 min</b><b>30 min</b><b>60 min</b></div></div></div><div class="dialogFoot"><button type="button" class="ghost">Anuluj</button><button type="button" class="btn">Odblokuj</button></div></div></figure>
+<figure><figcaption>Pierwsze użycie, hasła jeszcze nie ma</figcaption><div class="dialog" role="dialog" aria-label="Ustaw hasło sesji prywatnej"><div class="dialogHead">Ustaw hasło sesji prywatnej<button type="button" class="iconButton" aria-label="Zamknij" title="Zamknij"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="dialogBody"><p>To hasło jest inne niż hasło do konta.</p><label class="field"><span>Nowe hasło</span><div class="input">••••••••••••</div></label><label class="field"><span>Powtórz hasło</span><div class="input">••••••••••••</div></label><div class="field"><span>Odblokuj na</span><div class="seg" role="radiogroup" aria-label="Odblokuj na"><b>5 min</b><b class="on">15 min</b><b>30 min</b><b>60 min</b></div></div><div class="warn">Zapomnianego hasła nie da się odzyskać. Bez niego zaszyfrowane dane przepadną.</div></div><div class="dialogFoot"><button type="button" class="ghost">Anuluj</button><button type="button" class="btn">Ustaw i odblokuj</button></div></div></figure>
+<figure><figcaption>Błąd sieci lub serwera</figcaption><div class="dialog" role="dialog" aria-label="Sesja prywatna"><div class="dialogHead">Sesja prywatna<button type="button" class="iconButton" aria-label="Zamknij" title="Zamknij"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="dialogBody"><div class="warn">Nie udało się odblokować sesji. Spróbuj ponownie.</div><label class="field"><span>Hasło sesji prywatnej</span><div class="input">••••••••••••</div></label><div class="field"><span>Odblokuj na</span><div class="seg" role="radiogroup" aria-label="Odblokuj na"><b>5 min</b><b class="on">15 min</b><b>30 min</b><b>60 min</b></div></div></div><div class="dialogFoot"><button type="button" class="ghost">Anuluj</button><button type="button" class="btn">Odblokuj</button></div></div></figure>
+<figure><figcaption>Aplikacja otwarta bez HTTPS</figcaption><div class="dialog" role="dialog" aria-label="Sesja prywatna"><div class="dialogHead">Sesja prywatna<button type="button" class="iconButton" aria-label="Zamknij" title="Zamknij"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="dialogBody"><div class="warn">Sesja prywatna wymaga połączenia HTTPS. Otwórz aplikację pod adresem, który zaczyna się od https://.</div></div><div class="dialogFoot"><button type="button" class="ghost">Zamknij</button></div></div></figure>
+</div>
+
+<p class="variant">Telefon: kłódka w nagłówku ekranu</p>
+<p class="sub">Kłódka i odliczanie stoją na końcu linii tytułu, na każdym ekranie z nagłówkiem strony. Dolny pasek i „Więcej” bez zmian. Pełnoekranowe edytory i podglądy nie mają tego nagłówka, więc tam widać tylko powiadomienie z ostatniej minuty.</p>
+<div class="phones">
+<figure class="phoneWrap"><figcaption>6. Zablokowana</figcaption><div class="phone t-dark"><header class="phoneHeader"><h2>Wszystkie notatki</h2><span class="phoneMeta">4 notatki</span><button type="button" class="iconButton" aria-label="Sesja prywatna" title="Sesja prywatna"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-lock"/></svg></button></header><main class="phoneBody"><div class="phoneTools"><div class="seg" role="radiogroup" aria-label="Widok archiwum"><b class="on">Aktywne</b><b>Archiwalne</b></div><button type="button" class="iconButton" aria-label="Szukaj" title="Szukaj"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-search"/></svg></button></div><section class="section" aria-label="Notatki"><div class="sectionHeader"><h3 class="sectionTitle">Notatki</h3><span class="count">(4)</span></div><ul class="list">
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Plan na kwartał</span><span class="taskMeta"><span class="taskTag">Praca</span><span class="taskDue">wczoraj</span></span></button></li>
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Lista zakupów na weekend</span><span class="taskMeta"><span class="taskTag">Dom</span><span class="taskDue">dziś</span></span></button></li>
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Spotkanie z klientem</span><span class="taskMeta"><span class="taskTag">Praca</span><span class="taskDue">15 gru</span></span></button></li>
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Książki do przeczytania</span><span class="taskMeta"><span class="taskTag">Skrzynka</span><span class="taskDue">2 gru</span></span></button></li>
+</ul></section></main><nav class="footer" aria-label="Nawigacja"><div class="navHalf"><a class="navItem" href="#"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-cal"/></svg><span class="navLabel">Dziś</span></a><a class="navItem on" href="#"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-folders"/></svg><span class="navLabel">Listy</span></a></div><button type="button" class="addButton" aria-label="Dodaj" title="Dodaj"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-plus"/></svg></button><div class="navHalf"><a class="navItem" href="#"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-dots"/></svg><span class="navLabel">Więcej</span></a></div></nav></div></figure>
+<figure class="phoneWrap"><figcaption>7. Odblokowana</figcaption><div class="phone t-light"><header class="phoneHeader"><h2>Wszystkie notatki</h2><span class="phoneMeta">4 notatki</span><button type="button" class="timer" aria-label="Sesja prywatna, pozostało 14:32" title="Sesja prywatna"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-unlock"/></svg>14:32</button></header><main class="phoneBody"><div class="phoneTools"><div class="seg" role="radiogroup" aria-label="Widok archiwum"><b class="on">Aktywne</b><b>Archiwalne</b></div><button type="button" class="iconButton" aria-label="Szukaj" title="Szukaj"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-search"/></svg></button></div><section class="section" aria-label="Notatki"><div class="sectionHeader"><h3 class="sectionTitle">Notatki</h3><span class="count">(4)</span></div><ul class="list">
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Plan na kwartał</span><span class="taskMeta"><span class="taskTag">Praca</span><span class="taskDue">wczoraj</span></span></button></li>
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Lista zakupów na weekend</span><span class="taskMeta"><span class="taskTag">Dom</span><span class="taskDue">dziś</span></span></button></li>
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Spotkanie z klientem</span><span class="taskMeta"><span class="taskTag">Praca</span><span class="taskDue">15 gru</span></span></button></li>
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Książki do przeczytania</span><span class="taskMeta"><span class="taskTag">Skrzynka</span><span class="taskDue">2 gru</span></span></button></li>
+</ul></section></main><nav class="footer" aria-label="Nawigacja"><div class="navHalf"><a class="navItem" href="#"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-cal"/></svg><span class="navLabel">Dziś</span></a><a class="navItem on" href="#"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-folders"/></svg><span class="navLabel">Listy</span></a></div><button type="button" class="addButton" aria-label="Dodaj" title="Dodaj"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-plus"/></svg></button><div class="navHalf"><a class="navItem" href="#"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-dots"/></svg><span class="navLabel">Więcej</span></a></div></nav></div></figure>
+<figure class="phoneWrap"><figcaption>8. Okno po dotknięciu kłódki</figcaption><div class="phone t-dark"><header class="phoneHeader"><h2>Wszystkie notatki</h2><span class="phoneMeta">4 notatki</span><button type="button" class="iconButton" aria-label="Sesja prywatna" title="Sesja prywatna"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-lock"/></svg></button></header><main class="phoneBody"><div class="phoneTools"><div class="seg" role="radiogroup" aria-label="Widok archiwum"><b class="on">Aktywne</b><b>Archiwalne</b></div><button type="button" class="iconButton" aria-label="Szukaj" title="Szukaj"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-search"/></svg></button></div><section class="section" aria-label="Notatki"><div class="sectionHeader"><h3 class="sectionTitle">Notatki</h3><span class="count">(4)</span></div><ul class="list">
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Plan na kwartał</span><span class="taskMeta"><span class="taskTag">Praca</span><span class="taskDue">wczoraj</span></span></button></li>
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Lista zakupów na weekend</span><span class="taskMeta"><span class="taskTag">Dom</span><span class="taskDue">dziś</span></span></button></li>
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Spotkanie z klientem</span><span class="taskMeta"><span class="taskTag">Praca</span><span class="taskDue">15 gru</span></span></button></li>
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Książki do przeczytania</span><span class="taskMeta"><span class="taskTag">Skrzynka</span><span class="taskDue">2 gru</span></span></button></li>
+</ul></section></main><nav class="footer" aria-label="Nawigacja"><div class="navHalf"><a class="navItem" href="#"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-cal"/></svg><span class="navLabel">Dziś</span></a><a class="navItem on" href="#"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-folders"/></svg><span class="navLabel">Listy</span></a></div><button type="button" class="addButton" aria-label="Dodaj" title="Dodaj"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-plus"/></svg></button><div class="navHalf"><a class="navItem" href="#"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-dots"/></svg><span class="navLabel">Więcej</span></a></div></nav><div class="scrim"></div><div class="sheet" role="dialog" aria-label="Sesja prywatna"><div class="sheetHead">Sesja prywatna<button type="button" class="iconButton" aria-label="Zamknij" title="Zamknij"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="dialogBody"><label class="field"><span>Hasło sesji prywatnej</span><div class="input">••••••••••••</div></label><div class="field"><span>Odblokuj na</span><div class="seg" role="radiogroup" aria-label="Odblokuj na"><b>5 min</b><b class="on">15 min</b><b>30 min</b><b>60 min</b></div></div></div><div class="pair"><button type="button" class="ghost">Anuluj</button><button type="button" class="btn">Odblokuj</button></div></div></div></figure>
+<figure class="phoneWrap"><figcaption>9. Dotknięte odliczanie</figcaption><div class="phone t-light"><header class="phoneHeader"><h2>Wszystkie notatki</h2><span class="phoneMeta">4 notatki</span><button type="button" class="timer" aria-label="Sesja prywatna, pozostało 14:32" title="Sesja prywatna"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-unlock"/></svg>14:32</button></header><main class="phoneBody"><div class="phoneTools"><div class="seg" role="radiogroup" aria-label="Widok archiwum"><b class="on">Aktywne</b><b>Archiwalne</b></div><button type="button" class="iconButton" aria-label="Szukaj" title="Szukaj"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-search"/></svg></button></div><section class="section" aria-label="Notatki"><div class="sectionHeader"><h3 class="sectionTitle">Notatki</h3><span class="count">(4)</span></div><ul class="list">
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Plan na kwartał</span><span class="taskMeta"><span class="taskTag">Praca</span><span class="taskDue">wczoraj</span></span></button></li>
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Lista zakupów na weekend</span><span class="taskMeta"><span class="taskTag">Dom</span><span class="taskDue">dziś</span></span></button></li>
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Spotkanie z klientem</span><span class="taskMeta"><span class="taskTag">Praca</span><span class="taskDue">15 gru</span></span></button></li>
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Książki do przeczytania</span><span class="taskMeta"><span class="taskTag">Skrzynka</span><span class="taskDue">2 gru</span></span></button></li>
+</ul></section></main><nav class="footer" aria-label="Nawigacja"><div class="navHalf"><a class="navItem" href="#"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-cal"/></svg><span class="navLabel">Dziś</span></a><a class="navItem on" href="#"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-folders"/></svg><span class="navLabel">Listy</span></a></div><button type="button" class="addButton" aria-label="Dodaj" title="Dodaj"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-plus"/></svg></button><div class="navHalf"><a class="navItem" href="#"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-dots"/></svg><span class="navLabel">Więcej</span></a></div></nav><div class="scrim"></div><div class="sheet" role="dialog" aria-label="Sesja prywatna"><div class="sheetHead">Sesja prywatna<button type="button" class="iconButton" aria-label="Zamknij" title="Zamknij"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="dialogBody"><p>Odblokowana. Zostało 14:32. „Przedłuż” ustawi znowu 15 minut.</p></div><div class="pair"><button type="button" class="ghost">Zablokuj</button><button type="button" class="btn">Przedłuż</button></div></div></div></figure>
+<figure class="phoneWrap"><figcaption>10. Ostatnia minuta</figcaption><div class="phone t-dark"><header class="phoneHeader"><h2>Wszystkie notatki</h2><span class="phoneMeta">4 notatki</span><button type="button" class="timer last" aria-label="Sesja prywatna, pozostało 0:45" title="Sesja prywatna"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#i-unlock"/></svg>0:45</button></header><main class="phoneBody"><div class="phoneTools"><div class="seg" role="radiogroup" aria-label="Widok archiwum"><b class="on">Aktywne</b><b>Archiwalne</b></div><button type="button" class="iconButton" aria-label="Szukaj" title="Szukaj"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-search"/></svg></button></div><section class="section" aria-label="Notatki"><div class="sectionHeader"><h3 class="sectionTitle">Notatki</h3><span class="count">(4)</span></div><ul class="list">
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Plan na kwartał</span><span class="taskMeta"><span class="taskTag">Praca</span><span class="taskDue">wczoraj</span></span></button></li>
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Lista zakupów na weekend</span><span class="taskMeta"><span class="taskTag">Dom</span><span class="taskDue">dziś</span></span></button></li>
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Spotkanie z klientem</span><span class="taskMeta"><span class="taskTag">Praca</span><span class="taskDue">15 gru</span></span></button></li>
+<li class="taskRow"><button type="button" class="taskBody"><span class="taskTitle">Książki do przeczytania</span><span class="taskMeta"><span class="taskTag">Skrzynka</span><span class="taskDue">2 gru</span></span></button></li>
+</ul></section></main><nav class="footer" aria-label="Nawigacja"><div class="navHalf"><a class="navItem" href="#"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-cal"/></svg><span class="navLabel">Dziś</span></a><a class="navItem on" href="#"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-folders"/></svg><span class="navLabel">Listy</span></a></div><button type="button" class="addButton" aria-label="Dodaj" title="Dodaj"><svg class="ic" width="20" height="20" aria-hidden="true"><use href="#i-plus"/></svg></button><div class="navHalf"><a class="navItem" href="#"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#i-dots"/></svg><span class="navLabel">Więcej</span></a></div></nav><div class="toast" role="status"><span>Sesja prywatna kończy się za 0:45</span><button type="button" class="btn">Przedłuż</button></div></div></figure>
+</div>
+</body>
+</html>
