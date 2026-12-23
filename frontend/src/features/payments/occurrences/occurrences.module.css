@@ -152,3 +152,9 @@
   color: var(--app-color-accent-text);
   font-size: 0.875rem;
 }
+
+.footerActions {
+  display: flex;
+  gap: var(--mantine-spacing-sm);
+  margin-left: auto;
+}
