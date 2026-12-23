@@ -2,8 +2,8 @@ import { AmountParseKind, parseAmountInput } from '../format/amountInput'
 import { amountFormatError, currencyError, noteError } from './formRules'
 import { paidAtOf } from './moments'
 import { amountToInput } from './moments'
-import type { SettleRequest } from './api/occurrences.api'
-import { SettleTarget } from './state'
+import type { SettlePaymentOccurrenceRequest } from '../../../shared/api/generated/types'
+import { PaymentStatus } from '../../../shared/api/generated/enums'
 import type { PaymentOccurrence } from './state'
 
 /** What a person changes while settling a payment; the date stays null until they pick one. */
@@ -83,12 +83,12 @@ export interface SettleContext {
 }
 
 /** The body of a paid settlement; the draft must be valid. */
-export function toSettleRequest(draft: SettleDraft, context: SettleContext): SettleRequest {
+export function toSettleRequest(draft: SettleDraft, context: SettleContext): SettlePaymentOccurrenceRequest {
   const parsed = parseAmountInput(draft.amount)
   const note = draft.note.trim()
   const hadNote = (context.occurrence.note ?? '') !== ''
   return {
-    status: SettleTarget.PAID_MANUAL,
+    status: PaymentStatus.PAID_MANUAL,
     ...(parsed.kind === AmountParseKind.VALID ? { amount: Number(parsed.value) } : {}),
     ...(draft.currency === '' ? {} : { currency: draft.currency }),
     ...(draft.methodId === null ? {} : { methodId: draft.methodId }),
@@ -98,4 +98,4 @@ export function toSettleRequest(draft: SettleDraft, context: SettleContext): Set
 }
 
 /** The body of skipping: the known amount stays, nothing else is sent. */
-export const SKIP_REQUEST: SettleRequest = { status: SettleTarget.SKIPPED }
+export const SKIP_REQUEST: SettlePaymentOccurrenceRequest = { status: PaymentStatus.SKIPPED }

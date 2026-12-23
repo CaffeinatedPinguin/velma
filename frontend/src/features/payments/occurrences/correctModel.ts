@@ -2,7 +2,7 @@ import type { CorrectPaymentOccurrenceRequest } from '../../../shared/api/genera
 import { AmountParseKind, parseAmountInput } from '../format/amountInput'
 import { amountFormatError, currencyError, noteError } from './formRules'
 import { amountToInput } from './moments'
-import { OccurrenceState } from './state'
+import { PaymentStatus } from '../../../shared/api/generated/enums'
 import type { PaymentOccurrence } from './state'
 
 export interface CorrectDraft {
@@ -41,7 +41,7 @@ export function validateCorrection(
   draft: CorrectDraft,
   occurrence: PaymentOccurrence,
 ): CorrectErrors {
-  const missing = occurrence.status === OccurrenceState.PAID_MANUAL && draft.amount.trim() === ''
+  const missing = occurrence.status === PaymentStatus.PAID_MANUAL && draft.amount.trim() === ''
   return {
     amount: missing ? 'required' : amountFormatError(draft.amount),
     currency: currencyError(draft.currency),

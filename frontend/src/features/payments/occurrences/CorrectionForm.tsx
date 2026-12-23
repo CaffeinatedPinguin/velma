@@ -8,7 +8,7 @@ import { FailureKind, FormField } from './failures'
 import { fieldMessage } from './fieldMessage'
 import { currencyInput } from './formRules'
 import { PanelShell } from './PanelShell'
-import { OccurrenceState } from './state'
+import { PaymentStatus } from '../../../shared/api/generated/enums'
 import type { PaymentOccurrence } from './state'
 import { useCorrectionForm } from './useCorrectionForm'
 import styles from './occurrences.module.css'
@@ -22,15 +22,15 @@ interface CorrectionFormProps {
   readonly onDirtyChange?: ((dirty: boolean) => void) | undefined
 }
 
-function dueHintKey(status: OccurrenceState): string {
+function dueHintKey(status: PaymentStatus): string {
   switch (status) {
-    case OccurrenceState.EXPECTED:
+    case PaymentStatus.EXPECTED:
       return 'dueHintExpected'
-    case OccurrenceState.AWAITING_INVOICE:
+    case PaymentStatus.AWAITING_INVOICE:
       return 'dueHintAwaiting'
-    case OccurrenceState.PAID_MANUAL:
-    case OccurrenceState.AUTO_SETTLED:
-    case OccurrenceState.SKIPPED:
+    case PaymentStatus.PAID_MANUAL:
+    case PaymentStatus.AUTO_SETTLED:
+    case PaymentStatus.SKIPPED:
       return 'dueHintClosed'
   }
 }

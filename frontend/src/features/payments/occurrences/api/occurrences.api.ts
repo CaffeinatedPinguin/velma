@@ -6,17 +6,11 @@ import type {
   PaymentOccurrenceResponse,
   SettlePaymentOccurrenceRequest,
 } from '../../../../shared/api/generated/types'
-import { toOccurrence } from '../state'
-import type { PaymentOccurrence, SettleTarget } from '../state'
-
-/** The settle body; its `status` is a payment state, which the generated type cannot say. */
-export type SettleRequest = Omit<SettlePaymentOccurrenceRequest, 'status'> & {
-  readonly status: SettleTarget
-}
+import type { PaymentOccurrence } from '../state'
 
 export interface SettleInput {
   readonly id: string
-  readonly request: SettleRequest
+  readonly request: SettlePaymentOccurrenceRequest
 }
 
 export interface CorrectInput {
@@ -33,7 +27,7 @@ export async function getOccurrence(id: string): Promise<PaymentOccurrence> {
   const response = await serverClient.get<PaymentOccurrenceResponse>(
     operationPath('getPaymentOccurrence', { id }),
   )
-  return toOccurrence(response.data)
+  return response.data
 }
 
 export async function createOneOff(
@@ -43,7 +37,7 @@ export async function createOneOff(
     operationPath('createPaymentOccurrence', {}),
     request,
   )
-  return toOccurrence(response.data)
+  return response.data
 }
 
 export async function createAdditional(input: AdditionalInput): Promise<PaymentOccurrence> {
@@ -51,7 +45,7 @@ export async function createAdditional(input: AdditionalInput): Promise<PaymentO
     operationPath('createPaymentServiceOccurrence', { id: input.serviceId }),
     input.request,
   )
-  return toOccurrence(response.data)
+  return response.data
 }
 
 export async function settleOccurrence(input: SettleInput): Promise<PaymentOccurrence> {
@@ -59,14 +53,14 @@ export async function settleOccurrence(input: SettleInput): Promise<PaymentOccur
     operationPath('settlePaymentOccurrence', { id: input.id }),
     input.request,
   )
-  return toOccurrence(response.data)
+  return response.data
 }
 
 export async function reopenOccurrence(id: string): Promise<PaymentOccurrence> {
   const response = await serverClient.post<PaymentOccurrenceResponse>(
     operationPath('reopenPaymentOccurrence', { id }),
   )
-  return toOccurrence(response.data)
+  return response.data
 }
 
 export async function correctOccurrence(input: CorrectInput): Promise<PaymentOccurrence> {
@@ -74,7 +68,7 @@ export async function correctOccurrence(input: CorrectInput): Promise<PaymentOcc
     operationPath('correctPaymentOccurrence', { id: input.id }),
     input.request,
   )
-  return toOccurrence(response.data)
+  return response.data
 }
 
 export async function deleteOccurrence(id: string): Promise<void> {

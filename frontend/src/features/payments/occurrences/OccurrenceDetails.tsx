@@ -9,7 +9,7 @@ import { PaymentsRoutePath } from '../model'
 import { formatDay, formatInstant, formatInstantDay } from './moments'
 import { safeProviderUrl } from './providerUrl'
 import { AttachmentsSlot } from './slots'
-import { OccurrenceState } from './state'
+import { PaymentStatus } from '../../../shared/api/generated/enums'
 import type { PaymentOccurrence } from './state'
 import { TransferData } from './TransferData'
 import styles from './occurrences.module.css'
@@ -29,7 +29,7 @@ function barTone(occurrence: PaymentOccurrence): RowMarkTone | undefined {
   if (occurrence.overdue) {
     return RowMarkTone.DANGER
   }
-  return occurrence.status === OccurrenceState.AWAITING_INVOICE ? RowMarkTone.WARNING : undefined
+  return occurrence.status === PaymentStatus.AWAITING_INVOICE ? RowMarkTone.WARNING : undefined
 }
 
 /** The line beside the amount: days to the due date, or when it was paid, settled or skipped. */
@@ -40,22 +40,22 @@ function whenText(
 ): string {
   const due = occurrence.dueDate
   switch (occurrence.status) {
-    case OccurrenceState.EXPECTED:
+    case PaymentStatus.EXPECTED:
       return due == null ? t('payments.occurrences.when.noDue') : formatDayCount(t, daysUntil(due, today))
-    case OccurrenceState.AWAITING_INVOICE:
+    case PaymentStatus.AWAITING_INVOICE:
       return t('payments.occurrences.when.noDue')
-    case OccurrenceState.PAID_MANUAL:
-    case OccurrenceState.AUTO_SETTLED: {
+    case PaymentStatus.PAID_MANUAL:
+    case PaymentStatus.AUTO_SETTLED: {
       const date =
         occurrence.paidAt == null ? '' : formatInstantDay(occurrence.paidAt, timeZone, language)
       return t(
-        occurrence.status === OccurrenceState.AUTO_SETTLED
+        occurrence.status === PaymentStatus.AUTO_SETTLED
           ? 'payments.occurrences.when.auto'
           : 'payments.occurrences.when.paid',
         { date },
       )
     }
-    case OccurrenceState.SKIPPED:
+    case PaymentStatus.SKIPPED:
       return due == null
         ? t('payments.occurrences.when.skippedNoDue')
         : t('payments.occurrences.when.skipped', { date: formatDay(due, language) })
@@ -119,8 +119,8 @@ function DetailRows(props: OccurrenceDetailsProps): ReactElement {
   const method = methodOf(occurrence)
   const paid =
     occurrence.paidAt != null &&
-    (occurrence.status === OccurrenceState.PAID_MANUAL ||
-      occurrence.status === OccurrenceState.AUTO_SETTLED)
+    (occurrence.status === PaymentStatus.PAID_MANUAL ||
+      occurrence.status === PaymentStatus.AUTO_SETTLED)
   return (
     <section className={styles.block} aria-labelledby="occurrence-details">
       <h3 id="occurrence-details" className={styles.blockTitle}>

@@ -13,7 +13,8 @@ import { OccurrenceMenu } from './OccurrenceMenu'
 import { PanelShell } from './PanelShell'
 import { SettleDialog } from './SettleDialog'
 import { SKIP_REQUEST } from './settleModel'
-import { isOpen, OccurrenceState } from './state'
+import { isOpen } from './state'
+import { PaymentStatus } from '../../../shared/api/generated/enums'
 import type { PaymentOccurrence } from './state'
 import styles from './occurrences.module.css'
 
@@ -129,7 +130,7 @@ function Footer({
   const { t } = useTranslation()
   return (
     <div className={styles.footerActions}>
-      {occurrence.status === OccurrenceState.AWAITING_INVOICE ? (
+      {occurrence.status === PaymentStatus.AWAITING_INVOICE ? (
         <Button variant="default" onClick={onFill}>
           {t('payments.occurrences.actions.fill')}
         </Button>
