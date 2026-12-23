@@ -442,6 +442,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the month view of the payments */
+        get: operations["getPaymentDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payments/occurrences": {
         parameters: {
             query?: never;
@@ -612,6 +629,23 @@ export interface paths {
         get: operations["getPaymentSettings"];
         /** Save the payment reminder settings of the authenticated person */
         put: operations["updatePaymentSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the settled amounts of six consecutive months */
+        get: operations["getPaymentStatistics"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1627,6 +1661,30 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
         };
+        PaymentAmountTotalBody: {
+            /** @description Whether anything, known or unknown, was counted */
+            hasData: boolean;
+            /** @description Whether the sum misses unknown amounts */
+            incomplete: boolean;
+            /** @description The sum of the known amounts */
+            known: number;
+            /**
+             * Format: int32
+             * @description How many known amounts the sum holds; 0 together with unknownCount 0 means no data
+             */
+            knownCount: number;
+            /**
+             * Format: int32
+             * @description How many amounts were unknown
+             */
+            unknownCount: number;
+        };
+        PaymentCurrencyAmountBody: {
+            /** @description The amount, rounded to two places */
+            amount: number;
+            /** @description The ISO 4217 code */
+            currency: string;
+        };
         PaymentMethodRequest: {
             /** @description The bank name; BANK_ACCOUNT only */
             bankName?: string | null;
@@ -1730,6 +1788,198 @@ export interface components {
         };
         /** @enum {string} */
         PaymentMethodType: "CARD" | "BANK_ACCOUNT" | "PAYPAL" | "CASH" | "OTHER";
+        PaymentMonthCurrencyBody: {
+            /** @description Waiting for an invoice in the month */
+            awaitingInvoice: components["schemas"]["PaymentAmountTotalBody"];
+            /** @description Waiting for an invoice since an earlier month, outside the month sums */
+            carriedAwaitingInvoice: components["schemas"]["PaymentAmountTotalBody"];
+            /** @description Overdue from earlier months, outside the month sums */
+            carriedOverdue: components["schemas"]["PaymentAmountTotalBody"];
+            /** @description The ISO 4217 code; null collects payments without a currency */
+            currency?: string | null;
+            /** @description Overdue in the month */
+            overdue: components["schemas"]["PaymentAmountTotalBody"];
+            /** @description Due today or later in the month */
+            remaining: components["schemas"]["PaymentAmountTotalBody"];
+            /** @description Paid in the month */
+            settled: components["schemas"]["PaymentAmountTotalBody"];
+        };
+        PaymentMonthHistoryBody: {
+            /** @description One entry per currency seen in the three months; a total without data means no data, a known zero is a real zero */
+            currencies: components["schemas"]["PaymentMonthHistoryCurrencyBody"][];
+            /** @description The month, yyyy-MM */
+            month: string;
+        };
+        PaymentMonthHistoryCurrencyBody: {
+            /** @description The ISO 4217 code; null collects payments without a currency */
+            currency?: string | null;
+            /** @description The settled sum */
+            settled: components["schemas"]["PaymentAmountTotalBody"];
+        };
+        PaymentMonthOwedBody: {
+            /**
+             * Format: int32
+             * @description The payments waiting for an invoice
+             */
+            awaitingCount: number;
+            /** @description One entry per currency */
+            currencies: components["schemas"]["PaymentMonthOwedCurrencyBody"][];
+            /**
+             * Format: int32
+             * @description The overdue payments
+             */
+            overdueCount: number;
+            /**
+             * Format: int32
+             * @description The due and overdue payments: the size of the settle session queue
+             */
+            queueCount: number;
+        };
+        PaymentMonthOwedCurrencyBody: {
+            /** @description Waiting for an invoice, shown apart */
+            awaitingInvoice: components["schemas"]["PaymentAmountTotalBody"];
+            /** @description The ISO 4217 code; null collects payments without a currency */
+            currency?: string | null;
+            /** @description Due and overdue, including the overdue of earlier months */
+            toPay: components["schemas"]["PaymentAmountTotalBody"];
+        };
+        PaymentMonthProgressBody: {
+            /**
+             * Format: int32
+             * @description Paid manually or automatically
+             */
+            settled: number;
+            /**
+             * Format: int32
+             * @description All stored occurrences of the month, skipped ones included
+             */
+            total: number;
+        };
+        PaymentMonthProjectionBody: {
+            /** @description The default amount; null when unknown */
+            amount?: number | null;
+            /**
+             * @description The currency of the amount
+             * @example PLN
+             */
+            currency?: string | null;
+            /**
+             * Format: date
+             * @description The due date; null for a service that waits for an invoice
+             */
+            dueDate?: string | null;
+            /**
+             * Format: int32
+             * @description Days from today to the due date; null without a due date
+             */
+            dueInDays?: number | null;
+            /** @description The default method of the service */
+            method?: components["schemas"]["ServiceMethodBody"] | null;
+            /**
+             * Format: date
+             * @description The schedule period
+             */
+            period: string;
+            /** @description The provider and transfer data of the service */
+            provider: components["schemas"]["ProviderBody"];
+            /** @description The service */
+            service: components["schemas"]["ServiceLinkBody"];
+            /** @description How the service settles */
+            serviceSettleMode: components["schemas"]["SettleMode"];
+            /** @description The tags of the service */
+            tags: components["schemas"]["ServiceTagBody"][];
+        };
+        PaymentMonthResponse: {
+            /** @description The average monthly cost of the active services per currency */
+            averageMonthlyCost: components["schemas"]["PaymentCurrencyAmountBody"][];
+            /** @description The sums of the selected month per currency */
+            currencies: components["schemas"]["PaymentMonthCurrencyBody"][];
+            /** @description The settled sums of the three months before the selected one, newest first */
+            history: components["schemas"]["PaymentMonthHistoryBody"][];
+            /**
+             * @description The selected month, yyyy-MM
+             * @example 2027-01
+             */
+            month: string;
+            /** @description What is owed today, independent of the selected month */
+            owed: components["schemas"]["PaymentMonthOwedBody"];
+            /** @description The progress of the selected month */
+            progress: components["schemas"]["PaymentMonthProgressBody"];
+            /** @description The virtual periods of the month that are not generated yet */
+            projections: components["schemas"]["PaymentMonthProjectionBody"][];
+            /** @description The payments of the month and the carried overdue and waiting ones, by due date */
+            rows: components["schemas"]["PaymentMonthRowBody"][];
+            /**
+             * Format: date
+             * @description Today in the zone of the person
+             */
+            today: string;
+        };
+        PaymentMonthRowBody: {
+            /** @description The amount; null when unknown, never zero for unknown */
+            amount?: number | null;
+            /** @description The dashboard group */
+            bucket: components["schemas"]["OccurrenceBucket"];
+            /** @description Whether the payment belongs to an earlier month and is shown because it is still overdue or waiting for an invoice; it is outside the sums of the month */
+            carried: boolean;
+            /**
+             * @description The currency of the amount
+             * @example PLN
+             */
+            currency?: string | null;
+            /**
+             * Format: date
+             * @description The due date; null for a payment that waits for an invoice
+             */
+            dueDate?: string | null;
+            /**
+             * Format: int32
+             * @description Days from today to the due date, negative after it; null without a due date
+             */
+            dueInDays?: number | null;
+            /**
+             * Format: uuid
+             * @description The occurrence id
+             */
+            id: string;
+            /** @description The method the payment was settled with when paid, otherwise the chosen one, otherwise the default of the service */
+            method?: components["schemas"]["ServiceMethodBody"] | null;
+            /**
+             * @description The dashboard month, yyyy-MM: the month of the due date, otherwise of the period
+             * @example 2027-01
+             */
+            month: string;
+            /** @description The note */
+            note?: string | null;
+            /** @description Where the payment comes from */
+            origin: components["schemas"]["OccurrenceOrigin"];
+            /** @description Whether the payment is EXPECTED with a due date before today */
+            overdue: boolean;
+            /**
+             * Format: date-time
+             * @description The moment of payment of a paid payment
+             */
+            paidAt?: string | null;
+            /** @description Whether the payment is due or overdue and belongs to the month of today or earlier: it is in the settle session queue */
+            payNow: boolean;
+            /**
+             * Format: date
+             * @description The schedule period; it never moves with the due date
+             */
+            period?: string | null;
+            /** @description The provider and transfer data of the service; null for a one-off payment */
+            provider?: components["schemas"]["ProviderBody"] | null;
+            /** @description The service; null for a one-off payment */
+            service?: components["schemas"]["ServiceLinkBody"] | null;
+            /** @description How the service settles; null for a one-off payment */
+            serviceSettleMode?: components["schemas"]["SettleMode"] | null;
+            /** @description The stored state */
+            status: components["schemas"]["PaymentStatus"];
+            /** @description The own tags of a one-off payment, otherwise the tags of its service */
+            tags: components["schemas"]["ServiceTagBody"][];
+            /** @description The title of the payment; the title of its service for a scheduled one */
+            title: string;
+        };
         PaymentOccurrenceResponse: {
             /** @description The amount; null when unknown, never zero for unknown */
             amount?: number | null;
@@ -1999,6 +2249,50 @@ export interface components {
             missingInvoice: components["schemas"]["ReminderRuleBody"];
             /** @description Reminder before the end of a service */
             serviceEnd: components["schemas"]["ReminderRuleBody"];
+        };
+        PaymentStatisticsResponse: {
+            /**
+             * @description The first month of the window, yyyy-MM
+             * @example 2026-07
+             */
+            from: string;
+            /** @description The six months of the window, yyyy-MM */
+            months: string[];
+            /** @description Skipped payments per service and month, only for services that skipped any */
+            skipped: components["schemas"]["PaymentStatisticsSkippedBody"][];
+            /** @description One table per currency that has a settled payment in the window */
+            tables: components["schemas"]["PaymentStatisticsTableBody"][];
+        };
+        PaymentStatisticsRowBody: {
+            /** @description Whether the service has ended */
+            ended: boolean;
+            /** @description One total per month of the window */
+            months: components["schemas"]["PaymentAmountTotalBody"][];
+            /** @description The service; null for the row of one-off payments */
+            service?: components["schemas"]["ServiceLinkBody"] | null;
+            /** @description The sum over the window */
+            total: components["schemas"]["PaymentAmountTotalBody"];
+        };
+        PaymentStatisticsSkippedBody: {
+            /** @description One count per month of the window */
+            counts: number[];
+            /**
+             * Format: uuid
+             * @description The service; null for one-off payments
+             */
+            serviceId?: string | null;
+        };
+        PaymentStatisticsTableBody: {
+            /** @description The known sum divided by the months of the window */
+            averagePerMonth: number;
+            /** @description The ISO 4217 code; null collects payments without a currency */
+            currency?: string | null;
+            /** @description The sum of the window */
+            grandTotal: components["schemas"]["PaymentAmountTotalBody"];
+            /** @description The sum of every month */
+            monthTotals: components["schemas"]["PaymentAmountTotalBody"][];
+            /** @description One row per service, the one-off payments last */
+            rows: components["schemas"]["PaymentStatisticsRowBody"][];
         };
         /** @enum {string} */
         PaymentStatus: "EXPECTED" | "AWAITING_INVOICE" | "PAID_MANUAL" | "AUTO_SETTLED" | "SKIPPED";
@@ -4694,6 +4988,56 @@ export interface operations {
             };
         };
     };
+    getPaymentDashboard: {
+        parameters: {
+            query?: {
+                /**
+                 * @description The month, yyyy-MM; the month of today when missing
+                 * @example 2027-01
+                 */
+                month?: string | null;
+                /** @description Tags a payment must all carry; repeat the parameter */
+                tagId?: string[] | null;
+                /** @description The method of the payment */
+                methodId?: string | null;
+                /** @description How the service settles */
+                settleMode?: "MANUAL" | "AUTO" | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The month with its sums per currency, progress, what is owed today, the average monthly cost, the three earlier months, the payments and the virtual projections. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentMonthResponse"];
+                };
+            };
+            /** @description A parameter is invalid or the month is outside the supported years. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
     createPaymentOccurrence: {
         parameters: {
             query?: never;
@@ -5663,6 +6007,56 @@ export interface operations {
             };
             /** @description Access is denied. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    getPaymentStatistics: {
+        parameters: {
+            query?: {
+                /**
+                 * @description The first of six months, yyyy-MM; by default the window ends with the month of today
+                 * @example 2026-07
+                 */
+                from?: string | null;
+                /** @description Tags a payment must all carry; repeat the parameter */
+                tagId?: string[] | null;
+                /** @description The method of the payment */
+                methodId?: string | null;
+                /** @description How the service settles */
+                settleMode?: "MANUAL" | "AUTO" | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One table per currency with a row per service, the one-off row and the totals. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentStatisticsResponse"];
+                };
+            };
+            /** @description A parameter is invalid or the month is outside the supported years. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
