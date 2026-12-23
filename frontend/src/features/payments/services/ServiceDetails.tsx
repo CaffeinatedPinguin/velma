@@ -15,6 +15,7 @@ import {
   useOpenFocus,
 } from '../../../shared/ui'
 import { documentTabs } from './documentsTab'
+import { PaymentForm } from '../occurrences/PaymentForm'
 import { ServiceDataTab } from './ServiceDataTab'
 import { ServiceHistoryTab } from './ServiceHistoryTab'
 import { ServiceMenu } from './ServiceMenu'
@@ -34,9 +35,10 @@ interface HeaderProps {
   readonly service: PaymentServiceResponse
   readonly today: string
   readonly nav: ServiceNavigation
+  readonly onAddPayment: () => void
 }
 
-function Actions({ service, today, nav }: HeaderProps): ReactElement {
+function Actions({ service, today, nav, onAddPayment }: HeaderProps): ReactElement {
   const { t } = useTranslation()
   return (
     <>
@@ -48,13 +50,14 @@ function Actions({ service, today, nav }: HeaderProps): ReactElement {
       >
         {t('common.edit')}
       </Button>
-      <ServiceMenu service={service} today={today} nav={nav} />
+      <ServiceMenu service={service} today={today} nav={nav} onAddPayment={onAddPayment} />
     </>
   )
 }
 
-function PhoneHeader({ service, today, nav }: HeaderProps): ReactElement {
+function PhoneHeader(props: HeaderProps): ReactElement {
   const { t } = useTranslation()
+  const { service, nav } = props
   return (
     <div className={inspectorStyles.phoneHeader}>
       <TooltipActionIcon
@@ -71,13 +74,14 @@ function PhoneHeader({ service, today, nav }: HeaderProps): ReactElement {
       <Title order={TITLE_ORDER} className={inspectorStyles.phoneTitle}>
         {service.title}
       </Title>
-      <Actions service={service} today={today} nav={nav} />
+      <Actions {...props} />
     </div>
   )
 }
 
-function DesktopHeader({ service, today, nav }: HeaderProps): ReactElement {
+function DesktopHeader(props: HeaderProps): ReactElement {
   const { t } = useTranslation()
+  const { service, nav } = props
   return (
     <div className={inspectorStyles.header}>
       <span className={inspectorStyles.headerIcon}>
@@ -87,7 +91,7 @@ function DesktopHeader({ service, today, nav }: HeaderProps): ReactElement {
         {service.title}
       </Title>
       <div className={inspectorStyles.headerMeta} />
-      <Actions service={service} today={today} nav={nav} />
+      <Actions {...props} />
       <TooltipActionIcon
         variant="subtle"
         color="gray"
@@ -120,6 +124,40 @@ function DetailsHeader(props: HeaderProps): ReactElement {
 
 /** The details of one service in the inspector (the whole screen on a phone), in tabs. */
 export function ServiceDetails({ service, timeZone, nav }: DetailsProps): ReactElement {
+  const [adding, setAdding] = useState(false)
+  if (adding) {
+    const back = (): void => {
+      setAdding(false)
+      nav.setDirty(false)
+    }
+    return (
+      <PaymentForm
+        serviceId={service.id}
+        defaultCurrency={service.currency}
+        onSaved={back}
+        onClose={back}
+        onDirtyChange={nav.setDirty}
+      />
+    )
+  }
+  return (
+    <DetailsView
+      service={service}
+      timeZone={timeZone}
+      nav={nav}
+      onAddPayment={() => {
+        setAdding(true)
+      }}
+    />
+  )
+}
+
+function DetailsView({
+  service,
+  timeZone,
+  nav,
+  onAddPayment,
+}: DetailsProps & { readonly onAddPayment: () => void }): ReactElement {
   const { t } = useTranslation()
   const today = useBusinessDate(timeZone)
   const [tab, setTab] = useState<string>(ServiceTab.DATA)
@@ -131,7 +169,7 @@ export function ServiceDetails({ service, timeZone, nav }: DetailsProps): ReactE
       className={inspectorStyles.editor}
       aria-label={service.title}
     >
-      <DetailsHeader service={service} today={today} nav={nav} />
+      <DetailsHeader service={service} today={today} nav={nav} onAddPayment={onAddPayment} />
       <div className={inspectorStyles.scroll}>
         <InspectorTabs
           label={t('payments.services.details.tabs')}

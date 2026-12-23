@@ -81,6 +81,7 @@ export const servicesPl = {
   tab: { data: 'Dane', provider: 'Dostawca i przelew', more: 'Więcej', history: 'Historia' },
   menu: {
     label: 'Więcej: odnów, anuluj odnowienie, zakończ, usuń',
+    addPayment: 'Dodaj płatność',
     renew: 'Odnów usługę',
     cancelRenewal: 'Anuluj odnowienie',
     end: 'Zakończ usługę',

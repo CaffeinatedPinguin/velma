@@ -81,6 +81,7 @@ export const servicesEn = {
   tab: { data: 'Details', provider: 'Provider and transfer', more: 'More', history: 'History' },
   menu: {
     label: 'More: renew, cancel the renewal, end, delete',
+    addPayment: 'Add payment',
     renew: 'Renew service',
     cancelRenewal: 'Cancel renewal',
     end: 'End service',
