@@ -41,7 +41,7 @@ public class PersonService {
             PersonId created = person.id();
             log.info("Created person {} on the first sign-in.", created.value());
         } catch (DataIntegrityViolationException exception) {
-            log.warn("Lost the first sign-in race; reading the person created by the winner.", exception);
+            log.warn("Lost the first sign-in race; reading the person created by the winner.");
             person = store.findByLink(link).orElseThrow(() -> exception);
         }
 
@@ -94,9 +94,7 @@ public class PersonService {
                 throw exception;
             }
 
-            log.warn(
-                    "The administrator bootstrap failed, but local accounts exist now; assuming another replica won.",
-                    exception);
+            log.warn("The administrator bootstrap failed, but local accounts exist now; assuming another replica won.");
         }
     }
 

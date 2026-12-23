@@ -22,6 +22,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
@@ -101,6 +104,23 @@ class TagApiIntegrationTest extends SecurityIntegrationTest {
         String code = response.path("code").asString();
         assertThat(statusOf(result)).isEqualTo(409);
         assertThat(code).isEqualTo(TagError.TAG_NAME_TAKEN.getCode());
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void aRejectedDuplicateNameNeverAppearsInTheLog(CapturedOutput output) throws Exception {
+        // given
+        Person owner = person("tag-log-" + UUID.randomUUID());
+        String name = "Secret" + UUID.randomUUID();
+        tagOf(owner, name);
+        String body = nameBody(name.toLowerCase(java.util.Locale.ROOT));
+
+        // when
+        MvcResult result = perform(postTag(owner, body));
+
+        // then
+        assertThat(statusOf(result)).isEqualTo(409);
+        assertThat(output.getOut()).doesNotContainIgnoringCase(name);
     }
 
     @Test

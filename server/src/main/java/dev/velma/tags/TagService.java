@@ -169,7 +169,7 @@ public class TagService {
                 throw exception;
             }
 
-            log.debug("Rejected a tag write: the normalized name is already taken.", exception);
+            log.debug("Rejected a tag write: the normalized name is already taken.");
             throw TagError.TAG_NAME_TAKEN.exception();
         }
     }

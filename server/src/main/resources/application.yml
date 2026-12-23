@@ -166,6 +166,10 @@ velma:
     limit: 20
 
 logging:
+  level:
+    # Hibernate logs the SQL state and the "Key (...)=(...)" detail of every constraint violation, and
+    # that detail holds stored values (tag names, issuers, usernames). The modules log their own outcome.
+    org.hibernate.orm.jdbc.error: "OFF"
   pattern:
     # Local text output: the Boot default format with the message passed through Logback's
     # %replace so control and line/paragraph separators cannot start a second log line.
