@@ -4,7 +4,7 @@
       "ApiException" : {
         "properties" : {
           "code" : {
-            "enum" : [ "file_too_large", "file_type_not_allowed", "file_name_invalid", "note_not_found", "note_archived", "note_content_invalid", "note_title_invalid", "note_tags_invalid", "note_flags_invalid", "note_list_not_found", "note_list_name_invalid", "note_list_position_invalid", "note_list_not_empty", "invalid_note_filter", "append_request_conflict", "notification_encryption_unavailable", "pushover_not_configured", "pushover_test_failed", "payment_method_not_found", "payment_method_name_invalid", "payment_method_field_not_allowed", "payment_method_expiry_incomplete", "payment_reminder_override_invalid", "payment_method_in_use", "payment_method_retired", "payment_method_single_use_spent", "payment_method_single_use_default", "payment_service_not_found", "payment_service_title_invalid", "payment_service_currency_required", "payment_provider_url_invalid", "payment_service_end_date_required", "payment_service_end_before_start", "payment_service_method_retired", "payment_service_method_single_use", "payment_date_out_of_range", "payment_schedule_too_long", "schedule_change_not_allowed", "payment_service_already_renewed", "payment_service_has_renewal", "payment_service_end_locked", "payment_renewal_anchor_invalid", "payment_renewal_conflicts_with_history", "occurrence_not_found", "occurrence_already_settled", "occurrence_changed", "occurrence_not_settled", "occurrence_not_one_off", "occurrence_title_invalid", "occurrence_target_not_allowed", "occurrence_amount_required", "occurrence_amount_invalid", "occurrence_currency_required", "occurrence_moment_out_of_range", "search_query_invalid", "invalid_credentials", "local_username_taken", "credential_conflict", "password_change_required", "invalid_password", "password_mismatch", "tag_not_found", "tag_name_taken", "tag_name_invalid", "task_list_not_found", "task_list_name_invalid", "task_list_position_invalid", "kanban_column_not_found", "kanban_column_name_invalid", "kanban_column_position_invalid", "kanban_column_not_in_list", "task_list_not_empty", "task_not_found", "task_archived", "task_not_active", "task_not_reorderable", "task_position_invalid", "task_title_invalid", "task_description_invalid", "task_zone_invalid", "task_tags_too_many", "invalid_task_filter", "invalid_schedule", "invalid_schedule_range", "recurrence_requires_schedule", "recurrence_not_allowed_for_multi_day_range", "recurrence_weekdays_anchor_invalid", "invalid_occurrence_window", "occurrence_not_in_series", "task_not_recurring", "occurrence_status_invalid", "invalid_reminder", "reminder_requires_schedule", "reminder_not_allowed_for_range", "token_not_found", "token_name_invalid", "token_expiry_invalid", "bad_request", "validation_failed", "invalid_body", "unknown_field", "invalid_sort", "valid_time_zone", "unauthenticated", "forbidden", "not_found", "method_not_allowed", "not_acceptable", "unsupported_media_type", "payload_too_large", "too_many_requests", "internal_error" ],
+            "enum" : [ "file_too_large", "file_type_not_allowed", "file_name_invalid", "note_not_found", "note_archived", "note_content_invalid", "note_title_invalid", "note_tags_invalid", "note_flags_invalid", "note_list_not_found", "note_list_name_invalid", "note_list_position_invalid", "note_list_not_empty", "invalid_note_filter", "append_request_conflict", "notification_encryption_unavailable", "pushover_not_configured", "pushover_test_failed", "payment_method_not_found", "payment_method_name_invalid", "payment_method_field_not_allowed", "payment_method_expiry_incomplete", "payment_reminder_override_invalid", "payment_method_in_use", "payment_method_retired", "payment_method_single_use_spent", "payment_method_single_use_default", "payment_service_not_found", "payment_service_title_invalid", "payment_service_currency_required", "payment_provider_url_invalid", "payment_service_end_date_required", "payment_service_end_before_start", "payment_service_method_retired", "payment_service_method_single_use", "payment_date_out_of_range", "payment_schedule_too_long", "schedule_change_not_allowed", "payment_service_already_renewed", "payment_service_has_renewal", "payment_service_end_locked", "payment_renewal_anchor_invalid", "payment_renewal_conflicts_with_history", "occurrence_not_found", "occurrence_already_settled", "occurrence_changed", "occurrence_not_settled", "occurrence_not_one_off", "occurrence_title_invalid", "occurrence_target_not_allowed", "occurrence_amount_required", "occurrence_amount_invalid", "occurrence_currency_required", "reminder_date_in_past", "occurrence_moment_out_of_range", "search_query_invalid", "invalid_credentials", "local_username_taken", "credential_conflict", "password_change_required", "invalid_password", "password_mismatch", "tag_not_found", "tag_name_taken", "tag_name_invalid", "task_list_not_found", "task_list_name_invalid", "task_list_position_invalid", "kanban_column_not_found", "kanban_column_name_invalid", "kanban_column_position_invalid", "kanban_column_not_in_list", "task_list_not_empty", "task_not_found", "task_archived", "task_not_active", "task_not_reorderable", "task_position_invalid", "task_title_invalid", "task_description_invalid", "task_zone_invalid", "task_tags_too_many", "invalid_task_filter", "invalid_schedule", "invalid_schedule_range", "recurrence_requires_schedule", "recurrence_not_allowed_for_multi_day_range", "recurrence_weekdays_anchor_invalid", "invalid_occurrence_window", "occurrence_not_in_series", "task_not_recurring", "occurrence_status_invalid", "invalid_reminder", "reminder_requires_schedule", "reminder_not_allowed_for_range", "token_not_found", "token_name_invalid", "token_expiry_invalid", "bad_request", "validation_failed", "invalid_body", "unknown_field", "invalid_sort", "valid_time_zone", "unauthenticated", "forbidden", "not_found", "method_not_allowed", "not_acceptable", "unsupported_media_type", "payload_too_large", "too_many_requests", "internal_error" ],
             "type" : "string"
           },
           "detail" : {
@@ -1099,6 +1099,35 @@
         "required" : [ "hasData", "incomplete", "known", "knownCount", "unknownCount" ],
         "type" : "object"
       },
+      "PaymentAttachmentResponse" : {
+        "properties" : {
+          "contentType" : {
+            "description" : "The detected content type",
+            "type" : "string"
+          },
+          "createdAt" : {
+            "description" : "The moment the file was stored",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "fileId" : {
+            "description" : "The id of the stored file",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "The original file name",
+            "type" : "string"
+          },
+          "sizeBytes" : {
+            "description" : "The file size in bytes",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "contentType", "createdAt", "fileId", "name", "sizeBytes" ],
+        "type" : "object"
+      },
       "PaymentCurrencyAmountBody" : {
         "properties" : {
           "amount" : {
@@ -1696,6 +1725,11 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "reminderDate" : {
+            "description" : "The day of \"remind me later\"; null when none is set",
+            "format" : "date",
+            "type" : [ "string", "null" ]
           },
           "service" : {
             "description" : "The service; null for a one-off payment",
@@ -2319,6 +2353,18 @@
       "Recurrence" : {
         "enum" : [ "DAILY", "WEEKDAYS", "WEEKLY", "MONTHLY", "YEARLY" ],
         "type" : "string"
+      },
+      "RemindPaymentRequest" : {
+        "properties" : {
+          "date" : {
+            "description" : "The day of the reminder; not before today in the zone of the person",
+            "example" : "2027-01-05",
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "date" ],
+        "type" : "object"
       },
       "ReminderMode" : {
         "enum" : [ "INHERIT", "CUSTOM", "OFF" ],
@@ -6130,6 +6176,353 @@
         "tags" : [ "payments" ]
       }
     },
+    "/api/v1/payments/occurrences/{id}/attachments" : {
+      "get" : {
+        "operationId" : "listPaymentOccurrenceAttachments",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PaymentAttachmentResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "The attachment metadata, oldest first."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The payment was not found."
+          }
+        },
+        "summary" : "List the files of a payment",
+        "tags" : [ "payments" ]
+      },
+      "post" : {
+        "operationId" : "uploadPaymentOccurrenceAttachment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "file" ],
+                "type" : "object"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentAttachmentResponse"
+                }
+              }
+            },
+            "description" : "The stored attachment metadata."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The file is not a PDF, JPEG, PNG or WEBP by content and extension, or its name is invalid (FILE_TYPE_NOT_ALLOWED, FILE_NAME_INVALID)."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The payment was not found."
+          },
+          "413" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The file is too large (FILE_TOO_LARGE)."
+          }
+        },
+        "summary" : "Attach a file to a payment",
+        "tags" : [ "payments" ]
+      }
+    },
+    "/api/v1/payments/occurrences/{id}/attachments/{fileId}" : {
+      "delete" : {
+        "operationId" : "deletePaymentOccurrenceAttachment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "fileId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "The attachment was detached and its file removed."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The payment or the attachment was not found; a file of another parent stays."
+          }
+        },
+        "summary" : "Detach a file from a payment",
+        "tags" : [ "payments" ]
+      }
+    },
+    "/api/v1/payments/occurrences/{id}/reminder" : {
+      "delete" : {
+        "operationId" : "cancelPaymentOccurrenceReminder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentOccurrenceResponse"
+                }
+              }
+            },
+            "description" : "The payment without a reminder date."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The payment was not found."
+          }
+        },
+        "summary" : "Remove \"remind me later\" from a payment",
+        "tags" : [ "payments" ]
+      },
+      "put" : {
+        "operationId" : "remindPaymentOccurrence",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RemindPaymentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentOccurrenceResponse"
+                }
+              }
+            },
+            "description" : "The payment with its reminder date."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The date is missing, outside the supported years or before today (REMINDER_DATE_IN_PAST)."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The payment was not found."
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The payment is already paid or skipped (OCCURRENCE_ALREADY_SETTLED)."
+          }
+        },
+        "summary" : "Set \"remind me later\" on an open payment",
+        "tags" : [ "payments" ]
+      }
+    },
     "/api/v1/payments/occurrences/{id}/reopen" : {
       "post" : {
         "operationId" : "reopenPaymentOccurrence",
@@ -6630,6 +7023,209 @@
           }
         },
         "summary" : "Replace the fields of one payment service of the authenticated person",
+        "tags" : [ "payments" ]
+      }
+    },
+    "/api/v1/payments/services/{id}/attachments" : {
+      "get" : {
+        "operationId" : "listPaymentServiceAttachments",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PaymentAttachmentResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "The attachment metadata, oldest first."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The service was not found."
+          }
+        },
+        "summary" : "List the documents of a payment service",
+        "tags" : [ "payments" ]
+      },
+      "post" : {
+        "operationId" : "uploadPaymentServiceAttachment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "file" ],
+                "type" : "object"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentAttachmentResponse"
+                }
+              }
+            },
+            "description" : "The stored attachment metadata."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The file is not a PDF, JPEG, PNG or WEBP by content and extension, or its name is invalid (FILE_TYPE_NOT_ALLOWED, FILE_NAME_INVALID)."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The service was not found."
+          },
+          "413" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The file is too large (FILE_TOO_LARGE)."
+          }
+        },
+        "summary" : "Attach a document to a payment service",
+        "tags" : [ "payments" ]
+      }
+    },
+    "/api/v1/payments/services/{id}/attachments/{fileId}" : {
+      "delete" : {
+        "operationId" : "deletePaymentServiceAttachment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "fileId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "The attachment was detached and its file removed."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Access is denied."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "The service or the attachment was not found; a file of another parent stays."
+          }
+        },
+        "summary" : "Detach a document from a payment service",
         "tags" : [ "payments" ]
       }
     },

@@ -62,13 +62,25 @@ class OccurrenceAutoSettlement {
     }
 
     /** The occurrence an automatic settlement works on with its locked service and method. */
-    private record AutoTarget(
-            UUID id, PaymentServiceEntity service, @Nullable PaymentMethodEntity method) {}
+    private static final class AutoTarget {
+
+        private final UUID id;
+
+        private final PaymentServiceEntity service;
+
+        private final @Nullable PaymentMethodEntity method;
+
+        private AutoTarget(UUID id, PaymentServiceEntity service, @Nullable PaymentMethodEntity method) {
+            this.id = id;
+            this.service = service;
+            this.method = method;
+        }
+    }
 
     private Optional<Boolean> autoSettleLocked(PersonId owner, AutoTarget target, AutoDay day) {
-        PaymentServiceEntity service = target.service();
-        PaymentMethodEntity method = target.method();
-        Optional<PaymentOccurrenceEntity> locked = occurrences.findLockedByIdAndPersonId(target.id(), owner.value());
+        PaymentServiceEntity service = target.service;
+        PaymentMethodEntity method = target.method;
+        Optional<PaymentOccurrenceEntity> locked = occurrences.findLockedByIdAndPersonId(target.id, owner.value());
         boolean auto = service.getSettleMode() == SettleMode.AUTO;
         PaymentOccurrenceEntity occurrence = locked.orElse(null);
         boolean settle = false;

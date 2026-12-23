@@ -84,6 +84,7 @@ export const ErrorCode = {
   RECURRENCE_NOT_ALLOWED_FOR_MULTI_DAY_RANGE: 'recurrence_not_allowed_for_multi_day_range',
   RECURRENCE_REQUIRES_SCHEDULE: 'recurrence_requires_schedule',
   RECURRENCE_WEEKDAYS_ANCHOR_INVALID: 'recurrence_weekdays_anchor_invalid',
+  REMINDER_DATE_IN_PAST: 'reminder_date_in_past',
   REMINDER_NOT_ALLOWED_FOR_RANGE: 'reminder_not_allowed_for_range',
   REMINDER_REQUIRES_SCHEDULE: 'reminder_requires_schedule',
   SCHEDULE_CHANGE_NOT_ALLOWED: 'schedule_change_not_allowed',

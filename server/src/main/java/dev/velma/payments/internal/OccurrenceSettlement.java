@@ -83,16 +83,29 @@ class OccurrenceSettlement {
     }
 
     /** The method and the moment a manual payment is made with. */
-    private record Settlement(@Nullable PaymentMethodEntity method, boolean explicit, Instant now) {}
+    private static final class Settlement {
+
+        private final @Nullable PaymentMethodEntity method;
+
+        private final boolean explicit;
+
+        private final Instant now;
+
+        private Settlement(@Nullable PaymentMethodEntity method, boolean explicit, Instant now) {
+            this.method = method;
+            this.explicit = explicit;
+            this.now = now;
+        }
+    }
 
     private void pay(
             PaymentOccurrenceEntity occurrence, ManualPayment paid, SettleCommand command, Settlement settlement) {
         BigDecimal raw = Objects.requireNonNull(paid.amount());
         BigDecimal amount = PaymentAmounts.normalize(raw);
         String currency = Objects.requireNonNull(paid.resolvedCurrency());
-        Instant paidAt = command.paidAt() == null ? settlement.now() : command.paidAt();
-        PaymentMethodEntity method = settlement.method();
-        UUID settledWith = method == null ? null : methods.useForManualSettlement(method, settlement.explicit());
+        Instant paidAt = command.paidAt() == null ? settlement.now : command.paidAt();
+        PaymentMethodEntity method = settlement.method;
+        UUID settledWith = method == null ? null : methods.useForManualSettlement(method, settlement.explicit);
         occurrence.pay(amount, currency, paidAt, settledWith);
         occurrence.noteIfGiven(command.note());
     }

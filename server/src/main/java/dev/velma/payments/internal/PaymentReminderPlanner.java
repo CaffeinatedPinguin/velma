@@ -4,6 +4,7 @@ import dev.velma.identity.PersonId;
 import dev.velma.web.ApiException;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.ToIntBiFunction;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
@@ -48,11 +49,12 @@ public class PaymentReminderPlanner {
                 + planAll(cardIds, context, cardPlanner::plan);
     }
 
-    private static int planAll(List<UUID> ids, ReminderContext context, Planner planner) {
+    private static int planAll(
+            List<UUID> ids, ReminderContext context, ToIntBiFunction<UUID, ReminderContext> planner) {
         int planned = 0;
         for (UUID id : ids) {
             try {
-                planned += planner.plan(id, context);
+                planned += planner.applyAsInt(id, context);
             } catch (DataAccessException
                     | TransactionException
                     | ApiException
@@ -62,11 +64,5 @@ public class PaymentReminderPlanner {
             }
         }
         return planned;
-    }
-
-    /** Plans one object under its lock. */
-    @FunctionalInterface
-    private interface Planner {
-        int plan(UUID id, ReminderContext context);
     }
 }

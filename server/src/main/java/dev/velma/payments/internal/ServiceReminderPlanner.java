@@ -68,7 +68,7 @@ class ServiceReminderPlanner {
     }
 
     private int dueSoon(ServiceView view, ReminderContext context) {
-        PaymentServiceEntity service = view.service();
+        PaymentServiceEntity service = view.service;
         ReminderSetting setting = context.settings().dueSoon();
         ReminderOverride override = service.reminders().dueSoon();
         OptionalInt days = ReminderPolicy.resolveDays(setting, override);
@@ -76,10 +76,10 @@ class ServiceReminderPlanner {
     }
 
     private int dueSoonWith(ServiceView view, int days, ReminderContext context) {
-        PaymentServiceEntity service = view.service();
+        PaymentServiceEntity service = view.service;
         Set<LocalDate> storedPeriods = new HashSet<>();
         int planned = 0;
-        for (PaymentOccurrenceEntity occurrence : view.stored()) {
+        for (PaymentOccurrenceEntity occurrence : view.stored) {
             LocalDate period = occurrence.getExpectedDate();
             if (period != null) {
                 storedPeriods.add(period);
@@ -89,7 +89,7 @@ class ServiceReminderPlanner {
         var window = new ReminderWindow(context.today(), context.horizonDays(), days);
         var rule = service.rule();
         UUID id = service.getId();
-        for (PlannedReminder reminder : ReminderPolicy.dueSoonFromSchedule(rule, id, view.end(), window)) {
+        for (PlannedReminder reminder : ReminderPolicy.dueSoonFromSchedule(rule, id, view.end, window)) {
             LocalDate due = reminder.sendDate().plusDays(days);
             if (!storedPeriods.contains(due)) {
                 String url = ReminderMessages.serviceUrl(id);
@@ -123,7 +123,7 @@ class ServiceReminderPlanner {
     }
 
     private int missingInvoice(ServiceView view, ReminderContext context) {
-        PaymentServiceEntity service = view.service();
+        PaymentServiceEntity service = view.service;
         ReminderSetting setting = context.settings().missingInvoice();
         ReminderOverride override = service.reminders().missingInvoice();
         OptionalInt days = ReminderPolicy.resolveDays(setting, override);
@@ -132,10 +132,10 @@ class ServiceReminderPlanner {
     }
 
     private int missingInvoiceWith(ServiceView view, int days, ReminderContext context) {
-        PaymentServiceEntity service = view.service();
+        PaymentServiceEntity service = view.service;
         Map<LocalDate, PaymentStatus> statuses = new HashMap<>();
         Map<YearMonth, UUID> firstWaiting = new HashMap<>();
-        for (PaymentOccurrenceEntity occurrence : view.stored()) {
+        for (PaymentOccurrenceEntity occurrence : view.stored) {
             LocalDate period = occurrence.getExpectedDate();
             if (period != null) {
                 statuses.put(period, occurrence.getStatus());
@@ -149,7 +149,7 @@ class ServiceReminderPlanner {
         int planned = 0;
         YearMonth last = YearMonth.from(latest);
         for (YearMonth month = YearMonth.from(earliest); !month.isAfter(last); month = month.plusMonths(1)) {
-            if (MissingInvoicePolicy.monthWaits(service.rule(), view.end(), month, statuses)) {
+            if (MissingInvoicePolicy.monthWaits(service.rule(), view.end, month, statuses)) {
                 var target = new MissingMonth(month, firstWaiting.get(month), days);
                 planned += scheduleMissing(service, target, context);
             }
@@ -172,13 +172,13 @@ class ServiceReminderPlanner {
     }
 
     private int serviceEnd(ServiceView view, ReminderContext context) {
-        PaymentServiceEntity service = view.service();
+        PaymentServiceEntity service = view.service;
         LocalDate end = service.getEndDate();
         ReminderSetting setting = context.settings().serviceEnd();
         ReminderOverride override = service.reminders().serviceEnd();
         OptionalInt days = ReminderPolicy.resolveDays(setting, override);
         int planned = 0;
-        if (end != null && !view.renewed() && days.isPresent()) {
+        if (end != null && !view.renewed && days.isPresent()) {
             UUID id = service.getId();
             PlannedReminder reminder = ReminderPolicy.serviceEnd(id, end, days.getAsInt());
             String url = ReminderMessages.serviceUrl(id);
@@ -189,9 +189,25 @@ class ServiceReminderPlanner {
     }
 
     /** The locked service with its stored occurrences, the last day periods exist for and whether it was renewed. */
-    private record ServiceView(
-            PaymentServiceEntity service,
-            List<PaymentOccurrenceEntity> stored,
-            @Nullable LocalDate end,
-            boolean renewed) {}
+    private static final class ServiceView {
+
+        private final PaymentServiceEntity service;
+
+        private final List<PaymentOccurrenceEntity> stored;
+
+        private final @Nullable LocalDate end;
+
+        private final boolean renewed;
+
+        private ServiceView(
+                PaymentServiceEntity service,
+                List<PaymentOccurrenceEntity> stored,
+                @Nullable LocalDate end,
+                boolean renewed) {
+            this.service = service;
+            this.stored = stored;
+            this.end = end;
+            this.renewed = renewed;
+        }
+    }
 }
