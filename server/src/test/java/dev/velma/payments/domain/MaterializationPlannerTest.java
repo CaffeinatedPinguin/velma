@@ -128,4 +128,21 @@ class MaterializationPlannerTest {
         // then
         assertThat(periods).isEmpty();
     }
+
+    @Test
+    void theReachedPeriodCountMatchesThePlanWithNothingStored() {
+        // given
+        ScheduleRule monthly = rule(d(2026, 1, 31), d(2026, 1, 31), ScheduleUnit.MONTHS);
+        ScheduleRule weekly = rule(d(2026, 3, 2), d(2026, 3, 2), ScheduleUnit.WEEKS);
+        LocalDate today = d(2026, 3, 16);
+        // when
+        long monthlyCount = MaterializationPlanner.reachedPeriodCount(monthly, null, today);
+        long endedCount = MaterializationPlanner.reachedPeriodCount(weekly, d(2026, 3, 10), today);
+        long notStarted = MaterializationPlanner.reachedPeriodCount(weekly, null, d(2026, 2, 1));
+        // then
+        assertThat(monthlyCount).isEqualTo(plan(monthly, null, today, Set.of()).size());
+        assertThat(endedCount)
+                .isEqualTo(plan(weekly, d(2026, 3, 10), today, Set.of()).size());
+        assertThat(notStarted).isZero();
+    }
 }

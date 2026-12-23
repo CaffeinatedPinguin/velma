@@ -482,11 +482,27 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
   miesięcy, razem z liczbą zaległych. Postęp miesiąca: rozliczone wśród wszystkich wystąpień miesiąca (z pominiętymi).
 - Średni koszt miesięczny: aktywne usługi z rytmem i znaną kwotą domyślną, przeliczone na miesiąc
   (dni i tygodnie przez średni rok 365,2425 dnia).
+- `GET /api/v1/payments/dashboard?month=YYYY-MM&tagId=…&methodId=…&settleMode=…` odpowiada jednym ciałem: kafle
+  miesiąca, „Do zapłaty teraz” (`owed`), postęp, średni koszt, trzy poprzednie miesiące, wiersze i projekcje.
+  Przed odczytem materializuje okresy wszystkich usług osoby (`PaymentServiceCatalog.materializeAll`) i auto-rozlicza
+  (najwyżej 50 przebiegów paczki na żądanie).
+- „Do zapłaty teraz” zależy od dziś i filtrów, nie od wybranego miesiąca: należne i przeterminowane do końca
+  miesiąca „dziś” (zaległości z wcześniejszych miesięcy też). Kolejka sesji rozliczania to wiersze `payNow` z dashboardu
+  miesiąca „dziś”, w kolejności terminu; `owed.queueCount` to jej długość.
+- Filtry: tagi łączone AND (wiersz usługi ma tagi usługi, jednorazowy własne); metoda wiersza to metoda rozliczenia
+  dla zapłaconego, inaczej wybrana na wystąpieniu, inaczej domyślna usługi; jednorazowe liczą się jako `MANUAL`.
+  Cudze albo nieznane id daje pusty wynik (jak filtr tagu zadań), nie 404.
+- Projekcje: tylko okresy wybranego miesiąca jeszcze nieosiągnięte, bez wystąpienia (także gdy jego termin
+  przeniesiono do innego miesiąca), w granicach daty końca i cięcia odnowienia; bez id, poza sumami i postępem.
 
 ### Statystyki
 
 - Osobna strona: rozliczone kwoty według usług w 6 kolejnych miesiącach, z przesuwaniem okresu;
   płatności jednorazowe w osobnym wierszu; waluty osobno.
+- `GET /api/v1/payments/statistics?from=YYYY-MM` (te same filtry): okno 6 miesięcy; domyślnie kończy się na bieżącym
+  miesiącu. Tabela na walutę z wierszami usług (zakończone oznaczone), wierszem jednorazowych, sumami miesięcy,
+  sumą okna i średnią miesięczną; pominięte płatności tylko jako liczniki. Miesiąc przypisuje ten sam klasyfikator
+  co dashboard.
 
 ### Prognoza
 

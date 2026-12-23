@@ -8,6 +8,7 @@ import dev.velma.payments.domain.ScheduleRule;
 import dev.velma.payments.internal.Materializer;
 import dev.velma.payments.internal.PaymentServiceStore;
 import dev.velma.payments.internal.PaymentServiceViews;
+import dev.velma.payments.internal.PersonMaterializer;
 import dev.velma.web.ApiException;
 import dev.velma.web.PageQuery;
 import dev.velma.web.PageResponse;
@@ -46,6 +47,8 @@ public class PaymentServiceCatalog {
     private final PaymentServiceViews views;
 
     private final Materializer materializer;
+
+    private final PersonMaterializer personMaterializer;
 
     private final ProfileService profiles;
 
@@ -100,6 +103,15 @@ public class PaymentServiceCatalog {
      */
     public int materialize(PersonId person, UUID id) {
         return materializer.materialize(person, id, today(person));
+    }
+
+    /**
+     * Generates the missing reached periods of every service of the person, each exactly once, and returns
+     * how many occurrences were created. One read finds the services that miss a period; only those are
+     * locked, so a call with nothing to do locks nothing. The dashboard and the hourly task call it.
+     */
+    public int materializeAll(PersonId person) {
+        return personMaterializer.materializeAll(person, today(person));
     }
 
     /** The history of a service, newest first, after the periods that have come are generated. */
