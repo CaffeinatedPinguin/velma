@@ -6,6 +6,7 @@ import dev.velma.payments.PaymentMethodType;
 import dev.velma.payments.domain.ReminderMode;
 import dev.velma.payments.domain.ReminderOverride;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.UUID;
@@ -66,7 +67,17 @@ record PaymentMethodResponse(
         @Schema(
                 description = "In how many services the method is the default",
                 requiredMode = Schema.RequiredMode.REQUIRED)
-        int defaultServiceCount) {
+        int defaultServiceCount,
+
+        @Schema(
+                description = "Whether a settlement used the method, so its type, last four digits, expiry and"
+                        + " single-use flag cannot change (409 PAYMENT_METHOD_IN_USE); the name stays editable",
+                requiredMode = Schema.RequiredMode.REQUIRED)
+        boolean identityLocked,
+
+        @Schema(description = "When a retired single-use card was used: the moment of its settlement; null otherwise")
+        @Nullable
+        Instant usedAt) {
 
     static PaymentMethodResponse from(PaymentMethod method) {
         YearMonth expiry = method.expiry();
@@ -85,6 +96,8 @@ record PaymentMethodResponse(
                 method.paypalEmail(),
                 reminder == null ? null : reminder.mode(),
                 reminder == null ? null : reminder.days(),
-                method.defaultServiceCount());
+                method.defaultServiceCount(),
+                method.identityLocked(),
+                method.usedAt());
     }
 }

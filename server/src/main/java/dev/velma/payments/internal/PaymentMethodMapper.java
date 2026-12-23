@@ -10,7 +10,8 @@ final class PaymentMethodMapper {
 
     private PaymentMethodMapper() {}
 
-    static PaymentMethod toPaymentMethod(PaymentMethodEntity entity, long defaultServiceCount) {
+    static PaymentMethod toPaymentMethod(
+            PaymentMethodEntity entity, long defaultServiceCount, @Nullable MethodSettlementUsage usage) {
         return new PaymentMethod(
                 entity.getId(),
                 entity.getType(),
@@ -22,7 +23,9 @@ final class PaymentMethodMapper {
                 entity.getBankName(),
                 entity.getPaypalEmail(),
                 reminderOf(entity),
-                Math.toIntExact(defaultServiceCount));
+                Math.toIntExact(defaultServiceCount),
+                usage != null,
+                usage != null && entity.isSingleUse() && entity.isRetired() ? usage.lastPaidAt() : null);
     }
 
     private static @Nullable YearMonth expiryOf(PaymentMethodEntity entity) {

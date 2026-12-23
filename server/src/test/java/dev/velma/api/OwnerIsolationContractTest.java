@@ -20,16 +20,20 @@ import dev.velma.notes.NoteList;
 import dev.velma.notes.NoteListDraft;
 import dev.velma.notes.NoteListService;
 import dev.velma.notes.NoteService;
+import dev.velma.payments.OccurrenceDraft;
+import dev.velma.payments.OccurrenceService;
 import dev.velma.payments.PaymentMethod;
 import dev.velma.payments.PaymentMethodDraft;
 import dev.velma.payments.PaymentMethodService;
 import dev.velma.payments.PaymentMethodType;
+import dev.velma.payments.PaymentOccurrence;
 import dev.velma.payments.PaymentServiceCatalog;
 import dev.velma.payments.PaymentServiceDraft;
 import dev.velma.payments.PaymentServiceView;
 import dev.velma.payments.ProviderDetails;
 import dev.velma.payments.ServiceReminders;
 import dev.velma.payments.ServiceType;
+import dev.velma.payments.SettleCommand;
 import dev.velma.payments.SettleMode;
 import dev.velma.payments.domain.ScheduleRule;
 import dev.velma.payments.domain.ScheduleUnit;
@@ -126,6 +130,12 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
             Map.entry("changePaymentServiceSchedule", this::changePaymentServiceSchedule),
             Map.entry("renewPaymentService", this::renewPaymentService),
             Map.entry("getPaymentServiceOccurrences", this::getPaymentServiceOccurrences),
+            Map.entry("createPaymentServiceOccurrence", this::createPaymentServiceOccurrence),
+            Map.entry("getPaymentOccurrence", this::getPaymentOccurrence),
+            Map.entry("correctPaymentOccurrence", this::correctPaymentOccurrence),
+            Map.entry("deletePaymentOccurrence", this::deletePaymentOccurrence),
+            Map.entry("settlePaymentOccurrence", this::settlePaymentOccurrence),
+            Map.entry("reopenPaymentOccurrence", this::reopenPaymentOccurrence),
             Map.entry("getTaskList", this::getTaskList),
             Map.entry("updateTaskList", this::updateTaskList),
             Map.entry("archiveTaskList", this::archiveTaskList),
@@ -572,6 +582,152 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
                 .single();
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(generated).as("another person's read generates nothing").isZero();
+    }
+
+    private void createPaymentServiceOccurrence(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("service-owner-" + UUID.randomUUID());
+        Person other = person("service-other-" + UUID.randomUUID());
+        PaymentServiceView service = paymentServiceOf(owner);
+        String path = operation.path().replace("{id}", service.service().id().toString());
+        MockHttpServletRequestBuilder creation = request(HttpMethod.POST, path)
+                .with(login(other))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"extra\"}");
+
+        // when
+        MvcResult result = perform(creation);
+
+        // then
+        Long created = jdbc().sql("select count(*) from payment_occurrence where service_id = ?")
+                .param(service.service().id())
+                .query(Long.class)
+                .single();
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(created).as("another person's write adds nothing").isZero();
+    }
+
+    private void getPaymentOccurrence(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("occurrence-owner-" + UUID.randomUUID());
+        Person other = person("occurrence-other-" + UUID.randomUUID());
+        PaymentOccurrence occurrence = oneOffPaymentOf(owner);
+        String path = operation.path().replace("{id}", occurrence.id().toString());
+
+        // when
+        MvcResult result = perform(get(path).with(login(other)));
+
+        // then
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(occurrenceService()
+                        .get(owner.id(), occurrence.id())
+                        .occurrence()
+                        .id())
+                .isEqualTo(occurrence.id());
+    }
+
+    private void correctPaymentOccurrence(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("occurrence-owner-" + UUID.randomUUID());
+        Person other = person("occurrence-other-" + UUID.randomUUID());
+        PaymentOccurrence occurrence = oneOffPaymentOf(owner);
+        String path = operation.path().replace("{id}", occurrence.id().toString());
+        MockHttpServletRequestBuilder correction = request(HttpMethod.PUT, path)
+                .with(login(other))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"amount\":1,\"currency\":\"PLN\"}");
+
+        // when
+        MvcResult result = perform(correction);
+
+        // then
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(occurrenceService()
+                        .get(owner.id(), occurrence.id())
+                        .occurrence()
+                        .amount())
+                .isNull();
+    }
+
+    private void deletePaymentOccurrence(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("occurrence-owner-" + UUID.randomUUID());
+        Person other = person("occurrence-other-" + UUID.randomUUID());
+        PaymentOccurrence occurrence = oneOffPaymentOf(owner);
+        String path = operation.path().replace("{id}", occurrence.id().toString());
+
+        // when
+        MvcResult result =
+                perform(request(HttpMethod.DELETE, path).with(login(other)).with(csrf()));
+
+        // then
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(occurrenceService()
+                        .get(owner.id(), occurrence.id())
+                        .occurrence()
+                        .id())
+                .isEqualTo(occurrence.id());
+    }
+
+    private void settlePaymentOccurrence(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("occurrence-owner-" + UUID.randomUUID());
+        Person other = person("occurrence-other-" + UUID.randomUUID());
+        PaymentOccurrence occurrence = oneOffPaymentOf(owner);
+        String path = operation.path().replace("{id}", occurrence.id().toString());
+        MockHttpServletRequestBuilder settlement = request(HttpMethod.POST, path)
+                .with(login(other))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"SKIPPED\"}");
+
+        // when
+        MvcResult result = perform(settlement);
+
+        // then
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(occurrenceService()
+                        .get(owner.id(), occurrence.id())
+                        .occurrence()
+                        .status())
+                .isEqualTo(dev.velma.payments.domain.OccurrenceStatus.EXPECTED);
+    }
+
+    private void reopenPaymentOccurrence(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("occurrence-owner-" + UUID.randomUUID());
+        Person other = person("occurrence-other-" + UUID.randomUUID());
+        PaymentOccurrence occurrence = oneOffPaymentOf(owner);
+        occurrenceService()
+                .settle(
+                        owner.id(),
+                        occurrence.id(),
+                        new SettleCommand(
+                                dev.velma.payments.domain.OccurrenceStatus.SKIPPED, null, null, null, null, null));
+        String path = operation.path().replace("{id}", occurrence.id().toString());
+
+        // when
+        MvcResult result =
+                perform(request(HttpMethod.POST, path).with(login(other)).with(csrf()));
+
+        // then
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(occurrenceService()
+                        .get(owner.id(), occurrence.id())
+                        .occurrence()
+                        .status())
+                .isEqualTo(dev.velma.payments.domain.OccurrenceStatus.SKIPPED);
+    }
+
+    private PaymentOccurrence oneOffPaymentOf(Person owner) {
+        var draft = new OccurrenceDraft("one-off-" + UUID.randomUUID(), null, null, ANCHOR, null, null);
+        return occurrenceService().createOneOff(owner.id(), draft, List.of()).occurrence();
+    }
+
+    private OccurrenceService occurrenceService() {
+        return bean(OccurrenceService.class);
     }
 
     private void getTaskList(ContractOperation operation) throws Exception {

@@ -442,6 +442,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments/occurrences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a one-off payment of the authenticated person */
+        post: operations["createPaymentOccurrence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/occurrences/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one payment with everything its details and settle dialog show */
+        get: operations["getPaymentOccurrence"];
+        /** Correct the amount, currency, due date and note of one payment */
+        put: operations["correctPaymentOccurrence"];
+        post?: never;
+        /** Delete one one-off payment of the authenticated person */
+        delete: operations["deletePaymentOccurrence"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/occurrences/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open a paid or skipped payment again */
+        post: operations["reopenPaymentOccurrence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/occurrences/{id}/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Settle one payment by hand as paid or skipped */
+        post: operations["settlePaymentOccurrence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payments/services": {
         parameters: {
             query?: never;
@@ -489,7 +559,8 @@ export interface paths {
         /** List the history of one payment service after generating the periods that have come */
         get: operations["getPaymentServiceOccurrences"];
         put?: never;
-        post?: never;
+        /** Add a payment to a service of the authenticated person outside its rhythm */
+        post: operations["createPaymentServiceOccurrence"];
         delete?: never;
         options?: never;
         head?: never;
@@ -980,7 +1051,7 @@ export interface components {
     schemas: {
         ApiException: {
             /** @enum {string} */
-            code: "file_too_large" | "file_type_not_allowed" | "file_name_invalid" | "note_not_found" | "note_archived" | "note_content_invalid" | "note_title_invalid" | "note_tags_invalid" | "note_flags_invalid" | "note_list_not_found" | "note_list_name_invalid" | "note_list_position_invalid" | "note_list_not_empty" | "invalid_note_filter" | "append_request_conflict" | "notification_encryption_unavailable" | "pushover_not_configured" | "pushover_test_failed" | "payment_method_not_found" | "payment_method_name_invalid" | "payment_method_field_not_allowed" | "payment_method_expiry_incomplete" | "payment_reminder_override_invalid" | "payment_method_in_use" | "payment_method_single_use_default" | "payment_service_not_found" | "payment_service_title_invalid" | "payment_service_currency_required" | "payment_provider_url_invalid" | "payment_service_end_date_required" | "payment_service_end_before_start" | "payment_service_method_retired" | "payment_service_method_single_use" | "payment_date_out_of_range" | "payment_schedule_too_long" | "schedule_change_not_allowed" | "payment_service_already_renewed" | "payment_service_has_renewal" | "payment_service_end_locked" | "payment_renewal_anchor_invalid" | "payment_renewal_conflicts_with_history" | "search_query_invalid" | "invalid_credentials" | "local_username_taken" | "credential_conflict" | "password_change_required" | "invalid_password" | "password_mismatch" | "tag_not_found" | "tag_name_taken" | "tag_name_invalid" | "task_list_not_found" | "task_list_name_invalid" | "task_list_position_invalid" | "kanban_column_not_found" | "kanban_column_name_invalid" | "kanban_column_position_invalid" | "kanban_column_not_in_list" | "task_list_not_empty" | "task_not_found" | "task_archived" | "task_not_active" | "task_not_reorderable" | "task_position_invalid" | "task_title_invalid" | "task_description_invalid" | "task_zone_invalid" | "task_tags_too_many" | "invalid_task_filter" | "invalid_schedule" | "invalid_schedule_range" | "recurrence_requires_schedule" | "recurrence_not_allowed_for_multi_day_range" | "recurrence_weekdays_anchor_invalid" | "invalid_occurrence_window" | "occurrence_not_in_series" | "task_not_recurring" | "occurrence_status_invalid" | "invalid_reminder" | "reminder_requires_schedule" | "reminder_not_allowed_for_range" | "token_not_found" | "token_name_invalid" | "token_expiry_invalid" | "bad_request" | "validation_failed" | "invalid_body" | "unknown_field" | "invalid_sort" | "valid_time_zone" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "not_acceptable" | "unsupported_media_type" | "payload_too_large" | "too_many_requests" | "internal_error";
+            code: "file_too_large" | "file_type_not_allowed" | "file_name_invalid" | "note_not_found" | "note_archived" | "note_content_invalid" | "note_title_invalid" | "note_tags_invalid" | "note_flags_invalid" | "note_list_not_found" | "note_list_name_invalid" | "note_list_position_invalid" | "note_list_not_empty" | "invalid_note_filter" | "append_request_conflict" | "notification_encryption_unavailable" | "pushover_not_configured" | "pushover_test_failed" | "payment_method_not_found" | "payment_method_name_invalid" | "payment_method_field_not_allowed" | "payment_method_expiry_incomplete" | "payment_reminder_override_invalid" | "payment_method_in_use" | "payment_method_retired" | "payment_method_single_use_spent" | "payment_method_single_use_default" | "payment_service_not_found" | "payment_service_title_invalid" | "payment_service_currency_required" | "payment_provider_url_invalid" | "payment_service_end_date_required" | "payment_service_end_before_start" | "payment_service_method_retired" | "payment_service_method_single_use" | "payment_date_out_of_range" | "payment_schedule_too_long" | "schedule_change_not_allowed" | "payment_service_already_renewed" | "payment_service_has_renewal" | "payment_service_end_locked" | "payment_renewal_anchor_invalid" | "payment_renewal_conflicts_with_history" | "occurrence_not_found" | "occurrence_already_settled" | "occurrence_changed" | "occurrence_not_settled" | "occurrence_not_one_off" | "occurrence_title_invalid" | "occurrence_target_not_allowed" | "occurrence_amount_required" | "occurrence_amount_invalid" | "occurrence_currency_required" | "occurrence_moment_out_of_range" | "search_query_invalid" | "invalid_credentials" | "local_username_taken" | "credential_conflict" | "password_change_required" | "invalid_password" | "password_mismatch" | "tag_not_found" | "tag_name_taken" | "tag_name_invalid" | "task_list_not_found" | "task_list_name_invalid" | "task_list_position_invalid" | "kanban_column_not_found" | "kanban_column_name_invalid" | "kanban_column_position_invalid" | "kanban_column_not_in_list" | "task_list_not_empty" | "task_not_found" | "task_archived" | "task_not_active" | "task_not_reorderable" | "task_position_invalid" | "task_title_invalid" | "task_description_invalid" | "task_zone_invalid" | "task_tags_too_many" | "invalid_task_filter" | "invalid_schedule" | "invalid_schedule_range" | "recurrence_requires_schedule" | "recurrence_not_allowed_for_multi_day_range" | "recurrence_weekdays_anchor_invalid" | "invalid_occurrence_window" | "occurrence_not_in_series" | "task_not_recurring" | "occurrence_status_invalid" | "invalid_reminder" | "reminder_requires_schedule" | "reminder_not_allowed_for_range" | "token_not_found" | "token_name_invalid" | "token_expiry_invalid" | "bad_request" | "validation_failed" | "invalid_body" | "unknown_field" | "invalid_sort" | "valid_time_zone" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "not_acceptable" | "unsupported_media_type" | "payload_too_large" | "too_many_requests" | "internal_error";
             detail: string;
             errors: {
                 code: string;
@@ -1054,6 +1125,25 @@ export interface components {
         ChangePasswordRequest: {
             currentPassword: string;
             newPassword: string;
+        };
+        CorrectPaymentRequest: {
+            /**
+             * @description The amount, at least 0 with two decimals; empty means unknown, never zero; a paid payment keeps an amount
+             * @example 89
+             */
+            amount?: number | null;
+            /**
+             * @description The currency, three capital letters (ISO 4217); the current currency when omitted
+             * @example PLN
+             */
+            currency?: string | null;
+            /**
+             * Format: date
+             * @description The due date; setting it moves AWAITING_INVOICE to EXPECTED, removing it of an open payment the other way; a paid or skipped payment keeps its state
+             */
+            dueDate?: string | null;
+            /** @description A plain-text note, up to 1000 characters; empty clears it */
+            note?: string | null;
         };
         CreatedApiTokenResponse: {
             /**
@@ -1198,6 +1288,37 @@ export interface components {
             temporaryPassword: string;
             username: string;
         };
+        NewOneOffPaymentRequest: {
+            /**
+             * @description The amount, at least 0 with two decimals; empty means unknown, never zero
+             * @example 180
+             */
+            amount?: number | null;
+            /**
+             * @description The currency, three capital letters (ISO 4217); required with an amount
+             * @example PLN
+             */
+            currency?: string | null;
+            /**
+             * Format: date
+             * @description The due date; without it the payment waits for an invoice
+             */
+            dueDate?: string | null;
+            /**
+             * Format: uuid
+             * @description The method chosen now and suggested again at the settlement; not retired
+             */
+            methodId?: string | null;
+            /** @description A plain-text note, up to 1000 characters */
+            note?: string | null;
+            /** @description The ids of the person's tags; none when omitted */
+            tagIds?: string[] | null;
+            /**
+             * @description The title; edges are trimmed
+             * @example Bicycle insurance
+             */
+            title: string;
+        };
         NewPaymentServiceRequest: {
             /** @description Information only: the provider renews the service by itself. True when omitted; false needs an end date */
             autoRenew?: boolean | null;
@@ -1240,6 +1361,35 @@ export interface components {
             title: string;
             /** @description SUBSCRIPTION or BILL */
             type: components["schemas"]["ServiceType"];
+        };
+        NewServicePaymentRequest: {
+            /**
+             * @description The amount, at least 0 with two decimals; empty means unknown, never zero
+             * @example 45
+             */
+            amount?: number | null;
+            /**
+             * @description The currency, three capital letters (ISO 4217); the currency of the service when omitted
+             * @example PLN
+             */
+            currency?: string | null;
+            /**
+             * Format: date
+             * @description The due date; without it the payment waits for an invoice
+             */
+            dueDate?: string | null;
+            /**
+             * Format: uuid
+             * @description The method chosen now and suggested again at the settlement; not retired
+             */
+            methodId?: string | null;
+            /** @description A plain-text note, up to 1000 characters */
+            note?: string | null;
+            /**
+             * @description The title; edges are trimmed
+             * @example Extra settlement
+             */
+            title: string;
         };
         NoteAppendRequest: {
             /** @description The plain-text fragment to append, stored exactly as sent */
@@ -1372,6 +1522,8 @@ export interface components {
              */
             updatedAt: string;
         };
+        /** @enum {string} */
+        OccurrenceBucket: "SETTLED" | "SKIPPED" | "AWAITING_INVOICE" | "OVERDUE" | "DUE";
         /** @enum {string} */
         OccurrenceOrigin: "SCHEDULE" | "ADDITIONAL" | "ONE_OFF";
         /** @enum {string} */
@@ -1550,6 +1702,8 @@ export interface components {
              * @description The method id
              */
             id: string;
+            /** @description Whether a settlement used the method, so its type, last four digits, expiry and single-use flag cannot change (409 PAYMENT_METHOD_IN_USE); the name stays editable */
+            identityLocked: boolean;
             /**
              * @description The last four digits of a card; null when not set
              * @example 4242
@@ -1568,9 +1722,74 @@ export interface components {
             singleUse: boolean;
             /** @description The kind of the method */
             type: components["schemas"]["PaymentMethodType"];
+            /**
+             * Format: date-time
+             * @description When a retired single-use card was used: the moment of its settlement; null otherwise
+             */
+            usedAt?: string | null;
         };
         /** @enum {string} */
         PaymentMethodType: "CARD" | "BANK_ACCOUNT" | "PAYPAL" | "CASH" | "OTHER";
+        PaymentOccurrenceResponse: {
+            /** @description The amount; null when unknown, never zero for unknown */
+            amount?: number | null;
+            /** @description The dashboard group */
+            bucket: components["schemas"]["OccurrenceBucket"];
+            /** @description The method chosen while adding the payment */
+            chosenMethod?: components["schemas"]["ServiceMethodBody"] | null;
+            /**
+             * @description The currency of the amount
+             * @example PLN
+             */
+            currency?: string | null;
+            /**
+             * @description The dashboard month, yyyy-MM: the month of the due date, otherwise of the period; null for a one-off payment without a date
+             * @example 2027-01
+             */
+            dashboardMonth?: string | null;
+            /**
+             * Format: date
+             * @description The due date; null for a payment that waits for an invoice
+             */
+            dueDate?: string | null;
+            /**
+             * Format: date
+             * @description The schedule period; it never moves with the due date
+             */
+            expectedDate?: string | null;
+            /**
+             * Format: uuid
+             * @description The occurrence id
+             */
+            id: string;
+            /** @description The note */
+            note?: string | null;
+            /** @description Where the payment comes from */
+            origin: components["schemas"]["OccurrenceOrigin"];
+            /** @description Whether the payment is EXPECTED with a due date before today in the zone of the person; computed, never stored */
+            overdue: boolean;
+            /**
+             * Format: date-time
+             * @description The moment of payment of a paid payment
+             */
+            paidAt?: string | null;
+            /** @description The provider and transfer data of the service; null for a one-off payment */
+            provider?: components["schemas"]["ProviderBody"] | null;
+            /** @description The service; null for a one-off payment */
+            service?: components["schemas"]["ServiceLinkBody"] | null;
+            /** @description How the service settles; null for a one-off payment */
+            serviceSettleMode?: components["schemas"]["SettleMode"] | null;
+            /** @description The method the payment was settled with */
+            settledMethod?: components["schemas"]["ServiceMethodBody"] | null;
+            /** @description The stored state */
+            status: components["schemas"]["OccurrenceStatus"];
+            /** @description The method to suggest at the settlement: the chosen one, else the default of the service */
+            suggestedMethod?: components["schemas"]["ServiceMethodBody"] | null;
+            /** @description The own tags of a one-off payment, otherwise the tags of its service */
+            tags: components["schemas"]["ServiceTagBody"][];
+            /** @description The title of the payment; the title of its service for a scheduled one */
+            title: string;
+        };
         PaymentScheduleChangeRequest: {
             /**
              * Format: int32
@@ -2058,6 +2277,32 @@ export interface components {
         };
         /** @enum {string} */
         SettleMode: "MANUAL" | "AUTO";
+        SettlePaymentRequest: {
+            /**
+             * @description The paid amount of PAID_MANUAL, at least 0; zero is valid; ignored for SKIPPED
+             * @example 2450
+             */
+            amount?: number | null;
+            /**
+             * @description The currency, three capital letters (ISO 4217); the currency of the payment and then of its service when omitted; 400 when none is known
+             * @example PLN
+             */
+            currency?: string | null;
+            /**
+             * Format: uuid
+             * @description The method paid with, not retired; the method chosen on the payment and then the default of its service when omitted. A single-use card is retired by this settlement
+             */
+            methodId?: string | null;
+            /** @description A plain-text note, up to 1000 characters; replaces the note when given */
+            note?: string | null;
+            /**
+             * Format: date-time
+             * @description The moment of payment; now when omitted
+             */
+            paidAt?: string | null;
+            /** @description PAID_MANUAL or SKIPPED; AUTO_SETTLED is never accepted (400) */
+            status: components["schemas"]["OccurrenceStatus"];
+        };
         /** @enum {string} */
         TagColor: "INDIGO" | "BLUE" | "GREEN" | "ORANGE" | "RED" | "TEAL" | "VIOLET" | "PINK";
         TagRequest: {
@@ -4447,6 +4692,353 @@ export interface operations {
             };
         };
     };
+    createPaymentOccurrence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewOneOffPaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description The new one-off payment, with its Location. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOccurrenceResponse"];
+                };
+            };
+            /** @description A field is invalid, the amount has no currency, or the chosen method is retired. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description A tag or the chosen method was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    getPaymentOccurrence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The payment with its service, transfer data, suggested method, bucket, overdue flag, dashboard month and tags. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOccurrenceResponse"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The payment was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    correctPaymentOccurrence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectPaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description The corrected payment; the rhythm of its service is untouched. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOccurrenceResponse"];
+                };
+            };
+            /** @description A field is invalid, a paid payment lost its amount, or the amount has no currency. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The payment was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    deletePaymentOccurrence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The payment was removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The payment was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Only a one-off payment can be deleted. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    reopenPaymentOccurrence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The payment is EXPECTED with a due date or AWAITING_INVOICE without; a known amount stays. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOccurrenceResponse"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The payment was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The payment is neither paid nor skipped. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    settlePaymentOccurrence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettlePaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description The settled payment. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOccurrenceResponse"];
+                };
+            };
+            /** @description The target is not PAID_MANUAL or SKIPPED, a paid payment has no valid amount or currency, or the method is retired. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The payment or the method was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The payment is already paid or skipped (OCCURRENCE_ALREADY_SETTLED), or the single-use card was already used. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
     getPaymentServices: {
         parameters: {
             query?: {
@@ -4784,6 +5376,68 @@ export interface operations {
                 };
             };
             /** @description The service was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    createPaymentServiceOccurrence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewServicePaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description The new additional payment, with its Location; it shows the tags of the service. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOccurrenceResponse"];
+                };
+            };
+            /** @description A field is invalid, the amount has no currency, or the chosen method is retired. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The service or the chosen method was not found. */
             404: {
                 headers: {
                     [name: string]: unknown;

@@ -16,10 +16,15 @@ interface PaymentServiceTagRepository extends JpaRepository<PaymentServiceTagEnt
 
     void deleteAllByServiceIdAndPersonId(UUID serviceId, UUID personId);
 
-    /** The number of services per tag of one person in one query, whatever the number of tag ids. */
-    @Query("select new dev.velma.payments.internal.TagUsageCount(assignment.tagId, count(assignment))"
-            + " from PaymentServiceTagEntity assignment"
-            + " where assignment.personId = :personId and assignment.tagId in :tagIds"
-            + " group by assignment.tagId")
-    List<TagUsageCount> usageCounts(@Param("personId") UUID personId, @Param("tagIds") Collection<UUID> tagIds);
+    /**
+     * The number of payment records per tag of one person in one query, whatever the number of tag ids: the
+     * services that carry the tag plus the one-off payments that carry it. Each row is a tag id and the count
+     * of one of the two sources; the caller adds the rows of the same tag.
+     */
+    @Query("select a.tagId, count(a) from PaymentServiceTagEntity a"
+            + " where a.personId = :personId and a.tagId in :tagIds group by a.tagId"
+            + " union all"
+            + " select b.tagId, count(b) from PaymentOccurrenceTagEntity b"
+            + " where b.personId = :personId and b.tagId in :tagIds group by b.tagId")
+    List<Object[]> usageCounts(@Param("personId") UUID personId, @Param("tagIds") Collection<UUID> tagIds);
 }

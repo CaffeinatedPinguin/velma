@@ -1,13 +1,16 @@
 package dev.velma.payments.internal;
 
 import dev.velma.payments.domain.OccurrenceStatus;
+import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -50,4 +53,42 @@ interface PaymentOccurrenceRepository extends JpaRepository<PaymentOccurrenceEnt
             @Param("serviceId") UUID serviceId,
             @Param("from") LocalDate from,
             @Param("states") Collection<OccurrenceStatus> states);
+
+    /** The occurrence of the person with its row locked until the transaction ends ({@code SELECT ... FOR UPDATE}). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select o from PaymentOccurrenceEntity o where o.id = :id and o.personId = :personId")
+    Optional<PaymentOccurrenceEntity> findLockedByIdAndPersonId(@Param("id") UUID id, @Param("personId") UUID personId);
+
+    Optional<PaymentOccurrenceEntity> findByIdAndPersonId(UUID id, UUID personId);
+
+    /**
+     * The methods an occurrence depends on, read without a lock and without loading the entity, so the
+     * locked read that follows sees the row itself. A writer takes the method lock first, so it must know
+     * the method before it locks anything.
+     */
+    @Query("select new dev.velma.payments.internal.OccurrenceRoute(o.serviceId, o.chosenMethodId,"
+            + " s.defaultMethodId, o.settledMethodId) from PaymentOccurrenceEntity o"
+            + " left join PaymentServiceEntity s on s.id = o.serviceId"
+            + " where o.id = :id and o.personId = :personId")
+    Optional<OccurrenceRoute> routeOf(@Param("id") UUID id, @Param("personId") UUID personId);
+
+    /** The due occurrences of the person in services that settle themselves, oldest first; the caller limits the page. */
+    @Query("select o.id from PaymentOccurrenceEntity o join PaymentServiceEntity s on s.id = o.serviceId"
+            + " where o.personId = :personId and s.settleMode = dev.velma.payments.SettleMode.AUTO"
+            + " and o.status = dev.velma.payments.domain.OccurrenceStatus.EXPECTED and o.dueDate <= :today"
+            + " order by o.dueDate, o.id")
+    List<UUID> findAutoSettleCandidates(
+            @Param("personId") UUID personId, @Param("today") LocalDate today, Pageable limit);
+
+    /** Whether the method was chosen on an occurrence or used by a settlement: deleting it must retire it. */
+    @Query("select count(o) > 0 from PaymentOccurrenceEntity o where o.personId = :personId"
+            + " and (o.chosenMethodId = :methodId or o.settledMethodId = :methodId)")
+    boolean existsByMethod(@Param("methodId") UUID methodId, @Param("personId") UUID personId);
+
+    /** The settlement history of a set of methods in one query: how often and when each was used. */
+    @Query("select new dev.velma.payments.internal.MethodSettlementUsage(o.settledMethodId, count(o), max(o.paidAt))"
+            + " from PaymentOccurrenceEntity o where o.personId = :personId and o.settledMethodId in :methodIds"
+            + " group by o.settledMethodId")
+    List<MethodSettlementUsage> settlementUsage(
+            @Param("personId") UUID personId, @Param("methodIds") Collection<UUID> methodIds);
 }

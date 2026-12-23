@@ -41,6 +41,9 @@ class PaymentMethodEntity extends BaseEntity {
     @Column(name = "retired", nullable = false)
     private boolean retired;
 
+    @Column(name = "retired_by_use", nullable = false)
+    private boolean retiredByUse;
+
     @Column(name = "single_use", nullable = false)
     private boolean singleUse;
 
@@ -74,9 +77,27 @@ class PaymentMethodEntity extends BaseEntity {
         apply(draft);
     }
 
-    /** Takes the method out of every choice; the services and the history that use it keep it. */
+    /**
+     * Takes the method out of every choice on the person's own decision; the services and the history
+     * that use it keep it. A card retired this way never comes back by reopening a payment.
+     */
     void retire() {
         this.retired = true;
+        this.retiredByUse = false;
+    }
+
+    /** Retires a single-use card because a settlement used it; reopening that payment may bring it back. */
+    void spend() {
+        this.retired = true;
+        this.retiredByUse = true;
+    }
+
+    /** Brings back a single-use card that a settlement retired; a card the person retired stays retired. */
+    void restoreIfSpent() {
+        if (retiredByUse) {
+            this.retired = false;
+            this.retiredByUse = false;
+        }
     }
 
     /** Stores every field of the draft; fields that do not suit the kind are empty by then. */

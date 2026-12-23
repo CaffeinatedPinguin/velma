@@ -39,8 +39,19 @@ export const ErrorCode = {
   NOTE_TAGS_INVALID: 'note_tags_invalid',
   NOTE_TITLE_INVALID: 'note_title_invalid',
   NOTIFICATION_ENCRYPTION_UNAVAILABLE: 'notification_encryption_unavailable',
+  OCCURRENCE_ALREADY_SETTLED: 'occurrence_already_settled',
+  OCCURRENCE_AMOUNT_INVALID: 'occurrence_amount_invalid',
+  OCCURRENCE_AMOUNT_REQUIRED: 'occurrence_amount_required',
+  OCCURRENCE_CHANGED: 'occurrence_changed',
+  OCCURRENCE_CURRENCY_REQUIRED: 'occurrence_currency_required',
+  OCCURRENCE_MOMENT_OUT_OF_RANGE: 'occurrence_moment_out_of_range',
+  OCCURRENCE_NOT_FOUND: 'occurrence_not_found',
   OCCURRENCE_NOT_IN_SERIES: 'occurrence_not_in_series',
+  OCCURRENCE_NOT_ONE_OFF: 'occurrence_not_one_off',
+  OCCURRENCE_NOT_SETTLED: 'occurrence_not_settled',
   OCCURRENCE_STATUS_INVALID: 'occurrence_status_invalid',
+  OCCURRENCE_TARGET_NOT_ALLOWED: 'occurrence_target_not_allowed',
+  OCCURRENCE_TITLE_INVALID: 'occurrence_title_invalid',
   PASSWORD_CHANGE_REQUIRED: 'password_change_required',
   PASSWORD_MISMATCH: 'password_mismatch',
   PAYLOAD_TOO_LARGE: 'payload_too_large',
@@ -50,7 +61,9 @@ export const ErrorCode = {
   PAYMENT_METHOD_IN_USE: 'payment_method_in_use',
   PAYMENT_METHOD_NAME_INVALID: 'payment_method_name_invalid',
   PAYMENT_METHOD_NOT_FOUND: 'payment_method_not_found',
+  PAYMENT_METHOD_RETIRED: 'payment_method_retired',
   PAYMENT_METHOD_SINGLE_USE_DEFAULT: 'payment_method_single_use_default',
+  PAYMENT_METHOD_SINGLE_USE_SPENT: 'payment_method_single_use_spent',
   PAYMENT_PROVIDER_URL_INVALID: 'payment_provider_url_invalid',
   PAYMENT_REMINDER_OVERRIDE_INVALID: 'payment_reminder_override_invalid',
   PAYMENT_RENEWAL_ANCHOR_INVALID: 'payment_renewal_anchor_invalid',
@@ -111,6 +124,16 @@ export const Language = {
 } as const
 
 export type Language = (typeof Language)[keyof typeof Language]
+
+export const OccurrenceBucket = {
+  AWAITING_INVOICE: 'AWAITING_INVOICE',
+  DUE: 'DUE',
+  OVERDUE: 'OVERDUE',
+  SETTLED: 'SETTLED',
+  SKIPPED: 'SKIPPED',
+} as const
+
+export type OccurrenceBucket = (typeof OccurrenceBucket)[keyof typeof OccurrenceBucket]
 
 export const OccurrenceOrigin = {
   ADDITIONAL: 'ADDITIONAL',
