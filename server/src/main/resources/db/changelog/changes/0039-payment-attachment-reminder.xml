@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="payment-attachment-reminder" author="velma">
+    <!-- The day of "remind me later" of an open occurrence, in the zone of the person; cleared when it is settled. -->
+    <addColumn tableName="payment_occurrence">
+      <column name="reminder_at" type="DATE"/>
+    </addColumn>
+
+    <!-- postgres-only: identifiers, owner references and audit columns use PostgreSQL UUID and TIMESTAMPTZ. -->
+    <createTable tableName="payment_service_attachment">
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="payment_service_attachment_pk" nullable="false"/>
+      </column>
+      <column name="person_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="service_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="file_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="created_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+      <column name="updated_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+    <addUniqueConstraint tableName="payment_service_attachment" columnNames="service_id, file_id"
+                         constraintName="payment_service_attachment_service_file_uk"/>
+    <createIndex tableName="payment_service_attachment" indexName="payment_service_attachment_person_service_idx">
+      <column name="person_id"/>
+      <column name="service_id"/>
+    </createIndex>
+    <addForeignKeyConstraint baseTableName="payment_service_attachment"
+                             baseColumnNames="person_id, service_id"
+                             referencedTableName="payment_service"
+                             referencedColumnNames="person_id, id"
+                             constraintName="payment_service_attachment_service_fk"
+                             onDelete="CASCADE"/>
+    <addForeignKeyConstraint baseTableName="payment_service_attachment"
+                             baseColumnNames="person_id, file_id"
+                             referencedTableName="stored_file"
+                             referencedColumnNames="person_id, id"
+                             constraintName="payment_service_attachment_file_fk"
+                             onDelete="CASCADE"/>
+
+    <!-- postgres-only: identifiers, owner references and audit columns use PostgreSQL UUID and TIMESTAMPTZ. -->
+    <createTable tableName="payment_occurrence_attachment">
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="payment_occurrence_attachment_pk" nullable="false"/>
+      </column>
+      <column name="person_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="occurrence_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="file_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="created_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+      <column name="updated_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+    <addUniqueConstraint tableName="payment_occurrence_attachment" columnNames="occurrence_id, file_id"
+                         constraintName="payment_occurrence_attachment_occurrence_file_uk"/>
+    <createIndex tableName="payment_occurrence_attachment" indexName="payment_occurrence_attachment_person_occ_idx">
+      <column name="person_id"/>
+      <column name="occurrence_id"/>
+    </createIndex>
+    <addForeignKeyConstraint baseTableName="payment_occurrence_attachment"
+                             baseColumnNames="person_id, occurrence_id"
+                             referencedTableName="payment_occurrence"
+                             referencedColumnNames="person_id, id"
+                             constraintName="payment_occurrence_attachment_occurrence_fk"
+                             onDelete="CASCADE"/>
+    <addForeignKeyConstraint baseTableName="payment_occurrence_attachment"
+                             baseColumnNames="person_id, file_id"
+                             referencedTableName="stored_file"
+                             referencedColumnNames="person_id, id"
+                             constraintName="payment_occurrence_attachment_file_fk"
+                             onDelete="CASCADE"/>
+  </changeSet>
+</databaseChangeLog>

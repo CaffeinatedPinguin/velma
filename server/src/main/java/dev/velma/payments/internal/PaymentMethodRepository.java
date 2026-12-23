@@ -29,4 +29,16 @@ interface PaymentMethodRepository extends JpaRepository<PaymentMethodEntity, UUI
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select m from PaymentMethodEntity m where m.id = :id and m.personId = :personId")
     Optional<PaymentMethodEntity> findLockedByIdAndPersonId(@Param("id") UUID id, @Param("personId") UUID personId);
+
+    List<PaymentMethodEntity> findAllByPersonId(UUID personId);
+
+    /** The cards of the person that can carry an expiry reminder: not retired, not single-use, with an expiry. */
+    @Query("select m.id from PaymentMethodEntity m where m.personId = :personId"
+            + " and m.type = dev.velma.payments.PaymentMethodType.CARD and m.retired = false"
+            + " and m.singleUse = false and m.expiryYear is not null order by m.id")
+    List<UUID> findReminderCardIds(@Param("personId") UUID personId);
+
+    /** Up to a page of the owners of methods after the given owner, in the order of the database. */
+    @Query("select distinct m.personId from PaymentMethodEntity m where m.personId > :after order by m.personId")
+    List<UUID> personIdsAfter(@Param("after") UUID after, Pageable limit);
 }

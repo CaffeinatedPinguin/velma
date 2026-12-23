@@ -58,6 +58,7 @@ public enum PaymentError implements ErrorCode {
     OCCURRENCE_AMOUNT_REQUIRED(HttpStatus.BAD_REQUEST, "A paid payment needs an amount; zero is allowed."),
     OCCURRENCE_AMOUNT_INVALID(HttpStatus.BAD_REQUEST, "The amount must be at least 0 with at most two decimal places."),
     OCCURRENCE_CURRENCY_REQUIRED(HttpStatus.BAD_REQUEST, "The payment needs a currency."),
+    REMINDER_DATE_IN_PAST(HttpStatus.BAD_REQUEST, "The reminder date cannot be before today."),
     OCCURRENCE_MOMENT_OUT_OF_RANGE(HttpStatus.BAD_REQUEST, "The moment of payment is outside the supported years.");
 
     private final HttpStatus status;

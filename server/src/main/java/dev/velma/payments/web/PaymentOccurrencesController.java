@@ -50,6 +50,22 @@ final class PaymentOccurrencesController {
         occurrences.delete(personIdOf(user), id);
     }
 
+    @RemindPaymentOccurrenceOperation
+    @PutMapping(path = PaymentPaths.OCCURRENCE_REMINDER, consumes = PaymentPaths.JSON, produces = PaymentPaths.JSON)
+    PaymentOccurrenceResponse remindLater(
+            @PathVariable UUID id, @Valid @RequestBody RemindPaymentRequest request, CurrentUser user) {
+        PersonId person = personIdOf(user);
+        var reminded = occurrences.remindLater(person, id, request.date());
+        return PaymentOccurrenceResponse.from(reminded);
+    }
+
+    @CancelPaymentOccurrenceReminderOperation
+    @DeleteMapping(path = PaymentPaths.OCCURRENCE_REMINDER, produces = PaymentPaths.JSON)
+    PaymentOccurrenceResponse cancelReminder(@PathVariable UUID id, CurrentUser user) {
+        PersonId person = personIdOf(user);
+        return PaymentOccurrenceResponse.from(occurrences.cancelReminder(person, id));
+    }
+
     private static PersonId personIdOf(CurrentUser user) {
         return new PersonId(user.personId());
     }

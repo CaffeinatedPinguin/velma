@@ -1,5 +1,6 @@
 package dev.velma.payments.internal;
 
+import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -23,5 +24,10 @@ public record OccurrenceRoute(
     @Nullable
     UUID suggestedMethodId() {
         return chosenMethodId != null ? chosenMethodId : defaultMethodId;
+    }
+
+    /** Whether the service has another default method now than when the route was read. */
+    boolean defaultMovedTo(@Nullable UUID currentDefault) {
+        return !Objects.equals(currentDefault, defaultMethodId);
     }
 }

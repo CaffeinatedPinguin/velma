@@ -27,6 +27,11 @@ public class PersonMaterializer {
 
     private final Materializer materializer;
 
+    /** Generates the missing periods of one service; a missing or another person's service is not found. */
+    public int materialize(PersonId person, UUID serviceId, LocalDate today) {
+        return materializer.materialize(person, serviceId, today);
+    }
+
     /** Generates the missing periods of all the person's services and returns how many occurrences were created. */
     public int materializeAll(PersonId person, LocalDate today) {
         int created = 0;

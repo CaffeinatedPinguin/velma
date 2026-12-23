@@ -34,6 +34,8 @@ class PaymentOccurrenceEntity extends BaseEntity {
 
     private static final int ENUM_COLUMN_LENGTH = 20;
 
+    private static final int AMOUNT_PRECISION = 12;
+
     @Column(name = "person_id", nullable = false)
     private UUID personId;
 
@@ -51,7 +53,7 @@ class PaymentOccurrenceEntity extends BaseEntity {
     @Column(name = "title", length = PaymentLimits.TITLE_MAX_LENGTH)
     private @Nullable String title;
 
-    @Column(name = "amount", precision = 12, scale = 2)
+    @Column(name = "amount", precision = AMOUNT_PRECISION, scale = 2)
     private @Nullable BigDecimal amount;
 
     @Column(name = "currency", length = PaymentLimits.CURRENCY_LENGTH)
@@ -75,23 +77,16 @@ class PaymentOccurrenceEntity extends BaseEntity {
     @Column(name = "note", length = PaymentLimits.NOTE_MAX_LENGTH)
     private @Nullable String note;
 
-    private PaymentOccurrenceEntity(
-            PersonId owner,
-            UUID serviceId,
-            PaymentStatus status,
-            @Nullable BigDecimal amount,
-            @Nullable String currency,
-            LocalDate period,
-            @Nullable LocalDate dueDate) {
+    @Column(name = "reminder_at")
+    private @Nullable LocalDate reminderAt;
+
+    PaymentOccurrenceEntity(PersonId owner, UUID serviceId, PaymentStatus status, LocalDate period) {
         super(UUID.randomUUID());
         this.personId = owner.value();
         this.serviceId = serviceId;
         this.origin = OccurrenceOrigin.SCHEDULE;
         this.status = status;
-        this.amount = amount;
-        this.currency = currency;
         this.expectedDate = period;
-        this.dueDate = dueDate;
     }
 
     /**
@@ -101,15 +96,13 @@ class PaymentOccurrenceEntity extends BaseEntity {
      */
     static PaymentOccurrenceEntity scheduled(PersonId owner, PaymentServiceEntity service, LocalDate period) {
         var variant = service.getVariant();
-        boolean fixed = variant.hasDueDate();
-        return new PaymentOccurrenceEntity(
-                owner,
-                service.getId(),
-                variant.initialStatus(),
-                fixed ? service.getDefaultAmount() : null,
-                fixed ? service.getCurrency() : null,
-                period,
-                variant.dueDate(period));
+        var created = new PaymentOccurrenceEntity(owner, service.getId(), variant.initialStatus(), period);
+        if (variant.hasDueDate()) {
+            created.amount = service.getDefaultAmount();
+            created.currency = service.getCurrency();
+        }
+        created.dueDate = variant.dueDate(period);
+        return created;
     }
 
     /** A one-off payment: no service, its own title; it starts open by its due date. */
@@ -138,12 +131,17 @@ class PaymentOccurrenceEntity extends BaseEntity {
     }
 
     /** Pays the occurrence by hand. */
-    void pay(BigDecimal paidAmount, String paidCurrency, Instant moment, @Nullable UUID method, @Nullable String text) {
+    void pay(BigDecimal paidAmount, String paidCurrency, Instant moment, @Nullable UUID method) {
         this.status = PaymentStatus.PAID_MANUAL;
+        this.reminderAt = null;
         this.amount = paidAmount;
         this.currency = paidCurrency;
         this.paidAt = moment;
         this.settledMethodId = method;
+    }
+
+    /** Replaces the note when the settlement brought a new one. */
+    void noteIfGiven(@Nullable String text) {
         if (text != null) {
             this.note = text;
         }
@@ -152,6 +150,7 @@ class PaymentOccurrenceEntity extends BaseEntity {
     /** Skips the occurrence; the known amount stays and nothing was paid. */
     void skip(@Nullable String text) {
         this.status = PaymentStatus.SKIPPED;
+        this.reminderAt = null;
         if (text != null) {
             this.note = text;
         }
@@ -160,6 +159,7 @@ class PaymentOccurrenceEntity extends BaseEntity {
     /** Settles the occurrence for velma; the amount stays as it was, also when unknown. */
     void autoSettle(Instant moment, @Nullable UUID method) {
         this.status = PaymentStatus.AUTO_SETTLED;
+        this.reminderAt = null;
         this.paidAt = moment;
         this.settledMethodId = method;
     }
@@ -185,5 +185,10 @@ class PaymentOccurrenceEntity extends BaseEntity {
         this.dueDate = newDue;
         this.note = text;
         this.status = OccurrenceClassifier.stateAfterDueDateCorrection(status, newDue);
+    }
+
+    /** Sets or clears the day of "remind me later". */
+    void remindOn(@Nullable LocalDate date) {
+        this.reminderAt = date;
     }
 }

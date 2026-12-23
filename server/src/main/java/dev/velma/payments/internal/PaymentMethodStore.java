@@ -39,6 +39,8 @@ public class PaymentMethodStore {
 
     private final PaymentOccurrenceRepository occurrences;
 
+    private final ReminderCancellations cancellations;
+
     @Transactional
     public PaymentMethod create(PersonId owner, PaymentMethodDraft draft) {
         PaymentMethodEntity saved = methods.saveAndFlush(new PaymentMethodEntity(owner, draft));
@@ -65,7 +67,11 @@ public class PaymentMethodStore {
         if (usage != null) {
             requireSameIdentity(entity, draft);
         }
+        String before = reminderSignature(entity);
         entity.apply(draft);
+        if (!before.equals(reminderSignature(entity))) {
+            cancellations.card(owner, id);
+        }
         methods.flush();
         return Optional.of(PaymentMethodMapper.toPaymentMethod(entity, defaults, usage));
     }
@@ -82,6 +88,7 @@ public class PaymentMethodStore {
             return false;
         }
         PaymentMethodEntity entity = found.get();
+        cancellations.card(owner, id);
         boolean referenced = services.existsByDefaultMethodIdAndPersonId(id, owner.value())
                 || occurrences.existsByMethod(id, owner.value());
         if (referenced) {
@@ -95,9 +102,20 @@ public class PaymentMethodStore {
 
     @Transactional(readOnly = true)
     public Optional<PaymentMethod> find(PersonId owner, UUID id) {
-        return methods.findByIdAndPersonId(id, owner.value())
-                .map(entity -> PaymentMethodMapper.toPaymentMethod(
-                        entity, services.countByDefaultMethodIdAndPersonId(id, owner.value()), usageOf(owner, id)));
+        return methods.findByIdAndPersonId(id, owner.value()).map(entity -> viewOf(owner, entity));
+    }
+
+    private PaymentMethod viewOf(PersonId owner, PaymentMethodEntity entity) {
+        UUID id = entity.getId();
+        long defaults = services.countByDefaultMethodIdAndPersonId(id, owner.value());
+        return PaymentMethodMapper.toPaymentMethod(entity, defaults, usageOf(owner, id));
+    }
+
+    private static PaymentMethod listed(
+            PaymentMethodEntity entity, Map<UUID, Long> defaults, Map<UUID, MethodSettlementUsage> usage) {
+        UUID id = entity.getId();
+        long count = defaults.getOrDefault(id, 0L);
+        return PaymentMethodMapper.toPaymentMethod(entity, count, usage.get(id));
     }
 
     /** One page of methods; the number of services that default to each comes with one extra query. */
@@ -107,8 +125,14 @@ public class PaymentMethodStore {
         Page<PaymentMethodEntity> page = methods.findAllByPersonIdAndRetired(owner.value(), retired, pageable);
         Map<UUID, Long> defaults = defaultCounts(owner, page.getContent());
         Map<UUID, MethodSettlementUsage> usage = usageCounts(owner, page.getContent());
-        return page.map(entity -> PaymentMethodMapper.toPaymentMethod(
-                entity, defaults.getOrDefault(entity.getId(), 0L), usage.get(entity.getId())));
+        return page.map(entity -> listed(entity, defaults, usage));
+    }
+
+    /** What the expiry reminder of a card depends on; a change of any part makes the pending delivery stale. */
+    private static String reminderSignature(PaymentMethodEntity entity) {
+        return entity.getType() + "|" + entity.isSingleUse() + "|" + entity.getExpiryYear() + "|"
+                + entity.getExpiryMonth() + "|" + entity.getExpiryReminderMode() + "|" + entity.getExpiryReminderDays()
+                + "|" + entity.getName();
     }
 
     private @Nullable MethodSettlementUsage usageOf(PersonId owner, UUID id) {

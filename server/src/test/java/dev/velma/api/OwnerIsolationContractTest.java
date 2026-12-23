@@ -22,6 +22,8 @@ import dev.velma.notes.NoteListService;
 import dev.velma.notes.NoteService;
 import dev.velma.payments.OccurrenceDraft;
 import dev.velma.payments.OccurrenceService;
+import dev.velma.payments.PaymentAttachment;
+import dev.velma.payments.PaymentAttachmentService;
 import dev.velma.payments.PaymentMethod;
 import dev.velma.payments.PaymentMethodDraft;
 import dev.velma.payments.PaymentMethodService;
@@ -134,6 +136,14 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
             Map.entry("getPaymentServiceOccurrences", this::getPaymentServiceOccurrences),
             Map.entry("createPaymentServiceOccurrence", this::createPaymentServiceOccurrence),
             Map.entry("getPaymentOccurrence", this::getPaymentOccurrence),
+            Map.entry("uploadPaymentServiceAttachment", this::uploadPaymentServiceAttachment),
+            Map.entry("listPaymentServiceAttachments", this::listPaymentServiceAttachments),
+            Map.entry("deletePaymentServiceAttachment", this::deletePaymentServiceAttachment),
+            Map.entry("uploadPaymentOccurrenceAttachment", this::uploadPaymentOccurrenceAttachment),
+            Map.entry("listPaymentOccurrenceAttachments", this::listPaymentOccurrenceAttachments),
+            Map.entry("deletePaymentOccurrenceAttachment", this::deletePaymentOccurrenceAttachment),
+            Map.entry("remindPaymentOccurrence", this::remindPaymentOccurrence),
+            Map.entry("cancelPaymentOccurrenceReminder", this::cancelPaymentOccurrenceReminder),
             Map.entry("correctPaymentOccurrence", this::correctPaymentOccurrence),
             Map.entry("deletePaymentOccurrence", this::deletePaymentOccurrence),
             Map.entry("settlePaymentOccurrence", this::settlePaymentOccurrence),
@@ -698,6 +708,185 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         assertThat(statusOf(result)).isEqualTo(404);
         PaymentOccurrence stored = storedOccurrence(owner, occurrence);
         assertThat(stored.status()).isEqualTo(dev.velma.payments.domain.PaymentStatus.SKIPPED);
+    }
+
+    private void uploadPaymentServiceAttachment(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("pay-att-owner-" + UUID.randomUUID());
+        Person other = person("pay-att-other-" + UUID.randomUUID());
+        UUID serviceId = paymentServiceOf(owner).service().id();
+        String path = operation.path().replace("{id}", serviceId.toString());
+        MockMultipartFile file = new MockMultipartFile("file", "scan.png", MediaType.IMAGE_PNG_VALUE, pngContent());
+        var upload =
+                multipart(HttpMethod.POST, path).file(file).with(login(other)).with(csrf());
+
+        // when
+        MvcResult result = mockMvc().perform(upload).andReturn();
+
+        // then
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(paymentServiceAttachmentLinks(serviceId)).isZero();
+    }
+
+    private void listPaymentServiceAttachments(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("pay-att-owner-" + UUID.randomUUID());
+        Person other = person("pay-att-other-" + UUID.randomUUID());
+        UUID serviceId = paymentServiceOf(owner).service().id();
+        paymentAttachmentService().uploadToService(owner.id(), serviceId, pngUpload());
+        String path = operation.path().replace("{id}", serviceId.toString());
+
+        // when
+        MvcResult result = perform(get(path).with(login(other)));
+
+        // then
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(paymentAttachmentService().listForService(owner.id(), serviceId))
+                .hasSize(1);
+    }
+
+    private void deletePaymentServiceAttachment(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("pay-att-owner-" + UUID.randomUUID());
+        Person other = person("pay-att-other-" + UUID.randomUUID());
+        UUID serviceId = paymentServiceOf(owner).service().id();
+        PaymentAttachment attachment = paymentAttachmentService().uploadToService(owner.id(), serviceId, pngUpload());
+        String path = operation
+                .path()
+                .replace("{id}", serviceId.toString())
+                .replace("{fileId}", attachment.fileId().toString());
+
+        // when
+        MvcResult result =
+                perform(request(HttpMethod.DELETE, path).with(login(other)).with(csrf()));
+
+        // then
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(paymentServiceAttachmentLinks(serviceId)).isEqualTo(1L);
+    }
+
+    private void uploadPaymentOccurrenceAttachment(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("pay-att-owner-" + UUID.randomUUID());
+        Person other = person("pay-att-other-" + UUID.randomUUID());
+        UUID occurrenceId = oneOffPaymentOf(owner).id();
+        String path = operation.path().replace("{id}", occurrenceId.toString());
+        MockMultipartFile file = new MockMultipartFile("file", "scan.png", MediaType.IMAGE_PNG_VALUE, pngContent());
+        var upload =
+                multipart(HttpMethod.POST, path).file(file).with(login(other)).with(csrf());
+
+        // when
+        MvcResult result = mockMvc().perform(upload).andReturn();
+
+        // then
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(paymentOccurrenceAttachmentLinks(occurrenceId)).isZero();
+    }
+
+    private void listPaymentOccurrenceAttachments(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("pay-att-owner-" + UUID.randomUUID());
+        Person other = person("pay-att-other-" + UUID.randomUUID());
+        UUID occurrenceId = oneOffPaymentOf(owner).id();
+        paymentAttachmentService().uploadToOccurrence(owner.id(), occurrenceId, pngUpload());
+        String path = operation.path().replace("{id}", occurrenceId.toString());
+
+        // when
+        MvcResult result = perform(get(path).with(login(other)));
+
+        // then
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(paymentAttachmentService().listForOccurrence(owner.id(), occurrenceId))
+                .hasSize(1);
+    }
+
+    private void deletePaymentOccurrenceAttachment(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("pay-att-owner-" + UUID.randomUUID());
+        Person other = person("pay-att-other-" + UUID.randomUUID());
+        UUID occurrenceId = oneOffPaymentOf(owner).id();
+        PaymentAttachment attachment =
+                paymentAttachmentService().uploadToOccurrence(owner.id(), occurrenceId, pngUpload());
+        String path = operation
+                .path()
+                .replace("{id}", occurrenceId.toString())
+                .replace("{fileId}", attachment.fileId().toString());
+
+        // when
+        MvcResult result =
+                perform(request(HttpMethod.DELETE, path).with(login(other)).with(csrf()));
+
+        // then
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(paymentOccurrenceAttachmentLinks(occurrenceId)).isEqualTo(1L);
+    }
+
+    private void remindPaymentOccurrence(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("pay-rem-owner-" + UUID.randomUUID());
+        Person other = person("pay-rem-other-" + UUID.randomUUID());
+        UUID occurrenceId = oneOffPaymentOf(owner).id();
+        String path = operation.path().replace("{id}", occurrenceId.toString());
+        MockHttpServletRequestBuilder remind = request(HttpMethod.PUT, path)
+                .with(login(other))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"date\":\"2099-01-01\"}");
+
+        // when
+        MvcResult result = perform(remind);
+
+        // then
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(occurrenceService()
+                        .get(owner.id(), occurrenceId)
+                        .occurrence()
+                        .reminderDate())
+                .isNull();
+    }
+
+    private void cancelPaymentOccurrenceReminder(ContractOperation operation) throws Exception {
+        // given
+        Person owner = person("pay-rem-owner-" + UUID.randomUUID());
+        Person other = person("pay-rem-other-" + UUID.randomUUID());
+        UUID occurrenceId = oneOffPaymentOf(owner).id();
+        LocalDate day = LocalDate.of(2099, 1, 1);
+        occurrenceService().remindLater(owner.id(), occurrenceId, day);
+        String path = operation.path().replace("{id}", occurrenceId.toString());
+
+        // when
+        MvcResult result =
+                perform(request(HttpMethod.DELETE, path).with(login(other)).with(csrf()));
+
+        // then
+        assertThat(statusOf(result)).isEqualTo(404);
+        assertThat(occurrenceService()
+                        .get(owner.id(), occurrenceId)
+                        .occurrence()
+                        .reminderDate())
+                .isEqualTo(day);
+    }
+
+    private FileUpload pngUpload() {
+        return new FileUpload("scan.png", new ByteArrayInputStream(pngContent()));
+    }
+
+    private PaymentAttachmentService paymentAttachmentService() {
+        return bean(PaymentAttachmentService.class);
+    }
+
+    private long paymentServiceAttachmentLinks(UUID serviceId) {
+        return jdbc().sql("select count(*) from payment_service_attachment where service_id = ?")
+                .param(serviceId)
+                .query(Long.class)
+                .single();
+    }
+
+    private long paymentOccurrenceAttachmentLinks(UUID occurrenceId) {
+        return jdbc().sql("select count(*) from payment_occurrence_attachment where occurrence_id = ?")
+                .param(occurrenceId)
+                .query(Long.class)
+                .single();
     }
 
     private PaymentOccurrence oneOffPaymentOf(Person owner) {

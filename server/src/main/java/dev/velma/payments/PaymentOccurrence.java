@@ -19,6 +19,7 @@ import org.jspecify.annotations.Nullable;
  * @param paidAt the moment of payment of a paid occurrence
  * @param chosenMethodId the method chosen while adding the payment
  * @param settledMethodId the method the payment was settled with
+ * @param reminderDate the day of "remind me later" of an open occurrence, or {@code null}
  */
 public record PaymentOccurrence(
         UUID id,
@@ -33,4 +34,5 @@ public record PaymentOccurrence(
         @Nullable Instant paidAt,
         @Nullable UUID chosenMethodId,
         @Nullable UUID settledMethodId,
-        @Nullable String note) {}
+        @Nullable String note,
+        @Nullable LocalDate reminderDate) {}

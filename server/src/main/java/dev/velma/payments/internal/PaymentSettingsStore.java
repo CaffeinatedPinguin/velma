@@ -18,6 +18,8 @@ public class PaymentSettingsStore {
 
     private final PersonService persons;
 
+    private final SettingsChanges changes;
+
     /** The stored settings; empty when the person never saved any. A read never creates the row. */
     @Transactional(readOnly = true)
     public Optional<PaymentSettings> find(PersonId person) {
@@ -31,6 +33,10 @@ public class PaymentSettingsStore {
         // here, so the second one reads the committed row and updates it instead of inserting.
         persons.lock(person);
         UUID personId = person.value();
+        PaymentSettings before = settings.findByPersonId(personId)
+                .map(PaymentSettingsEntity::toSettings)
+                .orElseGet(PaymentSettings::defaults);
+        changes.cancelStale(person, before, values);
         PaymentSettingsEntity entity = settings.findByPersonId(personId)
                 .map(existing -> {
                     existing.apply(values);

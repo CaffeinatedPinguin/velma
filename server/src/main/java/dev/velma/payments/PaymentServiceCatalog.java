@@ -4,10 +4,10 @@ import dev.velma.identity.PersonId;
 import dev.velma.identity.profile.ProfileService;
 import dev.velma.payments.domain.OccurrenceClassifier;
 import dev.velma.payments.domain.ScheduleRule;
-import dev.velma.payments.internal.Materializer;
 import dev.velma.payments.internal.PaymentServiceStore;
 import dev.velma.payments.internal.PaymentServiceViews;
 import dev.velma.payments.internal.PersonMaterializer;
+import dev.velma.payments.internal.ServiceRenewal;
 import dev.velma.web.PageQuery;
 import dev.velma.web.PageResponse;
 import java.time.Clock;
@@ -31,9 +31,7 @@ public class PaymentServiceCatalog {
 
     private final PaymentServiceViews views;
 
-    private final Materializer materializer;
-
-    private final PersonMaterializer personMaterializer;
+    private final PersonMaterializer materializer;
 
     private final ProfileService profiles;
 
@@ -83,9 +81,8 @@ public class PaymentServiceCatalog {
     /** Renews the service with a new, linked one; the old one ends on the anchor of the new one. */
     public PaymentServiceView renew(PersonId person, UUID id, PaymentServiceDraft draft, ScheduleRule rule) {
         ServiceDraftValidation.requireValid(draft, rule);
-        LocalDate today = today(person);
-        var renewed = store.renew(person, id, draft, rule, today);
-        return viewOf(person, renewed);
+        ServiceRenewal renewal = new ServiceRenewal(draft, rule, today(person));
+        return viewOf(person, store.renew(person, id, renewal));
     }
 
     /**
@@ -102,7 +99,7 @@ public class PaymentServiceCatalog {
      * locked, so a call with nothing to do locks nothing. The dashboard and the hourly task call it.
      */
     public int materializeAll(PersonId person) {
-        return personMaterializer.materializeAll(person, today(person));
+        return materializer.materializeAll(person, today(person));
     }
 
     /** The history of a service, newest first, after the periods that have come are generated. */
