@@ -6,14 +6,25 @@ import { FormArea, makeBinder, serverMessage } from './binder'
 import { FormField } from './failures'
 import { AmountField, CurrencyField, DateField, NoteField } from './Fields'
 import { MethodSelect } from '../components/MethodSelect'
+import type { ShownFields } from '../../../shared/ui'
 import type { SettleTextKey } from './settleModel'
 import type { SettleFormModel } from './useSettleForm'
 import styles from './occurrences.module.css'
 
-function useBind(model: SettleFormModel): ReturnType<typeof makeBinder<SettleTextKey>> {
+const ALL_SHOWN: ShownFields = {
+  isShown: () => true,
+  touch: () => undefined,
+  showAll: () => undefined,
+}
+
+function useBind(
+  model: SettleFormModel,
+  eager: boolean | undefined,
+): ReturnType<typeof makeBinder<SettleTextKey>> {
   const { t } = useTranslation()
   const draft = { ...model.draft, paidOn: model.draft.paidOn ?? model.today }
-  return makeBinder<SettleTextKey>(t, FormArea.SETTLE, { ...model, draft })
+  const shown = eager === true ? ALL_SHOWN : model.shown
+  return makeBinder<SettleTextKey>(t, FormArea.SETTLE, { ...model, draft, shown })
 }
 
 function useLabel(): (key: string) => string {
@@ -21,8 +32,8 @@ function useLabel(): (key: string) => string {
   return (key) => t(`payments.occurrences.settle.${key}`)
 }
 
-function AmountRow({ model }: SettleFieldsProps): ReactElement {
-  const bind = useBind(model)
+function AmountRow({ model, eager }: SettleFieldsProps): ReactElement {
+  const bind = useBind(model, eager)
   const label = useLabel()
   return (
     <div className={styles.fieldGrid}>
@@ -39,9 +50,9 @@ function AmountRow({ model }: SettleFieldsProps): ReactElement {
   )
 }
 
-function MethodDayRow({ model }: SettleFieldsProps): ReactElement {
+function MethodDayRow({ model, eager }: SettleFieldsProps): ReactElement {
   const { t } = useTranslation()
-  const bind = useBind(model)
+  const bind = useBind(model, eager)
   const label = useLabel()
   return (
     <div className={styles.fieldGrid}>
@@ -62,8 +73,8 @@ function MethodDayRow({ model }: SettleFieldsProps): ReactElement {
   )
 }
 
-function NoteRow({ model }: SettleFieldsProps): ReactElement {
-  const bind = useBind(model)
+function NoteRow({ model, eager }: SettleFieldsProps): ReactElement {
+  const bind = useBind(model, eager)
   const label = useLabel()
   return (
     <NoteField
@@ -76,6 +87,8 @@ function NoteRow({ model }: SettleFieldsProps): ReactElement {
 
 interface SettleFieldsProps {
   readonly model: SettleFormModel
+  /** Show every rule at once, without waiting for a field to be left (the settle session does). */
+  readonly eager?: boolean | undefined
 }
 
 /**
@@ -83,12 +96,12 @@ interface SettleFieldsProps {
  * note. They hold no dialog and no buttons, so the settle session shows the same
  * fields as a step. The day appears with the person's "today".
  */
-export function SettleFields({ model }: SettleFieldsProps): ReactElement {
+export function SettleFields({ model, eager }: SettleFieldsProps): ReactElement {
   return (
     <Stack gap="sm">
-      <AmountRow model={model} />
-      <MethodDayRow model={model} />
-      <NoteRow model={model} />
+      <AmountRow model={model} eager={eager} />
+      <MethodDayRow model={model} eager={eager} />
+      <NoteRow model={model} eager={eager} />
     </Stack>
   )
 }

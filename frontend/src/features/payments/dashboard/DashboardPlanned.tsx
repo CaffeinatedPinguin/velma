@@ -14,8 +14,9 @@ import {
 import { MoneyText } from '../components/MoneyText'
 import { MoneyTotals } from '../components/MoneyTotals'
 import { formatDayCount } from '../format/days'
-import { methodLabel, shortDate } from '../services/format'
 import { columnsOf, KEY_AMOUNT, KEY_LEFT, KEY_METHOD, KEY_NAME, KEY_WHEN } from './columns'
+import { methodLabel } from '../format/methodLabel'
+import { shortDate } from '../services/format'
 import { groupSums } from './groups'
 import styles from './dashboard.module.css'
 

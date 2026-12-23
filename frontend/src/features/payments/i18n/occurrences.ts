@@ -70,7 +70,7 @@ const pl = {
     submit: 'Zapłacone',
     saving: 'Zapisywanie',
     error: {
-      required: 'Zapłacona płatność wymaga kwoty. Zero jest dozwolone.',
+      required: 'Podaj kwotę, żeby oznaczyć jako zapłacone. Zero jest dozwolone.',
       pattern: 'Waluta to trzy wielkie litery, na przykład PLN.',
       future: 'Data zapłaty nie może być z przyszłości.',
       tooLong: 'Notatka ma najwyżej 1000 znaków.',
@@ -218,7 +218,7 @@ const en = {
     submit: 'Paid',
     saving: 'Saving',
     error: {
-      required: 'A paid payment needs an amount. Zero is allowed.',
+      required: 'Enter the amount to mark it as paid. Zero is allowed.',
       pattern: 'The currency is three capital letters, for example PLN.',
       future: 'The payment date cannot be in the future.',
       tooLong: 'The note has at most 1000 characters.',

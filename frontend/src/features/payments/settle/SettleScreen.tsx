@@ -1,7 +1,88 @@
+import { Alert, Button, Skeleton, Stack } from '@mantine/core'
+import { useNavigate } from '@tanstack/react-router'
+import { useState } from 'react'
 import type { ReactElement } from 'react'
-import { PaymentsPlaceholder } from '../components/PaymentsPlaceholder'
+import { useTranslation } from 'react-i18next'
+import type { PaymentMonthResponse } from '../../../shared/api/generated/types'
+import { useBusinessDate } from '../../../shared/date'
+import { filtersOfAddress } from '../components/paymentFilters'
+import { usePaymentDashboard } from '../dashboard/api/dashboard.queries'
+import { PaymentsRoutePath } from '../model'
+import { queueOf } from './queueModel'
+import { SettleSession } from './SettleSession'
 
-// Placeholder: replace the body with the real screen.
-export function SettleScreen(): ReactElement {
-  return <PaymentsPlaceholder titleKey="payments.nav.month" />
+interface SettleScreenProps {
+  readonly timeZone: string
+  /** The month view's filters the session was opened with; closing returns to them. */
+  readonly search: Record<string, unknown>
+}
+
+function Loading(): ReactElement {
+  const { t } = useTranslation()
+  return (
+    <Stack gap="xs" aria-busy="true" aria-label={t('payments.settle.loading')}>
+      <Skeleton height="2rem" width="30%" />
+      <Skeleton height="2.5rem" />
+      <Skeleton height="12rem" />
+    </Stack>
+  )
+}
+
+/** The first answer only: the queue is fixed when the session starts, later refetches are ignored. */
+function useFirstValue<Value>(value: Value | undefined): Value | undefined {
+  const [first, setFirst] = useState(value)
+  if (first === undefined && value !== undefined) {
+    setFirst(value)
+  }
+  return first
+}
+
+function filtersOf(search: Record<string, unknown>): ReturnType<typeof filtersOfAddress> {
+  const list = (value: unknown): string[] | undefined =>
+    Array.isArray(value)
+      ? value.filter((entry): entry is string => typeof entry === 'string')
+      : undefined
+  return filtersOfAddress({
+    tags: list(search.tags),
+    methods: list(search.methods),
+    settle: list(search.settle),
+  })
+}
+
+/**
+ * The settle session at /payments/settle: loads the month of today with the
+ * filters of the address, takes the payments to pay now, and runs the session on
+ * that fixed queue.
+ */
+export function SettleScreen({ timeZone, search }: SettleScreenProps): ReactElement {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const today = useBusinessDate(timeZone)
+  const query = usePaymentDashboard({ month: undefined, filters: filtersOf(search) }, today)
+  const first: PaymentMonthResponse | undefined = useFirstValue(query.data)
+  if (first === undefined) {
+    return query.isError ? (
+      <Alert color="red" role="alert" title={t('payments.settle.loadError')}>
+        <Button
+          variant="default"
+          onClick={() => {
+            void query.refetch()
+          }}
+        >
+          {t('payments.settle.retry')}
+        </Button>
+      </Alert>
+    ) : (
+      <Loading />
+    )
+  }
+  return (
+    <SettleSession
+      items={queueOf(first.rows)}
+      timeZone={timeZone}
+      onClose={() => {
+        void navigate({ to: PaymentsRoutePath.MONTH, search: search as never })
+      }}
+    />
+  )
 }

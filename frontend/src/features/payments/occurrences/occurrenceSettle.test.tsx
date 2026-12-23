@@ -51,7 +51,7 @@ describe('the settle dialog', () => {
     expect(field(dialog, 'Kwota').value).toBe('')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Zapłacone' }))
     expect(
-      within(dialog).getByText('Zapłacona płatność wymaga kwoty. Zero jest dozwolone.'),
+      within(dialog).getByText('Podaj kwotę, żeby oznaczyć jako zapłacone. Zero jest dozwolone.'),
     ).toBeTruthy()
     expect(sent(requests)).toBeUndefined()
   })
