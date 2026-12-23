@@ -1,5 +1,6 @@
 package dev.velma.payments;
 
+import dev.velma.payments.domain.ReminderOverride;
 import java.time.YearMonth;
 import org.jspecify.annotations.Nullable;
 

@@ -63,4 +63,19 @@ class ServiceStatePolicyTest {
         LocalDate dayAfter = newAnchor.plusDays(1);
         assertThat(ServiceStatePolicy.state(cut, dayAfter)).isEqualTo(ServiceState.ENDED);
     }
+
+    @Test
+    void aRenewedServiceGeneratesUpToTheDayBeforeTheCutBecauseTheCutDayBelongsToTheRenewal() {
+        // given
+        LocalDate end = LocalDate.of(2026, 3, 10);
+
+        // when
+        LocalDate renewed = ServiceStatePolicy.generationEnd(end, true);
+        LocalDate notRenewed = ServiceStatePolicy.generationEnd(end, false);
+
+        // then
+        assertThat(renewed).isEqualTo(LocalDate.of(2026, 3, 9));
+        assertThat(notRenewed).isEqualTo(end);
+        assertThat(ServiceStatePolicy.generationEnd(null, true)).isNull();
+    }
 }

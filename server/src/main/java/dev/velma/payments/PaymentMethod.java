@@ -1,5 +1,6 @@
 package dev.velma.payments;
 
+import dev.velma.payments.domain.ReminderOverride;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.UUID;
@@ -10,6 +11,7 @@ import org.jspecify.annotations.Nullable;
  * kept, never a full number. A retired method is out of every choice but stays in the history.
  *
  * @param expiryReminder the card's choice for the expiry reminder; {@code null} for other kinds
+ * @param defaultServiceCount in how many services the method is the default
  */
 public record PaymentMethod(
         UUID id,
@@ -21,7 +23,8 @@ public record PaymentMethod(
         @Nullable YearMonth expiry,
         @Nullable String bankName,
         @Nullable String paypalEmail,
-        @Nullable ReminderOverride expiryReminder) {
+        @Nullable ReminderOverride expiryReminder,
+        int defaultServiceCount) {
 
     /**
      * The last day the card is valid, the end of its expiry month, or {@code null} without an expiry. The

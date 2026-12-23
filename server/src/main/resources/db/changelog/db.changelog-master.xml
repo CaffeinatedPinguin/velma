@@ -44,4 +44,6 @@
   <include file="db/changelog/changes/0033-task-attachment.xml"/>
   <include file="db/changelog/changes/0034-task-search-indexes.xml"/>
   <include file="db/changelog/changes/0035-payment-method-settings.xml"/>
+  <include file="db/changelog/changes/0036-payment-service.xml"/>
+  <include file="db/changelog/changes/0037-payment-occurrence.xml"/>
 </databaseChangeLog>

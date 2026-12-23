@@ -28,6 +28,14 @@ public record ReminderOverride(ReminderMode mode, @Nullable Integer days) {
         }
     }
 
+    /**
+     * Whether the mode and the days agree: only {@code CUSTOM} carries days. The constructor already
+     * guards the range of the days of a {@code CUSTOM} override.
+     */
+    public boolean isConsistent() {
+        return mode == ReminderMode.CUSTOM || days == null;
+    }
+
     /** A custom number of days. */
     public static ReminderOverride custom(int days) {
         return new ReminderOverride(ReminderMode.CUSTOM, days);

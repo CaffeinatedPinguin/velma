@@ -1,6 +1,8 @@
 package dev.velma.payments;
 
 import dev.velma.identity.PersonId;
+import dev.velma.payments.domain.ReminderMode;
+import dev.velma.payments.domain.ReminderOverride;
 import dev.velma.payments.internal.PaymentMethodStore;
 import dev.velma.web.ApiException;
 import dev.velma.web.PageQuery;

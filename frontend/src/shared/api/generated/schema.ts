@@ -442,6 +442,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the payment services of the authenticated person */
+        get: operations["getPaymentServices"];
+        put?: never;
+        /** Create a payment service of the authenticated person */
+        post: operations["createPaymentService"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/services/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one payment service of the authenticated person */
+        get: operations["getPaymentService"];
+        /** Replace the fields of one payment service of the authenticated person */
+        put: operations["updatePaymentService"];
+        post?: never;
+        /** Delete one payment service of the authenticated person with its occurrences */
+        delete: operations["deletePaymentService"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/services/{id}/occurrences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the history of one payment service after generating the periods that have come */
+        get: operations["getPaymentServiceOccurrences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/services/{id}/renewal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Renew a payment service of the authenticated person with a new, linked service */
+        post: operations["renewPaymentService"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/services/{id}/schedule-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a new rhythm of a payment service at its first period that is not generated yet */
+        post: operations["changePaymentServiceSchedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payments/settings": {
         parameters: {
             query?: never;
@@ -892,7 +980,7 @@ export interface components {
     schemas: {
         ApiException: {
             /** @enum {string} */
-            code: "file_too_large" | "file_type_not_allowed" | "file_name_invalid" | "note_not_found" | "note_archived" | "note_content_invalid" | "note_title_invalid" | "note_tags_invalid" | "note_flags_invalid" | "note_list_not_found" | "note_list_name_invalid" | "note_list_position_invalid" | "note_list_not_empty" | "invalid_note_filter" | "append_request_conflict" | "notification_encryption_unavailable" | "pushover_not_configured" | "pushover_test_failed" | "payment_method_not_found" | "payment_method_name_invalid" | "payment_method_field_not_allowed" | "payment_method_expiry_incomplete" | "payment_reminder_override_invalid" | "payment_method_in_use" | "search_query_invalid" | "invalid_credentials" | "local_username_taken" | "credential_conflict" | "password_change_required" | "invalid_password" | "password_mismatch" | "tag_not_found" | "tag_name_taken" | "tag_name_invalid" | "task_list_not_found" | "task_list_name_invalid" | "task_list_position_invalid" | "kanban_column_not_found" | "kanban_column_name_invalid" | "kanban_column_position_invalid" | "kanban_column_not_in_list" | "task_list_not_empty" | "task_not_found" | "task_archived" | "task_not_active" | "task_not_reorderable" | "task_position_invalid" | "task_title_invalid" | "task_description_invalid" | "task_zone_invalid" | "task_tags_too_many" | "invalid_task_filter" | "invalid_schedule" | "invalid_schedule_range" | "recurrence_requires_schedule" | "recurrence_not_allowed_for_multi_day_range" | "recurrence_weekdays_anchor_invalid" | "invalid_occurrence_window" | "occurrence_not_in_series" | "task_not_recurring" | "occurrence_status_invalid" | "invalid_reminder" | "reminder_requires_schedule" | "reminder_not_allowed_for_range" | "token_not_found" | "token_name_invalid" | "token_expiry_invalid" | "bad_request" | "validation_failed" | "invalid_body" | "unknown_field" | "invalid_sort" | "valid_time_zone" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "not_acceptable" | "unsupported_media_type" | "payload_too_large" | "too_many_requests" | "internal_error";
+            code: "file_too_large" | "file_type_not_allowed" | "file_name_invalid" | "note_not_found" | "note_archived" | "note_content_invalid" | "note_title_invalid" | "note_tags_invalid" | "note_flags_invalid" | "note_list_not_found" | "note_list_name_invalid" | "note_list_position_invalid" | "note_list_not_empty" | "invalid_note_filter" | "append_request_conflict" | "notification_encryption_unavailable" | "pushover_not_configured" | "pushover_test_failed" | "payment_method_not_found" | "payment_method_name_invalid" | "payment_method_field_not_allowed" | "payment_method_expiry_incomplete" | "payment_reminder_override_invalid" | "payment_method_in_use" | "payment_method_single_use_default" | "payment_service_not_found" | "payment_service_title_invalid" | "payment_service_currency_required" | "payment_provider_url_invalid" | "payment_service_end_date_required" | "payment_service_end_before_start" | "payment_service_method_retired" | "payment_service_method_single_use" | "payment_date_out_of_range" | "payment_schedule_too_long" | "schedule_change_not_allowed" | "payment_service_already_renewed" | "payment_service_has_renewal" | "payment_service_end_locked" | "payment_renewal_anchor_invalid" | "payment_renewal_conflicts_with_history" | "search_query_invalid" | "invalid_credentials" | "local_username_taken" | "credential_conflict" | "password_change_required" | "invalid_password" | "password_mismatch" | "tag_not_found" | "tag_name_taken" | "tag_name_invalid" | "task_list_not_found" | "task_list_name_invalid" | "task_list_position_invalid" | "kanban_column_not_found" | "kanban_column_name_invalid" | "kanban_column_position_invalid" | "kanban_column_not_in_list" | "task_list_not_empty" | "task_not_found" | "task_archived" | "task_not_active" | "task_not_reorderable" | "task_position_invalid" | "task_title_invalid" | "task_description_invalid" | "task_zone_invalid" | "task_tags_too_many" | "invalid_task_filter" | "invalid_schedule" | "invalid_schedule_range" | "recurrence_requires_schedule" | "recurrence_not_allowed_for_multi_day_range" | "recurrence_weekdays_anchor_invalid" | "invalid_occurrence_window" | "occurrence_not_in_series" | "task_not_recurring" | "occurrence_status_invalid" | "invalid_reminder" | "reminder_requires_schedule" | "reminder_not_allowed_for_range" | "token_not_found" | "token_name_invalid" | "token_expiry_invalid" | "bad_request" | "validation_failed" | "invalid_body" | "unknown_field" | "invalid_sort" | "valid_time_zone" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "not_acceptable" | "unsupported_media_type" | "payload_too_large" | "too_many_requests" | "internal_error";
             detail: string;
             errors: {
                 code: string;
@@ -1110,6 +1198,49 @@ export interface components {
             temporaryPassword: string;
             username: string;
         };
+        NewPaymentServiceRequest: {
+            /** @description Information only: the provider renews the service by itself. True when omitted; false needs an end date */
+            autoRenew?: boolean | null;
+            /**
+             * @description The currency, three capital letters (ISO 4217); required with an amount
+             * @example PLN
+             */
+            currency?: string | null;
+            /**
+             * @description The amount of one period, at least 0 with two decimals; empty means unknown, never zero
+             * @example 186.4
+             */
+            defaultAmount?: number | null;
+            /**
+             * Format: uuid
+             * @description The default payment method; it must be the person's, not retired and not a single-use card
+             */
+            defaultMethodId?: string | null;
+            /** @description A plain-text description */
+            description?: string | null;
+            /**
+             * Format: date
+             * @description The last day periods are generated for; the service stays active through it
+             */
+            endDate?: string | null;
+            /** @description The provider and transfer data */
+            provider?: components["schemas"]["ProviderBody"] | null;
+            /** @description The reminder overrides of the service */
+            reminders?: components["schemas"]["ServiceRemindersBody"] | null;
+            /** @description The rhythm of the service */
+            schedule: components["schemas"]["ScheduleBody"];
+            /** @description MANUAL: the person marks payments; AUTO: velma marks them on the due date. MANUAL when omitted */
+            settleMode?: components["schemas"]["SettleMode"] | null;
+            /** @description The ids of the person's tags; none when omitted */
+            tagIds?: string[] | null;
+            /**
+             * @description The title; edges are trimmed
+             * @example Electricity
+             */
+            title: string;
+            /** @description SUBSCRIPTION or BILL */
+            type: components["schemas"]["ServiceType"];
+        };
         NoteAppendRequest: {
             /** @description The plain-text fragment to append, stored exactly as sent */
             content: string | null;
@@ -1242,6 +1373,8 @@ export interface components {
             updatedAt: string;
         };
         /** @enum {string} */
+        OccurrenceOrigin: "SCHEDULE" | "ADDITIONAL" | "ONE_OFF";
+        /** @enum {string} */
         OccurrenceStatus: "OPEN" | "COMPLETED" | "SKIPPED";
         PageResponseKanbanColumnResponse: {
             items: components["schemas"]["KanbanColumnResponse"][];
@@ -1278,6 +1411,28 @@ export interface components {
         };
         PageResponsePaymentMethodResponse: {
             items: components["schemas"]["PaymentMethodResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        PageResponsePaymentServiceItemResponse: {
+            items: components["schemas"]["PaymentServiceItemResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        PageResponsePaymentServiceOccurrenceResponse: {
+            items: components["schemas"]["PaymentServiceOccurrenceResponse"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -1364,6 +1519,11 @@ export interface components {
             /** @description The bank name of a bank account; null when not set */
             bankName?: string | null;
             /**
+             * Format: int32
+             * @description In how many services the method is the default
+             */
+            defaultServiceCount: number;
+            /**
              * Format: date
              * @description The last day the card is valid, the end of its expiry month; the client counts the days left from the person's own business date. Null when no expiry is set
              */
@@ -1411,6 +1571,196 @@ export interface components {
         };
         /** @enum {string} */
         PaymentMethodType: "CARD" | "BANK_ACCOUNT" | "PAYPAL" | "CASH" | "OTHER";
+        PaymentScheduleChangeRequest: {
+            /**
+             * Format: int32
+             * @description The number of units between two periods
+             */
+            interval: number;
+            /**
+             * Format: date
+             * @description The date the new rhythm starts, also its anchor; it must be the first period that is not generated yet, otherwise the answer is 409 with that date in the params
+             */
+            startsOn: string;
+            /** @description The unit of the interval */
+            unit: components["schemas"]["ScheduleUnit"];
+            /** @description The variant of the new rhythm */
+            variant: components["schemas"]["ScheduleVariant"];
+        };
+        PaymentServiceItemResponse: {
+            /**
+             * @description The currency of the default amount
+             * @example PLN
+             */
+            currency?: string | null;
+            /**
+             * @description The default amount of one period; null when unknown
+             * @example 186.4
+             */
+            defaultAmount?: number | null;
+            /**
+             * Format: date
+             * @description The last day periods are generated for
+             */
+            endDate?: string | null;
+            /**
+             * Format: uuid
+             * @description The service id
+             */
+            id: string;
+            /** @description The default payment method; null when there is none */
+            method?: components["schemas"]["ServiceMethodBody"] | null;
+            /**
+             * Format: date
+             * @description The first period date from today on, computed from the rhythm without writing; null for a rhythm without due dates and once the end is passed
+             */
+            nextDueDate?: string | null;
+            /** @description The current rhythm */
+            schedule: components["schemas"]["ServiceScheduleBody"];
+            /** @description MANUAL or AUTO */
+            settleMode: components["schemas"]["SettleMode"];
+            /** @description ACTIVE through the end date, ENDED after it; computed on the day of the request */
+            state: components["schemas"]["ServiceState"];
+            /** @description The tags of the service */
+            tags: components["schemas"]["ServiceTagBody"][];
+            /** @description The title */
+            title: string;
+            /** @description SUBSCRIPTION or BILL */
+            type: components["schemas"]["ServiceType"];
+        };
+        PaymentServiceOccurrenceResponse: {
+            /** @description The amount; null when unknown, never zero for unknown */
+            amount?: number | null;
+            /**
+             * @description The currency of the amount
+             * @example PLN
+             */
+            currency?: string | null;
+            /**
+             * Format: date
+             * @description The due date; null for an occurrence that waits for an invoice
+             */
+            dueDate?: string | null;
+            /**
+             * Format: date
+             * @description The schedule period; it never moves with the due date
+             */
+            expectedDate?: string | null;
+            /**
+             * Format: uuid
+             * @description The occurrence id
+             */
+            id: string;
+            /** @description The note */
+            note?: string | null;
+            /** @description Where the occurrence comes from */
+            origin: components["schemas"]["OccurrenceOrigin"];
+            /** @description Whether the occurrence is EXPECTED with a due date before today; computed, never stored */
+            overdue: boolean;
+            /**
+             * Format: date-time
+             * @description The moment of payment of a paid occurrence
+             */
+            paidAt?: string | null;
+            /** @description The stored state */
+            status: components["schemas"]["OccurrenceStatus"];
+            /** @description The title of an additional payment; a scheduled one has none */
+            title?: string | null;
+        };
+        PaymentServiceReplaceRequest: {
+            /** @description Information only: the provider renews the service by itself. True when omitted; false needs an end date */
+            autoRenew?: boolean | null;
+            /**
+             * @description The currency, three capital letters (ISO 4217); required with an amount
+             * @example PLN
+             */
+            currency?: string | null;
+            /**
+             * @description The amount of one period, at least 0 with two decimals; empty means unknown, never zero
+             * @example 186.4
+             */
+            defaultAmount?: number | null;
+            /**
+             * Format: uuid
+             * @description The default payment method; it must be the person's, not retired and not a single-use card
+             */
+            defaultMethodId?: string | null;
+            /** @description A plain-text description */
+            description?: string | null;
+            /**
+             * Format: date
+             * @description The last day periods are generated for; the service stays active through it
+             */
+            endDate?: string | null;
+            /** @description The provider and transfer data */
+            provider?: components["schemas"]["ProviderBody"] | null;
+            /** @description The reminder overrides of the service */
+            reminders?: components["schemas"]["ServiceRemindersBody"] | null;
+            /** @description MANUAL: the person marks payments; AUTO: velma marks them on the due date. MANUAL when omitted */
+            settleMode?: components["schemas"]["SettleMode"] | null;
+            /** @description The ids of the person's tags; none when omitted */
+            tagIds?: string[] | null;
+            /**
+             * @description The title; edges are trimmed
+             * @example Electricity
+             */
+            title: string;
+            /** @description SUBSCRIPTION or BILL */
+            type: components["schemas"]["ServiceType"];
+        };
+        PaymentServiceResponse: {
+            /** @description Information only: the provider renews the service by itself */
+            autoRenew: boolean;
+            /**
+             * @description The currency of the default amount
+             * @example PLN
+             */
+            currency?: string | null;
+            /**
+             * @description The default amount of one period; null when unknown
+             * @example 186.4
+             */
+            defaultAmount?: number | null;
+            /** @description The plain-text description */
+            description?: string | null;
+            /**
+             * Format: date
+             * @description The last day periods are generated for
+             */
+            endDate?: string | null;
+            /**
+             * Format: uuid
+             * @description The service id
+             */
+            id: string;
+            /** @description The default payment method; null when there is none */
+            method?: components["schemas"]["ServiceMethodBody"] | null;
+            /** @description The service that renews this one; null when it was not renewed */
+            next?: components["schemas"]["ServiceLinkBody"] | null;
+            /**
+             * Format: date
+             * @description The first period date from today on, computed from the rhythm without writing; null for a rhythm without due dates and once the end is passed
+             */
+            nextDueDate?: string | null;
+            /** @description The service this one renews; null when it renews none */
+            previous?: components["schemas"]["ServiceLinkBody"] | null;
+            /** @description The provider and transfer data */
+            provider: components["schemas"]["ProviderBody"];
+            /** @description The reminder overrides */
+            reminders: components["schemas"]["ServiceRemindersBody"];
+            /** @description The current rhythm */
+            schedule: components["schemas"]["ServiceScheduleBody"];
+            /** @description MANUAL or AUTO */
+            settleMode: components["schemas"]["SettleMode"];
+            /** @description ACTIVE through the end date, ENDED after it; computed on the day of the request */
+            state: components["schemas"]["ServiceState"];
+            /** @description The tags of the service */
+            tags: components["schemas"]["ServiceTagBody"][];
+            /** @description The title */
+            title: string;
+            /** @description SUBSCRIPTION or BILL */
+            type: components["schemas"]["ServiceType"];
+        };
         PaymentSettingsRequest: {
             /** @description Reminder before a card expires */
             cardExpiry: components["schemas"]["ReminderRuleBody"];
@@ -1431,6 +1781,25 @@ export interface components {
             /** @description Reminder before the end of a service */
             serviceEnd: components["schemas"]["ReminderRuleBody"];
         };
+        ProviderBody: {
+            /** @description The account number (IBAN) */
+            accountNumber?: string | null;
+            /** @description The customer number */
+            customerNumber?: string | null;
+            /** @description The login at the provider */
+            login?: string | null;
+            /** @description The provider phone */
+            phone?: string | null;
+            /** @description The recipient of the transfer */
+            recipient?: string | null;
+            /** @description The title of the transfer */
+            transferTitle?: string | null;
+            /**
+             * @description The provider site; only an absolute http or https address with a host is accepted
+             * @example https://provider.example.com
+             */
+            url?: string | null;
+        };
         PushoverSettingsRequest: {
             /** @description The Pushover application token */
             applicationToken: string;
@@ -1447,6 +1816,15 @@ export interface components {
         Recurrence: "DAILY" | "WEEKDAYS" | "WEEKLY" | "MONTHLY" | "YEARLY";
         /** @enum {string} */
         ReminderMode: "INHERIT" | "CUSTOM" | "OFF";
+        ReminderOverrideBody: {
+            /**
+             * Format: int32
+             * @description The days for CUSTOM, 0 means the day itself; absent for INHERIT and OFF
+             */
+            days?: number | null;
+            /** @description INHERIT follows the settings of the person, CUSTOM uses the days, OFF never reminds */
+            mode: components["schemas"]["ReminderMode"];
+        };
         ReminderRuleBody: {
             /**
              * Format: int32
@@ -1460,6 +1838,27 @@ export interface components {
         ResetPasswordRequest: {
             temporaryPassword: string;
         };
+        ScheduleBody: {
+            /**
+             * Format: date
+             * @description The date of the first period; every later period is counted from it
+             */
+            anchor: string;
+            /**
+             * Format: int32
+             * @description The number of units between two periods
+             * @example 1
+             */
+            interval: number;
+            /** @description The unit of the interval */
+            unit: components["schemas"]["ScheduleUnit"];
+            /** @description FIXED_DAY: an occurrence has the period date as its due date and the default amount; UNTIL_INVOICE: it has neither and waits for an invoice */
+            variant: components["schemas"]["ScheduleVariant"];
+        };
+        /** @enum {string} */
+        ScheduleUnit: "DAYS" | "WEEKS" | "MONTHS" | "YEARS";
+        /** @enum {string} */
+        ScheduleVariant: "FIXED_DAY" | "UNTIL_INVOICE";
         SearchNoteResponse: {
             /** @description Whether the note is archived */
             archived: boolean;
@@ -1579,6 +1978,74 @@ export interface components {
             /** @description The stored task title */
             title: string;
         };
+        ServiceLinkBody: {
+            /**
+             * Format: uuid
+             * @description The service id
+             */
+            id: string;
+            /** @description The service title */
+            title: string;
+        };
+        ServiceMethodBody: {
+            /**
+             * Format: uuid
+             * @description The method id
+             */
+            id: string;
+            /** @description The last four digits of a card; null otherwise */
+            lastFour?: string | null;
+            /** @description The method name */
+            name: string;
+            /** @description Whether the method left every choice */
+            retired: boolean;
+            /** @description The kind of the method */
+            type: components["schemas"]["PaymentMethodType"];
+        };
+        ServiceRemindersBody: {
+            /** @description The reminder before the due date; INHERIT when omitted */
+            dueSoon?: components["schemas"]["ReminderOverrideBody"] | null;
+            /** @description The reminder for a period without an invoice; INHERIT when omitted */
+            missingInvoice?: components["schemas"]["ReminderOverrideBody"] | null;
+            /** @description The reminder before the end of the service; INHERIT when omitted */
+            serviceEnd?: components["schemas"]["ReminderOverrideBody"] | null;
+        };
+        ServiceScheduleBody: {
+            /**
+             * Format: date
+             * @description The date of the first period of the current rhythm
+             */
+            anchor: string;
+            /**
+             * Format: date
+             * @description The first date the current rhythm applies to; equal to the anchor
+             */
+            effectiveFrom: string;
+            /**
+             * Format: int32
+             * @description The number of units between two periods
+             */
+            interval: number;
+            /** @description The unit of the interval */
+            unit: components["schemas"]["ScheduleUnit"];
+            /** @description What an occurrence carries */
+            variant: components["schemas"]["ScheduleVariant"];
+        };
+        /** @enum {string} */
+        ServiceState: "ACTIVE" | "ENDED";
+        ServiceTagBody: {
+            /** @description The palette token of the color; null for no color */
+            color?: components["schemas"]["TagColor"] | null;
+            /**
+             * Format: uuid
+             * @description The tag id
+             */
+            id: string;
+            /** @description The tag name */
+            name: string;
+        };
+        /** @enum {string} */
+        ServiceType: "SUBSCRIPTION" | "BILL";
         SessionResponse: {
             /** Format: date-time */
             createdAt: string;
@@ -1589,6 +2056,8 @@ export interface components {
             lastUsedAt: string;
             userAgent?: string | null;
         };
+        /** @enum {string} */
+        SettleMode: "MANUAL" | "AUTO";
         /** @enum {string} */
         TagColor: "INDIGO" | "BLUE" | "GREEN" | "ORANGE" | "RED" | "TEAL" | "VIOLET" | "PINK";
         TagRequest: {
@@ -3969,6 +4438,495 @@ export interface operations {
             };
             /** @description The method was not found. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    getPaymentServices: {
+        parameters: {
+            query?: {
+                state?: "ACTIVE" | "ENDED" | "ALL";
+                /**
+                 * @description The zero-based page number
+                 * @example 0
+                 */
+                page?: number;
+                /**
+                 * @description The page size, between 1 and 100
+                 * @example 50
+                 */
+                size?: number;
+                /**
+                 * @description The sort key: field,asc or field,desc
+                 * @example name,asc
+                 */
+                sort?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of services by state, each with its next due date, tags and default method. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageResponsePaymentServiceItemResponse"];
+                };
+            };
+            /** @description The paging or sort parameters are invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    createPaymentService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPaymentServiceRequest"];
+            };
+        };
+        responses: {
+            /** @description The created service. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentServiceResponse"];
+                };
+            };
+            /** @description A field is invalid: the address is not http or https, the amount is negative or has more than two decimals, the schedule holds too many periods, or the default method is retired or a single-use card. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description A tag or the default method was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    getPaymentService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The service with the links of its renewal chain. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentServiceResponse"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The service was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    updatePaymentService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentServiceReplaceRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated service; the rhythm is unchanged. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentServiceResponse"];
+                };
+            };
+            /** @description A field is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The service, a tag or the default method was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The end date of a renewed service cannot change. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    deletePaymentService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The service and its occurrences were removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The service was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The service has a newer renewal. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    getPaymentServiceOccurrences: {
+        parameters: {
+            query?: {
+                /**
+                 * @description The zero-based page number
+                 * @example 0
+                 */
+                page?: number;
+                /**
+                 * @description The page size, between 1 and 100
+                 * @example 50
+                 */
+                size?: number;
+                /**
+                 * @description The sort key: field,asc or field,desc
+                 * @example name,asc
+                 */
+                sort?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of occurrences, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageResponsePaymentServiceOccurrenceResponse"];
+                };
+            };
+            /** @description The paging parameters are invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The service was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    renewPaymentService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPaymentServiceRequest"];
+            };
+        };
+        responses: {
+            /** @description The new service; the old one ends on its anchor. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentServiceResponse"];
+                };
+            };
+            /** @description A field is invalid, the renewal does not start after the old service, or the new rhythm holds too many periods. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The service, a tag or the default method was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The service was already renewed, or it has settled payments on or after the renewal date. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    changePaymentServiceSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentScheduleChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description The service with its new rhythm; the existing occurrences are untouched. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentServiceResponse"];
+                };
+            };
+            /** @description A field is invalid or the new rhythm holds too many periods. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The service was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description The start date is not the first period that is not generated yet; the allowed date is in the params of the error. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

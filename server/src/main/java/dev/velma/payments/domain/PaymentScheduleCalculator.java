@@ -39,6 +39,29 @@ public final class PaymentScheduleCalculator {
         return periods;
     }
 
+    /**
+     * How many periods of the rule fall in {@code from <= date <= to}, counted by arithmetic without
+     * building the list, so a schedule that starts centuries ago costs the same as a short one.
+     */
+    public static long countPeriodsBetween(ScheduleRule rule, LocalDate from, LocalDate to) {
+        return periodsUpTo(rule, to) - periodsUpTo(rule, from.minusDays(1));
+    }
+
+    /** The number of periods dated on or before {@code date}; 0 when the date precedes the anchor. */
+    private static long periodsUpTo(ScheduleRule rule, LocalDate date) {
+        if (date.isBefore(rule.anchor())) {
+            return 0;
+        }
+        long index = rule.unit().between(rule.anchor(), date) / rule.interval();
+        while (periodDate(rule, index + 1).compareTo(date) <= 0) {
+            index++;
+        }
+        while (periodDate(rule, index).isAfter(date)) {
+            index--;
+        }
+        return index + 1;
+    }
+
     private static long firstIndexOnOrAfter(ScheduleRule rule, LocalDate date) {
         if (!date.isAfter(rule.anchor())) {
             return 0;

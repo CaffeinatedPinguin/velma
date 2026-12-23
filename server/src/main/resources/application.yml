@@ -138,6 +138,11 @@ velma:
     token-rate-limit:
       limit: 60
       window: 1m
+  payments:
+    # The largest number of periods one schedule may hold from its start to the last reached period.
+    # A larger schedule is rejected with 400 when a service is created, renewed or its rhythm changes,
+    # so a typo in the year of the anchor cannot generate hundreds of thousands of rows.
+    max-generated-periods: 1000
   search:
     # The maximum number of notes and of tags returned in one search section.
     limit: 20

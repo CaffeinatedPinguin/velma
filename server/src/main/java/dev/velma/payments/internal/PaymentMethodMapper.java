@@ -1,7 +1,7 @@
 package dev.velma.payments.internal;
 
 import dev.velma.payments.PaymentMethod;
-import dev.velma.payments.ReminderOverride;
+import dev.velma.payments.domain.ReminderOverride;
 import java.time.YearMonth;
 import org.jspecify.annotations.Nullable;
 
@@ -10,7 +10,7 @@ final class PaymentMethodMapper {
 
     private PaymentMethodMapper() {}
 
-    static PaymentMethod toPaymentMethod(PaymentMethodEntity entity) {
+    static PaymentMethod toPaymentMethod(PaymentMethodEntity entity, long defaultServiceCount) {
         return new PaymentMethod(
                 entity.getId(),
                 entity.getType(),
@@ -21,7 +21,8 @@ final class PaymentMethodMapper {
                 expiryOf(entity),
                 entity.getBankName(),
                 entity.getPaypalEmail(),
-                reminderOf(entity));
+                reminderOf(entity),
+                Math.toIntExact(defaultServiceCount));
     }
 
     private static @Nullable YearMonth expiryOf(PaymentMethodEntity entity) {

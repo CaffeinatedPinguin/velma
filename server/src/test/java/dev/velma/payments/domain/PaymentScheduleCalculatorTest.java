@@ -183,4 +183,41 @@ class PaymentScheduleCalculatorTest {
         assertThatThrownBy(() -> PaymentScheduleCalculator.periodDate(rule, Long.MAX_VALUE))
                 .isInstanceOf(RuntimeException.class);
     }
+
+    @Test
+    void countingPeriodsAgreesWithListingThemForEveryUnitAndClampedMonthEnds() {
+        // given
+        List<ScheduleRule> rules = List.of(
+                rule(d(2026, 1, 31), ScheduleUnit.MONTHS, 1),
+                rule(d(2028, 2, 29), ScheduleUnit.YEARS, 1),
+                rule(d(2026, 3, 2), ScheduleUnit.WEEKS, 3),
+                rule(d(2026, 2, 27), ScheduleUnit.DAYS, 4),
+                rule(d(2025, 11, 30), ScheduleUnit.MONTHS, 2));
+        LocalDate from = d(2026, 2, 1);
+        LocalDate to = d(2031, 6, 30);
+
+        // when / then
+        for (ScheduleRule rule : rules) {
+            long counted = PaymentScheduleCalculator.countPeriodsBetween(rule, from, to);
+            int listed =
+                    PaymentScheduleCalculator.periodsBetween(rule, from, to).size();
+            assertThat(counted).as(rule.toString()).isEqualTo(listed);
+        }
+    }
+
+    @Test
+    void countingPeriodsOfAnAnchorCenturiesAgoDoesNotBuildAList() {
+        // given
+        ScheduleRule rule = rule(d(1900, 1, 1), ScheduleUnit.DAYS, 1);
+
+        // when
+        long counted = PaymentScheduleCalculator.countPeriodsBetween(rule, d(1900, 1, 1), d(2026, 3, 10));
+
+        // then
+        assertThat(counted).isEqualTo(46_090L);
+        assertThat(PaymentScheduleCalculator.countPeriodsBetween(rule, d(2026, 3, 11), d(2026, 3, 10)))
+                .isZero();
+        assertThat(PaymentScheduleCalculator.countPeriodsBetween(rule, d(1800, 1, 1), d(1899, 12, 31)))
+                .isZero();
+    }
 }

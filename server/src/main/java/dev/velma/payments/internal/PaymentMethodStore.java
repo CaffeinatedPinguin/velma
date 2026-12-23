@@ -1,26 +1,27 @@
 package dev.velma.payments.internal;
 
 import dev.velma.identity.PersonId;
+import dev.velma.payments.PaymentError;
 import dev.velma.payments.PaymentMethod;
 import dev.velma.payments.PaymentMethodDraft;
+import dev.velma.web.ApiException;
 import dev.velma.web.PageQuery;
-import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The persistence steps of the payment methods; each call is its own transaction. The settlement
- * history and the service defaults arrive with the next steps; they will decide in {@link #update}
- * and {@link #delete} whether the card identity is fixed and whether a removal retires the method.
+ * The persistence steps of the payment methods; each call is its own transaction. A write that
+ * depends on the method takes the method row lock first and the service rows after it (ADR 0003).
+ * The settlement history will add its own rules to {@link #update} and {@link #delete}.
  */
 @Component
 @RequiredArgsConstructor
@@ -28,57 +29,82 @@ public class PaymentMethodStore {
 
     private static final Set<String> SORTABLE_FIELDS = Set.of("name");
 
-    private static final Sort.Order NAME_ORDER = Sort.Order.asc("name").ignoreCase();
-
-    private static final Sort.Order ID_ORDER = Sort.Order.asc("id");
-
-    private static final Sort DEFAULT_SORT = Sort.by(NAME_ORDER, ID_ORDER);
-
     private final PaymentMethodRepository methods;
+
+    private final PaymentServiceRepository services;
 
     @Transactional
     public PaymentMethod create(PersonId owner, PaymentMethodDraft draft) {
         PaymentMethodEntity saved = methods.saveAndFlush(new PaymentMethodEntity(owner, draft));
-        return PaymentMethodMapper.toPaymentMethod(saved);
+        return PaymentMethodMapper.toPaymentMethod(saved, 0);
     }
 
+    /**
+     * Replaces the fields of the method. A method that is the default of a service cannot become a
+     * single-use card, because a single-use card is never a default.
+     */
     @Transactional
     public Optional<PaymentMethod> update(PersonId owner, UUID id, PaymentMethodDraft draft) {
-        return methods.findByIdAndPersonId(id, owner.value()).map(entity -> {
-            entity.apply(draft);
-            methods.flush();
-            return PaymentMethodMapper.toPaymentMethod(entity);
-        });
+        Optional<PaymentMethodEntity> found = methods.findLockedByIdAndPersonId(id, owner.value());
+        if (found.isEmpty()) {
+            return Optional.empty();
+        }
+        PaymentMethodEntity entity = found.get();
+        long defaults = services.countByDefaultMethodIdAndPersonId(id, owner.value());
+        if (draft.singleUse() && !entity.isSingleUse() && defaults > 0) {
+            throw ApiException.atField(PaymentError.PAYMENT_METHOD_SINGLE_USE_DEFAULT, "/singleUse");
+        }
+        entity.apply(draft);
+        methods.flush();
+        return Optional.of(PaymentMethodMapper.toPaymentMethod(entity, defaults));
     }
 
-    /** Removes the method physically; returns whether the person had it. */
+    /**
+     * Removes the method; returns whether the person had it. A method that is the default of a
+     * service is retired instead, so the service keeps showing it while it leaves every choice.
+     */
     @Transactional
     public boolean delete(PersonId owner, UUID id) {
-        Optional<PaymentMethodEntity> found = methods.findByIdAndPersonId(id, owner.value());
-        found.ifPresent(methods::delete);
-        return found.isPresent();
+        Optional<PaymentMethodEntity> found = methods.findLockedByIdAndPersonId(id, owner.value());
+        if (found.isEmpty()) {
+            return false;
+        }
+        PaymentMethodEntity entity = found.get();
+        if (services.existsByDefaultMethodIdAndPersonId(id, owner.value())) {
+            entity.retire();
+            methods.flush();
+        } else {
+            methods.delete(entity);
+        }
+        return true;
     }
 
     @Transactional(readOnly = true)
     public Optional<PaymentMethod> find(PersonId owner, UUID id) {
-        return methods.findByIdAndPersonId(id, owner.value()).map(PaymentMethodMapper::toPaymentMethod);
+        return methods.findByIdAndPersonId(id, owner.value())
+                .map(entity -> PaymentMethodMapper.toPaymentMethod(
+                        entity, services.countByDefaultMethodIdAndPersonId(id, owner.value())));
     }
 
+    /** One page of methods; the number of services that default to each comes with one extra query. */
     @Transactional(readOnly = true)
     public Page<PaymentMethod> page(PersonId owner, boolean retired, PageQuery query) {
-        Pageable pageable = pageableOf(query);
-        return methods.findAllByPersonIdAndRetired(owner.value(), retired, pageable)
-                .map(PaymentMethodMapper::toPaymentMethod);
+        Pageable pageable = PaymentSorting.pageable(query, SORTABLE_FIELDS, "name");
+        Page<PaymentMethodEntity> page = methods.findAllByPersonIdAndRetired(owner.value(), retired, pageable);
+        Map<UUID, Long> defaults = defaultCounts(owner, page.getContent());
+        return page.map(
+                entity -> PaymentMethodMapper.toPaymentMethod(entity, defaults.getOrDefault(entity.getId(), 0L)));
     }
 
-    private static Pageable pageableOf(PageQuery query) {
-        Pageable pageable = query.toPageable(SORTABLE_FIELDS);
-        List<Sort.Order> orders = new ArrayList<>();
-        for (Sort.Order order : pageable.getSort()) {
-            orders.add(order.ignoreCase());
+    private Map<UUID, Long> defaultCounts(PersonId owner, List<PaymentMethodEntity> entities) {
+        if (entities.isEmpty()) {
+            return Map.of();
         }
-        orders.add(ID_ORDER);
-        Sort sort = orders.size() == 1 ? DEFAULT_SORT : Sort.by(orders);
-        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort);
+        List<UUID> ids = entities.stream().map(PaymentMethodEntity::getId).toList();
+        Map<UUID, Long> counts = new HashMap<>();
+        for (MethodDefaultCount row : services.defaultCounts(owner.value(), ids)) {
+            counts.put(row.methodId(), row.count());
+        }
+        return counts;
     }
 }

@@ -67,6 +67,12 @@ zapadły w grill-me 2026-11-30.
   `(service_id, expected_date)`). Każdy taki wyścig ma test współbieżności na PostgreSQL.
 - **Globalna kolejność blokad:** zawsze osoba → lista → zadanie/kolumna → tag; Skrzynka (brak wiersza
   listy) bierze wiersz osoby. Kolejność obowiązuje każdy kod, który bierze więcej niż jedną blokadę.
+- **Blokady płatności:** zawsze osoba → metoda płatności → usługa → wystąpienie → tag. Zapis usługi,
+  który wskazuje metodę domyślną, blokuje najpierw wiersz tej metody, potem wiersz usługi; zmiana
+  rodzaju albo usunięcie metody blokuje wiersz metody, potem wiersze usług, które mają ją za domyślną
+  (rosnąco po id). Materializacja, zmiana rytmu, zmiana i usunięcie usługi, koniec i odnowienie czytają
+  usługę ponownie pod `@Lock(PESSIMISTIC_WRITE)` (`PaymentServiceRepository.findLockedByIdAndPersonId`)
+  i dopiero wtedy decydują; wystąpienie blokuje się po usłudze, nigdy odwrotnie.
 - **Kolejność list zadań osoby:** każda zmiana katalogu list (utworzenie, usunięcie, zmiana
   kolejności, nazwa, archiwizacja) bierze `@Lock(PESSIMISTIC_WRITE)` na wierszu osoby, bo ona jest
   rodzicem katalogu. Gęstość pozycji 1..N, także z listami archiwalnymi, pilnuje transakcja z tą

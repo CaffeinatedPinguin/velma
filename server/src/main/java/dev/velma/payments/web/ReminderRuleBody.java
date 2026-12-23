@@ -1,7 +1,7 @@
 package dev.velma.payments.web;
 
 import dev.velma.payments.PaymentLimits;
-import dev.velma.payments.ReminderRule;
+import dev.velma.payments.domain.ReminderSetting;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -23,11 +23,11 @@ record ReminderRuleBody(
         @Max(PaymentLimits.REMINDER_DAYS_MAX)
         Integer days) {
 
-    static ReminderRuleBody from(ReminderRule rule) {
+    static ReminderRuleBody from(ReminderSetting rule) {
         return new ReminderRuleBody(rule.enabled(), rule.days());
     }
 
-    ReminderRule toRule() {
-        return new ReminderRule(enabled, days);
+    ReminderSetting toRule() {
+        return new ReminderSetting(enabled, days);
     }
 }

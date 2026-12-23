@@ -1,7 +1,7 @@
 package dev.velma.payments.internal;
 
 import dev.velma.payments.PaymentSettings;
-import dev.velma.payments.ReminderRule;
+import dev.velma.payments.domain.ReminderSetting;
 import dev.velma.persistence.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -65,9 +65,9 @@ class PaymentSettingsEntity extends BaseEntity {
 
     PaymentSettings toSettings() {
         return new PaymentSettings(
-                new ReminderRule(dueSoonEnabled, dueSoonDays),
-                new ReminderRule(missingInvoiceEnabled, missingInvoiceDays),
-                new ReminderRule(serviceEndEnabled, serviceEndDays),
-                new ReminderRule(cardExpiryEnabled, cardExpiryDays));
+                new ReminderSetting(dueSoonEnabled, dueSoonDays),
+                new ReminderSetting(missingInvoiceEnabled, missingInvoiceDays),
+                new ReminderSetting(serviceEndEnabled, serviceEndDays),
+                new ReminderSetting(cardExpiryEnabled, cardExpiryDays));
     }
 }

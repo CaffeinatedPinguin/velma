@@ -14,11 +14,25 @@ final class PaymentPaths {
 
     static final String SETTINGS = ApiPaths.PREFIX + "/payments/settings";
 
+    static final String SERVICES = ApiPaths.PREFIX + "/payments/services";
+
+    static final String SERVICE = SERVICES + "/{id}";
+
+    static final String SERVICE_SCHEDULE_CHANGE = SERVICE + "/schedule-change";
+
+    static final String SERVICE_RENEWAL = SERVICE + "/renewal";
+
+    static final String SERVICE_OCCURRENCES = SERVICE + "/occurrences";
+
     static final String JSON = MediaType.APPLICATION_JSON_VALUE;
 
     private PaymentPaths() {}
 
     static URI locationOf(UUID id) {
         return URI.create(METHODS + "/" + id);
+    }
+
+    static URI serviceLocationOf(UUID id) {
+        return URI.create(SERVICES + "/" + id);
     }
 }

@@ -376,6 +376,16 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - Tryb rozliczenia: `MANUAL` albo `AUTO` (velma sama oznacza zapłatę w dniu terminu). To coś innego
   niż automatyczne odnowienie u dostawcy, które jest tylko informacją.
 - Dane dostawcy i przelewu (adres strony tylko `http`/`https`, numer konta, tytuł przelewu).
+- Metoda domyślna: własna, niewycofana i nie karta jednorazowa (400). Metoda, która jest domyślna
+  na usłudze, nie zamieni się w kartę jednorazową (400), a jej skasowanie ją wycofuje; usługa dalej
+  ją pokazuje. Lista metod podaje, w ilu usługach metoda jest domyślna.
+- Rytm zmienia tylko zmiana rytmu; edycja usługi (tytuł, tagi, metoda, kwota, dostawca,
+  przypomnienia, data końca) go nie rusza. Kotwicą nowego rytmu jest data jego początku.
+- Następny termin w liście i w szczegółach to pierwszy okres od dziś, liczony z rytmu bez zapisu;
+  wariant `UNTIL_INVOICE` i usługa po końcu nie mają terminu.
+- Limit okresów: rytm, który od początku do ostatniego osiągniętego okresu dałby więcej okresów niż
+  `velma.payments.max-generated-periods` (domyślnie 1000), jest odrzucany (400) przy tworzeniu usługi,
+  zmianie rytmu i odnowieniu, żeby literówka w roku kotwicy nie wygenerowała setek tysięcy wierszy.
 
 ### Materializacja wystąpień
 
@@ -395,9 +405,14 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 
 ### Koniec i odnowienie
 
-- Data końca ucina generowanie. Anulowanie odnowienia wymaga daty końca dostępu.
+- Data końca ucina generowanie. Anulowanie odnowienia u dostawcy (pole „odnawia się u dostawcy”
+  ustawione na nie) wymaga daty końca dostępu (400).
 - Odnowienie tworzy nową usługę; stara kończy się w dniu kotwicy nowej. Drugie odnowienie tej
   samej usługi = 409. Usługi, która ma nowsze odnowienie, nie można skasować (409).
+- Okres przypadający dokładnie w dniu kotwicy nowej usługi należy tylko do nowej; stara go nie
+  generuje, także przy uzupełnianiu historii, a już wygenerowane i nietknięte wystąpienia starej
+  usługi z tego dnia i późniejsze są usuwane. Rozliczone wystąpienie od tego dnia blokuje odnowienie
+  (409). Data końca odnowionej usługi jest początkiem odnowienia i nie zmienia się (409).
 
 ### Wystąpienia
 

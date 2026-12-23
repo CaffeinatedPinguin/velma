@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="payment-service" author="velma">
+    <!-- The owner-scoped key lets a service point at a method of the same person (ADR 0003). -->
+    <addUniqueConstraint tableName="payment_method"
+                         columnNames="person_id, id"
+                         constraintName="payment_method_person_id_id_uk"/>
+
+    <createTable tableName="payment_service">
+      <!-- postgres-only: identifiers use the native PostgreSQL UUID type. -->
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="payment_service_pk" nullable="false"/>
+      </column>
+      <!-- postgres-only: the owner and the method and renewal references use the native PostgreSQL UUID type. -->
+      <column name="person_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="type" type="VARCHAR(20)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="title" type="VARCHAR(255)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="description" type="VARCHAR(2000)"/>
+      <!-- The default method; a retired method stays referenced, a deleted one is never a default. -->
+      <column name="default_method_id" type="uuid"/>
+      <!-- An empty amount is unknown, never zero. -->
+      <column name="default_amount" type="DECIMAL(12,2)"/>
+      <column name="currency" type="VARCHAR(3)"/>
+      <column name="settle_mode" type="VARCHAR(20)">
+        <constraints nullable="false"/>
+      </column>
+      <!-- Informational: the provider renews the service by itself. -->
+      <column name="auto_renew" type="BOOLEAN" defaultValueBoolean="true">
+        <constraints nullable="false"/>
+      </column>
+      <!-- The rhythm: period k is anchor_date + k * interval_count units; a schedule change replaces all four. -->
+      <column name="anchor_date" type="DATE">
+        <constraints nullable="false"/>
+      </column>
+      <column name="schedule_unit" type="VARCHAR(20)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="interval_count" type="INTEGER">
+        <constraints nullable="false"/>
+      </column>
+      <column name="variant" type="VARCHAR(20)">
+        <constraints nullable="false"/>
+      </column>
+      <!-- The last day periods are generated for (inclusive); the service stays active through it. -->
+      <column name="end_date" type="DATE"/>
+      <!-- The service this one renews; a service is renewed at most once. -->
+      <column name="renewed_from_id" type="uuid"/>
+      <column name="provider_url" type="VARCHAR(2048)"/>
+      <column name="provider_login" type="VARCHAR(255)"/>
+      <column name="customer_number" type="VARCHAR(120)"/>
+      <column name="provider_phone" type="VARCHAR(50)"/>
+      <column name="recipient" type="VARCHAR(255)"/>
+      <column name="account_number" type="VARCHAR(64)"/>
+      <column name="transfer_title" type="VARCHAR(255)"/>
+      <column name="due_soon_mode" type="VARCHAR(20)" defaultValue="INHERIT">
+        <constraints nullable="false"/>
+      </column>
+      <column name="due_soon_days" type="INTEGER"/>
+      <column name="missing_invoice_mode" type="VARCHAR(20)" defaultValue="INHERIT">
+        <constraints nullable="false"/>
+      </column>
+      <column name="missing_invoice_days" type="INTEGER"/>
+      <column name="service_end_mode" type="VARCHAR(20)" defaultValue="INHERIT">
+        <constraints nullable="false"/>
+      </column>
+      <column name="service_end_days" type="INTEGER"/>
+      <!-- postgres-only: the audit timestamps use the native PostgreSQL TIMESTAMPTZ type. -->
+      <column name="created_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+      <column name="updated_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+
+    <addUniqueConstraint tableName="payment_service"
+                         columnNames="person_id, id"
+                         constraintName="payment_service_person_id_id_uk"/>
+
+    <!-- A service is renewed at most once, so a second renewal cannot slip past the row lock. -->
+    <addUniqueConstraint tableName="payment_service"
+                         columnNames="renewed_from_id"
+                         constraintName="payment_service_renewed_from_uk"/>
+
+    <!-- The list of a person filters and sorts by the person first. -->
+    <createIndex tableName="payment_service" indexName="payment_service_person_idx">
+      <column name="person_id"/>
+    </createIndex>
+
+    <createIndex tableName="payment_service" indexName="payment_service_default_method_idx">
+      <column name="default_method_id"/>
+    </createIndex>
+
+    <!-- The default method and the renewed service must belong to the same person (ADR 0003). -->
+    <addForeignKeyConstraint baseTableName="payment_service"
+                             baseColumnNames="person_id, default_method_id"
+                             referencedTableName="payment_method"
+                             referencedColumnNames="person_id, id"
+                             constraintName="payment_service_method_fk"
+                             onDelete="RESTRICT"/>
+
+    <addForeignKeyConstraint baseTableName="payment_service"
+                             baseColumnNames="person_id, renewed_from_id"
+                             referencedTableName="payment_service"
+                             referencedColumnNames="person_id, id"
+                             constraintName="payment_service_renewed_from_fk"
+                             onDelete="RESTRICT"/>
+
+    <sql>
+      ALTER TABLE payment_service ADD CONSTRAINT payment_service_rhythm_ck CHECK (
+        interval_count &gt;= 1 AND anchor_date IS NOT NULL
+        AND (end_date IS NULL OR end_date &gt;= anchor_date))
+    </sql>
+
+    <sql>
+      ALTER TABLE payment_service ADD CONSTRAINT payment_service_amount_ck CHECK (
+        default_amount IS NULL OR (default_amount &gt;= 0 AND currency IS NOT NULL))
+    </sql>
+
+    <sql>
+      ALTER TABLE payment_service ADD CONSTRAINT payment_service_currency_ck CHECK (
+        currency IS NULL OR (LENGTH(currency) = 3 AND currency = UPPER(currency)))
+    </sql>
+
+    <!-- Cancelling the renewal at the provider needs the date the access ends. -->
+    <sql>
+      ALTER TABLE payment_service ADD CONSTRAINT payment_service_cancel_ck CHECK (
+        auto_renew OR end_date IS NOT NULL)
+    </sql>
+
+    <!-- Only CUSTOM carries days, and they stay within 0-365; INHERIT and OFF keep none. -->
+    <sql>
+      ALTER TABLE payment_service ADD CONSTRAINT payment_service_reminder_ck CHECK (
+        ((due_soon_mode = 'CUSTOM' AND due_soon_days BETWEEN 0 AND 365)
+          OR (due_soon_mode &lt;&gt; 'CUSTOM' AND due_soon_days IS NULL))
+        AND ((missing_invoice_mode = 'CUSTOM' AND missing_invoice_days BETWEEN 0 AND 365)
+          OR (missing_invoice_mode &lt;&gt; 'CUSTOM' AND missing_invoice_days IS NULL))
+        AND ((service_end_mode = 'CUSTOM' AND service_end_days BETWEEN 0 AND 365)
+          OR (service_end_mode &lt;&gt; 'CUSTOM' AND service_end_days IS NULL)))
+    </sql>
+
+    <createTable tableName="payment_service_tag">
+      <!-- postgres-only: identifiers and the service and tag references use the native PostgreSQL UUID type. -->
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="payment_service_tag_pk" nullable="false"/>
+      </column>
+      <column name="person_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="service_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="tag_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <!-- postgres-only: the audit timestamps use the native PostgreSQL TIMESTAMPTZ type. -->
+      <column name="created_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+      <column name="updated_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+
+    <addUniqueConstraint tableName="payment_service_tag"
+                         columnNames="service_id, tag_id"
+                         constraintName="payment_service_tag_service_tag_uk"/>
+
+    <!-- The payment counter of a tag filters by person first (GET /api/v1/tags). -->
+    <createIndex tableName="payment_service_tag" indexName="payment_service_tag_person_tag_idx">
+      <column name="person_id"/>
+      <column name="tag_id"/>
+    </createIndex>
+
+    <addForeignKeyConstraint baseTableName="payment_service_tag"
+                             baseColumnNames="person_id, service_id"
+                             referencedTableName="payment_service"
+                             referencedColumnNames="person_id, id"
+                             constraintName="payment_service_tag_service_fk"
+                             onDelete="CASCADE"/>
+
+    <addForeignKeyConstraint baseTableName="payment_service_tag"
+                             baseColumnNames="person_id, tag_id"
+                             referencedTableName="tag"
+                             referencedColumnNames="person_id, id"
+                             constraintName="payment_service_tag_tag_fk"
+                             onDelete="CASCADE"/>
+  </changeSet>
+</databaseChangeLog>

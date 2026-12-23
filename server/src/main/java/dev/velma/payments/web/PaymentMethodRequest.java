@@ -4,8 +4,8 @@ import dev.velma.payments.PaymentError;
 import dev.velma.payments.PaymentLimits;
 import dev.velma.payments.PaymentMethodDraft;
 import dev.velma.payments.PaymentMethodType;
-import dev.velma.payments.ReminderMode;
-import dev.velma.payments.ReminderOverride;
+import dev.velma.payments.domain.ReminderMode;
+import dev.velma.payments.domain.ReminderOverride;
 import dev.velma.web.ApiException;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
@@ -107,6 +107,9 @@ record PaymentMethodRequest(
             return null;
         }
         ReminderMode mode = expiryReminderMode == null ? ReminderMode.INHERIT : expiryReminderMode;
+        if (mode == ReminderMode.CUSTOM && expiryReminderDays == null) {
+            throw ApiException.atField(PaymentError.PAYMENT_REMINDER_OVERRIDE_INVALID, "/expiryReminderDays");
+        }
         return new ReminderOverride(mode, expiryReminderDays);
     }
 }

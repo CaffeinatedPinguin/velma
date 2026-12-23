@@ -3,8 +3,8 @@ package dev.velma.payments.web;
 import dev.velma.payments.PaymentLimits;
 import dev.velma.payments.PaymentMethod;
 import dev.velma.payments.PaymentMethodType;
-import dev.velma.payments.ReminderMode;
-import dev.velma.payments.ReminderOverride;
+import dev.velma.payments.domain.ReminderMode;
+import dev.velma.payments.domain.ReminderOverride;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -61,7 +61,12 @@ record PaymentMethodResponse(
         ReminderMode expiryReminderMode,
 
         @Schema(description = "The days before the expiry; set only for the CUSTOM mode") @Nullable
-        Integer expiryReminderDays) {
+        Integer expiryReminderDays,
+
+        @Schema(
+                description = "In how many services the method is the default",
+                requiredMode = Schema.RequiredMode.REQUIRED)
+        int defaultServiceCount) {
 
     static PaymentMethodResponse from(PaymentMethod method) {
         YearMonth expiry = method.expiry();
@@ -79,6 +84,7 @@ record PaymentMethodResponse(
                 method.bankName(),
                 method.paypalEmail(),
                 reminder == null ? null : reminder.mode(),
-                reminder == null ? null : reminder.days());
+                reminder == null ? null : reminder.days(),
+                method.defaultServiceCount());
     }
 }

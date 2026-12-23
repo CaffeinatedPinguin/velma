@@ -4,8 +4,8 @@ import dev.velma.identity.PersonId;
 import dev.velma.payments.PaymentLimits;
 import dev.velma.payments.PaymentMethodDraft;
 import dev.velma.payments.PaymentMethodType;
-import dev.velma.payments.ReminderMode;
-import dev.velma.payments.ReminderOverride;
+import dev.velma.payments.domain.ReminderMode;
+import dev.velma.payments.domain.ReminderOverride;
 import dev.velma.persistence.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -72,6 +72,11 @@ class PaymentMethodEntity extends BaseEntity {
         this.type = draft.type();
         this.name = draft.name();
         apply(draft);
+    }
+
+    /** Takes the method out of every choice; the services and the history that use it keep it. */
+    void retire() {
+        this.retired = true;
     }
 
     /** Stores every field of the draft; fields that do not suit the kind are empty by then. */
