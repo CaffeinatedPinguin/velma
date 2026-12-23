@@ -29,6 +29,7 @@ import {
 } from './columns'
 import { methodLabel } from '../format/methodLabel'
 import { shortDate } from '../services/format'
+import type { Notice } from '../occurrences/useOccurrenceActions'
 import { RowMenu } from './RowMenu'
 import { GroupKind, groupSums } from './groups'
 import type { RowGroup } from './groups'
@@ -85,6 +86,7 @@ interface RowProps {
   readonly selected: boolean
   readonly onOpen: (row: PaymentMonthRowBody) => void
   readonly onFill: (row: PaymentMonthRowBody) => void
+  readonly onNotice: (notice: Notice | null) => void
 }
 
 function Carried({ row }: { readonly row: PaymentMonthRowBody }): ReactElement | null {
@@ -174,7 +176,7 @@ function AmountCell({ row, onFill }: Pick<RowProps, 'row' | 'onFill'>): ReactEle
   )
 }
 
-function PaymentRow({ row, today, selected, onOpen, onFill }: RowProps): ReactElement {
+function PaymentRow({ row, today, selected, onOpen, onFill, onNotice }: RowProps): ReactElement {
   const { t, i18n } = useTranslation()
   const texts = textsOf(t, i18n.language, today, row)
   const late = row.bucket === OccurrenceBucket.OVERDUE
@@ -194,7 +196,7 @@ function PaymentRow({ row, today, selected, onOpen, onFill }: RowProps): ReactEl
         <AmountCell row={row} onFill={onFill} />
       </DataCell>
       <DataCell column={KEY_MENU}>
-        <RowMenu row={row} />
+        <RowMenu row={row} onNotice={onNotice} />
       </DataCell>
     </DataRow>
   )
@@ -238,6 +240,7 @@ interface TableProps {
   readonly openId: string | null
   readonly onOpen: (row: PaymentMonthRowBody) => void
   readonly onFill: (row: PaymentMonthRowBody) => void
+  readonly onNotice: (notice: Notice | null) => void
 }
 
 /** One table: a header per due date, the overdue under "Po terminie", the invoice group apart. */
@@ -247,6 +250,7 @@ export function DashboardTable({
   openId,
   onOpen,
   onFill,
+  onNotice,
 }: TableProps): ReactElement {
   const { t, i18n } = useTranslation()
   const texts = { language: i18n.language, today }
@@ -267,6 +271,7 @@ export function DashboardTable({
             selected={row.id === openId}
             onOpen={onOpen}
             onFill={onFill}
+            onNotice={onNotice}
           />
         )),
       ])}

@@ -1,5 +1,9 @@
+import { Alert } from '@mantine/core'
 import type { ReactElement } from 'react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { PaymentMonthResponse } from '../../../shared/api/generated/types'
+import { Notice } from '../occurrences/useOccurrenceActions'
 import { hasPaymentFilters } from '../components/paymentFilters'
 import { DashboardHistory } from './DashboardHistory'
 import { DashboardPlanned } from './DashboardPlanned'
@@ -18,7 +22,29 @@ interface BodyProps {
   readonly nav: MonthNavigation
 }
 
+function ActionNotice({ notice }: { readonly notice: Notice | null }): ReactElement | null {
+  const { t } = useTranslation()
+  if (notice === null || notice === Notice.NONE) {
+    return null
+  }
+  const settled = notice === Notice.ALREADY_SETTLED
+  return (
+    <Alert
+      color={settled ? 'blue' : 'red'}
+      role={settled ? 'status' : 'alert'}
+      title={settled ? t('payments.occurrences.notice.alreadySettledTitle') : undefined}
+    >
+      {t(
+        settled
+          ? 'payments.occurrences.notice.alreadySettledText'
+          : 'payments.occurrences.notice.actionFailed',
+      )}
+    </Alert>
+  )
+}
+
 function Rows({ data, view, today, nav }: BodyProps): ReactElement {
+  const [notice, setNotice] = useState<Notice | null>(null)
   const groups = groupRows(data.rows, view.scope === MonthScope.ALL)
   if (groups.length === 0 && data.projections.length === 0) {
     return data.rows.length > 0 ? (
@@ -29,6 +55,7 @@ function Rows({ data, view, today, nav }: BodyProps): ReactElement {
   }
   return (
     <>
+      <ActionNotice notice={notice} />
       {groups.length === 0 ? null : (
         <DashboardTable
           groups={groups}
@@ -37,6 +64,7 @@ function Rows({ data, view, today, nav }: BodyProps): ReactElement {
           onOpen={(row) => {
             nav.openRow(row.id, false)
           }}
+          onNotice={setNotice}
           onFill={(row) => {
             nav.openRow(row.id, true)
           }}

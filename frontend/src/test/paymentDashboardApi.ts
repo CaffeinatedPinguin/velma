@@ -97,6 +97,8 @@ interface ServerOptions {
   readonly month?: Answer<PaymentMonthResponse>
   readonly statistics?: Answer<PaymentStatisticsResponse>
   readonly language?: MeResponse['language']
+  /** Fixed answers by `METHOD url`, before the in-memory server. */
+  readonly overrides?: Readonly<Record<string, ApiReply>>
 }
 
 function answer<Data>(
@@ -113,6 +115,10 @@ function answer<Data>(
 export function dashboardServer(options: ServerOptions): ApiResponder {
   const base = occurrenceServer({ occurrence: occurrence(), language: options.language ?? 'PL' })
   return (request) => {
+    const fixed = options.overrides?.[`${request.method} ${request.url}`]
+    if (fixed !== undefined) {
+      return fixed
+    }
     if (request.method === 'GET' && request.url === DASHBOARD_PATH) {
       return answer(options.month, month(), request)
     }
