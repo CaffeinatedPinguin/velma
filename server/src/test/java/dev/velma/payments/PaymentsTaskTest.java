@@ -26,6 +26,12 @@ class PaymentsTaskTest extends SecurityIntegrationTest {
 
     private static final ReminderSetting OFF = new ReminderSetting(false, 3);
 
+    /** One delivery run is bounded, so rows other tests left behind could keep it from the row of this test. */
+    @BeforeEach
+    void removeDeliveriesOfOtherTests() {
+        jdbc().sql("delete from notification_delivery").update();
+    }
+
     @BeforeEach
     void pinTheClock() {
         bean(TestClock.class).pinAt(Instant.parse("2026-03-10T08:00:00Z"));
