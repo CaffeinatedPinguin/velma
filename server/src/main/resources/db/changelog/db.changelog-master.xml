@@ -46,4 +46,5 @@
   <include file="db/changelog/changes/0035-payment-method-settings.xml"/>
   <include file="db/changelog/changes/0036-payment-service.xml"/>
   <include file="db/changelog/changes/0037-payment-occurrence.xml"/>
+  <include file="db/changelog/changes/0038-payment-method-spent.xml"/>
 </databaseChangeLog>

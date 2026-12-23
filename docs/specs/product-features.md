@@ -345,12 +345,20 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 
 - Rodzaje `CARD`, `BANK_ACCOUNT`, `PAYPAL`, `CASH`, `OTHER`. Nazwa 1–120 znaków; dla karty cztery
   ostatnie cyfry (dokładnie cztery cyfry) i data ważności; dla PayPala e-mail; dla konta nazwa banku.
-- Metoda użyta w historii rozliczeń nie pozwala zmienić czterech cyfr ani daty ważności (409).
-- Skasowanie metody użytej w historii albo ustawionej jako domyślna na usłudze oznacza wycofanie
-  (znika z wyboru, historia zostaje).
+- Metoda użyta w jakimkolwiek rozliczeniu (`PAID_MANUAL`, `AUTO_SETTLED`) nie pozwala zmienić ani
+  wyczyścić czterech cyfr i daty ważności, a także rodzaju (zmiana rodzaju je czyści) i flagi karty
+  jednorazowej (409 `PAYMENT_METHOD_IN_USE`); nazwa zostaje edytowalna. Odpowiedź metody mówi o tym
+  z góry polem `identityLocked`, a dla wycofanej karty jednorazowej podaje moment użycia (`usedAt`).
+  Po wznowieniu płatności historia znika i blokada razem z nią.
+- Skasowanie metody użytej w historii, wybranej na jakiejkolwiek płatności albo ustawionej jako
+  domyślna na usłudze oznacza wycofanie (znika z wyboru, historia zostaje); inaczej metoda jest
+  usuwana.
 - **Karta jednorazowa:** po pierwszym rozliczeniu nią sama trafia do wycofanych; nie może być
   metodą domyślną usługi; bez ostrzeżeń i przypomnień o wygaśnięciu; wznowienie płatności przywraca
-  ją do wyboru.
+  ją do wyboru. Wznowienie przywraca tylko kartę, którą wycofało jej użycie; kartę wycofaną albo
+  skasowaną przez osobę przywraca dopiero osoba (rozróżnia je kolumna `retired_by_use`). Druga płatność
+  rozliczana kartą już zużytą = 409 `PAYMENT_METHOD_SINGLE_USE_SPENT`, także w wyścigu dwóch
+  wystąpień (blokada wiersza metody przed wystąpieniem).
 - Lista metod ostrzega o ważności karty niezależnie od przypomnień: czerwona kreska, gdy karta
   wygasła albo wygasa w ciągu miesiąca, pomarańczowa w ciągu 3 miesięcy.
 
@@ -429,15 +437,37 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - **Rozliczenie ręczne:** `PAID_MANUAL` z kwotą (≥ 0) i walutą (z wystąpienia albo usługi, inaczej
   wymagana) albo `SKIPPED`. Ręczne rozliczenie wystąpienia już rozliczonego (`PAID_MANUAL`,
   `AUTO_SETTLED` albo `SKIPPED`) = 409 `OCCURRENCE_ALREADY_SETTLED`; najpierw trzeba je wznowić.
-- **Auto-rozliczenie:** tylko zadanie w tle, tylko `EXPECTED` z terminem ≤ dziś w usługach `AUTO`.
-  Wyścig z ręcznym rozliczeniem zamyka blokada wiersza; wygrywa pierwszy zapis.
+  Data zapłaty domyślnie „teraz”. Metoda: podana w żądaniu (własna, niewycofana: 400), inaczej wybrana
+  na wystąpieniu, inaczej domyślna usługi; przy `SKIPPED` żadna. Karta jednorazowa wycofuje się w tej
+  samej transakcji.
+- **Auto-rozliczenie:** tylko operacja modułu (`OccurrenceService.autoSettle`, wołana przed odczytem
+  dashboardu i przez zadanie w tle, nigdy przez API), tylko `EXPECTED` z terminem ≤ dziś w usługach
+  `AUTO`. Wyścig z ręcznym rozliczeniem zamyka blokada wiersza; wygrywa pierwszy zapis, a po blokadzie
+  sprawdzane są ponownie stan, termin i tryb rozliczenia (korekta terminu na jutro, zatwierdzona
+  wcześniej, zostawia `EXPECTED`). Przebieg dotyczy jednej osoby, jest bezpieczny na kilku instancjach
+  (każdy wiersz we własnej transakcji) i ograniczony paczką `velma.payments.auto-settle-batch-size`
+  (domyślnie 200; reszta czeka na kolejny przebieg). Kwota zostaje, jaka była, także nieznana. Data
+  zapłaty to początek dnia terminu w strefie osoby; metoda to wybrana na wystąpieniu, a bez niej domyślna
+  usługi (wycofana metoda zostaje poprawną historią; zużyta karta jednorazowa jest pomijana, a
+  rozliczenie zostaje bez metody).
 - **Wznowienie:** z `PAID_MANUAL`, `AUTO_SETTLED` albo `SKIPPED` wraca do `EXPECTED` (gdy ma termin)
   albo `AWAITING_INVOICE` (bez terminu).
-- **Korekta:** zmiana kwoty, terminu i notatki. Ustawienie terminu przenosi `AWAITING_INVOICE` →
-  `EXPECTED`, usunięcie terminu odwrotnie. Termin wystąpienia nigdy nie zmienia rytmu usługi.
+- **Korekta:** zmiana kwoty, waluty, terminu i notatki (`PUT`, wszystkie pola zastępowane). Ustawienie
+  terminu przenosi `AWAITING_INVOICE` → `EXPECTED`, usunięcie terminu odwrotnie. Termin wystąpienia nigdy
+  nie zmienia rytmu usługi ani okresu wystąpienia. Te same pola poprawia się także na wystąpieniu
+  rozliczonym (`PAID_MANUAL`, `AUTO_SETTLED`, `SKIPPED`; makieta pokazuje „Edytuj” także na nich), z dwoma
+  ograniczeniami: zapłacone ręcznie zachowuje kwotę (400), a rozliczone zachowuje stan niezależnie od
+  terminu. Tytułu, stanu, daty zapłaty i metody korekta nie zmienia.
 - **Jednorazowe:** bez usługi; tytuł, kwota, waluta, termin (opcjonalny), metoda, notatka, tagi.
   **Dodatkowe:** w ramach usługi, poza rytmem; te same pola bez tagów (dziedziczy tagi usługi).
-  Wybrana metoda jest zapisywana od razu i podpowiadana przy rozliczeniu.
+  Wybrana metoda jest zapisywana od razu (musi być własna i niewycofana) i podpowiadana przy
+  rozliczeniu przed metodą usługi. Usunąć można tylko jednorazowe (409 `OCCURRENCE_NOT_ONE_OFF`
+  dla pozostałych).
+- **Szczegóły** (`GET /api/v1/payments/occurrences/{id}`) niosą wszystko, co pokazują makiety szczegółów
+  i rozliczania: usługę, dane dostawcy i przelewu, metodę podpowiadaną, wybraną i użytą, kubełek,
+  przeterminowanie, miesiąc dashboardu i tagi (własne jednorazowej, inaczej usługi). Każdy zapis
+  wystąpienia odpowiada tym samym ciałem. Licznik użyć tagu liczy tagi usług i płatności jednorazowych
+  jednym zapytaniem.
 
 ### Dashboard
 
