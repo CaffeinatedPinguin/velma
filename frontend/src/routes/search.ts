@@ -82,30 +82,6 @@ export const searchPageSearchSchema = z
 // list of texts is dropped; the screen reads the status and the modes itself.
 const textList = z.array(z.string()).optional().catch(undefined)
 
-export const servicesSearchSchema = z
-  .object({
-    state: z.string().optional().catch(undefined),
-    tags: textList,
-    methods: textList,
-    settle: textList,
-  })
-  .transform((search) => ({
-    ...(search.state === undefined ? {} : { state: search.state }),
-    ...(search.tags === undefined || search.tags.length === 0 ? {} : { tags: search.tags }),
-    ...(search.methods === undefined || search.methods.length === 0
-      ? {}
-      : { methods: search.methods }),
-    ...(search.settle === undefined || search.settle.length === 0 ? {} : { settle: search.settle }),
-  }))
-
-const YEAR_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
-const yearMonth = z.string().regex(YEAR_MONTH).optional().catch(undefined)
-
-// The tag, method and settle filters of the payment screens. The router merges the
-// validated search over the raw one, so a value that is dropped is returned as an
-// explicit `undefined`: leaving the key out would let the raw text come back.
-const paymentFilterShape = { tags: textList, methods: textList, settle: textList }
-
 // At run time the key holds `undefined`; the type calls it optional, so a link may leave it out.
 const DROPPED = undefined as never
 
@@ -138,6 +114,37 @@ function paymentFilterSearch(search: {
     settle: listOf(search.settle),
   }
 }
+
+const SERVICE_STATES: ReadonlySet<string> = new Set(['ENDED', 'ALL'])
+
+interface ServicesSearchValue {
+  state?: string
+  tags?: string[]
+  methods?: string[]
+  settle?: string[]
+}
+
+// An unknown status is dropped (the list then shows the active services) and the
+// router must not carry the raw text on, so a dropped key stays as `undefined`.
+export const servicesSearchSchema = z
+  .object({
+    state: z.string().optional().catch(undefined),
+    tags: textList,
+    methods: textList,
+    settle: textList,
+  })
+  .transform((search): ServicesSearchValue => ({
+    state: search.state !== undefined && SERVICE_STATES.has(search.state) ? search.state : DROPPED,
+    ...paymentFilterSearch(search),
+  }))
+
+const YEAR_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
+const yearMonth = z.string().regex(YEAR_MONTH).optional().catch(undefined)
+
+// The tag, method and settle filters of the payment screens. The router merges the
+// validated search over the raw one, so a value that is dropped is returned as an
+// explicit `undefined`: leaving the key out would let the raw text come back.
+const paymentFilterShape = { tags: textList, methods: textList, settle: textList }
 
 // The payments month keeps its month, scope, filters and the open payment in the
 // address, so a reload, Back and a link show the same view. The month of today,

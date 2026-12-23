@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { searchScopeFromPath } from '../../features/search'
 import { DEFAULT_LANGUAGE } from '../../shared/i18n/language'
 import { mockApi, restoreApi } from '../../test/apiAdapter'
+import { DASHBOARD_PATH, dashboardServer, STATISTICS_PATH } from '../../test/paymentDashboardApi'
 import { renderApp } from '../../test/renderApp'
 import { tasksResponder } from '../../test/tasksApi'
 import { DESKTOP_WIDTH, PHONE_WIDTH, viewport } from '../../test/viewport'
@@ -11,7 +12,14 @@ import i18n from '../i18n'
 beforeEach(async () => {
   await i18n.changeLanguage(DEFAULT_LANGUAGE)
   viewport(DESKTOP_WIDTH)
-  mockApi(tasksResponder())
+  // The payments screens ask for their month and statistics; the rest is the tasks server.
+  const tasks = tasksResponder()
+  const payments = dashboardServer({})
+  mockApi((request) =>
+    request.url === DASHBOARD_PATH || request.url === STATISTICS_PATH
+      ? payments(request)
+      : tasks(request),
+  )
 })
 
 afterEach(() => {

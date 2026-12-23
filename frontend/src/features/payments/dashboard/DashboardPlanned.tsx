@@ -14,7 +14,15 @@ import {
 import { MoneyText } from '../components/MoneyText'
 import { MoneyTotals } from '../components/MoneyTotals'
 import { formatDayCount } from '../format/days'
-import { columnsOf, KEY_AMOUNT, KEY_LEFT, KEY_METHOD, KEY_NAME, KEY_WHEN } from './columns'
+import {
+  columnsOf,
+  KEY_AMOUNT,
+  KEY_LEFT,
+  KEY_MENU,
+  KEY_METHOD,
+  KEY_NAME,
+  KEY_WHEN,
+} from './columns'
 import { methodLabel } from '../format/methodLabel'
 import { shortDate } from '../services/format'
 import { groupSums } from './groups'
@@ -107,6 +115,7 @@ function PlannedRow({ item }: { readonly item: PaymentMonthProjectionBody }): Re
       <DataCell column={KEY_AMOUNT}>
         <MoneyText amount={item.amount ?? null} currency={item.currency ?? null} />
       </DataCell>
+      <DataCell column={KEY_MENU} />
     </DataRow>
   )
 }

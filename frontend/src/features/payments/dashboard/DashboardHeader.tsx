@@ -31,7 +31,7 @@ function SettleButton({
       variant="default"
       onClick={() => {
         // The settle session reads the same month and filters from its address.
-        void navigate({ to: PaymentsRoutePath.SETTLE, search: carriedSearch(view, today) as never })
+        void navigate({ to: PaymentsRoutePath.SETTLE, search: carriedSearch(view, today) })
       }}
     >
       {t('payments.dashboard.settle', { count: queue })}

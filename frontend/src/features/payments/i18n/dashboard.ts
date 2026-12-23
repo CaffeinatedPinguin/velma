@@ -48,12 +48,14 @@ export const dashboardTexts = {
       when: 'Termin',
       method: 'Metoda',
       amount: 'Kwota',
+      actions: 'Akcje',
     },
     row: {
       undated: 'bez terminu',
       carried: 'z miesiąca {{month}}',
       auto: 'auto',
       fill: 'Uzupełnij',
+      actions: 'Akcje',
       fillFor: 'Uzupełnij: {{title}}',
     },
     group: {
@@ -136,12 +138,14 @@ export const dashboardTexts = {
       when: 'Date',
       method: 'Method',
       amount: 'Amount',
+      actions: 'Actions',
     },
     row: {
       undated: 'no date',
       carried: 'from {{month}}',
       auto: 'auto',
       fill: 'Fill in',
+      actions: 'Actions',
       fillFor: 'Fill in: {{title}}',
     },
     group: {

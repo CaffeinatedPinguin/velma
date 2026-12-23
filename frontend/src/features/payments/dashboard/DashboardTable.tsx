@@ -18,9 +18,18 @@ import { MoneyText } from '../components/MoneyText'
 import { MoneyTotals } from '../components/MoneyTotals'
 import { formatDayCount } from '../format/days'
 import { monthTitle } from '../format/months'
-import { columnsOf, KEY_AMOUNT, KEY_LEFT, KEY_METHOD, KEY_NAME, KEY_WHEN } from './columns'
+import {
+  columnsOf,
+  KEY_AMOUNT,
+  KEY_LEFT,
+  KEY_MENU,
+  KEY_METHOD,
+  KEY_NAME,
+  KEY_WHEN,
+} from './columns'
 import { methodLabel } from '../format/methodLabel'
 import { shortDate } from '../services/format'
+import { RowMenu } from './RowMenu'
 import { GroupKind, groupSums } from './groups'
 import type { RowGroup } from './groups'
 import styles from './dashboard.module.css'
@@ -183,6 +192,9 @@ function PaymentRow({ row, today, selected, onOpen, onFill }: RowProps): ReactEl
       </DataCell>
       <DataCell column={KEY_AMOUNT}>
         <AmountCell row={row} onFill={onFill} />
+      </DataCell>
+      <DataCell column={KEY_MENU}>
+        <RowMenu row={row} />
       </DataCell>
     </DataRow>
   )
