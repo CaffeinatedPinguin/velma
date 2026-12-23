@@ -8,6 +8,14 @@ import { isClosed, isOpen } from './state'
 import type { PaymentOccurrence } from './state'
 import { isSet } from './util'
 
+interface ReminderActions {
+  /** The date set now, if any: it decides between "set" and "change" with "cancel". */
+  readonly date: string | null | undefined
+  /** Opens the "remind me later" dialog. */
+  readonly onRemind: () => void
+  readonly onCancel: () => void
+}
+
 interface OccurrenceMenuProps {
   /** Only the state and the origin decide which items show. */
   readonly occurrence: Pick<PaymentOccurrence, 'status' | 'origin'>
@@ -17,28 +25,17 @@ interface OccurrenceMenuProps {
   readonly onSkip: () => void
   readonly onReopen: () => void
   readonly onDelete: () => void
-  /** Opens the "remind me later" dialog: sets or changes the reminder date. */
-  readonly onRemind: () => void
-  readonly onCancelReminder: () => void
+  /** Left out where the reminder date is not known, as in the rows of a month. */
+  readonly reminder?: ReminderActions | undefined
 }
 
-interface OpenActions {
-  readonly onSkip: () => void
-  readonly onRemind: () => void
-  readonly onCancelReminder: () => void
-}
-
-/** The items of an open payment: skip and the reminder (set, change, cancel). */
-function OpenItems(props: {
-  readonly occurrence: PaymentOccurrence
-  readonly actions: OpenActions
-}): ReactElement {
+/** Set the reminder, or change and cancel the one that is set. */
+function ReminderItems({ date, onRemind, onCancel }: ReminderActions): ReactElement {
   const { t } = useTranslation()
-  const hasReminder = isSet(props.occurrence.reminderDate)
+  const hasReminder = isSet(date)
   return (
     <>
-      <Menu.Item onClick={props.actions.onSkip}>{t('payments.occurrences.actions.skip')}</Menu.Item>
-      <Menu.Item onClick={props.actions.onRemind}>
+      <Menu.Item onClick={onRemind}>
         {t(
           hasReminder
             ? 'payments.occurrences.actions.changeReminder'
@@ -46,10 +43,18 @@ function OpenItems(props: {
         )}
       </Menu.Item>
       {hasReminder ? (
-        <Menu.Item onClick={props.actions.onCancelReminder}>
-          {t('payments.occurrences.actions.cancelReminder')}
-        </Menu.Item>
+        <Menu.Item onClick={onCancel}>{t('payments.occurrences.actions.cancelReminder')}</Menu.Item>
       ) : null}
+    </>
+  )
+}
+
+function OpenItems(props: Pick<OccurrenceMenuProps, 'onSkip' | 'reminder'>): ReactElement {
+  const { t } = useTranslation()
+  return (
+    <>
+      <Menu.Item onClick={props.onSkip}>{t('payments.occurrences.actions.skip')}</Menu.Item>
+      {props.reminder === undefined ? null : <ReminderItems {...props.reminder} />}
     </>
   )
 }
@@ -62,9 +67,10 @@ export function OccurrenceMenu({
   occurrence,
   label,
   busy,
+  onSkip,
   onReopen,
   onDelete,
-  ...actions
+  reminder,
 }: OccurrenceMenuProps): ReactElement {
   const { t } = useTranslation()
   const oneOff = occurrence.origin === OccurrenceOrigin.ONE_OFF
@@ -82,7 +88,7 @@ export function OccurrenceMenu({
         </TooltipActionIcon>
       </Menu.Target>
       <Menu.Dropdown>
-        {isOpen(occurrence) ? <OpenItems occurrence={occurrence} actions={actions} /> : null}
+        {isOpen(occurrence) ? <OpenItems onSkip={onSkip} reminder={reminder} /> : null}
         {isClosed(occurrence) ? (
           <Menu.Item onClick={onReopen}>{t('payments.occurrences.actions.reopen')}</Menu.Item>
         ) : null}

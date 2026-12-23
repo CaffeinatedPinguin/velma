@@ -183,8 +183,11 @@ function HeaderActions(props: PartsProps & { readonly onEdit: () => void }): Rea
         onSkip={props.actions.skip}
         onReopen={props.actions.reopen}
         onDelete={props.dialogs.openDelete}
-        onRemind={props.dialogs.openRemind}
-        onCancelReminder={props.actions.cancelReminder}
+        reminder={{
+          date: props.occurrence.reminderDate,
+          onRemind: props.dialogs.openRemind,
+          onCancel: props.actions.cancelReminder,
+        }}
       />
     </>
   )
