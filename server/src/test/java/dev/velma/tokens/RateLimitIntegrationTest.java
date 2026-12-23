@@ -85,20 +85,19 @@ class RateLimitIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
-    void failedTokenAttemptsAreLimitedPerClientBeforeDatabaseLookup() throws Exception {
+    void differentUnknownTokensAreLimitedPerClientBeforeDatabaseLookup() throws Exception {
         // given
         String clientAddress = "203.0.113.10";
-        String unknownToken = "vl_" + "b".repeat(43);
         QueryCountingDataSource counting = (QueryCountingDataSource) bean(DataSource.class);
         for (int request = 0; request < LIMIT; request++) {
-            MvcResult rejected = performWithToken(unknownToken, clientAddress);
+            MvcResult rejected = performWithToken(unknownToken(request), clientAddress);
             assertThat(statusOf(rejected)).isEqualTo(401);
         }
 
         counting.reset();
 
         // when
-        MvcResult limited = performWithToken(unknownToken, clientAddress);
+        MvcResult limited = performWithToken(unknownToken(LIMIT), clientAddress);
 
         // then
         assertThat(statusOf(limited)).isEqualTo(429);
@@ -139,6 +138,11 @@ class RateLimitIntegrationTest extends SecurityIntegrationTest {
         } finally {
             clock.clearPin();
         }
+    }
+
+    /** A guesser never repeats a token, so only the limit per client address can stop it. */
+    private static String unknownToken(int number) {
+        return "vl_%043d".formatted(number);
     }
 
     private Instant lastUsedAt(UUID tokenId) {
