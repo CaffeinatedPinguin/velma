@@ -17,7 +17,10 @@ afterEach(() => {
   restoreApi()
 })
 
-function renderForm(serviceId?: string): { requests: ReturnType<typeof mockApi>; onSaved: ReturnType<typeof vi.fn> } {
+function renderForm(serviceId?: string): {
+  requests: ReturnType<typeof mockApi>
+  onSaved: ReturnType<typeof vi.fn>
+} {
   const requests = mockApi(occurrenceServer({ occurrence: occurrence() }).respond)
   const onSaved = vi.fn()
   render(
@@ -40,7 +43,9 @@ describe('a one-off payment', () => {
 
   it('sends an unknown amount as null and the due date, then reports it saved', async () => {
     const { requests, onSaved } = renderForm()
-    fireEvent.change(screen.getByLabelText('Tytuł'), { target: { value: ' Ubezpieczenie roweru ' } })
+    fireEvent.change(screen.getByLabelText('Tytuł'), {
+      target: { value: ' Ubezpieczenie roweru ' },
+    })
     fireEvent.change(screen.getByLabelText('Termin'), { target: { value: '2027-01-20' } })
     fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }))
     await waitFor(() => {

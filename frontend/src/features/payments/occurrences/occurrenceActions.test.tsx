@@ -24,6 +24,10 @@ async function openMenu(): Promise<void> {
   fireEvent.click(await screen.findByRole('button', { name: 'Akcje płatności' }))
 }
 
+function isCorrection(request: { method: string; url: string }): boolean {
+  return request.method === 'PUT' && request.url === occurrencePath()
+}
+
 describe('the menu', () => {
   it('skips an open payment and keeps its amount', async () => {
     const { requests } = openOccurrence({ occurrence: occurrence() })
@@ -91,9 +95,9 @@ describe('the correction', () => {
     fireEvent.change(within(form).getByLabelText('Termin'), { target: { value: '' } })
     fireEvent.click(within(form).getByRole('button', { name: 'Zapisz' }))
     await waitFor(() => {
-      expect(requests.some((request) => request.method === 'PUT')).toBe(true)
+      expect(requests.some(isCorrection)).toBe(true)
     })
-    const call = requests.find((request) => request.method === 'PUT')
+    const call = requests.find(isCorrection)
     expect(JSON.parse(String(call?.data))).toMatchObject({ amount: 2450, dueDate: null })
   })
 

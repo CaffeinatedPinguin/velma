@@ -5,11 +5,7 @@ import { Language } from '../../../shared/i18n/language'
 import { restoreApi } from '../../../test/apiAdapter'
 import { errorReply } from '../../../test/paymentMethodsApi'
 import { NOW } from '../../../test/paymentMethodsScreen'
-import {
-  occurrence,
-  openOccurrence,
-  occurrencePath,
-} from '../../../test/paymentOccurrencesApi'
+import { occurrence, openOccurrence, occurrencePath } from '../../../test/paymentOccurrencesApi'
 import { DESKTOP_WIDTH, viewport } from '../../../test/viewport'
 
 const SETTLE_URL = `${occurrencePath()}/settle`
@@ -54,7 +50,9 @@ describe('the settle dialog', () => {
     const dialog = await openSettle()
     expect(field(dialog, 'Kwota').value).toBe('')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Zapłacone' }))
-    expect(within(dialog).getByText('Zapłacona płatność wymaga kwoty. Zero jest dozwolone.')).toBeTruthy()
+    expect(
+      within(dialog).getByText('Zapłacona płatność wymaga kwoty. Zero jest dozwolone.'),
+    ).toBeTruthy()
     expect(sent(requests)).toBeUndefined()
   })
 
@@ -112,7 +110,10 @@ describe('the conflicts of settling', () => {
     expect(requests.filter((request) => request.url === SETTLE_URL)).toHaveLength(1)
     expect(server.stored().status).toBe('EXPECTED')
     await waitFor(() => {
-      expect(requests.filter((request) => request.method === 'GET' && request.url === occurrencePath()).length).toBeGreaterThan(1)
+      expect(
+        requests.filter((request) => request.method === 'GET' && request.url === occurrencePath())
+          .length,
+      ).toBeGreaterThan(1)
     })
   })
 

@@ -53,9 +53,13 @@ export interface OccurrenceServer {
 interface ServerOptions {
   readonly occurrence: PaymentOccurrenceResponse
   readonly overrides?: Overrides
+  readonly language?: 'PL' | 'EN'
 }
 
-function settled(current: PaymentOccurrenceResponse, body: Record<string, unknown>): PaymentOccurrenceResponse {
+function settled(
+  current: PaymentOccurrenceResponse,
+  body: Record<string, unknown>,
+): PaymentOccurrenceResponse {
   const skipped = body.status === 'SKIPPED'
   return {
     ...current,
@@ -70,14 +74,18 @@ function settled(current: PaymentOccurrenceResponse, body: Record<string, unknow
 /** One occurrence in memory, with the settle, reopen, correct and delete answers. */
 export function occurrenceServer(options: ServerOptions): OccurrenceServer {
   let current = options.occurrence
-  const base = methodsServer({ methods: [method({ id: 'cash', name: 'Gotówka' })] })
+  const base = methodsServer({
+    methods: [method({ id: 'cash', name: 'Gotówka' })],
+    language: options.language ?? 'PL',
+  })
   const respond: ApiResponder = (request: ApiRequest) => {
     const key = `${request.method} ${request.url}`
     const override = options.overrides?.[key]
     if (override !== undefined) {
       return override
     }
-    const body = (): Record<string, unknown> => JSON.parse(String(request.data)) as Record<string, unknown>
+    const body = (): Record<string, unknown> =>
+      JSON.parse(String(request.data)) as Record<string, unknown>
     if (key === `GET ${occurrencePath(current.id)}`) {
       return { status: 200, data: current }
     }
@@ -98,6 +106,12 @@ export function occurrenceServer(options: ServerOptions): OccurrenceServer {
     }
     if (key === `POST ${OCCURRENCES_PATH}`) {
       return { status: 201, data: { ...occurrence({ id: 'new', origin: 'ONE_OFF' }), ...body() } }
+    }
+    if (/^POST .*\/payments\/services\/[^/]+\/occurrences$/.test(key)) {
+      return {
+        status: 201,
+        data: { ...occurrence({ id: 'new', origin: 'ADDITIONAL' }), ...body() },
+      }
     }
     if (key === `GET ${TAGS_PATH}`) {
       return { status: 200, data: tagPage(TAGS) }

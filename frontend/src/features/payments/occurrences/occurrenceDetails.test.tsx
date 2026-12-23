@@ -157,7 +157,7 @@ describe('the phone and English', () => {
 
   it('speak English', async () => {
     await i18n.changeLanguage(Language.EN)
-    openOccurrence({ occurrence: occurrence({ provider: TRANSFER_PROVIDER }) })
+    openOccurrence({ occurrence: occurrence({ provider: TRANSFER_PROVIDER }), language: 'EN' })
     const panel = await panelOf()
     expect(within(panel).getByText('in 10 days')).toBeTruthy()
     expect(within(panel).getByRole('button', { name: 'Settle' })).toBeTruthy()

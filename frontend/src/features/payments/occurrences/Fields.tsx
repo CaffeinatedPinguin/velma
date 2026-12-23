@@ -6,7 +6,7 @@ import { currencyInput } from './formRules'
 
 const FIELD_STYLES = { input: { minHeight: TOUCH_TARGET_REM } }
 const CURRENCY_LENGTH = 3
-const NOTE_ROWS = 4
+const NOTE_ROWS = 2
 
 interface TextFieldProps {
   readonly label: string
@@ -84,9 +84,7 @@ export function NoteField({ label, maxLength, binding }: NoteFieldProps): ReactE
     <Textarea
       label={label}
       value={binding.value}
-      autosize
-      minRows={1}
-      maxRows={NOTE_ROWS}
+      rows={NOTE_ROWS}
       maxLength={maxLength}
       error={binding.error}
       onChange={(event) => {

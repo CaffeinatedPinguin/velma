@@ -8,7 +8,7 @@ const pl = {
     SKIPPED: 'Pominięte',
     OVERDUE: 'Po terminie',
   },
-  origin: { SCHEDULE: '', ADDITIONAL: 'dodatkowa', ONE_OFF: 'jednorazowa' },
+  origin: { ADDITIONAL: 'dodatkowa', ONE_OFF: 'jednorazowa' },
   when: {
     noDue: 'bez terminu',
     paid: 'zapłacono {{date}}',
@@ -151,7 +151,7 @@ const en = {
     SKIPPED: 'Skipped',
     OVERDUE: 'Overdue',
   },
-  origin: { SCHEDULE: '', ADDITIONAL: 'additional', ONE_OFF: 'one-off' },
+  origin: { ADDITIONAL: 'additional', ONE_OFF: 'one-off' },
   when: {
     noDue: 'no due date',
     paid: 'paid {{date}}',

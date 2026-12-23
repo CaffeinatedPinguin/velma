@@ -4,7 +4,7 @@ import type { TFunction } from 'i18next'
 import type { ReactElement } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { PaymentStatus } from '../../../shared/api/generated/enums'
+import { OccurrenceOrigin, PaymentStatus } from '../../../shared/api/generated/enums'
 import { useBusinessDate } from '../../../shared/date'
 import { CorrectionForm } from './CorrectionForm'
 import { DeleteOccurrenceDialog } from './DeleteOccurrenceDialog'
@@ -33,8 +33,10 @@ function statusText(t: TFunction, occurrence: PaymentOccurrence): string {
   const status = occurrence.overdue
     ? t('payments.occurrences.status.OVERDUE')
     : t(`payments.occurrences.status.${occurrence.status}`)
-  const origin = t(`payments.occurrences.origin.${occurrence.origin}`)
-  return origin === '' ? status : `${status} · ${origin}`
+  if (occurrence.origin === OccurrenceOrigin.SCHEDULE) {
+    return status
+  }
+  return `${status} · ${t(`payments.occurrences.origin.${occurrence.origin}`)}`
 }
 
 function NoticeAlert(props: { readonly actions: OccurrenceActions }): ReactElement | null {
@@ -98,14 +100,85 @@ function useEditing(props: OccurrencePanelProps): [boolean, (editing: boolean) =
   ]
 }
 
+interface Dialogs {
+  readonly settling: boolean
+  readonly deleting: boolean
+  readonly openSettle: () => void
+  readonly closeSettle: () => void
+  readonly openDelete: () => void
+  readonly closeDelete: () => void
+}
+
+function useDialogs(): Dialogs {
+  const [settling, settle] = useDisclosure(false)
+  const [deleting, remove] = useDisclosure(false)
+  return {
+    settling,
+    deleting,
+    openSettle: settle.open,
+    closeSettle: settle.close,
+    openDelete: remove.open,
+    closeDelete: remove.close,
+  }
+}
+
+interface PartsProps extends OccurrencePanelProps {
+  readonly dialogs: Dialogs
+  readonly actions: OccurrenceActions
+}
+
+function PanelDialogs(props: PartsProps): ReactElement {
+  const { occurrence, dialogs } = props
+  return (
+    <>
+      {dialogs.settling ? (
+        <SettleDialog
+          occurrence={occurrence}
+          timeZone={props.timeZone}
+          onClose={dialogs.closeSettle}
+          onSettled={dialogs.closeSettle}
+          onAlreadySettled={() => {
+            dialogs.closeSettle()
+            props.actions.alreadySettled()
+          }}
+        />
+      ) : null}
+      {dialogs.deleting ? (
+        <DeleteOccurrenceDialog
+          occurrenceId={occurrence.id}
+          onClose={dialogs.closeDelete}
+          onDeleted={props.onDeleted ?? props.onClose}
+        />
+      ) : null}
+    </>
+  )
+}
+
+function HeaderActions(props: PartsProps & { readonly onEdit: () => void }): ReactElement {
+  const { t } = useTranslation()
+  return (
+    <>
+      <Button variant="subtle" color="gray" onClick={props.onEdit}>
+        {t('payments.occurrences.actions.edit')}
+      </Button>
+      <OccurrenceMenu
+        occurrence={props.occurrence}
+        busy={props.actions.busy}
+        onSkip={props.actions.skip}
+        onReopen={props.actions.reopen}
+        onDelete={props.dialogs.openDelete}
+      />
+    </>
+  )
+}
+
 /** The details of a loaded occurrence with its menu, its footer and its two dialogs. */
 export function OccurrencePanel(props: OccurrencePanelProps): ReactElement {
   const { t } = useTranslation()
   const { occurrence, timeZone } = props
   const today = useBusinessDate(timeZone)
   const [editing, setEditing] = useEditing(props)
-  const [settling, settleControl] = useDisclosure(false)
-  const [deleting, deleteControl] = useDisclosure(false)
+  const dialogs = useDialogs()
   const actions = useOccurrenceActions(occurrence)
   if (editing) {
     const stop = (): void => {
@@ -120,6 +193,7 @@ export function OccurrencePanel(props: OccurrencePanelProps): ReactElement {
       />
     )
   }
+  const parts = { ...props, dialogs, actions }
   const edit = (): void => {
     setEditing(true)
   }
@@ -130,43 +204,12 @@ export function OccurrencePanel(props: OccurrencePanelProps): ReactElement {
         status={statusText(t, occurrence)}
         onClose={props.onClose}
         notice={<NoticeAlert actions={actions} />}
-        actions={
-          <>
-            <Button variant="subtle" color="gray" onClick={edit}>
-              {t('payments.occurrences.actions.edit')}
-            </Button>
-            <OccurrenceMenu
-              occurrence={occurrence}
-              busy={actions.busy}
-              onSkip={actions.skip}
-              onReopen={actions.reopen}
-              onDelete={deleteControl.open}
-            />
-          </>
-        }
-        footer={<Footer occurrence={occurrence} onFill={edit} onSettle={settleControl.open} />}
+        actions={<HeaderActions {...parts} onEdit={edit} />}
+        footer={<Footer occurrence={occurrence} onFill={edit} onSettle={dialogs.openSettle} />}
       >
         <OccurrenceDetails occurrence={occurrence} timeZone={timeZone} today={today} />
       </PanelShell>
-      {settling ? (
-        <SettleDialog
-          occurrence={occurrence}
-          timeZone={timeZone}
-          onClose={settleControl.close}
-          onSettled={settleControl.close}
-          onAlreadySettled={() => {
-            settleControl.close()
-            actions.alreadySettled()
-          }}
-        />
-      ) : null}
-      {deleting ? (
-        <DeleteOccurrenceDialog
-          occurrenceId={occurrence.id}
-          onClose={deleteControl.close}
-          onDeleted={props.onDeleted ?? props.onClose}
-        />
-      ) : null}
+      <PanelDialogs {...parts} />
     </>
   )
 }
