@@ -11,10 +11,12 @@ import {
   createOneOff,
   deleteOccurrence,
   getOccurrence,
+  cancelReminder,
   reopenOccurrence,
+  setReminder,
   settleOccurrence,
 } from './occurrences.api'
-import type { AdditionalInput, CorrectInput, SettleInput } from './occurrences.api'
+import type { AdditionalInput, CorrectInput, ReminderInput, SettleInput } from './occurrences.api'
 
 /** The prefix of the occurrence details; one is `[...prefix, 'detail', id]`. */
 export const paymentOccurrencesQueryKey = [...paymentsQueryKey, 'occurrences'] as const
@@ -112,4 +114,12 @@ export function useDeleteOccurrence(): UseMutationResult<void, Error, string> {
       refreshWhenStale(queryClient, error)
     },
   })
+}
+
+export function useSetReminder(): UseMutationResult<PaymentOccurrence, Error, ReminderInput> {
+  return useChange(setReminder)
+}
+
+export function useCancelReminder(): UseMutationResult<PaymentOccurrence, Error, string> {
+  return useChange(cancelReminder)
 }

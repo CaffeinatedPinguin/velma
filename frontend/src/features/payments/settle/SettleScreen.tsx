@@ -14,7 +14,16 @@ import { SettleSession } from './SettleSession'
 interface SettleScreenProps {
   readonly timeZone: string
   /** The month view's filters the session was opened with; closing returns to them. */
-  readonly search: Record<string, unknown>
+  readonly search: SettleSearch
+}
+
+/** What the address carries from the month view: the month, scope and filters. */
+export interface SettleSearch {
+  readonly month?: string | undefined
+  readonly scope?: string | undefined
+  readonly tags?: string[] | undefined
+  readonly methods?: string[] | undefined
+  readonly settle?: string[] | undefined
 }
 
 function Loading(): ReactElement {
@@ -37,18 +46,6 @@ function useFirstValue<Value>(value: Value | undefined): Value | undefined {
   return first
 }
 
-function filtersOf(search: Record<string, unknown>): ReturnType<typeof filtersOfAddress> {
-  const list = (value: unknown): string[] | undefined =>
-    Array.isArray(value)
-      ? value.filter((entry): entry is string => typeof entry === 'string')
-      : undefined
-  return filtersOfAddress({
-    tags: list(search.tags),
-    methods: list(search.methods),
-    settle: list(search.settle),
-  })
-}
-
 /**
  * The settle session at /payments/settle: loads the month of today with the
  * filters of the address, takes the payments to pay now, and runs the session on
@@ -58,8 +55,12 @@ export function SettleScreen({ timeZone, search }: SettleScreenProps): ReactElem
   const { t } = useTranslation()
   const navigate = useNavigate()
   const today = useBusinessDate(timeZone)
-  const query = usePaymentDashboard({ month: undefined, filters: filtersOf(search) }, today)
-  const first: PaymentMonthResponse | undefined = useFirstValue(query.data)
+  const query = usePaymentDashboard({ month: undefined, filters: filtersOfAddress(search) }, today)
+  // A cached answer may be stale (a payment settled on another screen): the queue
+  // starts from an answer fetched after this screen mounted, and from none other.
+  const fresh =
+    query.isFetchedAfterMount && !query.isFetching && !query.isError ? query.data : undefined
+  const first: PaymentMonthResponse | undefined = useFirstValue(fresh)
   if (first === undefined) {
     return query.isError ? (
       <Alert color="red" role="alert" title={t('payments.settle.loadError')}>
@@ -81,7 +82,18 @@ export function SettleScreen({ timeZone, search }: SettleScreenProps): ReactElem
       items={queueOf(first.rows)}
       timeZone={timeZone}
       onClose={() => {
-        void navigate({ to: PaymentsRoutePath.MONTH, search: search as never })
+        void navigate({
+          to: PaymentsRoutePath.MONTH,
+          search: {
+            month: search.month,
+            scope: search.scope,
+            open: undefined,
+            add: undefined,
+            tags: search.tags,
+            methods: search.methods,
+            settle: search.settle,
+          },
+        })
       }}
     />
   )

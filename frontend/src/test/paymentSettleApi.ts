@@ -58,6 +58,8 @@ export interface SettleServer {
   readonly setRows: (rows: PaymentMonthRowBody[]) => void
   /** While on, loading this payment fails with a server error. */
   readonly failLoads: (id: string, on: boolean) => void
+  /** While on, the dashboard answers with a server error. */
+  readonly failDashboard: (on: boolean) => void
 }
 
 interface ServerOptions {
@@ -135,6 +137,7 @@ export function settleServer(options: ServerOptions): SettleServer {
   const built = options.items.map(itemOf)
   const shown = { rows: built.map((entry) => entry.row) }
   const failing = new Set<string>()
+  const dashboard = { failing: false }
   const stored: Stored = new Map(built.map((entry) => [entry.stored.id, entry.stored]))
   const base = methodsServer({
     methods: [method({ id: 'cash', name: 'Gotówka' })],
@@ -146,7 +149,9 @@ export function settleServer(options: ServerOptions): SettleServer {
       return override
     }
     if (request.method === 'GET' && request.url === DASHBOARD_PATH) {
-      return { status: 200, data: month({ rows: shown.rows }) }
+      return dashboard.failing
+        ? { status: 500 }
+        : { status: 200, data: month({ rows: shown.rows }) }
     }
     const prefix = `${OCCURRENCES_PATH}/`
     return request.url.startsWith(prefix)
@@ -158,6 +163,9 @@ export function settleServer(options: ServerOptions): SettleServer {
     ...controls(stored, failing),
     setRows: (next) => {
       shown.rows = next
+    },
+    failDashboard: (on) => {
+      dashboard.failing = on
     },
   }
 }
