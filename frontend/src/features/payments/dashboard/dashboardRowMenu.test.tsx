@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../../../app/i18n'
 import { Language } from '../../../shared/i18n/language'
 import { restoreApi } from '../../../test/apiAdapter'
+import { errorReply } from '../../../test/paymentMethodsApi'
+import { occurrencePath } from '../../../test/paymentOccurrencesApi'
 import { openPayments, month } from '../../../test/paymentDashboardApi'
 import { FULL, ONE_OFF, PAID, RENT } from '../../../test/paymentDashboardFixtures'
 import { fakeToday } from '../../../test/paymentServicesScreen'
@@ -51,5 +53,46 @@ describe('the row menu', () => {
       expect(requests.some((r) => r.url.endsWith(`/occurrences/${PAID.id}/reopen`))).toBe(true)
     })
     expect(screen.queryByRole('menuitem', { name: 'Usuń płatność' })).toBeNull()
+  })
+})
+
+describe('a failed row action', () => {
+  it('says so above the table and clears the message on the next action', async () => {
+    await openPayments(
+      '/payments?scope=all',
+      {
+        month: month({ rows: [RENT, PAID] }),
+        overrides: {
+          [`POST ${occurrencePath(RENT.id)}/settle`]: errorReply(500, 'internal_error'),
+        },
+      },
+      'Czynsz',
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Akcje: Czynsz' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Pomiń' }))
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Nie udało się zmienić płatności',
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Akcje: Spotify' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Wznów' }))
+    await waitFor(() => {
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+  })
+
+  it('says the payment is already settled when somebody was first', async () => {
+    await openPayments(
+      '/payments',
+      {
+        month: month({ rows: [RENT] }),
+        overrides: {
+          [`POST ${occurrencePath(RENT.id)}/settle`]: errorReply(409, 'occurrence_already_settled'),
+        },
+      },
+      'Czynsz',
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Akcje: Czynsz' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Pomiń' }))
+    expect(await screen.findByText('Płatność jest już rozliczona')).toBeTruthy()
   })
 })
