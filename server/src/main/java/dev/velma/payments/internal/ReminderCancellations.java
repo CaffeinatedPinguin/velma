@@ -10,10 +10,12 @@ import dev.velma.payments.domain.ReminderPolicy;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /**
@@ -48,6 +50,20 @@ class ReminderCancellations {
         }
     }
 
+    /** A settled occurrence of a service, or a one-off payment when {@code service} is {@code null}. */
+    void afterSettle(
+            PersonId owner,
+            PaymentOccurrenceEntity occurrence,
+            @Nullable PaymentServiceEntity service,
+            PaymentStatus before) {
+        if (service == null) {
+            dueSoonOf(owner, occurrence);
+            snoozeOf(owner, occurrence.getId());
+        } else {
+            occurrenceClosed(owner, occurrence, service, before);
+        }
+    }
+
     /** The pending "remind me later" delivery of the occurrence, whatever its day. */
     void snoozeOf(PersonId owner, UUID occurrenceId) {
         cancel(owner, ReminderPolicy.occurrencePrefix(ReminderKind.USER_SNOOZE, occurrenceId));
@@ -60,7 +76,8 @@ class ReminderCancellations {
         if (occurrence.getOrigin() == OccurrenceOrigin.SCHEDULE && serviceId != null && period != null) {
             cancel(owner, ReminderPolicy.dueSoonPeriodPrefix(serviceId, period));
         } else {
-            cancel(owner, ReminderPolicy.occurrencePrefix(ReminderKind.DUE_SOON, occurrence.getId()));
+            UUID occurrenceId = occurrence.getId();
+            cancel(owner, ReminderPolicy.occurrencePrefix(ReminderKind.DUE_SOON, occurrenceId));
         }
     }
 
@@ -74,13 +91,14 @@ class ReminderCancellations {
             return;
         }
         YearMonth month = YearMonth.from(period);
-        Map<LocalDate, PaymentStatus> statuses = new java.util.HashMap<>();
+        Map<LocalDate, PaymentStatus> statuses = new HashMap<>();
         for (PeriodStatus row : occurrences.periodStatuses(service.getId())) {
             statuses.put(row.period(), row.status());
         }
         boolean renewed = services.existsByRenewedFromIdAndPersonId(service.getId(), service.getPersonId());
         if (!MissingInvoicePolicy.monthWaits(service.rule(), service.generationEnd(renewed), month, statuses)) {
-            cancel(owner, ReminderPolicy.servicePrefix(ReminderKind.MISSING_INVOICE, service.getId()) + month);
+            String prefix = ReminderPolicy.servicePrefix(ReminderKind.MISSING_INVOICE, service.getId());
+            cancel(owner, prefix + month);
         }
     }
 

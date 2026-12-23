@@ -26,19 +26,17 @@ public final class MissingInvoicePolicy {
             @Nullable LocalDate generationEnd,
             YearMonth month,
             Map<LocalDate, PaymentStatus> statuses) {
-        if (rule.variant().hasDueDate()) {
-            return false;
-        }
-        LocalDate from = month.atDay(1).isBefore(rule.effectiveFrom()) ? rule.effectiveFrom() : month.atDay(1);
-        LocalDate to = generationEnd != null && generationEnd.isBefore(month.atEndOfMonth())
-                ? generationEnd
-                : month.atEndOfMonth();
-        for (LocalDate period : PaymentScheduleCalculator.periodsBetween(rule, from, to)) {
-            PaymentStatus status = statuses.get(period);
-            if (status == null || status == PaymentStatus.AWAITING_INVOICE) {
-                return true;
+        boolean waits = false;
+        if (!rule.variant().hasDueDate()) {
+            LocalDate monthStart = month.atDay(1);
+            LocalDate monthEnd = month.atEndOfMonth();
+            LocalDate from = monthStart.isBefore(rule.effectiveFrom()) ? rule.effectiveFrom() : monthStart;
+            LocalDate to = generationEnd != null && generationEnd.isBefore(monthEnd) ? generationEnd : monthEnd;
+            for (LocalDate period : PaymentScheduleCalculator.periodsBetween(rule, from, to)) {
+                PaymentStatus status = statuses.get(period);
+                waits = waits || status == null || status == PaymentStatus.AWAITING_INVOICE;
             }
         }
-        return false;
+        return waits;
     }
 }

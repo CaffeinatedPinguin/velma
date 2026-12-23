@@ -6,13 +6,16 @@ import dev.velma.payments.AutoSettleResult;
 import dev.velma.payments.OccurrenceService;
 import dev.velma.payments.PaymentServiceCatalog;
 import dev.velma.payments.PaymentTaskProperties;
+import dev.velma.web.ApiException;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.TransactionException;
 
 /**
  * The background task "payments": at start and then every period it visits every person with payment
@@ -74,7 +77,11 @@ public class PaymentsTask implements BackgroundTask {
             settleDue(person);
             planner.plan(person);
             return true;
-        } catch (RuntimeException failure) {
+        } catch (DataAccessException
+                | TransactionException
+                | ApiException
+                | IllegalArgumentException
+                | IllegalStateException failure) {
             log.warn("The payments task failed for person {}.", person.value(), failure);
             return false;
         }

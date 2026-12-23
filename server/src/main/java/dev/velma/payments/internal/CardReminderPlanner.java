@@ -1,11 +1,14 @@
 package dev.velma.payments.internal;
 
 import dev.velma.payments.PaymentMethodType;
+import dev.velma.payments.domain.PlannedReminder;
 import dev.velma.payments.domain.ReminderKind;
+import dev.velma.payments.domain.ReminderMode;
 import dev.velma.payments.domain.ReminderOverride;
 import dev.velma.payments.domain.ReminderPolicy;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
@@ -27,34 +30,36 @@ class CardReminderPlanner {
 
     @Transactional
     int plan(UUID methodId, ReminderContext context) {
-        Optional<PaymentMethodEntity> locked =
-                methods.findLockedByIdAndPersonId(methodId, context.person().value());
-        if (locked.isEmpty()) {
-            return 0;
+        UUID person = context.person().value();
+        Optional<PaymentMethodEntity> locked = methods.findLockedByIdAndPersonId(methodId, person);
+        return locked.isPresent() && hasExpiryReminder(locked.get()) ? planCard(locked.get(), context) : 0;
+    }
+
+    private static boolean hasExpiryReminder(PaymentMethodEntity method) {
+        boolean card = method.getType() == PaymentMethodType.CARD;
+        boolean usable = !method.isRetired() && !method.isSingleUse();
+        return card && usable && method.getExpiryYear() != null && method.getExpiryMonth() != null;
+    }
+
+    private int planCard(PaymentMethodEntity method, ReminderContext context) {
+        ReminderOverride override = overrideOf(method);
+        var setting = context.settings().cardExpiry();
+        OptionalInt days = ReminderPolicy.resolveDays(setting, override);
+        int planned = 0;
+        if (days.isPresent()) {
+            int year = Objects.requireNonNull(method.getExpiryYear());
+            int month = Objects.requireNonNull(method.getExpiryMonth());
+            LocalDate expiry = YearMonth.of(year, month).atEndOfMonth();
+            PlannedReminder reminder = ReminderPolicy.cardExpiry(method.getId(), expiry, days.getAsInt());
+            var text = new ReminderText(
+                    ReminderKind.CARD_EXPIRY, method.getName(), null, null, expiry, ReminderMessages.METHODS_URL);
+            planned = deliveries.schedule(context, reminder, text);
         }
-        PaymentMethodEntity method = locked.get();
-        Integer year = method.getExpiryYear();
-        Integer month = method.getExpiryMonth();
-        if (method.getType() != PaymentMethodType.CARD
-                || method.isRetired()
-                || method.isSingleUse()
-                || year == null
-                || month == null) {
-            return 0;
-        }
-        var mode = method.getExpiryReminderMode();
-        ReminderOverride override =
-                mode == null ? ReminderOverride.INHERIT : new ReminderOverride(mode, method.getExpiryReminderDays());
-        OptionalInt days = ReminderPolicy.resolveDays(context.settings().cardExpiry(), override);
-        if (days.isEmpty()) {
-            return 0;
-        }
-        LocalDate expiry = YearMonth.of(year, month).atEndOfMonth();
-        return deliveries.schedule(
-                context,
-                ReminderPolicy.cardExpiry(method.getId(), expiry, days.getAsInt()),
-                ReminderMessages.keyOf(ReminderKind.CARD_EXPIRY),
-                ReminderMessages.parameters(method.getName(), null, null, expiry),
-                ReminderMessages.METHODS_URL);
+        return planned;
+    }
+
+    private static ReminderOverride overrideOf(PaymentMethodEntity method) {
+        ReminderMode mode = method.getExpiryReminderMode();
+        return mode == null ? ReminderOverride.INHERIT : new ReminderOverride(mode, method.getExpiryReminderDays());
     }
 }

@@ -1,6 +1,7 @@
 package dev.velma.payments.internal;
 
 import dev.velma.payments.domain.PaymentStatus;
+import dev.velma.payments.domain.PlannedReminder;
 import dev.velma.payments.domain.ReminderKind;
 import dev.velma.payments.domain.ReminderOverride;
 import dev.velma.payments.domain.ReminderPolicy;
@@ -23,26 +24,22 @@ class OneOffReminderPlanner {
 
     @Transactional
     int plan(UUID occurrenceId, ReminderContext context) {
-        Optional<PaymentOccurrenceEntity> locked = occurrences.findLockedByIdAndPersonId(
-                occurrenceId, context.person().value());
-        if (locked.isEmpty() || locked.get().getServiceId() != null) {
-            return 0;
-        }
-        PaymentOccurrenceEntity occurrence = locked.get();
+        UUID person = context.person().value();
+        Optional<PaymentOccurrenceEntity> locked = occurrences.findLockedByIdAndPersonId(occurrenceId, person);
+        return locked.filter(row -> row.getServiceId() == null)
+                .map(row -> planOpen(row, context))
+                .orElse(0);
+    }
+
+    private int planOpen(PaymentOccurrenceEntity occurrence, ReminderContext context) {
         int planned = OccurrenceReminders.snooze(occurrence, null, deliveries, context);
         LocalDate due = occurrence.getDueDate();
-        OptionalInt days = ReminderPolicy.resolveDays(context.settings().dueSoon(), ReminderOverride.INHERIT);
+        var setting = context.settings().dueSoon();
+        OptionalInt days = ReminderPolicy.resolveDays(setting, ReminderOverride.INHERIT);
         if (occurrence.getStatus() == PaymentStatus.EXPECTED && due != null && days.isPresent()) {
-            planned += deliveries.schedule(
-                    context,
-                    ReminderPolicy.dueSoonOffSchedule(occurrence.getId(), due, days.getAsInt()),
-                    ReminderMessages.keyOf(ReminderKind.DUE_SOON),
-                    ReminderMessages.parameters(
-                            OccurrenceReminders.titleOf(occurrence, null),
-                            occurrence.getAmount(),
-                            occurrence.getCurrency(),
-                            due),
-                    ReminderMessages.occurrenceUrl(occurrence.getId()));
+            PlannedReminder reminder = ReminderPolicy.dueSoonOffSchedule(occurrence.getId(), due, days.getAsInt());
+            ReminderText text = OccurrenceReminders.textOf(occurrence, null, ReminderKind.DUE_SOON);
+            planned += deliveries.schedule(context, reminder, text);
         }
         return planned;
     }

@@ -6,6 +6,7 @@ import dev.velma.payments.domain.PaymentStatus;
 import dev.velma.web.ApiException;
 import dev.velma.web.CommonError;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -125,7 +126,8 @@ public class PaymentAttachmentStore {
 
     /** The files of a service and of all its occurrences, to remove with the service in its transaction. */
     List<UUID> fileIdsOfServiceTree(PersonId owner, UUID serviceId) {
-        List<UUID> ids = new java.util.ArrayList<>(serviceLinks.findFileIds(serviceId, owner.value()));
+        List<UUID> own = serviceLinks.findFileIds(serviceId, owner.value());
+        List<UUID> ids = new ArrayList<>(own);
         ids.addAll(occurrenceLinks.findFileIdsOfService(serviceId));
         return ids;
     }

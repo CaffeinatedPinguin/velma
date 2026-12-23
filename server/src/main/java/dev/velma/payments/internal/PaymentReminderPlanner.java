@@ -1,18 +1,14 @@
 package dev.velma.payments.internal;
 
 import dev.velma.identity.PersonId;
-import dev.velma.identity.profile.ProfileService;
-import dev.velma.payments.PaymentReminderProperties;
-import dev.velma.payments.PaymentSettings;
-import dev.velma.payments.PaymentSettingsService;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneId;
+import dev.velma.web.ApiException;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.TransactionException;
 
 /**
  * Plans every reminder of one person inside the horizon: the automatic kinds of each service, of each
@@ -38,31 +34,18 @@ public class PaymentReminderPlanner {
 
     private final CardReminderPlanner cardPlanner;
 
-    private final PaymentSettingsService settings;
-
-    private final ProfileService profiles;
-
-    private final PaymentReminderProperties properties;
-
-    private final Clock clock;
+    private final ReminderContexts contexts;
 
     /** Plans the person's reminders and returns how many deliveries were handed to the notification module. */
     public int plan(PersonId person) {
-        ZoneId zone = profiles.effectiveZone(person);
-        Instant now = clock.instant();
-        PaymentSettings current = settings.get(person);
-        var context = new ReminderContext(
-                person,
-                zone,
-                now.atZone(zone).toLocalDate(),
-                now,
-                current,
-                properties.horizonDays(),
-                properties.pastWindow());
+        ReminderContext context = contexts.of(person);
         UUID owner = person.value();
-        return planAll(services.findIdsByPersonId(owner), context, servicePlanner::plan)
-                + planAll(occurrences.findOpenOneOffIds(owner), context, oneOffPlanner::plan)
-                + planAll(methods.findReminderCardIds(owner), context, cardPlanner::plan);
+        List<UUID> serviceIds = services.findIdsByPersonId(owner);
+        List<UUID> oneOffIds = occurrences.findOpenOneOffIds(owner);
+        List<UUID> cardIds = methods.findReminderCardIds(owner);
+        return planAll(serviceIds, context, servicePlanner::plan)
+                + planAll(oneOffIds, context, oneOffPlanner::plan)
+                + planAll(cardIds, context, cardPlanner::plan);
     }
 
     private static int planAll(List<UUID> ids, ReminderContext context, Planner planner) {
@@ -70,7 +53,11 @@ public class PaymentReminderPlanner {
         for (UUID id : ids) {
             try {
                 planned += planner.plan(id, context);
-            } catch (RuntimeException failure) {
+            } catch (DataAccessException
+                    | TransactionException
+                    | ApiException
+                    | IllegalArgumentException
+                    | IllegalStateException failure) {
                 log.warn("Could not plan the payment reminders of object {}.", id, failure);
             }
         }

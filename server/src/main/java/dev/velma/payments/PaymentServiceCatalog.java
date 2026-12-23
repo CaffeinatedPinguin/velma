@@ -9,6 +9,7 @@ import dev.velma.payments.internal.Materializer;
 import dev.velma.payments.internal.PaymentServiceStore;
 import dev.velma.payments.internal.PaymentServiceViews;
 import dev.velma.payments.internal.PersonMaterializer;
+import dev.velma.payments.internal.ServiceRenewal;
 import dev.velma.web.ApiException;
 import dev.velma.web.PageQuery;
 import dev.velma.web.PageResponse;
@@ -94,7 +95,7 @@ public class PaymentServiceCatalog {
     /** Renews the service with a new, linked one; the old one ends on the anchor of the new one. */
     public PaymentServiceView renew(PersonId person, UUID id, PaymentServiceDraft draft, ScheduleRule rule) {
         requireValid(draft, rule);
-        return viewOf(person, store.renew(person, id, draft, rule, today(person)));
+        return viewOf(person, store.renew(person, id, new ServiceRenewal(draft, rule, today(person))));
     }
 
     /**
