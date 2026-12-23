@@ -54,14 +54,17 @@ final class PersonOidcUserService implements OAuth2UserService<OidcUserRequest, 
             log.warn("Rejected an OIDC login: the issuer is missing or too long.");
             throw failedLogin();
         }
+
         RequestLanguage requestLanguage = RequestLanguageResolver.current();
         Language requested = Language.fromAcceptLanguage(requestLanguage.header());
         Person person =
                 persons.signIn(new IdentityLink(issuer.toString(), identity), displayNameOf(user, identity), requested);
+
         UUID personId = person.id().value();
         Set<PersonRole> roles = persons.roles(person.id());
         var authorities = PersonRoleAuthorities.of(roles);
         log.info("Person {} signed in through OIDC.", personId);
+
         return new PersonOidcUser(authorities, user.getIdToken(), personId);
     }
 
@@ -73,6 +76,7 @@ final class PersonOidcUserService implements OAuth2UserService<OidcUserRequest, 
             log.warn("Rejected an OIDC login: the identity claim is missing, blank or too long.");
             throw failedLogin();
         }
+
         return identity;
     }
 
@@ -81,6 +85,7 @@ final class PersonOidcUserService implements OAuth2UserService<OidcUserRequest, 
         if (name == null || name.isBlank() || IdentityLimits.isTooLong(name, IdentityLimits.DISPLAY_NAME_MAX_LENGTH)) {
             return identity;
         }
+
         return name;
     }
 

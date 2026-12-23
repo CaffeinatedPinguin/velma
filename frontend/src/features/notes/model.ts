@@ -14,6 +14,7 @@ const SECONDS_PER_MINUTE = 60
 const MINUTES_PER_HOUR = 60
 const HOURS_PER_DAY = 24
 const MILLISECONDS_PER_SECOND = 1000
+
 export const RECENT_WINDOW_DAYS = 7
 const RECENT_WINDOW_MS =
   RECENT_WINDOW_DAYS *
@@ -131,11 +132,13 @@ export function normalizeNoteTitle(title: string): string | null {
 
 export function noteFallbackTitle(note: NoteResponse): string {
   const firstLine = note.content.split('\n')[0]?.trim() ?? ''
+
   return firstLine === '' ? note.content.trim() : firstLine
 }
 
 export function noteTitleText(note: NoteResponse, untitled: string): string {
   const title = note.title?.trim() ?? ''
+
   return title === '' ? noteFallbackTitle(note) || untitled : title
 }
 
@@ -158,12 +161,15 @@ export function validateNoteDraft(values: NoteDraftValues): NoteDraftErrors {
   const contentLength = codePointLength(values.content)
   const title = titleLength > NOTE_REQUEST_TITLE_MAX_LENGTH ? 'title_too_long' : null
   let content: string | null = null
+
   if (values.content.trim() === '') {
     content = 'content_required'
   } else if (contentLength > NOTE_REQUEST_CONTENT_MAX_LENGTH) {
     content = 'content_too_long'
   }
+
   const tags = values.tagIds.length > NOTE_REQUEST_TAG_IDS_MAX_ITEMS ? 'tags_too_many' : null
+
   return { title, content, tags }
 }
 
@@ -171,6 +177,7 @@ const APPEND_SEPARATOR_LENGTH = 2
 
 export function appendTooLong(note: NoteResponse, fragment: string): boolean {
   const length = codePointLength(note.content) + APPEND_SEPARATOR_LENGTH + codePointLength(fragment)
+
   return length > NOTE_APPEND_REQUEST_CONTENT_MAX_LENGTH
 }
 
@@ -178,6 +185,7 @@ export function isDraftDirty(values: NoteDraftValues, initial: NoteDraftValues):
   if (values.title !== initial.title || values.content !== initial.content) {
     return true
   }
+
   return (
     values.tagIds.length !== initial.tagIds.length ||
     values.tagIds.some((id, index) => id !== initial.tagIds[index])
@@ -188,12 +196,15 @@ export function compareNotes(left: NoteResponse, right: NoteResponse, sort: Note
   if (left.pinned !== right.pinned) {
     return left.pinned ? -1 : 1
   }
+
   if (sort === NoteSort.TITLE) {
     return noteFallbackTitle(left).localeCompare(noteFallbackTitle(right))
   }
+
   if (sort === NoteSort.CREATED) {
     return left.createdAt.localeCompare(right.createdAt)
   }
+
   return right.updatedAt.localeCompare(left.updatedAt)
 }
 
@@ -206,15 +217,19 @@ export function filterNote(
   if (note.archived !== filters.archived) {
     return false
   }
+
   if (!matchesScope(note, scope)) {
     return false
   }
+
   if (filters.filter === NoteFilter.PINNED && !note.pinned) {
     return false
   }
+
   if (filters.filter === NoteFilter.RECENT && note.updatedAt < cutoff) {
     return false
   }
+
   return true
 }
 
@@ -222,9 +237,11 @@ function matchesScope(note: NoteResponse, scope: NoteScope): boolean {
   if (scope.kind === NoteScopeKind.ALL) {
     return true
   }
+
   if (scope.kind === NoteScopeKind.INBOX) {
     return note.listId === null || note.listId === undefined
   }
+
   return note.listId === scope.listId
 }
 
@@ -255,13 +272,17 @@ const UUID_RANDOM_LIMIT = 0x100
 
 function randomBytes(): Uint8Array {
   const bytes = new Uint8Array(UUID_BYTE_COUNT)
+
   if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
     crypto.getRandomValues(bytes)
+
     return bytes
   }
+
   for (let index = 0; index < UUID_BYTE_COUNT; index += 1) {
     bytes[index] = Math.floor(Math.random() * UUID_RANDOM_LIMIT)
   }
+
   return bytes
 }
 
@@ -273,12 +294,15 @@ export function newAppendRequestId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID()
   }
+
   const bytes = randomBytes()
   const versionByte = bytes[UUID_VERSION_OFFSET] ?? 0
   const variantByte = bytes[UUID_VARIANT_OFFSET] ?? 0
+
   bytes[UUID_VERSION_OFFSET] = (versionByte & UUID_VERSION_MASK) | UUID_VERSION_4
   bytes[UUID_VARIANT_OFFSET] = (variantByte & UUID_VARIANT_MASK) | UUID_VARIANT_RFC4122
   const hex = Array.from(bytes, byteToHex).join('')
+
   return [
     hex.slice(0, UUID_GROUP_1),
     hex.slice(UUID_GROUP_1, UUID_GROUP_2),

@@ -58,6 +58,7 @@ function isRule(value: unknown): boolean {
   if (typeof value !== 'object' || value === null) {
     return false
   }
+
   return 'enabled' in value && 'days' in value
 }
 
@@ -75,6 +76,7 @@ export function draftFromSettings(settings: PaymentSettingsResponse): SettingsDr
     enabled: settings[key].enabled,
     days: String(settings[key].days),
   })
+
   return {
     dueSoon: rule(RuleKey.DUE_SOON),
     missingInvoice: rule(RuleKey.MISSING_INVOICE),
@@ -85,6 +87,7 @@ export function draftFromSettings(settings: PaymentSettingsResponse): SettingsDr
 
 export function isDaysValid(days: string): boolean {
   const value = days.trim()
+
   return DAYS_PATTERN.test(value) && Number(value) >= DAYS_MIN && Number(value) <= DAYS_MAX
 }
 
@@ -106,8 +109,10 @@ export function toSettingsRequest(
 ): PaymentSettingsRequest {
   const rule = (key: RuleKey): { enabled: boolean; days: number } => {
     const source = isDaysValid(draft[key].days) ? draft[key] : base[key]
+
     return { enabled: draft[key].enabled, days: Number(source.days.trim()) }
   }
+
   return {
     dueSoon: rule(RuleKey.DUE_SOON),
     missingInvoice: rule(RuleKey.MISSING_INVOICE),

@@ -48,6 +48,7 @@ public class TagStore {
         return tags.findByIdAndPersonId(id, owner.value()).map(entity -> {
             entity.apply(draft);
             tags.flush();
+
             return TagMapper.toTag(entity);
         });
     }
@@ -60,6 +61,7 @@ public class TagStore {
         if (found.isEmpty()) {
             return false;
         }
+
         tags.delete(found.orElseThrow());
         return true;
     }
@@ -80,6 +82,7 @@ public class TagStore {
         if (ids.isEmpty()) {
             return List.of();
         }
+
         return tags.findAllByPersonIdAndIdIn(owner.value(), ids).stream()
                 .map(TagMapper::toTag)
                 .toList();
@@ -103,6 +106,7 @@ public class TagStore {
         if (normalizedNames.isEmpty()) {
             return List.of();
         }
+
         return tags.findIdsByPersonIdAndNormalizedNameIn(owner.value(), normalizedNames);
     }
 
@@ -112,6 +116,7 @@ public class TagStore {
         for (Sort.Order order : pageable.getSort()) {
             orders.add(order.ignoreCase());
         }
+
         Sort sort = orders.isEmpty() ? DEFAULT_SORT : Sort.by(orders);
         return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort);
     }

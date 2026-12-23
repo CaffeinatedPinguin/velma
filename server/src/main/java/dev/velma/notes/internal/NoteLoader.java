@@ -34,6 +34,7 @@ class NoteLoader {
     NoteEntity lockedActive(PersonId owner, UUID id) {
         NoteEntity note = locked(owner, id);
         requireActive(note);
+
         return note;
     }
 
@@ -46,6 +47,7 @@ class NoteLoader {
     NoteEntity visibleActive(PersonId owner, UUID id) {
         NoteEntity note = visible(owner, id);
         requireActive(note);
+
         return note;
     }
 
@@ -54,6 +56,7 @@ class NoteLoader {
         if (listId == null) {
             return;
         }
+
         if (lists.findByIdAndPersonIdForUpdate(listId, owner.value()).isEmpty()) {
             log.debug("Rejected a note write: list {} of person {} does not exist.", listId, owner.value());
             throw ApiException.atField(NoteError.NOTE_LIST_NOT_FOUND, LIST_POINTER);

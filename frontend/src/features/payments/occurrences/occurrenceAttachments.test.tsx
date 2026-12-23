@@ -30,13 +30,16 @@ async function open(): Promise<ReturnType<typeof mockApi>> {
     { [OCCURRENCE_ID]: [ATTACHMENT_1] },
   )
   const requests = mockApi(api.respond)
+
   renderApp(`/payments/occurrences/${OCCURRENCE_ID}`)
   await screen.findByRole('region', { name: 'Czynsz' })
+
   return requests
 }
 
 function pick(file: File): void {
   const input = screen.getByLabelText<HTMLInputElement>('Dodaj załącznik')
+
   Object.defineProperty(input, 'files', { value: [file], configurable: true })
   fireEvent.change(input)
 }
@@ -45,6 +48,7 @@ describe('the attachments of a payment', () => {
   it('list the files of that payment and name the allowed types', async () => {
     await open()
     const files = await screen.findByTestId('attachments')
+
     expect(await within(files).findByText('paragon-zakupy.pdf')).toBeTruthy()
     expect(within(files).getByText('Dozwolone: PDF, JPEG, PNG, WEBP.')).toBeTruthy()
     expect(within(files).getByLabelText('Dodaj załącznik').getAttribute('accept')).toContain(
@@ -54,6 +58,7 @@ describe('the attachments of a payment', () => {
 
   it('send a PDF to the payment', async () => {
     const requests = await open()
+
     await screen.findByTestId('attachments')
     pick(new File(['x'], 'faktura.pdf', { type: 'application/pdf' }))
     await waitFor(() => {
@@ -69,6 +74,7 @@ describe('the attachments of a payment', () => {
 
   it('refuse another type with a clear message and send nothing', async () => {
     const requests = await open()
+
     await screen.findByTestId('attachments')
     pick(new File(['x'], 'notatka.txt', { type: 'text/plain' }))
     expect(

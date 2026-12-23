@@ -352,6 +352,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         // when
         MvcResult created =
                 addToService(owner, serviceId, body("title", "Meter swap", "amount", 40, "dueDate", "2026-03-18"));
+
         JsonNode additional = json(created);
         JsonNode generated = json(history(owner, serviceId));
 
@@ -383,6 +384,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
                 "PL00 0000",
                 "transferTitle",
                 "Rent 03");
+
         String serviceId = service(
                 owner,
                 "Rent",
@@ -398,6 +400,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
                 2450,
                 "currency",
                 "PLN");
+
         String id = occurrenceOf(owner, serviceId, "2026-03-10");
 
         // when
@@ -458,6 +461,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         history(owner, serviceId);
         String additional = text(
                 addedToService(owner, serviceId, "title", "Extra", "methodId", chosen, "dueDate", "2026-03-20"), "id");
+
         String scheduled = occurrenceOf(owner, serviceId, "2026-03-10");
 
         // when
@@ -484,6 +488,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         jdbc().sql("update payment_method set retired = true where id = ?")
                 .param(retired)
                 .update();
+
         UUID foreign = method(other, "Foreign");
         String serviceId = service(owner, "Phone");
         String id = occurrenceOf(owner, serviceId, "2026-03-10");
@@ -585,6 +590,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
                     assertThat(statusOf(result)).isEqualTo(CONFLICT);
                     assertThat(codeOf(result)).isEqualTo("PAYMENT_METHOD_IN_USE");
                 });
+
         assertThat(pointerOf(digits)).isEqualTo("/lastFour");
         assertThat(pointerOf(otherType)).isEqualTo("/type");
         assertThat(pointerOf(singleUse)).isEqualTo("/singleUse");
@@ -655,6 +661,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
             String payment = oneOff(owner, "Pay " + index);
             payWithMethod(owner, payment, 5, used);
         }
+
         counting.reset();
 
         // when
@@ -675,6 +682,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         String manual = service(owner, "Manual");
         String waiting =
                 service(owner, "Gas", "settleMode", "AUTO", "schedule", schedule("2026-03-01", "UNTIL_INVOICE"));
+
         history(owner, auto);
         history(owner, manual);
         history(owner, waiting);
@@ -688,6 +696,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         assertThat(result.settled())
                 .as("the three periods of the auto service that are due")
                 .isEqualTo(3);
+
         assertThat(result.more()).isFalse();
         assertThat(second.settled()).isZero();
         String autoToday = occurrenceOf(owner, auto, "2026-03-10");
@@ -696,6 +705,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         assertThat(isNull(today, "amount"))
                 .as("an unknown amount stays unknown")
                 .isTrue();
+
         assertThat(textAt(today, "settledMethod", "name")).isEqualTo("Auto card");
         var zone = bean(ProfileService.class).effectiveZone(owner.id());
         Instant dueStart = LocalDate.of(2026, 3, 10).atStartOfDay(zone).toInstant();
@@ -798,6 +808,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         for (MvcResult result : results) {
             assertThat(statusOf(result)).isEqualTo(NOT_FOUND);
         }
+
         assertThat(statusOf(foreignTagResult)).isEqualTo(NOT_FOUND);
         assertThat(fetchedField(owner, id, "status")).isEqualTo("EXPECTED");
         assertThat(fetchedStatus(owner, oneOff)).isEqualTo(200);
@@ -813,12 +824,14 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         for (int index = 0; index < pairs.length; index += 2) {
             body.put((String) pairs[index], pairs[index + 1]);
         }
+
         return body;
     }
 
     private static Map<String, Object> withMethod(Map<String, Object> body, UUID method) {
         Map<String, Object> copy = new LinkedHashMap<>(body);
         copy.put("methodId", method);
+
         return copy;
     }
 
@@ -834,11 +847,14 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
     private String service(Person owner, String title, Object... fields) throws Exception {
         Map<String, Object> body =
                 body("type", "BILL", "title", title, "schedule", schedule("2026-01-10", "FIXED_DAY"));
+
         for (int index = 0; index < fields.length; index += 2) {
             body.put((String) fields[index], fields[index + 1]);
         }
+
         MvcResult result = postJson(owner, SERVICES_PATH, body);
         assertThat(statusOf(result)).as(bodyOf(result)).isEqualTo(201);
+
         return fieldOf(result, "id");
     }
 
@@ -846,6 +862,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         var request = get(SERVICES_PATH + "/{id}/occurrences", serviceId)
                 .param("size", "50")
                 .with(login(owner));
+
         return perform(request);
     }
 
@@ -857,6 +874,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
                 return text(item, "id");
             }
         }
+
         throw new AssertionError("no occurrence of " + period);
     }
 
@@ -864,6 +882,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         Map<String, Object> body = body("title", title, "dueDate", "2026-03-20");
         MvcResult result = postJson(owner, OCCURRENCES_PATH, body);
         assertThat(statusOf(result)).as(bodyOf(result)).isEqualTo(201);
+
         return fieldOf(result, "id");
     }
 
@@ -895,6 +914,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
     private JsonNode settled(Person owner, String id, Object... pairs) throws Exception {
         Map<String, Object> body = body(pairs);
         MvcResult result = settle(owner, id, body);
+
         return json(result);
     }
 
@@ -917,6 +937,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
     private JsonNode corrected(Person owner, String id, Object... pairs) throws Exception {
         Map<String, Object> body = body(pairs);
         MvcResult result = correct(owner, id, body);
+
         return json(result);
     }
 
@@ -943,12 +964,14 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
     private JsonNode listTags(Person owner) throws Exception {
         var request = get(TAGS_PATH).with(login(owner));
         MvcResult result = perform(request);
+
         return json(result);
     }
 
     private JsonNode fetchedService(Person owner, String serviceId) throws Exception {
         var request = get(SERVICES_PATH + "/{id}", serviceId).with(login(owner));
         MvcResult result = perform(request);
+
         return json(result);
     }
 
@@ -959,12 +982,14 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
     private JsonNode createdOneOff(Person owner, Object... pairs) throws Exception {
         Map<String, Object> body = body(pairs);
         MvcResult result = createOneOff(owner, body);
+
         return json(result);
     }
 
     private JsonNode addedToService(Person owner, String serviceId, Object... pairs) throws Exception {
         Map<String, Object> body = body(pairs);
         MvcResult result = addToService(owner, serviceId, body);
+
         return json(result);
     }
 
@@ -987,6 +1012,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json);
+
         return perform(request);
     }
 
@@ -997,6 +1023,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json);
+
         return perform(request);
     }
 
@@ -1006,6 +1033,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         body.put("lastFour", lastFour);
         body.put("expiryYear", year);
         body.put("expiryMonth", month);
+
         return body;
     }
 
@@ -1041,6 +1069,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
                 .param(method)
                 .query(Boolean.class)
                 .single();
+
         return Boolean.TRUE.equals(retired);
     }
 
@@ -1072,6 +1101,7 @@ class PaymentOccurrenceApiIntegrationTest extends SecurityIntegrationTest {
         for (Object step : path) {
             node = step instanceof Integer index ? node.path(index) : node.path((String) step);
         }
+
         return node;
     }
 

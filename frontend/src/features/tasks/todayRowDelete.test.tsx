@@ -10,15 +10,19 @@ setUpTaskScreens()
 describe.each(['/today', '/upcoming'])('the row menu on %s', (path) => {
   it('deletes a task after a confirmation', async () => {
     const requests = mockApi(tasksResponder())
+
     renderApp(path)
 
     const [menu] = await screen.findAllByRole('button', { name: /^Akcje zadania/ })
+
     if (menu === undefined) {
       throw new Error('no task row menu')
     }
+
     fireEvent.click(menu)
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Usuń' }))
     const dialog = await screen.findByRole('dialog')
+
     expect(requests.some((request) => request.method === 'DELETE')).toBe(false)
     fireEvent.click(within(dialog).getByRole('button', { name: /Usuń/ }))
 

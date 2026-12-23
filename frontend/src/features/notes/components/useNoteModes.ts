@@ -39,6 +39,7 @@ function modeReducer(state: ModeState, action: ModeAction): ModeState {
       if (state.openId === action.id) {
         return state
       }
+
       return state.dirty ? { ...state, pendingId: action.id } : opened(action.id)
     case ModeActionType.CLOSE:
       return opened(null)
@@ -64,6 +65,7 @@ export interface NoteEditorModeState {
 /** Which note the inspector shows and whether its draft blocks a switch. */
 export function useNoteEditorModes(initialId: string | null): NoteEditorModeState {
   const [state, dispatch] = useReducer(modeReducer, initialId, opened)
+
   return {
     openId: state.openId,
     pendingSwitch: state.pendingId !== null,
@@ -107,6 +109,7 @@ export function useNoteOverlays(): NoteOverlayState {
   const [deletingNote, setDeletingNote] = useState<NoteResponse | null>(null)
   const [highlight, setHighlight] = useState<AppendHighlight | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+
   return {
     appendingNote,
     movingNote,

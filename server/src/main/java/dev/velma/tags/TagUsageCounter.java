@@ -22,6 +22,7 @@ class TagUsageCounter {
         for (TagUsage usage : usages) {
             usage.usageCounts(person, tagIds).forEach((id, count) -> counts.merge(id, count, Long::sum));
         }
+
         return counts;
     }
 

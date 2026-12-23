@@ -49,10 +49,12 @@ class ServiceUpdates {
             log.debug("Rejected an update of service {}: the end date of a renewed service is locked.", id);
             throw ApiException.atField(PaymentError.PAYMENT_SERVICE_END_LOCKED, END_DATE_POINTER);
         }
+
         if (draft.endDate() != null && draft.endDate().isBefore(entity.getStartedOn())) {
             log.debug("Rejected an update of service {}: the end date is before the start.", id);
             throw ApiException.atField(PaymentError.PAYMENT_SERVICE_END_BEFORE_START, END_DATE_POINTER);
         }
+
         tags.requireOwned(owner, draft.tagIds());
         Set<ReminderKind> stale = ServiceReminderChanges.staleKinds(entity, draft);
         entity.apply(draft);
@@ -60,6 +62,7 @@ class ServiceUpdates {
         tags.replace(owner, id, draft.tagIds());
         entity.touch(clock.instant());
         services.flush();
+
         return PaymentServiceMapper.toService(entity, draft.tagIds());
     }
 
@@ -71,6 +74,7 @@ class ServiceUpdates {
             log.debug("Rejected a delete: service {} of person {} has a renewal.", id, owner.value());
             throw PaymentError.PAYMENT_SERVICE_HAS_RENEWAL.exception();
         }
+
         cleanup.beforeDelete(owner, id);
         services.delete(entity);
         services.flush();

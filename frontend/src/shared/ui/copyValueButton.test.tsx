@@ -17,6 +17,7 @@ afterEach(() => {
 describe('CopyValueButton', () => {
   it('copies the value and says it was copied', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
+
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
     renderWithProviders(<CopyValueButton value="PL61109010140000071219812874" what="numer konta" />)
 

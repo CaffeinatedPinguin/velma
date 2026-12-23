@@ -31,6 +31,7 @@ record PaymentStatisticsTableBody(
         var rows = Bodies.list(table.rows(), PaymentStatisticsRowBody::from);
         var monthTotals = Bodies.list(table.monthTotals(), PaymentAmountTotalBody::from);
         var grandTotal = PaymentAmountTotalBody.from(table.grandTotal());
+
         return new PaymentStatisticsTableBody(table.currency(), rows, monthTotals, grandTotal, table.averagePerMonth());
     }
 }

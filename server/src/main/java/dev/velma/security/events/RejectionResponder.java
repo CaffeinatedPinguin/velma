@@ -20,6 +20,7 @@ final class RejectionResponder {
         if (response.isCommitted()) {
             return;
         }
+
         if (resolver.resolveException(request, response, null, error) == null) {
             response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         }

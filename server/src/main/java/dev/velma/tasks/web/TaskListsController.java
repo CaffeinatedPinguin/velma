@@ -37,6 +37,7 @@ final class TaskListsController {
             CurrentUser user) {
         var page = taskLists.list(personIdOf(user), archived, query);
         var items = page.items().stream().map(TaskListResponse::from).toList();
+
         return new PageResponse<>(items, page.page(), page.size(), page.totalElements(), page.totalPages());
     }
 
@@ -46,6 +47,7 @@ final class TaskListsController {
         var list = taskLists.create(personIdOf(user), request.toDraft());
         UUID id = list.id();
         var location = TaskListPaths.locationOf(id);
+
         return ResponseEntity.created(location).body(TaskListResponse.from(list));
     }
 

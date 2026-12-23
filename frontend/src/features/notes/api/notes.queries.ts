@@ -68,16 +68,19 @@ function newerNote(current: NoteResponse | undefined, incoming: NoteResponse): N
   if (current !== undefined && current.updatedAt > incoming.updatedAt) {
     return current
   }
+
   return incoming
 }
 
 export function useNote(id: string | undefined): UseQueryResult<NoteResponse> {
   const queryClient = useQueryClient()
   const key = noteDetailQueryKey(id ?? '')
+
   return useQuery({
     queryKey: key,
     queryFn: async () => {
       const fetched = await getNote(id ?? '')
+
       return newerNote(queryClient.getQueryData<NoteResponse>(key), fetched)
     },
     enabled: id !== undefined,
@@ -101,6 +104,7 @@ export function useAppendChoices(): UseQueryResult<NoteResponse[]> {
 
 function storedNote(queryClient: QueryClient, note: NoteResponse): void {
   const key = noteDetailQueryKey(note.id)
+
   void queryClient.cancelQueries({ queryKey: key })
   queryClient.setQueryData<NoteResponse>(key, (current) => newerNote(current, note))
   void invalidateNotes(queryClient)
@@ -108,6 +112,7 @@ function storedNote(queryClient: QueryClient, note: NoteResponse): void {
 
 export function useCreateNote(): UseMutationResult<NoteResponse, Error, NoteRequest> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: createNote,
     onSuccess: (note) => {
@@ -118,6 +123,7 @@ export function useCreateNote(): UseMutationResult<NoteResponse, Error, NoteRequ
 
 export function useUpdateNote(): UseMutationResult<NoteResponse, Error, UpdateNoteInput> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: updateNote,
     onSuccess: (note) => {
@@ -128,6 +134,7 @@ export function useUpdateNote(): UseMutationResult<NoteResponse, Error, UpdateNo
 
 export function usePatchNoteFlags(): UseMutationResult<NoteResponse, Error, NoteFlagInput> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: patchNoteFlags,
     onSuccess: (note) => {
@@ -138,6 +145,7 @@ export function usePatchNoteFlags(): UseMutationResult<NoteResponse, Error, Note
 
 export function useDeleteNote(): UseMutationResult<void, Error, string> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: deleteNote,
     onSuccess: (_data, id) => {
@@ -149,6 +157,7 @@ export function useDeleteNote(): UseMutationResult<void, Error, string> {
 
 export function useAppendNote(): UseMutationResult<NoteAppendResponse, Error, AppendNoteInput> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: appendNote,
     onSuccess: (result) => {

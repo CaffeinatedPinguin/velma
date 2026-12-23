@@ -19,13 +19,16 @@ interface TaskEditorMetaProps {
 /** A quiet line about the edited task: its short id (the full one is copied) and its age. */
 export function TaskEditorMeta({ task, timeZone }: TaskEditorMetaProps): ReactElement {
   const { t, i18n } = useTranslation()
+
   if (task === null) {
     return <div className={styles.meta}>{t('tasks.editor.unsaved')}</div>
   }
+
   const created = new Intl.DateTimeFormat(i18n.language, {
     ...CREATED_FORMAT,
     timeZone,
   }).format(new Date(task.createdAt))
+
   return (
     <div className={styles.meta}>
       <Text span inherit title={task.id}>

@@ -25,6 +25,7 @@ export function SettleDialog(props: SettleDialogProps): ReactElement {
   const model = useSettleForm(props)
   const guard = useDiscardGuard(model.dirty, props.onClose)
   const title = t('payments.occurrences.settle.title', { title: props.occurrence.title })
+
   return (
     <>
       <AppDialog title={title} onClose={guard.requestClose} icon={IconCash}>

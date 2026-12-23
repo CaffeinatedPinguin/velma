@@ -18,6 +18,7 @@ class StoredFilePersistenceTest extends PostgresIntegrationTest {
         StoredFileRepository files = bean(StoredFileRepository.class);
         StoredFileDraft draft = new StoredFileDraft(
                 new PersonId(UUID.randomUUID()), "scan.png", "image/png", 8, "sha256", UUID.randomUUID());
+
         StoredFileEntity entity = new StoredFileEntity(draft);
         QueryCountingDataSource counting = countingDataSource();
         assertThat(entity.isNew()).isTrue();

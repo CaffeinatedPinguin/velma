@@ -11,6 +11,7 @@ function fieldErrorText(t: TFunction, error: ReactNode): string | undefined {
   if (typeof error !== 'string') {
     return undefined
   }
+
   return t(`notes.error.${error}`, {
     defaultValue: t('notes.error.note_list_name_invalid'),
     max: NOTE_LIST_REQUEST_NAME_MAX_LENGTH,
@@ -25,6 +26,7 @@ function SaveErrorAlert({
   readonly onRetry: () => void
 }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Alert color="red">
       <Group justify="space-between" gap="sm">

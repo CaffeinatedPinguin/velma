@@ -41,5 +41,6 @@ export function TaskListMenu({
   if (isPhone) {
     return <TaskListPhoneSheet list={list} label={label} items={items} />
   }
+
   return <TaskListDesktopMenu label={label} items={items} />
 }

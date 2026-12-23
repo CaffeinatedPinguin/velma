@@ -48,11 +48,13 @@ public class PaymentServiceViews {
         if (list.isEmpty()) {
             return List.of();
         }
+
         Map<UUID, PaymentServiceEntity> successors = successorsOf(owner, list);
         Map<UUID, PaymentServiceEntity> predecessors = predecessorsOf(owner, list);
         Map<UUID, ServiceMethod> methodsById = methodsOf(owner, list);
         Map<UUID, Tag> tagsById = tagsOf(owner, list);
         var lookups = new Lookups(successors, predecessors, methodsById, tagsById);
+
         return list.stream().map(service -> viewOf(service, today, lookups)).toList();
     }
 
@@ -83,6 +85,7 @@ public class PaymentServiceViews {
                 .map(tagsById::get)
                 .filter(Objects::nonNull)
                 .toList();
+
         ServiceState state = ServiceStatePolicy.state(service.endDate(), today);
         return new PaymentServiceView(
                 service,
@@ -103,9 +106,11 @@ public class PaymentServiceViews {
         if (!rule.variant().hasDueDate()) {
             return null;
         }
+
         LocalDate from = rule.effectiveFrom().isAfter(today) ? rule.effectiveFrom() : today;
         LocalDate next = PaymentScheduleCalculator.firstPeriodOnOrAfter(rule, from);
         LocalDate end = ServiceStatePolicy.generationEnd(service.endDate(), renewed);
+
         return end != null && next.isAfter(end) ? null : next;
     }
 
@@ -119,6 +124,7 @@ public class PaymentServiceViews {
         for (PaymentServiceEntity successor : services.findAllByRenewedFromIdInAndPersonId(ids, owner.value())) {
             byOld.put(successor.getRenewedFromId(), successor);
         }
+
         return byOld;
     }
 
@@ -129,12 +135,14 @@ public class PaymentServiceViews {
                 ids.add(service.renewedFromId());
             }
         }
+
         Map<UUID, PaymentServiceEntity> byId = new HashMap<>();
         if (!ids.isEmpty()) {
             for (PaymentServiceEntity predecessor : services.findAllByIdInAndPersonId(ids, owner.value())) {
                 byId.put(predecessor.getId(), predecessor);
             }
         }
+
         return byId;
     }
 
@@ -145,12 +153,14 @@ public class PaymentServiceViews {
                 ids.add(service.defaultMethodId());
             }
         }
+
         Map<UUID, ServiceMethod> byId = new HashMap<>();
         if (!ids.isEmpty()) {
             for (PaymentMethodEntity method : methods.findAllByIdInAndPersonId(ids, owner.value())) {
                 byId.put(method.getId(), PaymentMethodMapper.toServiceMethod(method));
             }
         }
+
         return byId;
     }
 
@@ -163,6 +173,7 @@ public class PaymentServiceViews {
                 byId.put(tag.id(), tag);
             }
         }
+
         return byId;
     }
 }

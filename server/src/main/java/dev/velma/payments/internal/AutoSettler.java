@@ -44,6 +44,7 @@ public class AutoSettler {
                 settled++;
             }
         }
+
         boolean more = due.size() > limit;
         log.debug(
                 "Auto-settled {} of {} due occurrences of person {}; more: {}.",
@@ -51,6 +52,7 @@ public class AutoSettler {
                 due.size(),
                 person.value(),
                 more);
+
         return new AutoSettleResult(settled, more);
     }
 }

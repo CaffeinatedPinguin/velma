@@ -31,6 +31,7 @@ final class PaymentServicesController {
             @RequestParam(defaultValue = "ACTIVE") ServiceFilter state, @Valid PageQuery query, CurrentUser user) {
         var page = catalog.list(personIdOf(user), state, query);
         var items = page.items().stream().map(PaymentServiceItemResponse::from).toList();
+
         return new PageResponse<>(items, page.page(), page.size(), page.totalElements(), page.totalPages());
     }
 
@@ -41,6 +42,7 @@ final class PaymentServicesController {
         var view = catalog.create(personIdOf(user), request.toDraft(), request.toRule());
         UUID id = view.service().id();
         var location = PaymentPaths.serviceLocationOf(id);
+
         return ResponseEntity.created(location).body(PaymentServiceResponse.from(view));
     }
 

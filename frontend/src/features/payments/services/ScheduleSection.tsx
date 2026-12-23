@@ -21,9 +21,11 @@ function useSummary({ model, today }: SectionProps): string | null {
   const { t, i18n } = useTranslation()
   const { draft } = model
   const valid = model.message(ServiceField.INTERVAL) === undefined && isSupportedDate(draft.anchor)
+
   if (!valid || !/^\d+$/.test(draft.interval)) {
     return null
   }
+
   const schedule = {
     anchor: draft.anchor,
     effectiveFrom: draft.anchor,
@@ -31,12 +33,14 @@ function useSummary({ model, today }: SectionProps): string | null {
     unit: draft.unit,
     variant: draft.variant,
   }
+
   return rhythmDetail(t, schedule, i18n.language, today)
 }
 
 function NewRhythm({ model, today }: SectionProps): ReactElement {
   const { t } = useTranslation()
   const summary = useSummary({ model, today })
+
   return (
     <>
       <RhythmFields
@@ -76,6 +80,7 @@ function ExistingSummary({ service, today }: ExistingProps): ReactElement {
     i18n.language,
     today,
   )
+
   return (
     <p className={styles.summary}>
       {rhythmDetail(t, service.schedule, i18n.language, today)}
@@ -88,6 +93,7 @@ function ExistingSummary({ service, today }: ExistingProps): ReactElement {
 function ExistingRhythm({ service, today }: ExistingProps): ReactElement {
   const { t } = useTranslation()
   const [changing, setChanging] = useState(false)
+
   return (
     <>
       <ExistingSummary service={service} today={today} />
@@ -120,6 +126,7 @@ export function ScheduleSection({
   service,
 }: SectionProps & { readonly service: PaymentServiceResponse | null }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       <h3 className={styles.sectionTitle}>{t('payments.services.field.rhythmHeading')}</h3>

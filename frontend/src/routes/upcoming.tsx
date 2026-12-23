@@ -8,9 +8,11 @@ import { appLayoutRoute } from './app'
 // Same contract as Today: the business date comes from the person's zone.
 function UpcomingRouteComponent(): ReactElement | null {
   const me = useMe()
+
   if (me.data === undefined) {
     return null
   }
+
   return <UpcomingScreen timeZone={me.data.timeZone} />
 }
 

@@ -16,6 +16,7 @@ const SETTLE_KEYS: Readonly<Record<FailureKind, string>> = {
 /** What the settle form says about a conflict or a failed request; the draft stays. */
 export function SettleFailureAlert({ failure }: { readonly failure: Failure }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Alert color="red" role="alert">
       {t(`payments.occurrences.settle.conflict.${SETTLE_KEYS[failure.kind]}`)}

@@ -32,12 +32,14 @@ export function useKanbanMove(taskIds: ReadonlySet<string>, update: UpdateOrder)
     if (inFlight.current) {
       return
     }
+
     inFlight.current = true
     if (clearPrevious) {
       setFailure((current) =>
         current !== null && current.taskId === intent.taskId ? null : current,
       )
     }
+
     mutation.mutate(intent, {
       onSuccess: () => {
         setFailure((current) => (current !== null && sameIntent(current, intent) ? null : current))

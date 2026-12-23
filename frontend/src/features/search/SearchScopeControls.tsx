@@ -23,6 +23,7 @@ function ScopeChips({
   onChange,
 }: SearchScopeControlsProps & { readonly entries: readonly ScopeEntry[] }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <div className={styles.scopeRow} role="group" aria-label={t('search.scopeLabel')}>
       {entries.map((entry) => (
@@ -54,6 +55,7 @@ function NoteScopeControls(props: SearchScopeControlsProps): ReactElement {
       scope: { kind: NoteScopeKind.LIST, listId: list.id },
     })),
   ]
+
   return <ScopeChips {...props} entries={entries} />
 }
 
@@ -69,6 +71,7 @@ function TaskScopeControls(props: SearchScopeControlsProps): ReactElement {
       scope: { kind: TaskSearchKind.LIST, listId: list.id },
     })),
   ]
+
   return <ScopeChips {...props} entries={entries} />
 }
 

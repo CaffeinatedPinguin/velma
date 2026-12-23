@@ -10,6 +10,7 @@ function fieldErrorText(t: TFunction, error: ReactNode): string | undefined {
   if (typeof error !== 'string') {
     return undefined
   }
+
   return t(`tasks.error.${error}`, {
     defaultValue: t('tasks.error.task_list_name_invalid'),
     max: TASK_LIST_REQUEST_NAME_MAX_LENGTH,
@@ -22,6 +23,7 @@ interface TaskListEditorFormProps {
 
 export function TaskListEditorForm({ model }: TaskListEditorFormProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="sm">
       {model.saveError === null ? null : (

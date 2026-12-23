@@ -18,6 +18,7 @@ record PaymentMonthHistoryBody(
     static PaymentMonthHistoryBody from(Dashboard.MonthHistory history) {
         String month = history.month().toString();
         var currencies = Bodies.list(history.currencies(), PaymentMonthHistoryCurrencyBody::from);
+
         return new PaymentMonthHistoryBody(month, currencies);
     }
 }

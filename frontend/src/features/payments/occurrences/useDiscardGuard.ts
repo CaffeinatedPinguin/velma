@@ -11,13 +11,16 @@ export interface DiscardGuard {
 /** One question on real loss: a changed draft asks before it is dropped. */
 export function useDiscardGuard(dirty: boolean, onClose: () => void): DiscardGuard {
   const [asking, setAsking] = useState(false)
+
   return {
     asking,
     requestClose: () => {
       if (dirty) {
         setAsking(true)
+
         return
       }
+
       onClose()
     },
     keepEditing: () => {

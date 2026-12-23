@@ -20,6 +20,7 @@ interface AppDialogProps {
 
 function contentClass(props: AppDialogProps): string {
   const compact = props.compact === true ? 'app-dialog-compact' : undefined
+
   return [props.contentClassName, compact].filter((name) => name !== undefined).join(' ')
 }
 

@@ -34,9 +34,11 @@ function rowToggle(
   if (task.recurrence !== undefined && task.recurrence !== null) {
     return null
   }
+
   if (view.variant === TaskRowVariant.ARCHIVED) {
     return null
   }
+
   return {
     pending: view.pending,
     onToggle: () => {
@@ -58,6 +60,7 @@ function TaskListItemRowBody({
   const items = useTaskRowMenuItems({ task, view, actions })
   const tag = useTaskRowTag(task.tagIds)
   const due = formatListTaskDue(task, view.today, i18n.language)
+
   return (
     <TaskRow
       task={task}
@@ -80,6 +83,7 @@ function TaskListItemRowBody({
 function SortableTaskListItemRow(props: TaskListItemRowProps): ReactElement {
   const { t } = useTranslation()
   const sortable = useSortableRow(props.task, props.view.movePending)
+
   return (
     <TaskListItemRowBody
       {...props}

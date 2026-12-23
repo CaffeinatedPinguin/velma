@@ -24,6 +24,7 @@ afterEach(() => {
 
 async function openSettle(): Promise<HTMLElement> {
   fireEvent.click(await screen.findByRole('button', { name: 'Rozlicz' }))
+
   return screen.findByRole('dialog')
 }
 
@@ -33,6 +34,7 @@ function field(dialog: HTMLElement, label: string): HTMLInputElement {
 
 function sent(requests: readonly { method: string; url: string; data: unknown }[]): unknown {
   const request = requests.find((candidate) => candidate.url === SETTLE_URL)
+
   return request === undefined ? undefined : JSON.parse(String(request.data))
 }
 
@@ -40,6 +42,7 @@ describe('the settle dialog', () => {
   it('starts with the known amount, the currency and today', async () => {
     openOccurrence({ occurrence: occurrence() })
     const dialog = await openSettle()
+
     expect(field(dialog, 'Kwota').value).toBe('2450,00')
     expect(field(dialog, 'Waluta').value).toBe('PLN')
     expect(field(dialog, 'Data zapłaty').value).toBe('2026-12-23')
@@ -48,6 +51,7 @@ describe('the settle dialog', () => {
   it('leaves an unknown amount empty and does not send without one', async () => {
     const { requests } = openOccurrence({ occurrence: occurrence({ amount: null }) })
     const dialog = await openSettle()
+
     expect(field(dialog, 'Kwota').value).toBe('')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Zapłacone' }))
     expect(
@@ -61,6 +65,7 @@ describe('the settle dialog (2)', () => {
   it('sends zero as zero and the paid moment as an instant', async () => {
     const { requests } = openOccurrence({ occurrence: occurrence({ amount: null }) })
     const dialog = await openSettle()
+
     fireEvent.change(field(dialog, 'Kwota'), { target: { value: '0' } })
     fireEvent.change(field(dialog, 'Data zapłaty'), { target: { value: '2026-12-20' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Zapłacone' }))
@@ -83,6 +88,7 @@ describe('the settle dialog (2)', () => {
       }),
     })
     const dialog = await openSettle()
+
     await waitFor(() => {
       expect(within(dialog).getByDisplayValue('Gotówka')).toBeTruthy()
     })
@@ -93,6 +99,7 @@ describe('the settle dialog (3)', () => {
   it('shows the settled state after paying and closes the dialog', async () => {
     openOccurrence({ occurrence: occurrence() })
     const dialog = await openSettle()
+
     fireEvent.click(within(dialog).getByRole('button', { name: 'Zapłacone' }))
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull()
@@ -108,6 +115,7 @@ describe('the conflicts of settling', () => {
       overrides: { [`POST ${SETTLE_URL}`]: errorReply(409, 'occurrence_already_settled') },
     })
     const dialog = await openSettle()
+
     fireEvent.click(within(dialog).getByRole('button', { name: 'Zapłacone' }))
     expect(await screen.findByText('Płatność jest już rozliczona')).toBeTruthy()
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -127,6 +135,7 @@ describe('the conflicts of settling', () => {
       overrides: { [`POST ${SETTLE_URL}`]: errorReply(409, 'payment_method_single_use_spent') },
     })
     const dialog = await openSettle()
+
     fireEvent.change(field(dialog, 'Kwota'), { target: { value: '99' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Zapłacone' }))
     expect(await within(dialog).findByText(/karta jednorazowa jest już użyta/)).toBeTruthy()
@@ -141,6 +150,7 @@ describe('the conflicts of settling (2)', () => {
       overrides: { [`POST ${SETTLE_URL}`]: errorReply(409, 'occurrence_changed') },
     })
     const dialog = await openSettle()
+
     fireEvent.click(within(dialog).getByRole('button', { name: 'Zapłacone' }))
     expect(await within(dialog).findByText(/zmieniła się w trakcie rozliczania/)).toBeTruthy()
   })
@@ -148,6 +158,7 @@ describe('the conflicts of settling (2)', () => {
   it('asks once before a changed draft is dropped', async () => {
     openOccurrence({ occurrence: occurrence() })
     const dialog = await openSettle()
+
     fireEvent.change(field(dialog, 'Kwota'), { target: { value: '1' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Anuluj' }))
     expect(await screen.findByText('Odrzucić zmiany?')).toBeTruthy()

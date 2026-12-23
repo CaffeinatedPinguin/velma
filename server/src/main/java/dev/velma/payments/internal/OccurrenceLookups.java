@@ -35,16 +35,19 @@ class OccurrenceLookups {
         if (ids.isEmpty()) {
             return List.of();
         }
+
         Map<UUID, Tag> byId = new HashMap<>();
         for (Tag tag : tags.findAll(owner, ids)) {
             byId.put(tag.id(), tag);
         }
+
         return ids.stream().map(byId::get).filter(Objects::nonNull).toList();
     }
 
     private List<UUID> oneOffTagIds(PersonId owner, PaymentOccurrenceEntity entity) {
         List<PaymentOccurrenceTagEntity> rows =
                 occurrenceTags.findAllByOccurrenceIdAndPersonId(entity.getId(), owner.value());
+
         return rows.stream().map(PaymentOccurrenceTagEntity::getTagId).toList();
     }
 
@@ -59,15 +62,18 @@ class OccurrenceLookups {
         if (suggested != null) {
             ids.add(suggested);
         }
+
         if (settled != null) {
             ids.add(settled);
         }
+
         Map<UUID, ServiceMethod> byId = new HashMap<>();
         if (!ids.isEmpty()) {
             for (PaymentMethodEntity method : methods.findAllByIdInAndPersonId(ids, owner.value())) {
                 byId.put(method.getId(), PaymentMethodMapper.toServiceMethod(method));
             }
         }
+
         return byId;
     }
 }

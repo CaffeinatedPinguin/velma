@@ -86,6 +86,7 @@ function openTaskAction(state: HostState, task: TaskResponse): HostAction {
   if (state.editing !== null && state.editing.id !== task.id && state.dirty) {
     return { type: HostActionType.ASK, task }
   }
+
   return { type: HostActionType.OPEN, task }
 }
 
@@ -116,6 +117,7 @@ function EditorPanel({ onClosed, ...props }: EditorPanelProps): ReactElement {
     props.dispatch({ type: HostActionType.CLOSE })
     onClosed?.()
   }
+
   return (
     <div className={styles.panel}>
       {editing ? (
@@ -137,6 +139,7 @@ function EditorPanel({ onClosed, ...props }: EditorPanelProps): ReactElement {
 
 function Notice({ text }: { readonly text: string | null }): ReactElement | null {
   const { t } = useTranslation()
+
   return text === null ? null : <Alert color="orange">{t(text)}</Alert>
 }
 
@@ -156,6 +159,7 @@ export function TaskEditorHost({
   const openTask = (task: TaskResponse): void => {
     dispatch(openTaskAction(state, task))
   }
+
   return (
     <div className={styles.layout} data-editor-open={state.editing === null ? undefined : true}>
       <div className={styles.content}>

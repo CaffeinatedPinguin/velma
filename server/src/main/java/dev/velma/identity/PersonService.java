@@ -34,6 +34,7 @@ public class PersonService {
         if (existing.isPresent()) {
             return existing.get();
         }
+
         Person person;
         try {
             person = store.create(link, displayName, language == null ? null : language.name());
@@ -43,6 +44,7 @@ public class PersonService {
             log.warn("Lost the first sign-in race; reading the person created by the winner.", exception);
             person = store.findByLink(link).orElseThrow(() -> exception);
         }
+
         return person;
     }
 
@@ -91,6 +93,7 @@ public class PersonService {
             if (!localAccounts.hasLocalAccounts()) {
                 throw exception;
             }
+
             log.warn(
                     "The administrator bootstrap failed, but local accounts exist now; assuming another replica won.",
                     exception);

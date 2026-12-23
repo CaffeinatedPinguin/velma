@@ -94,8 +94,10 @@ function refineSchedule(values: TaskEditorValues, context: z.RefinementCtx): voi
       message: TaskEditorRule.INVALID_SCHEDULE,
     })
   }
+
   if (values.endDateExclusive !== null) {
     const invalidDate = values.startDate === null || values.endDateExclusive <= values.startDate
+
     if (invalidDate) {
       context.addIssue({
         code: 'custom',
@@ -104,8 +106,10 @@ function refineSchedule(values: TaskEditorValues, context: z.RefinementCtx): voi
       })
     }
   }
+
   if (values.endAt !== null) {
     const invalidTime = values.startAt === null || values.endAt <= values.startAt
+
     if (invalidTime) {
       context.addIssue({
         code: 'custom',
@@ -121,6 +125,7 @@ export function reminderRuleForDue(due: TaskDueValue): TaskEditorRule | null {
   if (due === null) {
     return TaskEditorRule.REMINDER_REQUIRES_SCHEDULE
   }
+
   return isRangeDue(due) ? TaskEditorRule.REMINDER_NOT_ALLOWED_FOR_RANGE : null
 }
 
@@ -130,9 +135,11 @@ function reminderScheduleRule(values: TaskEditorValues): TaskEditorRule | null {
 
 function refineReminders(values: TaskEditorValues, context: z.RefinementCtx): void {
   const rule = reminderScheduleRule(values)
+
   if (values.reminders.length === 0 || rule === null) {
     return
   }
+
   context.addIssue({ code: 'custom', path: ['reminders'], message: rule })
 }
 
@@ -148,16 +155,21 @@ export function recurrenceRuleForDue(
   if (recurrence === null) {
     return null
   }
+
   if (due === null) {
     return TaskEditorRule.RECURRENCE_REQUIRES_SCHEDULE
   }
+
   if (isRangeDue(due)) {
     return TaskEditorRule.RECURRENCE_NOT_ALLOWED_FOR_RANGE
   }
+
   const startDay = dueStartDay(due)
+
   if (recurrence === Recurrence.WEEKDAYS && startDay !== null && isWeekend(startDay)) {
     return TaskEditorRule.RECURRENCE_WEEKDAYS_ANCHOR_INVALID
   }
+
   return null
 }
 
@@ -167,6 +179,7 @@ function recurrenceRule(values: TaskEditorValues): TaskEditorRule | null {
 
 function refineRecurrence(values: TaskEditorValues, context: z.RefinementCtx): void {
   const rule = recurrenceRule(values)
+
   if (rule !== null) {
     context.addIssue({ code: 'custom', path: ['recurrence'], message: rule })
   }
@@ -227,6 +240,7 @@ export function listChoice(
   if (values.listId === listId) {
     return null
   }
+
   return { listId, kanbanColumnId: null }
 }
 
@@ -248,6 +262,7 @@ export function taskUpdateRequest(values: TaskEditorValues, task: TaskResponse):
     value: string | null,
     stored: string | null | undefined,
   ): string | null => (value !== null && stored?.startsWith(value) ? stored : value)
+
   return {
     title: normalized.title,
     description: normalized.description === '' ? null : normalized.description,
@@ -269,6 +284,7 @@ export function taskUpdateRequest(values: TaskEditorValues, task: TaskResponse):
 export function isTaskDraftChanged(values: TaskEditorValues, task: TaskResponse): boolean {
   const draft = taskUpdateRequest(values, task)
   const stored = taskUpdateRequest(taskEditorValues(task), task)
+
   return JSON.stringify(draft) !== JSON.stringify(stored)
 }
 

@@ -13,6 +13,7 @@ interface TodayHeaderProps {
 export function TodayHeader({ today, count }: TodayHeaderProps): ReactElement {
   const { t, i18n } = useTranslation()
   const date = formatDayHeading(today, i18n.language)
+
   return (
     <PageHeader
       title={t('tasks.today.heading')}

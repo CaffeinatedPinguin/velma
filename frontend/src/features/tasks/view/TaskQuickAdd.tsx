@@ -17,6 +17,7 @@ interface TaskQuickAddProps {
 export function TaskQuickAdd({ filter }: TaskQuickAddProps): ReactElement {
   const { t } = useTranslation()
   const add = useQuickAdd('inbox' in filter ? {} : { listId: filter.listId })
+
   return (
     <QuickAddForm
       add={add}

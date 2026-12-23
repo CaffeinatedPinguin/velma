@@ -30,10 +30,12 @@ public record TaskReminderProperties(
             throw new IllegalArgumentException("velma.tasks.reminders.future-window must cover the longest reminder of "
                     + TaskReminder.MAX_MINUTES_BEFORE + " minutes plus one period.");
         }
+
         if (pastWindow.compareTo(notificationRetention) > 0) {
             throw new IllegalArgumentException(
                     "velma.tasks.reminders.past-window must not exceed the notification retention.");
         }
+
         if (batchSize < 1) {
             throw new IllegalArgumentException("velma.tasks.reminders.batch-size must be at least one.");
         }

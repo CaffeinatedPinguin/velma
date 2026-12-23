@@ -14,6 +14,7 @@ const LANGUAGE_PATH = ['', 'api', 'v1', 'profile', 'language'].join('/')
 const TIME_ZONE_PATH = ['', 'api', 'v1', 'profile', 'timezone'].join('/')
 const SESSIONS_PATH = ['', 'api', 'v1', 'me', 'sessions'].join('/')
 const SETTINGS_PATH = ['', 'api', 'v1', 'notification-settings'].join('/')
+
 export const PUSHOVER_PATH = `${SETTINGS_PATH}/pushover`
 export const TEST_PATH = `${PUSHOVER_PATH}/test`
 
@@ -33,43 +34,57 @@ export interface SettingsState {
 // the shell issues. The notification block only needs the endpoints below.
 function baseReply(request: ApiRequest, state: SettingsState): ApiReply | undefined {
   const key = apiKey(request.method, request.url)
+
   if (key === apiKey('GET', ME_PATH)) {
     return { status: 200, data: person({ language: state.language }) }
   }
+
   if (key === apiKey('GET', LANGUAGE_PATH)) {
     return { status: 200, data: { effectiveLanguage: state.language, language: null } }
   }
+
   if (key === apiKey('GET', TIME_ZONE_PATH)) {
     return { status: 200, data: { effectiveZone: 'Europe/Warsaw', zone: null } }
   }
+
   if (key === apiKey('GET', SESSIONS_PATH)) {
     return { status: 200, data: [session()] }
   }
+
   if (key === apiKey('GET', TASKS_PATH)) {
     return { status: 200, data: taskPage([]) }
   }
+
   if (key === apiKey('GET', OCCURRENCES_PATH)) {
     return { status: 200, data: [] }
   }
+
   return undefined
 }
 
 function settingsReply(request: ApiRequest, state: SettingsState): ApiReply | undefined {
   const key = apiKey(request.method, request.url)
+
   if (key === apiKey('GET', SETTINGS_PATH)) {
     return { status: 200, data: { available: state.available, configured: state.configured } }
   }
+
   if (key === apiKey('PUT', PUSHOVER_PATH)) {
     state.configured = true
+
     return { status: 200, data: { available: state.available, configured: true } }
   }
+
   if (key === apiKey('DELETE', PUSHOVER_PATH)) {
     state.configured = false
+
     return { status: 204 }
   }
+
   if (key === apiKey('POST', TEST_PATH)) {
     return state.testReply
   }
+
   return undefined
 }
 
@@ -84,7 +99,9 @@ export interface RenderedSettings extends RenderedApp {
 export async function renderSettings(state: SettingsState): Promise<RenderedSettings> {
   const requests = mockApi(respondWith(state))
   const app = renderApp('/settings')
+
   expect(await screen.findByText('Pushover')).toBeTruthy()
+
   return { requests, ...app }
 }
 
@@ -104,9 +121,11 @@ export function readyState(overrides: Partial<SettingsState> = {}): SettingsStat
 
 function storedValues(): string {
   const values: string[] = []
+
   for (let index = 0; index < localStorage.length; index += 1) {
     values.push(localStorage.getItem(localStorage.key(index) ?? '') ?? '')
   }
+
   return values.join(' ')
 }
 
@@ -140,6 +159,7 @@ export function expectKeysNotStored(queryClient: QueryClient): void {
     .getQueryCache()
     .getAll()
     .map((query) => query.state.data)
+
   expect(JSON.stringify(cached)).not.toContain(SAVED_TOKEN)
   expect(JSON.stringify(cached)).not.toContain(SAVED_USER_KEY)
   expect(storedValues()).not.toContain(SAVED_TOKEN)
@@ -148,13 +168,16 @@ export function expectKeysNotStored(queryClient: QueryClient): void {
 
 export function actionRow(name: string): HTMLElement {
   const row = screen.getByRole('button', { name }).parentElement
+
   if (row === null) {
     throw new Error('the button has no row')
   }
+
   return row
 }
 
 export function expectNoticeBelowButtons(button: string, text: string): void {
   const notice = screen.getByText(text)
+
   expect(actionRow(button).compareDocumentPosition(notice)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
 }

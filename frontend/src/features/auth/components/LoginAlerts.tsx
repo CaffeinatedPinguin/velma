@@ -32,6 +32,7 @@ function RateLimitAlert({ seconds }: { readonly seconds: number }): ReactElement
   // The live region keeps the first wait, so it is announced once; the ticking
   // text is only for the eyes.
   const [announced] = useState(message)
+
   return (
     <Alert color="yellow" role="alert" icon={icon}>
       <span aria-hidden>{message}</span>
@@ -48,6 +49,7 @@ function SessionExpiredAlert({ redirectTo }: { readonly redirectTo?: string }): 
       <IconInfoCircle size={ICON_SIZE} />
     </FieldIcon>
   )
+
   return (
     <Alert role="status" icon={icon} className={styles.info}>
       {key === null
@@ -69,21 +71,27 @@ export function LoginAlerts({
   retrySeconds,
 }: LoginAlertsProps): ReactElement | null {
   const { t } = useTranslation()
+
   if (status === LoginStatus.RATE_LIMITED) {
     return <RateLimitAlert seconds={retrySeconds} />
   }
+
   if (status === LoginStatus.SESSION_EXPIRED) {
     return <SessionExpiredAlert {...(redirectTo === undefined ? {} : { redirectTo })} />
   }
+
   const key = ERROR_KEY[status]
+
   if (key === undefined) {
     return null
   }
+
   const icon = (
     <FieldIcon label={t('auth.login.errorHint')}>
       <IconAlertCircle size={ICON_SIZE} />
     </FieldIcon>
   )
+
   return (
     <Alert color="red" role="alert" icon={icon}>
       {t(key)}

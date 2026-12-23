@@ -52,6 +52,7 @@ public class NoteStore {
         noteTags.requireOwned(owner, tagIds);
         NoteEntity saved = notes.saveAndFlush(new NoteEntity(owner, draft));
         noteTags.replace(owner, saved.getId(), tagIds);
+
         return NoteMapper.toNote(saved, tagIds);
     }
 
@@ -71,6 +72,7 @@ public class NoteStore {
         } else {
             log.debug("Note {} of person {} is already in the requested list; nothing changes.", id, owner.value());
         }
+
         List<UUID> tagIds = noteTags.tagIdsOf(owner, id);
         return NoteMapper.toNote(entity, tagIds);
     }
@@ -90,6 +92,7 @@ public class NoteStore {
         entity.touch(clock.instant());
         noteTags.replace(owner, id, tagIds);
         notes.flush();
+
         return NoteMapper.toNote(entity, tagIds);
     }
 
@@ -98,6 +101,7 @@ public class NoteStore {
         return notes.findByIdAndPersonId(id, owner.value()).map(entity -> {
             UUID noteId = entity.getId();
             List<UUID> tagIds = noteTags.tagIdsOf(owner, noteId);
+
             return NoteMapper.toNote(entity, tagIds);
         });
     }
@@ -114,8 +118,10 @@ public class NoteStore {
             boolean archived = Boolean.TRUE.equals(change.archived());
             entity.archive(archived ? clock.instant() : null);
         }
+
         notes.flush();
         List<UUID> tagIds = noteTags.tagIdsOf(owner, id);
+
         return NoteMapper.toNote(entity, tagIds);
     }
 
@@ -133,6 +139,7 @@ public class NoteStore {
         if (previous.isPresent()) {
             return repeated(previous.get(), entity, owner, hash);
         }
+
         loader.requireActive(entity);
         return appended(owner, entity, append, hash);
     }
@@ -144,6 +151,7 @@ public class NoteStore {
         List<UUID> fileIds = notes.findAttachmentFileIdsByNoteIdAndPersonId(id, owner.value());
         notes.delete(entity);
         notes.flush();
+
         return fileIds;
     }
 
@@ -152,13 +160,17 @@ public class NoteStore {
             log.debug(
                     "Rejected a repeated append to note {}: the request id was used with other content.",
                     entity.getId());
+
             throw NoteError.APPEND_REQUEST_CONFLICT.exception();
         }
+
         Note note = accepted.getResponseSnapshot() == null
                 ? currentNote(entity, owner)
                 : mapper.readSnapshot(accepted.getResponseSnapshot());
+
         int start = accepted.getAppendedContentStart();
         log.debug("Repeated append to note {} answered with the original offset {}.", entity.getId(), start);
+
         return new AppendResult(note, start);
     }
 
@@ -172,8 +184,10 @@ public class NoteStore {
                     "Rejected an append to note {}: the result would exceed {} characters.",
                     id,
                     NoteDraft.CONTENT_MAX_LENGTH);
+
             throw ApiException.atField(NoteError.NOTE_CONTENT_INVALID, CONTENT_POINTER);
         }
+
         int start = codePointCount(current) + codePointCount(APPEND_SEPARATOR);
         entity.appendContent(updated);
         notes.flush();
@@ -183,12 +197,14 @@ public class NoteStore {
         NoteAppendRow row = new NoteAppendRow(id, requestId, hash, start, mapper.writeSnapshot(note));
         appends.save(new NoteAppendEntity(owner, row));
         appends.flush();
+
         return new AppendResult(note, start);
     }
 
     private Note currentNote(NoteEntity entity, PersonId owner) {
         UUID id = entity.getId();
         List<UUID> tagIds = noteTags.tagIdsOf(owner, id);
+
         return NoteMapper.toNote(entity, tagIds);
     }
 

@@ -54,8 +54,10 @@ class NotificationDeliveryBudgetTest {
         NotificationChannel channel = message -> {
             sends.incrementAndGet();
             clock.advance(SEND_TIME);
+
             return SendResult.success();
         };
+
         NotificationDeliveryTask task = new NotificationDeliveryTask(store, channel, clock, properties());
 
         // when
@@ -79,6 +81,7 @@ class NotificationDeliveryBudgetTest {
     private static NotificationDeliveryStore storeWithDueRows() {
         NotificationDeliveryStore store = mock(NotificationDeliveryStore.class);
         doAnswer(new DueRowsAnswer()).when(store).claim(any(Instant.class), anyInt());
+
         return store;
     }
 
@@ -107,6 +110,7 @@ class NotificationDeliveryBudgetTest {
                 chunk.add(new ClaimedDelivery(UUID.randomUUID(), claimToken, 0, MESSAGE));
                 next++;
             }
+
             return chunk;
         }
     }

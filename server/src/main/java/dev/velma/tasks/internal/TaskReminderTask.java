@@ -71,6 +71,7 @@ public class TaskReminderTask implements BackgroundTask {
                     log.warn("Skipped the reminders of task {}.", taskId, failure);
                 }
             }
+
             pageNumber++;
         } while (page.size() == properties.batchSize());
         if (attempts > 0 || skipped > 0) {

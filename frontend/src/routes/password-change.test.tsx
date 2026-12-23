@@ -15,16 +15,21 @@ const CHANGE_PATH = operationPath('changeMyPassword', {})
 
 function forcedChangeResponder(requests: ApiRequest[]): ApiResponder {
   let required = true
+
   return (request) => {
     requests.push(request)
     const key = apiKey(request.method, request.url)
+
     if (key === apiKey('GET', ME_PATH)) {
       return { status: 200, data: { ...person(), mustChangePassword: required } }
     }
+
     if (key === apiKey('POST', CHANGE_PATH)) {
       required = false
+
       return { status: 204 }
     }
+
     return { status: 204 }
   }
 }
@@ -41,7 +46,9 @@ async function openForcedPasswordChange(
 ): Promise<RenderedApp> {
   mockApi(forcedChangeResponder(requests))
   const rendered = renderApp(path)
+
   await screen.findByRole('heading', { level: 1, name: 'Ustaw nowe hasło' })
+
   return rendered
 }
 
@@ -70,6 +77,7 @@ describe('required password change', () => {
   it('sends protected app routes to the password screen and returns after success', async () => {
     const requests: ApiRequest[] = []
     const { router } = await openForcedPasswordChange('/today', requests)
+
     expect(screen.queryByRole('link', { name: 'Dziś' })).toBeNull()
     fillPasswordForm('old password', 'a-new-password-123')
     fireEvent.click(screen.getByRole('button', { name: 'Zapisz nowe hasło' }))
@@ -82,6 +90,7 @@ describe('required password change', () => {
 
   it('checks minimum length before sending the request', async () => {
     const requests: ApiRequest[] = []
+
     await openForcedPasswordChange('/change-password', requests)
     fillPasswordForm('old password', 'short')
     fireEvent.click(screen.getByRole('button', { name: 'Zapisz nowe hasło' }))
@@ -92,8 +101,10 @@ describe('required password change', () => {
 
   it('checks the UTF-8 byte limit before sending the request', async () => {
     const requests: ApiRequest[] = []
+
     await openForcedPasswordChange('/change-password', requests)
     const tooManyBytes = '😀'.repeat(19)
+
     fillPasswordForm('old password', tooManyBytes)
     fireEvent.click(screen.getByRole('button', { name: 'Zapisz nowe hasło' }))
 

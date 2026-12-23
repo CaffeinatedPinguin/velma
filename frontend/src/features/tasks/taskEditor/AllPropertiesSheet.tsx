@@ -28,6 +28,7 @@ interface PropertiesToggleProps {
 
 function PropertiesToggle({ open, onToggle }: PropertiesToggleProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <UnstyledButton className={styles.propertiesToggle} aria-expanded={open} onClick={onToggle}>
       <span>{t('tasks.editor.properties')}</span>
@@ -48,6 +49,7 @@ interface PropertyRowProps {
 
 function PropertyRow({ descriptor, onOpen }: PropertyRowProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <UnstyledButton
       className={styles.propertyRow}
@@ -104,6 +106,7 @@ export function AllProperties({
     today,
     columnVisible,
   })
+
   return (
     <div className={styles.allProperties}>
       <PropertiesToggle

@@ -31,6 +31,7 @@ class ArchitectureRuleCoverageTest {
         assertThatThrownBy(() -> ArchitectureTest.domainDoesNotDependOnSpring.check(VIOLATING_CLASSES))
                 .isInstanceOf(AssertionError.class)
                 .hasMessageContaining("ViolatingTaskModel");
+
         assertThatThrownBy(() -> ArchitectureTest.domainDoesNotDependOnJpa.check(VIOLATING_CLASSES))
                 .isInstanceOf(AssertionError.class)
                 .hasMessageContaining("ViolatingTaskModel");

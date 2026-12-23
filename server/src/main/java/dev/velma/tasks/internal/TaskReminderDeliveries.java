@@ -32,6 +32,7 @@ class TaskReminderDeliveries {
         if (!moment.fireAt().isBefore(window.from()) && !moment.fireAt().isAfter(window.to())) {
             planned = schedule(task, zone, moment);
         }
+
         return planned;
     }
 
@@ -46,6 +47,7 @@ class TaskReminderDeliveries {
         } catch (IllegalArgumentException | DataAccessException failure) {
             log.warn("Could not schedule a reminder delivery of task {}.", task.id(), failure);
         }
+
         return scheduled;
     }
 
@@ -59,12 +61,14 @@ class TaskReminderDeliveries {
                 "title", task.title(),
                 "deadline", deadline,
                 "minutes", minutesValue);
+
         return new NotificationMessage(owner, TaskReminders.MESSAGE_KEY, parameters, "/tasks/" + task.id());
     }
 
     private static String key(DeliveryTask task, ReminderMoment moment) {
         TaskReminder reminder = moment.reminder();
         int minutes = reminder.minutesBefore();
+
         return TaskReminders.deliveryKey(task.id(), moment.occurrence(), minutes);
     }
 

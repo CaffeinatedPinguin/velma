@@ -47,6 +47,7 @@ function FormHeader({ title, create, onClose }: HeaderProps): ReactElement {
   const { t } = useTranslation()
   const isPhone = useMediaQuery(MOBILE_QUERY, false, { getInitialValueInEffect: false })
   const label = t('payments.services.form.close')
+
   if (isPhone) {
     return (
       <div className={inspectorStyles.phoneHeader}>
@@ -64,7 +65,9 @@ function FormHeader({ title, create, onClose }: HeaderProps): ReactElement {
       </div>
     )
   }
+
   const KindIcon = create ? IconPlus : IconPencil
+
   return (
     <div className={inspectorStyles.header}>
       <span className={inspectorStyles.headerIcon}>
@@ -83,10 +86,13 @@ function FormHeader({ title, create, onClose }: HeaderProps): ReactElement {
 
 function FailureAlert({ failure }: { readonly failure: SaveFailure }): ReactElement | null {
   const { t } = useTranslation()
+
   if (failure === SaveFailure.NONE) {
     return null
   }
+
   const key = failure === SaveFailure.MISSING ? 'missing' : 'failed'
+
   return (
     <div className={inspectorStyles.errors}>
       <Alert color="red" role="alert" title={t(`payments.services.form.${key}Title`)}>
@@ -109,6 +115,7 @@ function tabOf(
   panel: ReactElement,
 ): InspectorTab {
   const errors = model.tabErrors[tab] ?? 0
+
   return {
     value: tab,
     label,
@@ -119,6 +126,7 @@ function tabOf(
 
 function FormTabs({ model, service, today }: TabsProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <InspectorTabs
       label={t('payments.services.form.tabs')}
@@ -157,6 +165,7 @@ function FormFooter({ model, onCancel }: FooterProps): ReactElement {
   const { t } = useTranslation()
   // A new service cannot be saved while the draft is empty; an existing one while nothing changed.
   const nothingToSave = !model.dirty
+
   return (
     <div className={inspectorStyles.footer}>
       <div className={inspectorStyles.footerActions}>
@@ -192,6 +201,7 @@ function useLeaving(
         : { kind: ServiceTargetKind.DETAIL, id: service.id },
     )
   }
+
   return {
     discarding,
     leave,
@@ -226,10 +236,12 @@ export function ServiceForm({ service, timeZone, nav }: FormProps): ReactElement
   })
   const closing = useLeaving(service, model.dirty, nav)
   const section = useOpenFocus()
+
   useDirtyReport(model.dirty, nav.setDirty)
   const title = t(
     service === null ? 'payments.services.form.newTitle' : 'payments.services.form.editTitle',
   )
+
   return (
     <section ref={section} tabIndex={-1} className={inspectorStyles.editor} aria-label={title}>
       <FormHeader title={title} create={service === null} onClose={closing.requestClose} />

@@ -49,6 +49,7 @@ public class TaskService {
         if (valid.recurrence() != null) {
             valid.recurrence().requireValidFor(schedule);
         }
+
         Task created = store.create(person, valid, schedule, kanbanColumnId);
         int tagCount = created.tagIds().size();
         log.info(
@@ -57,6 +58,7 @@ public class TaskService {
                 person.value(),
                 created.listId(),
                 tagCount);
+
         return created;
     }
 
@@ -66,6 +68,7 @@ public class TaskService {
         PageResponse<Task> page = pages.list(person, filter, zone, query);
         List<Task> items = page.items();
         log.debug("Listed {} of {} tasks of person {}.", items.size(), page.totalElements(), person.value());
+
         return page;
     }
 
@@ -98,6 +101,7 @@ public class TaskService {
                     person.value(),
                     updated.recurrence());
         }
+
         int tagCount = updated.tagIds().size();
         log.info(
                 "Updated task {} of person {} in list {} with {} tags.",
@@ -105,6 +109,7 @@ public class TaskService {
                 person.value(),
                 updated.listId(),
                 tagCount);
+
         return updated;
     }
 
@@ -145,6 +150,7 @@ public class TaskService {
         if (change.changed()) {
             log.info("{} task {} of person {}.", action, id, person.value());
         }
+
         return change.task();
     }
 
@@ -161,10 +167,12 @@ public class TaskService {
             log.debug("Rejected a task draft: the title length is out of range.");
             throw ApiException.atField(TaskError.TASK_TITLE_INVALID, TITLE_POINTER);
         }
+
         if (!isDescriptionValid(draft.description())) {
             log.debug("Rejected a task draft: the description is too long.");
             throw ApiException.atField(TaskError.TASK_DESCRIPTION_INVALID, DESCRIPTION_POINTER);
         }
+
         return draft;
     }
 

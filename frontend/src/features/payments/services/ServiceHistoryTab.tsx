@@ -19,6 +19,7 @@ const HistoryStatus = {
   AUTO_SETTLED: 'autoSettled',
   SKIPPED: 'skipped',
 } as const
+
 type HistoryStatus = (typeof HistoryStatus)[keyof typeof HistoryStatus]
 
 const OF_PAYMENT_STATUS = {
@@ -33,6 +34,7 @@ function statusOf(line: PaymentServiceOccurrenceResponse): HistoryStatus {
   if (line.status === PaymentStatus.EXPECTED) {
     return line.overdue ? HistoryStatus.OVERDUE : HistoryStatus.OPEN
   }
+
   return OF_PAYMENT_STATUS[line.status]
 }
 
@@ -45,6 +47,7 @@ function HistoryLine({ line, today }: LineProps): ReactElement {
   const { t, i18n } = useTranslation()
   const status = statusOf(line)
   const date = line.dueDate ?? line.expectedDate
+
   return (
     <li>
       <Link
@@ -75,6 +78,7 @@ interface TabProps {
 
 function HistoryFailure({ onRetry }: { readonly onRetry: () => void }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Alert color="red" role="alert" title={t('payments.services.history.loadError')} m="md">
       <Button variant="default" onClick={onRetry}>
@@ -86,6 +90,7 @@ function HistoryFailure({ onRetry }: { readonly onRetry: () => void }): ReactEle
 
 function HistoryLoading(): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="xs" p="md" aria-busy="true" aria-label={t('payments.services.history.loading')}>
       <Skeleton height="2.75rem" />
@@ -102,6 +107,7 @@ interface LinesProps {
 
 function HistoryLines({ lines, today, more }: LinesProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <div>
       <h3 className={`${styles.blockTitle ?? ''} ${styles.block ?? ''}`}>
@@ -121,9 +127,11 @@ function HistoryLines({ lines, today, more }: LinesProps): ReactElement {
 export function ServiceHistoryTab({ serviceId, today }: TabProps): ReactElement {
   const { t } = useTranslation()
   const history = useServiceHistory(serviceId)
+
   if (history.isPending) {
     return <HistoryLoading />
   }
+
   if (history.isError) {
     return (
       <HistoryFailure
@@ -133,7 +141,9 @@ export function ServiceHistoryTab({ serviceId, today }: TabProps): ReactElement 
       />
     )
   }
+
   const lines = history.data.pages.flatMap((page) => page.items)
+
   if (lines.length === 0) {
     return (
       <EmptyState
@@ -142,6 +152,7 @@ export function ServiceHistoryTab({ serviceId, today }: TabProps): ReactElement 
       />
     )
   }
+
   const more = history.hasNextPage ? (
     <Stack p="md">
       <Button
@@ -155,5 +166,6 @@ export function ServiceHistoryTab({ serviceId, today }: TabProps): ReactElement 
       </Button>
     </Stack>
   ) : null
+
   return <HistoryLines lines={lines} today={today} more={more} />
 }

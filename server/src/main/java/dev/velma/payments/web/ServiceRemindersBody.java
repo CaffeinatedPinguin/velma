@@ -23,6 +23,7 @@ record ServiceRemindersBody(
         var dueSoon = ReminderOverrideBody.from(reminders.dueSoon());
         var missingInvoice = ReminderOverrideBody.from(reminders.missingInvoice());
         var serviceEnd = ReminderOverrideBody.from(reminders.serviceEnd());
+
         return new ServiceRemindersBody(dueSoon, missingInvoice, serviceEnd);
     }
 
@@ -31,6 +32,7 @@ record ServiceRemindersBody(
         if (body == null) {
             return ServiceReminders.INHERIT;
         }
+
         return new ServiceReminders(
                 override(body.dueSoon, "dueSoon"),
                 override(body.missingInvoice, "missingInvoice"),

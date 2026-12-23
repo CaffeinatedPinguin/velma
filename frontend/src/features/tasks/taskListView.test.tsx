@@ -50,17 +50,21 @@ const listViewResponder = (
 ): ApiResponder => {
   const tasks = tasksResponder(dataset, overrides)
   const lists = taskListsResponder()
+
   return (request) => (request.url.startsWith(TASKS_PATH) ? tasks(request) : lists(request))
 }
 
 function withTasks(responder: ApiResponder): ApiResponder {
   const tasks = tasksResponder(EMPTY_DATASET)
+
   return (request) => (request.url.startsWith(TASKS_PATH) ? tasks(request) : responder(request))
 }
 
 function renderList(path: string, responder: ApiResponder = listViewResponder()): ApiRequest[] {
   const requests = mockApi(responder)
+
   renderApp(path)
+
   return requests
 }
 
@@ -71,14 +75,18 @@ function card(): HTMLElement {
 function renameResponder(): ApiResponder {
   let name = 'Dom'
   const base = taskListsResponder()
+
   return (request) => {
     if (request.method === 'PUT' && request.url === taskListPath(LIST_HOME.id)) {
       name = (JSON.parse(request.data as string) as { name: string }).name
+
       return { status: 200, data: { ...LIST_HOME, name } }
     }
+
     if (request.method === 'GET' && request.url === taskListPath(LIST_HOME.id)) {
       return { status: 200, data: { ...LIST_HOME, name } }
     }
+
     if (
       request.method === 'GET' &&
       request.url === TASK_LISTS_PATH &&
@@ -86,6 +94,7 @@ function renameResponder(): ApiResponder {
     ) {
       return { status: 200, data: taskListPage([LIST_WORK, { ...LIST_HOME, name }]) }
     }
+
     return withTasks(base)(request)
   }
 }
@@ -97,14 +106,18 @@ function deleteResponder(): ApiResponder {
     data: { status: 404, code: 'task_list_not_found', detail: '', params: {}, errors: [] },
   }
   const base = taskListsResponder()
+
   return (request) => {
     if (request.method === 'DELETE' && request.url === taskListPath(LIST_HOME.id)) {
       deleted = true
+
       return { status: 204 }
     }
+
     if (request.method === 'GET' && request.url === taskListPath(LIST_HOME.id)) {
       return deleted ? missing : { status: 200, data: LIST_HOME }
     }
+
     if (
       request.method === 'GET' &&
       request.url === TASK_LISTS_PATH &&
@@ -112,6 +125,7 @@ function deleteResponder(): ApiResponder {
     ) {
       return { status: 200, data: taskListPage(deleted ? [LIST_WORK] : [LIST_WORK, LIST_HOME]) }
     }
+
     return withTasks(base)(request)
   }
 }
@@ -120,6 +134,7 @@ async function renameDomTo(name: string): Promise<void> {
   openListMenu('Dom')
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Zmień nazwę' }))
   const dialog = await screen.findByRole('dialog', { name: 'Zmień nazwę listy' })
+
   fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: name } })
   fireEvent.click(within(dialog).getByRole('button', { name: 'Zapisz' }))
   await waitFor(() => {
@@ -142,6 +157,7 @@ describe('the list view query', () => {
   it('shows a rename made elsewhere after a first entry to the detail', async () => {
     mockApi(renameResponder())
     const { router } = renderApp('/lists')
+
     await screen.findAllByText('Praca')
 
     await act(async () => {
@@ -166,6 +182,7 @@ describe('a list deleted elsewhere', () => {
   it('shows not-found on the next entry to its address after a first entry', async () => {
     const requests = mockApi(deleteResponder())
     const { router } = renderApp('/lists')
+
     await screen.findAllByText('Praca')
 
     await act(async () => {
@@ -181,6 +198,7 @@ describe('a list deleted elsewhere', () => {
     openListMenu('Dom')
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Usuń listę' }))
     const dialog = await screen.findByRole('dialog', { name: 'Usunąć listę „Dom”?' })
+
     fireEvent.click(within(dialog).getByRole('button', { name: 'Usuń listę' }))
     await waitFor(() => {
       expect(hasRequest(requests, 'DELETE', taskListPath(LIST_HOME.id))).toBe(true)
@@ -204,6 +222,7 @@ describe('the tasks of a list', () => {
     )
 
     const open = await screen.findByRole('region', { name: 'Otwarte' })
+
     expect(within(open).getByText('Wysłać fakturę')).toBeTruthy()
     expect(within(open).queryByText('Zadanie z innej listy')).toBeNull()
     expect(screen.getAllByText('1 zadanie')).toHaveLength(2)
@@ -217,6 +236,7 @@ describe('the tasks of a list', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Skrzynka' })).toBeTruthy()
     const open = await screen.findByRole('region', { name: 'Otwarte' })
+
     expect(within(open).getByText('Kupić mleko')).toBeTruthy()
     expect(within(open).queryByText('Wysłać fakturę')).toBeNull()
   })
@@ -228,6 +248,7 @@ describe('the tasks of a list', () => {
     )
 
     const open = await screen.findByRole('region', { name: 'Otwarte' })
+
     expect(within(open).getByText('Kopia zapasowa')).toBeTruthy()
     expect(within(open).getByText('Powtarza się: co tydzień')).toBeTruthy()
     expect(within(open).queryByRole('checkbox')).toBeNull()
@@ -242,6 +263,7 @@ describe('a completion on the list', () => {
     )
 
     const open = await screen.findByRole('region', { name: 'Otwarte' })
+
     fireEvent.click(
       within(open).getByRole('checkbox', { name: 'Oznacz jako ukończone: Wysłać fakturę' }),
     )
@@ -256,6 +278,7 @@ describe('a completion on the list', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^Ukończone/ }))
     const completed = await screen.findByRole('region', { name: 'Ukończone' })
+
     expect(await within(completed).findByText('Wysłać fakturę')).toBeTruthy()
     expect(within(completed).getByRole('checkbox', { name: 'Wznów: Wysłać fakturę' })).toBeTruthy()
   })
@@ -265,17 +288,21 @@ describe('the quick add of a list', () => {
   it('adds the task to the list without a date and shows it', async () => {
     const requests = renderList(`/lists/${LIST_WORK.id}`)
     const input = await screen.findByRole('textbox', { name: 'Tytuł nowego zadania' })
+
     fireEvent.change(input, { target: { value: 'Nowe zadanie' } })
     const form = input.closest('form')
+
     if (form === null) {
       throw new Error('The quick add field is not in a form')
     }
+
     fireEvent.submit(form)
 
     await waitFor(() => {
       expect(requests.some((request) => request.method === 'POST')).toBe(true)
     })
     const post = requests.find((request) => request.method === 'POST')
+
     expect(JSON.parse(post?.data as string)).toEqual({
       title: 'Nowe zadanie',
       listId: LIST_WORK.id,

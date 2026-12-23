@@ -117,6 +117,7 @@ function reminderDraft(body: ReminderOverrideBody | null | undefined): ReminderD
   if (body === null || body === undefined) {
     return INHERIT
   }
+
   return {
     mode: body.mode,
     days: body.days === null || body.days === undefined ? '' : String(body.days),
@@ -125,6 +126,7 @@ function reminderDraft(body: ReminderOverrideBody | null | undefined): ReminderD
 
 function providerOf(service: PaymentServiceResponse): Required<ProviderBodyText> {
   const provider = service.provider
+
   return {
     url: provider.url ?? '',
     login: provider.login ?? '',
@@ -141,6 +143,7 @@ type ProviderBodyText = { [Key in keyof ProviderBody]: string }
 /** The form of an existing service. The rhythm fields are read only; a save never sends them. */
 export function draftFromService(service: PaymentServiceResponse): ServiceDraft {
   const amount = service.defaultAmount
+
   return {
     title: service.title,
     description: service.description ?? '',

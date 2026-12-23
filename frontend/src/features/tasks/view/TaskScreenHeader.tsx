@@ -20,6 +20,7 @@ export function TaskScreenHeader({
   filter,
 }: TaskScreenHeaderProps): ReactElement {
   const ready = model.status === TaskListsStatus.READY
+
   return (
     <PageHeader
       title={title}

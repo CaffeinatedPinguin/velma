@@ -23,6 +23,7 @@ final class StorageRootCleanup implements DisposableBean {
         if (!Files.exists(root)) {
             return;
         }
+
         try (Stream<Path> paths = Files.walk(root)) {
             paths.sorted(Comparator.reverseOrder()).forEach(StorageRootCleanup::delete);
         } catch (IOException exception) {

@@ -19,6 +19,7 @@ interface MoveTaskContext {
  */
 function isManualOrderQuery(query: { readonly queryKey: readonly unknown[] }): boolean {
   const filters = query.queryKey[taskListsQueryKey.length] as TaskFilters | undefined
+
   return (
     filters?.sort === TASK_LIST_ORDER && (filters.listId !== undefined || filters.inbox === true)
   )
@@ -29,6 +30,7 @@ const manualOrderFilter = { queryKey: taskListsQueryKey, predicate: isManualOrde
 /** A removed task leaves every list; the failed row stays and its screen offers a retry. */
 export function useDeleteTask(): UseMutationResult<void, Error, string> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: deleteTask,
     onSuccess: () => void invalidateTasks(queryClient),
@@ -46,14 +48,17 @@ export function useMoveTask(): UseMutationResult<
   MoveTaskContext
 > {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: moveTask,
     onMutate: async (input) => {
       await queryClient.cancelQueries(manualOrderFilter)
       const previous = queryClient.getQueriesData<TaskResponse[]>(manualOrderFilter)
+
       queryClient.setQueriesData<TaskResponse[]>(manualOrderFilter, (tasks) =>
         tasks === undefined ? tasks : reorderTasks(tasks, input.id, input.targetPosition),
       )
+
       return { previous }
     },
     onError: (_error, _input, context) => {
@@ -71,6 +76,7 @@ export function useMoveTask(): UseMutationResult<
  */
 export function useArchiveTask(): UseMutationResult<TaskResponse, Error, string> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: archiveTask,
     onSuccess: () => invalidateTasks(queryClient),
@@ -79,6 +85,7 @@ export function useArchiveTask(): UseMutationResult<TaskResponse, Error, string>
 
 export function useRestoreTask(): UseMutationResult<TaskResponse, Error, string> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: restoreTask,
     onSuccess: () => invalidateTasks(queryClient),

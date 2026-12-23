@@ -93,12 +93,15 @@ export function useKanbanHandlers({
       if (move.pending) {
         return
       }
+
       const intent = cardMoveFromDrop(activeId, overId, data.columns)
+
       if (intent !== null) {
         move.request(intent)
       }
     },
   }
+
   return {
     handlers,
     dialog,

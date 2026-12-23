@@ -36,19 +36,24 @@ function statusText(t: TFunction, occurrence: PaymentOccurrence): string {
   const status = occurrence.overdue
     ? t('payments.occurrences.status.OVERDUE')
     : t(`payments.occurrences.status.${occurrence.status}`)
+
   if (occurrence.origin === OccurrenceOrigin.SCHEDULE) {
     return status
   }
+
   return `${status} · ${t(`payments.occurrences.origin.${occurrence.origin}`)}`
 }
 
 function NoticeAlert(props: { readonly actions: OccurrenceActions }): ReactElement | null {
   const { t } = useTranslation()
   const { notice } = props.actions
+
   if (notice === Notice.NONE) {
     return null
   }
+
   const settled = notice === Notice.ALREADY_SETTLED
+
   return (
     <div className={styles.notice}>
       <Alert
@@ -77,9 +82,11 @@ interface FooterProps {
 
 function Footer({ occurrence, onFill, onSettle }: FooterProps): ReactElement | null {
   const { t } = useTranslation()
+
   if (!isOpen(occurrence)) {
     return null
   }
+
   return (
     <PanelFooter>
       {occurrence.status === PaymentStatus.AWAITING_INVOICE ? (
@@ -94,6 +101,7 @@ function Footer({ occurrence, onFill, onSettle }: FooterProps): ReactElement | n
 
 function useEditing(props: OccurrencePanelProps): [boolean, (editing: boolean) => void] {
   const [own, setOwn] = useState(false)
+
   return [
     props.editing ?? own,
     (next) => {
@@ -119,6 +127,7 @@ function useDialogs(): Dialogs {
   const [settling, settle] = useDisclosure(false)
   const [deleting, remove] = useDisclosure(false)
   const [reminding, remind] = useDisclosure(false)
+
   return {
     settling,
     deleting,
@@ -139,6 +148,7 @@ interface PartsProps extends OccurrencePanelProps {
 
 function PanelDialogs(props: PartsProps): ReactElement {
   const { occurrence, dialogs } = props
+
   return (
     <>
       {dialogs.settling ? (
@@ -174,6 +184,7 @@ function PanelDialogs(props: PartsProps): ReactElement {
 
 function HeaderActions(props: PartsProps & { readonly onEdit: () => void }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       <Button variant="subtle" color="gray" onClick={props.onEdit}>
@@ -198,6 +209,7 @@ function HeaderActions(props: PartsProps & { readonly onEdit: () => void }): Rea
 /** The attachments and, for an open payment, the buttons: both stay below the scroll area. */
 function PanelBottom(props: FooterProps): ReactElement {
   const { id } = props.occurrence
+
   return (
     <>
       <div className={styles.dock}>
@@ -216,10 +228,12 @@ export function OccurrencePanel(props: OccurrencePanelProps): ReactElement {
   const [editing, setEditing] = useEditing(props)
   const dialogs = useDialogs()
   const actions = useOccurrenceActions(occurrence)
+
   if (editing) {
     const stop = (): void => {
       setEditing(false)
     }
+
     return (
       <CorrectionForm
         occurrence={occurrence}
@@ -229,10 +243,12 @@ export function OccurrencePanel(props: OccurrencePanelProps): ReactElement {
       />
     )
   }
+
   const parts = { ...props, dialogs, actions }
   const edit = (): void => {
     setEditing(true)
   }
+
   return (
     <>
       <PanelShell

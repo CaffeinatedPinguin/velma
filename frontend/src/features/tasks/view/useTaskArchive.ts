@@ -31,6 +31,7 @@ export function useTaskArchive(): TaskArchiveModel {
     if (pending) {
       return
     }
+
     const callbacks = {
       onSuccess: () => {
         setFailed((current) => (current !== null && sameIntent(current, intent) ? null : current))
@@ -39,10 +40,13 @@ export function useTaskArchive(): TaskArchiveModel {
         setFailed(intent)
       },
     }
+
     if (intent.archived) {
       archive.mutate(intent.id, callbacks)
+
       return
     }
+
     restore.mutate(intent.id, callbacks)
   }
 

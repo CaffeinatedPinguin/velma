@@ -16,6 +16,7 @@ export function DiscardChangesDialog({
   onDiscard,
 }: DiscardChangesDialogProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <AppDialog title={t('common.discardTitle')} onClose={onCancel} icon={IconAlertTriangle}>
       <Stack gap="md">

@@ -20,6 +20,7 @@ function DeviceIcon({ userAgent }: { readonly userAgent: string }): ReactElement
   const phone = isPhoneAgent(userAgent)
   const label = phone ? t('sessions.phone') : t('sessions.computer')
   const Icon = phone ? IconDeviceMobile : IconDeviceDesktop
+
   return (
     <Tooltip label={label} events={TOOLTIP_EVENTS} withArrow>
       <span className={styles.device} role="img" aria-label={label}>
@@ -32,6 +33,7 @@ function DeviceIcon({ userAgent }: { readonly userAgent: string }): ReactElement
 function SessionMeta({ session, timeZone }: Omit<SessionRowProps, 'onEnd'>): ReactElement {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language
+
   return (
     <div className={styles.meta}>
       <span>{t('sessions.ipAddress', { ip: session.ipAddress })}</span>
@@ -51,6 +53,7 @@ function SessionMeta({ session, timeZone }: Omit<SessionRowProps, 'onEnd'>): Rea
 
 function SessionRow({ session, timeZone, onEnd }: SessionRowProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <div className={styles.session}>
       <DeviceIcon userAgent={session.userAgent} />
@@ -127,6 +130,7 @@ function SessionList({
 
 function LoadingState(): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="sm" aria-busy="true" p="md">
       <Text c="dimmed">{t('sessions.loading')}</Text>
@@ -142,6 +146,7 @@ interface ErrorStateProps {
 
 function ErrorState({ onRetry }: ErrorStateProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Alert color="red" title={t('sessions.error')} m="md">
       <Button
@@ -161,9 +166,11 @@ function SessionsContent(props: SessionsViewProps): ReactElement {
   if (props.status === SessionsStatus.LOADING) {
     return <LoadingState />
   }
+
   if (props.status === SessionsStatus.ERROR) {
     return <ErrorState onRetry={props.onRetry} />
   }
+
   return (
     <SessionList
       sessions={props.sessions ?? []}
@@ -176,6 +183,7 @@ function SessionsContent(props: SessionsViewProps): ReactElement {
 
 export function SessionsView(props: SessionsViewProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="0">
       {props.showHeading === false ? null : <Title order={2}>{t('sessions.heading')}</Title>}

@@ -8,6 +8,7 @@ import { listsSearchSchema } from './search'
 function ListsRouteComponent(): ReactElement {
   const search = listsRoute.useSearch()
   const navigate = listsRoute.useNavigate()
+
   return (
     <TaskListsScreen
       newListFromSearch={search.new === '1'}

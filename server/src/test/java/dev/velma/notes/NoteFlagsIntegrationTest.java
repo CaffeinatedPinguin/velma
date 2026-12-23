@@ -149,6 +149,7 @@ class NoteFlagsIntegrationTest extends NoteTestSupport {
                 .path("content")
                 .path("application/json")
                 .path("schema");
+
         JsonNode variants = request.path("oneOf");
 
         // then
@@ -165,6 +166,7 @@ class NoteFlagsIntegrationTest extends NoteTestSupport {
             JsonNode schema = contract.path("components").path("schemas").path(name);
             schema.path("properties").propertyNames().forEach(properties::add);
         }
+
         return properties;
     }
 }

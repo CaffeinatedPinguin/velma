@@ -21,9 +21,11 @@ function rowState(status: OccurrenceStatus): TaskRowState {
   if (status === OccurrenceStatus.COMPLETED) {
     return TaskRowState.COMPLETED
   }
+
   if (status === OccurrenceStatus.SKIPPED) {
     return TaskRowState.SKIPPED
   }
+
   return TaskRowState.OPEN
 }
 
@@ -80,6 +82,7 @@ export function TaskOccurrenceItemRow({
   const state = rowState(occurrence.status)
   const open = state === TaskRowState.OPEN
   const items = occurrenceMenuItems({ t, open, pending, task, occurrence, onToggle, onDelete })
+
   return (
     <TaskRow
       task={task}

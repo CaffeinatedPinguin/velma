@@ -24,11 +24,13 @@ class TaskTagUsage implements TagUsage {
         if (tagIds.isEmpty()) {
             return Map.of();
         }
+
         List<TagUsageCount> rows = assignments.usageCounts(person.value(), tagIds);
         Map<UUID, Long> counts = new HashMap<>();
         for (TagUsageCount row : rows) {
             counts.put(row.tagId(), row.count());
         }
+
         return counts;
     }
 }

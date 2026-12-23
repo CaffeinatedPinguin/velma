@@ -14,6 +14,7 @@ interface TaskRowMetaLineProps {
 function NoDateMark(): ReactElement {
   const { t } = useTranslation()
   const label = t('tasks.row.noDate')
+
   return (
     <Tooltip label={label} events={TOOLTIP_EVENTS} withArrow>
       <span className={styles.taskNoDate} role="img" aria-label={label} tabIndex={0}>

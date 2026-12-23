@@ -48,6 +48,7 @@ describe('the services table', () => {
   it('shows the columns of the mockup with the days to the next date', async () => {
     await openServices({ services: [POWER, NO_AMOUNT] })
     const power = row('Prąd')
+
     expect(within(power).getByText('za 5 dni · 28 gru')).toBeTruthy()
     expect(within(power).getAllByText('Rachunek').length).toBeGreaterThan(0)
     expect(within(power).getAllByText('co miesiąc').length).toBeGreaterThan(0)
@@ -61,6 +62,7 @@ describe('the services table', () => {
   it('says "do faktury" and "kwota nieznana", never zero, for an unknown amount', async () => {
     await openServices({ services: [POWER, NO_AMOUNT] })
     const gas = row('Gaz')
+
     expect(within(gas).getByText('do faktury')).toBeTruthy()
     expect(within(gas).getByText('kwota nieznana')).toBeTruthy()
     expect(within(gas).getAllByText('co 2 miesiące').length).toBeGreaterThan(0)
@@ -73,6 +75,7 @@ describe('the narrow container', () => {
     const cells = [...row('Prąd').querySelectorAll('span[data-extra]')].map(
       (cell) => cell.textContent,
     )
+
     // The type, the rhythm and the method are the extra cells; the other three stay.
     expect(cells.some((text) => text === 'Rachunek')).toBe(true)
     expect(cells.some((text) => text.includes('28 gru'))).toBe(false)
@@ -120,6 +123,7 @@ describe('the states of the list', () => {
       '/payments/services',
       'Nie udało się wczytać usług',
     )
+
     fireEvent.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }))
     await waitFor(() => {
       expect(requests.filter((request) => request.url === SERVICES_PATH).length).toBeGreaterThan(1)
@@ -131,15 +135,18 @@ function settleFilter(): HTMLElement {
   const input = screen
     .getAllByLabelText('Rozliczanie')
     .find((element) => element.tagName === 'INPUT')
+
   if (input === undefined) {
     throw new Error('no settlement filter')
   }
+
   return input
 }
 
 describe('the filters', () => {
   it('narrow the list by the settlement mode and clear again', async () => {
     const auto = service({ id: 'svc-auto', title: 'Internet', settleMode: 'AUTO' })
+
     await openServices({ services: [POWER, auto] })
     fireEvent.click(settleFilter())
     fireEvent.click(await screen.findByRole('option', { name: 'Automatyczne' }))
@@ -165,6 +172,7 @@ describe('the status and the filters in the address', () => {
     expect(screen.queryByRole('button', { name: 'Prąd' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Gazeta' }))
     const panel = await screen.findByRole('region', { name: 'Gazeta' })
+
     expect(row('Gazeta').getAttribute('data-selected')).toBe('true')
     expect(screen.getByRole('radio', { name: 'Zakończone' }).hasAttribute('checked')).toBe(true)
     fireEvent.click(within(panel).getByRole('button', { name: 'Zamknij' }))
@@ -177,6 +185,7 @@ describe('the status and the filters in the address', () => {
 
   it('write the chosen status and filter to the address', async () => {
     const { router } = await openServices({ services: [POWER, OLD] })
+
     fireEvent.click(screen.getByRole('radio', { name: 'Zakończone' }))
     await waitFor(() => {
       expect(router.state.location.search).toMatchObject({ state: 'ENDED' })

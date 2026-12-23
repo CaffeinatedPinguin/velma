@@ -16,6 +16,7 @@ interface StripProps {
 function ToPay({ owed }: { readonly owed: PaymentMonthResponse['owed'] }): ReactElement {
   const { t } = useTranslation()
   const shown = owed.currencies.filter((entry) => entry.toPay.hasData)
+
   return (
     <div className={styles.tile}>
       <span className={styles.caption}>{t('payments.dashboard.strip.owed')}</span>
@@ -43,10 +44,13 @@ function ToPay({ owed }: { readonly owed: PaymentMonthResponse['owed'] }): React
 
 function Awaiting({ owed }: { readonly owed: PaymentMonthResponse['owed'] }): ReactElement | null {
   const { t } = useTranslation()
+
   if (owed.awaitingCount === 0) {
     return null
   }
+
   const known = owed.currencies.filter((entry) => entry.awaitingInvoice.knownCount > 0)
+
   return (
     <span className={styles.caption}>
       {t('payments.dashboard.strip.awaiting', { count: owed.awaitingCount })}
@@ -71,6 +75,7 @@ function Awaiting({ owed }: { readonly owed: PaymentMonthResponse['owed'] }): Re
 function MonthProgress({ data }: StripProps): ReactElement {
   const { t, i18n } = useTranslation()
   const { settled, total } = data.progress
+
   return (
     <div className={styles.tile}>
       <span className={styles.caption}>{t('payments.dashboard.strip.progress')}</span>
@@ -97,6 +102,7 @@ function MonthProgress({ data }: StripProps): ReactElement {
 function Average({ data }: StripProps): ReactElement {
   const { t, i18n } = useTranslation()
   const items = data.averageMonthlyCost
+
   return (
     <div className={styles.tile}>
       <span className={styles.caption}>{t('payments.dashboard.strip.average')}</span>

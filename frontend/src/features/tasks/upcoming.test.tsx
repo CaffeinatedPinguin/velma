@@ -51,11 +51,13 @@ describe('the Upcoming days', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Nadchodzące' })).toBeTruthy()
     const tuesday = await screen.findByRole('region', { name: 'Wtorek, 8 grudnia' })
+
     expect(within(tuesday).getByText('Przegląd kopii')).toBeTruthy()
     expect(within(tuesday).getByText('Kopia zapasowa')).toBeTruthy()
     expect(within(tuesday).getByText('2 zadania')).toBeTruthy()
 
     const thursday = screen.getByRole('region', { name: 'Czwartek, 10 grudnia' })
+
     expect(within(thursday).getByText('Zadanie w przyszłym tygodniu')).toBeTruthy()
     expect(within(thursday).getByText('1 zadanie')).toBeTruthy()
   })
@@ -65,6 +67,7 @@ describe('the Upcoming days', () => {
     renderTaskRoute('/upcoming')
 
     const tuesday = await screen.findByRole('region', { name: 'Wtorek, 8 grudnia' })
+
     expect(within(tuesday).getByText('Przed północą u zadania')).toBeTruthy()
     expect(within(tuesday).queryByText('Po północy u zadania')).toBeNull()
     expect(screen.queryByText('Po północy u zadania')).toBeNull()
@@ -82,6 +85,7 @@ describe('the due text of an Upcoming day', () => {
     renderTaskRoute('/upcoming')
 
     const tuesday = await screen.findByRole('region', { name: 'Wtorek, 8 grudnia' })
+
     expect(within(tuesday).getByText('Całodniowe jutro')).toBeTruthy()
     expect(within(tuesday).queryByText('Wt, 8 gru')).toBeNull()
     expect(within(tuesday).getByText('09:00')).toBeTruthy()
@@ -100,6 +104,7 @@ describe('the Upcoming counters with a skipped occurrence', () => {
     renderTaskRoute('/upcoming')
 
     const tuesday = await screen.findByRole('region', { name: 'Wtorek, 8 grudnia' })
+
     expect(within(tuesday).getByText('Pominięte')).toBeTruthy()
     expect(within(tuesday).getByText('1 zadanie')).toBeTruthy()
     expect(screen.getAllByText('1 zadanie')).toHaveLength(2)
@@ -115,6 +120,7 @@ describe('the Upcoming counters with a skipped occurrence', () => {
     renderTaskRoute('/upcoming')
 
     const tuesday = await screen.findByRole('region', { name: 'Wtorek, 8 grudnia' })
+
     expect(within(tuesday).getByText('Pominięte')).toBeTruthy()
     expect(within(tuesday).getByText('0 zadań')).toBeTruthy()
     expect(screen.queryByText('Nic nadchodzącego')).toBeNull()

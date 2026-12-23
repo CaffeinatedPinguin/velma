@@ -43,8 +43,10 @@ export function TaskListView({
       onChange={onViewChange}
     />
   )
+
   if (view === ListViewMode.KANBAN) {
     return <KanbanBoard listId={listId} timeZone={timeZone} title={title} headerAction={control} />
   }
+
   return <TaskScreen title={title} filter={{ listId }} timeZone={timeZone} headerAction={control} />
 }

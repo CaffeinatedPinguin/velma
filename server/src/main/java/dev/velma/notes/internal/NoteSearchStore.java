@@ -26,6 +26,7 @@ public class NoteSearchStore {
         if (search.text().isEmpty() && search.tagIds().isEmpty()) {
             return List.of();
         }
+
         String pattern = LikePattern.contains(search.text());
         boolean inbox = Boolean.TRUE.equals(search.inbox());
         int tagCount = search.tagIds().size();
@@ -34,6 +35,7 @@ public class NoteSearchStore {
         List<NoteEntity> found = search.tagIds().isEmpty()
                 ? notes.searchText(owner.value(), pattern, scope, pageable)
                 : notes.searchTagged(owner.value(), pattern, scope, pageable);
+
         NoteTags.TagIds tagIds = NoteTags.forPage(assignments, owner, found);
         return found.stream().map(entity -> toNote(entity, tagIds)).toList();
     }
@@ -41,6 +43,7 @@ public class NoteSearchStore {
     private static Note toNote(NoteEntity entity, NoteTags.TagIds tagIds) {
         UUID id = entity.getId();
         List<UUID> ids = tagIds.of(id);
+
         return NoteMapper.toNote(entity, ids);
     }
 }

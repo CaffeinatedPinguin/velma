@@ -22,6 +22,7 @@ final class RunRates {
                 .filter(service -> service.getDefaultAmount() != null && service.getCurrency() != null)
                 .map(RunRates::itemOf)
                 .toList();
+
         return RunRateCalculator.monthlyCostPerCurrency(items).entrySet().stream()
                 .map(entry -> new Dashboard.CurrencyAmount(entry.getKey(), entry.getValue()))
                 .toList();
@@ -30,6 +31,7 @@ final class RunRates {
     private static RunRateItem itemOf(PaymentServiceEntity service) {
         BigDecimal amount = Objects.requireNonNull(service.getDefaultAmount());
         String currency = Objects.requireNonNull(service.getCurrency());
+
         return new RunRateItem(amount, currency, service.getScheduleUnit(), service.getIntervalCount());
     }
 }

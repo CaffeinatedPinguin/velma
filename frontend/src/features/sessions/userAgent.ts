@@ -28,6 +28,7 @@ function firstMatch(
 export function describeAgent(userAgent: string): string {
   const browser = firstMatch(BROWSERS, userAgent)
   const system = firstMatch(SYSTEMS, userAgent)
+
   return browser === undefined || system === undefined ? userAgent : `${browser} · ${system}`
 }
 

@@ -30,11 +30,14 @@ public final class ContractRequests {
             String fixture = PUBLIC_REQUEST_BODIES.get(operation.operationId());
             String body = Objects.requireNonNull(
                     fixture, () -> "public operation " + operation.operationId() + " needs a body fixture");
+
             builder = builder.contentType(MediaType.APPLICATION_JSON).content(body);
         }
+
         if (WRITE_METHODS.contains(operation.method())) {
             builder = builder.with(csrf());
         }
+
         return builder;
     }
 }

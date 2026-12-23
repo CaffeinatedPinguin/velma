@@ -55,6 +55,7 @@ class OccurrenceEdits {
             log.debug("Rejected a snooze: payment {} is already settled.", id);
             throw PaymentError.OCCURRENCE_ALREADY_SETTLED.exception();
         }
+
         occurrence.remindOn(date);
         occurrences.flush();
         cancellations.snoozeOf(owner, id);
@@ -86,6 +87,7 @@ class OccurrenceEdits {
             log.debug("Rejected a correction of payment {}: a paid payment needs an amount.", id);
             throw ApiException.atField(PaymentError.OCCURRENCE_AMOUNT_REQUIRED, AMOUNT_POINTER);
         }
+
         String currency = currencyOf(correction, occurrence, service, amount);
         PaymentStatus before = occurrence.getStatus();
         boolean changed = differs(occurrence, correction.dueDate(), amount, currency);
@@ -94,6 +96,7 @@ class OccurrenceEdits {
         if (changed && !occurrence.getStatus().isSettled()) {
             cancelStale(owner, occurrence, service, before);
         }
+
         return PaymentServiceMapper.toOccurrence(occurrence);
     }
 
@@ -106,10 +109,12 @@ class OccurrenceEdits {
         if (currency == null && amount != null && service != null) {
             currency = service.getCurrency();
         }
+
         if (amount != null && currency == null) {
             log.debug("Rejected a correction: an amount needs a currency.");
             throw ApiException.atField(PaymentError.OCCURRENCE_CURRENCY_REQUIRED, CURRENCY_POINTER);
         }
+
         return currency;
     }
 
@@ -143,6 +148,7 @@ class OccurrenceEdits {
             log.debug("Rejected a delete: payment {} is not a one-off payment.", id);
             throw PaymentError.OCCURRENCE_NOT_ONE_OFF.exception();
         }
+
         cancellations.dueSoonOf(owner, occurrence);
         cancellations.snoozeOf(owner, id);
         files.detachAll(owner, attachments.fileIdsOfOccurrence(id));
@@ -166,13 +172,16 @@ class OccurrenceEdits {
                 log.debug("Rejected a reopen: payment {} is not settled.", id);
                 throw PaymentError.OCCURRENCE_NOT_SETTLED.exception();
             }
+
             if (method != null) {
                 method.restoreIfSpent();
             }
+
             occurrence.reopen();
             occurrences.flush();
             reopened = Optional.of(PaymentServiceMapper.toOccurrence(occurrence));
         }
+
         return reopened;
     }
 }

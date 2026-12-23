@@ -59,8 +59,10 @@ class OccurrenceSettlement {
             } else {
                 pay(occurrence, payment, command, new Settlement(method, explicit, now));
             }
+
             settled = Optional.of(closed(owner, occurrence, service, before));
         }
+
         return settled;
     }
 
@@ -70,6 +72,7 @@ class OccurrenceSettlement {
         if (paying) {
             wanted = explicit ? command.methodId() : route.suggestedMethodId();
         }
+
         return wanted;
     }
 
@@ -123,6 +126,7 @@ class OccurrenceSettlement {
             PaymentStatus before) {
         occurrences.flush();
         cancellations.afterSettle(owner, occurrence, service, before);
+
         return PaymentServiceMapper.toOccurrence(occurrence);
     }
 }

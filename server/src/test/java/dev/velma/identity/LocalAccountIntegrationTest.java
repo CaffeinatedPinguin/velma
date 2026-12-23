@@ -50,6 +50,7 @@ class LocalAccountIntegrationTest extends PostgresIntegrationTest {
         assertThat(byName).isEqualTo(byId);
         LocalAccount linkedAccount =
                 persons.findLocalAccount(created.accountId()).orElseThrow();
+
         Set<PersonRole> personRoles = persons.roles(person.id());
         ProfileService profiles = bean(ProfileService.class);
         Language storedLanguage = profiles.effectiveLanguage(person.id(), null);
@@ -59,6 +60,7 @@ class LocalAccountIntegrationTest extends PostgresIntegrationTest {
         assertThat(persons.listLocalAccounts())
                 .extracting(LocalAccount::username)
                 .contains(username);
+
         assertThat(persons.hasLocalAccounts()).isTrue();
     }
 
@@ -118,6 +120,7 @@ class LocalAccountIntegrationTest extends PostgresIntegrationTest {
     private LocalAccount createAccount(PersonService persons, String username) {
         usernames.add(username);
         String passwordHash = passwords.encode("integration test password");
+
         return persons.createLocalAccount(username, passwordHash);
     }
 }

@@ -64,6 +64,7 @@ public class NoteAttachmentStore {
         NoteAttachmentEntity link = attachments
                 .findByNoteIdAndFileIdAndPersonId(noteId, fileId, owner.value())
                 .orElseThrow(() -> new ApiException(CommonError.NOT_FOUND));
+
         attachments.delete(link);
         attachments.flush();
     }

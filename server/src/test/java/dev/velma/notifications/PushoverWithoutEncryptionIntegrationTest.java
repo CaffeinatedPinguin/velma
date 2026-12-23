@@ -36,6 +36,7 @@ class PushoverWithoutEncryptionIntegrationTest extends SecurityIntegrationTest {
         // when
         MockHttpServletRequestBuilder request =
                 post(PUSHOVER_TEST).with(login(person)).with(csrf());
+
         MvcResult result = perform(request);
 
         // then

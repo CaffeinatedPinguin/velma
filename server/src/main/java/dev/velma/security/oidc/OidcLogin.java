@@ -29,11 +29,13 @@ public final class OidcLogin {
         if (registrations.getIfAvailable() == null) {
             return;
         }
+
         http.oauth2Login(oauth2 -> oauth2.loginPage(ApiPaths.OIDC_LOGIN_PAGE)
                 .successHandler(new LoginSuccessRedirect(events))
                 .failureHandler(new LoginFailureRedirect(events))
                 .userInfoEndpoint(
                         userInfo -> userInfo.oidcUserService(new PersonOidcUserService(persons, properties))));
+
         http.addFilterBefore(new RedirectToSessionFilter(), OAuth2AuthorizationRequestRedirectFilter.class);
     }
 }

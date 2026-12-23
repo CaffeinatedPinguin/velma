@@ -8,18 +8,24 @@ export function matchesCompletedWindow(
 ): boolean {
   const from = filters.completedFrom
   const to = filters.completedTo
+
   if (!isSet(from) && !isSet(to)) {
     return true
   }
+
   if (!isSet(completedAt)) {
     return false
   }
+
   const day = completedAt.slice(0, 10)
+
   if (isSet(from) && day < from) {
     return false
   }
+
   if (isSet(to) && day > to) {
     return false
   }
+
   return true
 }

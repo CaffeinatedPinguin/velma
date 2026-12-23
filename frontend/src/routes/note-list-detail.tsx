@@ -8,6 +8,7 @@ import { requireNoteList } from './guards'
 function NoteListPage(): ReactElement {
   const { listId } = noteListDetailRoute.useParams()
   const search = noteListDetailRoute.useSearch()
+
   return (
     <NotesScreen scope={{ kind: NoteScopeKind.LIST, listId }} initialNoteId={search.note ?? null} />
   )

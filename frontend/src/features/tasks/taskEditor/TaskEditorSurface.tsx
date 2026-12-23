@@ -17,6 +17,7 @@ function saveLabelOf(isPhone: boolean, create: boolean): string {
   if (create) {
     return 'tasks.editor.create'
   }
+
   return isPhone ? 'tasks.editor.saveChanges' : 'tasks.editor.save'
 }
 
@@ -39,6 +40,7 @@ function EditorFooter({
 }: EditorFooterProps): ReactElement {
   const { t } = useTranslation()
   const saveLabel = saveLabelOf(isPhone, create)
+
   return (
     <div className={styles.footer}>
       {isPhone || create ? null : (
@@ -78,11 +80,13 @@ function EditorFields({
 }): ReactElement {
   const { t } = useTranslation()
   const titleInput = useRef<HTMLInputElement>(null)
+
   useEffect(() => {
     if (autoFocus) {
       titleInput.current?.focus()
     }
   }, [autoFocus])
+
   return (
     <>
       <TextInput
@@ -181,6 +185,7 @@ function EditorForm({
   onDelete,
 }: EditorFormProps): ReactElement {
   const { form } = model
+
   return (
     <form className={styles.body} onSubmit={model.submit} noValidate>
       <div className={styles.scroll}>
@@ -213,6 +218,7 @@ function EditorForm({
 function EditorAlerts({ model }: { readonly model: TaskEditorModel }): ReactElement {
   const { t } = useTranslation()
   const messages = errorMessages(t, model.form.errors)
+
   return (
     <>
       {messages.length === 0 ? null : (
@@ -267,6 +273,7 @@ export function TaskEditorSurface({
   const titleKey = create ? 'tasks.editor.createTitle' : 'tasks.editor.title'
   const phoneTitleKey = create ? 'tasks.editor.createTitle' : 'tasks.editor.phoneTitle'
   const title = t(isPhone ? phoneTitleKey : titleKey)
+
   return (
     <section className={styles.editor} aria-label={title}>
       <EditorHeader

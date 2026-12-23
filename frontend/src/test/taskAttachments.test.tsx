@@ -39,6 +39,7 @@ function failure(status: number, code: ErrorCode): ApiReply {
 
 function rejectingUploads(reply: ApiReply): ApiResponder {
   const api = attachmentApi()
+
   return (request) =>
     request.method === 'POST' && request.url === ATTACHMENTS_URL ? reply : api.respond(request)
 }
@@ -89,14 +90,17 @@ describe('task attachments in the editor', () => {
 describe('uploading a task attachment', () => {
   it('uploads the file as multipart form data to the task address', async () => {
     const requests = await openEditor(attachmentApi({}).respond)
+
     await screen.findByText('Brak załączników')
 
     pickFile(new File(['hello'], 'notatka.txt', { type: 'text/plain' }))
 
     expect(await screen.findByText('notatka.txt')).toBeTruthy()
     const post = sentOf(requests, 'POST').find((request) => request.url === ATTACHMENTS_URL)
+
     expect(post?.data).toBeInstanceOf(FormData)
     const uploaded = (post?.data as FormData).get('file')
+
     expect(uploaded instanceof File ? uploaded.name : null).toBe('notatka.txt')
   })
 })
@@ -104,10 +108,12 @@ describe('uploading a task attachment', () => {
 describe('removing a task attachment', () => {
   it('removes an attachment only after the dialog is confirmed', async () => {
     const requests = await openEditor(attachmentApi().respond)
+
     await screen.findByText('paragon-zakupy.pdf')
 
     fireEvent.click(screen.getByRole('button', { name: 'Usuń załącznik paragon-zakupy.pdf' }))
     const dialog = await screen.findByRole('dialog', { name: 'Usunąć załącznik?' })
+
     expect(sentOf(requests, 'DELETE')).toHaveLength(0)
     fireEvent.click(within(dialog).getByRole('button', { name: 'Usuń załącznik' }))
 
@@ -126,6 +132,7 @@ describe('removing a task attachment', () => {
 describe('the task draft while attachments change', () => {
   it('keeps a changed title draft and sends no task update when files are added or removed', async () => {
     const requests = await openEditor(attachmentApi().respond)
+
     await screen.findByText('paragon-zakupy.pdf')
     fireEvent.change(titleInput(), { target: { value: 'Zmieniony tytuł' } })
 
@@ -133,6 +140,7 @@ describe('the task draft while attachments change', () => {
     expect(await screen.findByText('nowy.txt')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Usuń załącznik paragon-zakupy.pdf' }))
     const dialog = await screen.findByRole('dialog', { name: 'Usunąć załącznik?' })
+
     fireEvent.click(within(dialog).getByRole('button', { name: 'Usuń załącznik' }))
     await waitFor(() => {
       expect(screen.queryByText('paragon-zakupy.pdf')).toBeNull()
@@ -145,6 +153,7 @@ describe('the task draft while attachments change', () => {
 
   it('does not mark an untouched draft as changed after an upload', async () => {
     const requests = await openEditor(attachmentApi({}).respond)
+
     await screen.findByText('Brak załączników')
 
     pickFile(new File(['x'], 'nowy.txt', { type: 'text/plain' }))
@@ -163,6 +172,7 @@ describe('task attachment failures and task switching', () => {
     pickFile(new File(['x'], 'nowy.txt', { type: 'text/plain' }))
 
     const alert = await screen.findByRole('alert')
+
     expect(alert.textContent).toBe('Nie można dodać załącznika do zarchiwizowanego elementu.')
   })
 
@@ -172,6 +182,7 @@ describe('task attachment failures and task switching', () => {
       { [TODAY_ID]: [ATTACHMENT_1], [SECOND_TASK.id]: [ATTACHMENT_2] },
       dataset,
     )
+
     renderTaskScreen('/today', api.respond)
     await openPreview()
     expect(await screen.findByText('paragon-zakupy.pdf')).toBeTruthy()
@@ -189,6 +200,7 @@ describe('task attachments on the phone', () => {
 
     expect(await screen.findByText('paragon-zakupy.pdf')).toBeTruthy()
     const section = screen.getByTestId('attachments')
+
     expect(section.closest('form')).not.toBeNull()
     expect(within(section).getByRole('button', { name: 'Dodaj załącznik' })).toBeTruthy()
   })
@@ -212,12 +224,14 @@ async function openArchivedEditor(api: AttachmentApi): Promise<ApiRequest[]> {
   const requests = mockApi((request) =>
     request.url.startsWith(TASKS_PATH) ? api.respond(request) : lists(request),
   )
+
   renderApp(`/lists/${LIST_WORK.id}`)
   fireEvent.click(await screen.findByRole('button', { name: /^Zarchiwizowane/ }))
   fireEvent.click(await screen.findByRole('button', { name: ARCHIVED_TASK.title }))
   await screen.findByRole('region', { name: 'Zadanie' })
   await startEditing()
   await screen.findByText('paragon-zakupy.pdf')
+
   return requests
 }
 
@@ -229,12 +243,14 @@ describe('task attachments of an archived task', () => {
     )
 
     const add = screen.getByRole<HTMLButtonElement>('button', { name: 'Dodaj załącznik' })
+
     expect(add.disabled).toBe(true)
     expect(add.title).toContain('Zadanie jest zarchiwizowane')
     expect(addInput().disabled).toBe(true)
     expect(screen.getByRole('button', { name: 'Pobierz paragon-zakupy.pdf' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Usuń załącznik paragon-zakupy.pdf' }))
     const dialog = await screen.findByRole('dialog', { name: 'Usunąć załącznik?' })
+
     fireEvent.click(within(dialog).getByRole('button', { name: 'Usuń załącznik' }))
     expect(await screen.findByText('Brak załączników')).toBeTruthy()
     expect(sentOf(requests, 'POST').some((request) => request.url === ATTACHMENTS_URL)).toBe(false)
@@ -246,6 +262,7 @@ describe('creating a task', () => {
     mockApi(tasksResponder())
     renderApp('/today')
     const header = await screen.findByRole('banner')
+
     fireEvent.click(within(header).getByRole('button', { name: 'Dodaj' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: /Zadanie/ }))
     await screen.findByRole('heading', { name: 'Nowe zadanie' })

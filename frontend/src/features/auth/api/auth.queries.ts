@@ -35,6 +35,7 @@ export function useMe(): UseQueryResult<GetMeResponse> {
 
 export function useLocalLogin(): UseMutationResult<void, Error, LogInLocallyRequest> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: logInLocally,
     // A successful sign-in may start a different person's session in the same
@@ -52,6 +53,7 @@ export function useLocalLogin(): UseMutationResult<void, Error, LogInLocallyRequ
 export function useLogout(): UseMutationResult<void, Error, void> {
   const queryClient = useQueryClient()
   const router = useRouter()
+
   return useMutation({
     mutationFn: logout,
     // The screen is left first: a cache cleared under it would ask for the session
@@ -65,6 +67,7 @@ export function useLogout(): UseMutationResult<void, Error, void> {
 
 export function useChangeMyPassword(): UseMutationResult<void, Error, ChangeMyPasswordRequest> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: changeMyPassword,
     gcTime: 0,

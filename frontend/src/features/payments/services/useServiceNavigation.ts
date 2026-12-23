@@ -23,6 +23,7 @@ function sameTarget(left: ServiceTarget, right: ServiceTarget): boolean {
   if (left.kind !== right.kind) {
     return false
   }
+
   return 'id' in left && 'id' in right ? left.id === right.id : true
 }
 
@@ -67,12 +68,14 @@ export function useServiceNavigation(
     setPending(null)
     navigateTo(navigate, target, search)
   }
+
   return {
     asking: pending !== null,
     open: (target) => {
       if (sameTarget(current, target)) {
         return
       }
+
       if (dirty) {
         setPending(target)
       } else {

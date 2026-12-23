@@ -30,6 +30,7 @@ export function ColumnSheet({ form, onClose, isPhone }: FormSheetProps): ReactEl
     applyColumn(form, chosen)
     onClose()
   }
+
   if (isPhone) {
     return (
       <AppDialog title={t('tasks.editor.column')} onClose={onClose} compact>
@@ -38,6 +39,7 @@ export function ColumnSheet({ form, onClose, isPhone }: FormSheetProps): ReactEl
       </AppDialog>
     )
   }
+
   return (
     <AppDialog title={t('tasks.editor.column')} onClose={onClose} compact>
       <Select

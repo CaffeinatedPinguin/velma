@@ -45,6 +45,7 @@ public class NoteService {
         Note created = store.create(person, valid);
         int tagCount = created.tagIds().size();
         log.info("Created note {} of person {} with {} tags.", created.id(), person.value(), tagCount);
+
         return created;
     }
 
@@ -58,6 +59,7 @@ public class NoteService {
                 page.getTotalElements(),
                 person.value(),
                 page.getNumber());
+
         return new PageResponse<>(
                 page.getContent(), page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages());
     }
@@ -78,12 +80,15 @@ public class NoteService {
             log.debug("Rejected a note search of person {}: the list and the inbox are both set.", person.value());
             throw new ApiException(NoteError.INVALID_NOTE_FILTER);
         }
+
         if (search.limit() < 1) {
             log.debug("Skipped a note search of person {}: the limit is {}.", person.value(), search.limit());
             return List.of();
         }
+
         List<Note> found = searchStore.search(person, search);
         log.debug("Note search of person {} found {} notes (limit {}).", person.value(), found.size(), search.limit());
+
         return found;
     }
 
@@ -111,6 +116,7 @@ public class NoteService {
         Note updated = store.update(person, id, valid);
         int tagCount = updated.tagIds().size();
         log.info("Updated note {} of person {} with {} tags.", updated.id(), person.value(), tagCount);
+
         return updated;
     }
 
@@ -118,6 +124,7 @@ public class NoteService {
     public Note moveToList(PersonId person, UUID id, @Nullable UUID listId) {
         Note moved = store.moveToList(person, id, listId);
         log.info("Moved note {} of person {} to list {}.", id, person.value(), listId);
+
         return moved;
     }
 
@@ -126,10 +133,13 @@ public class NoteService {
         if (change == null || !change.isValid()) {
             log.debug(
                     "Rejected a flag change of note {} of person {}: not exactly one flag is set.", id, person.value());
+
             throw new ApiException(NoteError.NOTE_FLAGS_INVALID);
         }
+
         Note changed = store.changeFlags(person, id, change);
         log.info("Changed flags of note {} of person {}.", id, person.value());
+
         return changed;
     }
 
@@ -142,13 +152,16 @@ public class NoteService {
             log.debug("Rejected an append to note {} of person {}: no body.", id, person.value());
             throw new ApiException(NoteError.NOTE_CONTENT_INVALID);
         }
+
         requireValidFragment(append.content());
         if (append.requestId() == null) {
             log.debug("Rejected an append to note {} of person {}: no request id.", id, person.value());
             throw ApiException.atField(CommonError.VALIDATION_FAILED, REQUEST_ID_POINTER);
         }
+
         AppendResult result = store.append(person, id, append);
         log.info("Appended to note {} of person {} at {}.", id, person.value(), result.appendedContentStart());
+
         return result;
     }
 
@@ -175,11 +188,13 @@ public class NoteService {
             log.debug("Rejected a note draft: the title is longer than {} characters.", NoteDraft.TITLE_MAX_LENGTH);
             throw ApiException.atField(NoteError.NOTE_TITLE_INVALID, TITLE_POINTER);
         }
+
         int tagCount = draft.tagIds().size();
         if (tagCount > NoteDraft.TAG_MAX_COUNT) {
             log.debug("Rejected a note draft: {} tags exceed the limit of {}.", tagCount, NoteDraft.TAG_MAX_COUNT);
             throw ApiException.atField(NoteError.NOTE_TAGS_INVALID, TAGS_POINTER);
         }
+
         return draft;
     }
 

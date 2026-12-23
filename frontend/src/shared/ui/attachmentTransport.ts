@@ -16,14 +16,17 @@ function progressPercent(event: AxiosProgressEvent): number | null {
   if (event.total !== undefined && event.total > 0) {
     return Math.min(PERCENT_MAX, Math.round((event.loaded / event.total) * PERCENT_MAX))
   }
+
   if (event.progress !== undefined) {
     return Math.min(PERCENT_MAX, Math.round(event.progress * PERCENT_MAX))
   }
+
   return null
 }
 
 function reportProgress(event: AxiosProgressEvent, onProgress: (percent: number) => void): void {
   const percent = progressPercent(event)
+
   if (percent !== null) {
     onProgress(percent)
   }
@@ -36,6 +39,7 @@ export async function listAttachments(
   const response = await serverClient.get<AttachmentItem[] | null>(
     operationPath(routes.list, { id: ownerId }),
   )
+
   return response.data ?? []
 }
 
@@ -51,6 +55,7 @@ export async function uploadAttachment(
   input: UploadAttachmentInput,
 ): Promise<AttachmentItem> {
   const body = new FormData()
+
   body.append('file', input.file)
   const response = await serverClient.post<AttachmentItem>(
     operationPath(routes.upload, { id: ownerId }),
@@ -62,6 +67,7 @@ export async function uploadAttachment(
       },
     },
   )
+
   return response.data
 }
 
@@ -77,8 +83,10 @@ function triggerDownload(blob: Blob, name: string): void {
   if (typeof URL.createObjectURL !== 'function') {
     return
   }
+
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
+
   link.href = url
   link.download = name
   document.body.appendChild(link)
@@ -91,6 +99,7 @@ function responseBlob(data: unknown): Blob {
   if (data instanceof Blob) {
     return data
   }
+
   return new Blob([typeof data === 'string' ? data : ''])
 }
 
@@ -98,5 +107,6 @@ export async function downloadAttachment(fileId: string, name: string): Promise<
   const response = await serverClient.get<Blob>(operationPath('downloadFile', { fileId }), {
     responseType: 'blob',
   })
+
   triggerDownload(responseBlob(response.data), name)
 }

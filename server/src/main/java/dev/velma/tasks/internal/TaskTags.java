@@ -17,11 +17,13 @@ final class TaskTags {
         if (taskIds.isEmpty()) {
             return new TagIds(Map.of());
         }
+
         Map<UUID, List<UUID>> byTask = new HashMap<>();
         for (TaskTagEntity assignment : assignments.findAllByTaskIdInAndPersonId(taskIds, owner.value())) {
             byTask.computeIfAbsent(assignment.getTaskId(), ignored -> new ArrayList<>())
                     .add(assignment.getTagId());
         }
+
         return new TagIds(byTask);
     }
 

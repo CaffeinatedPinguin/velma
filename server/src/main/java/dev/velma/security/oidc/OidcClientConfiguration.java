@@ -31,10 +31,12 @@ class OidcClientConfiguration {
     ClientRegistrationRepository clientRegistrationRepository(OAuth2ClientProperties properties) {
         Map<String, ClientRegistration> registrations =
                 new LinkedHashMap<>(new OAuth2ClientPropertiesMapper(properties).asClientRegistrations());
+
         ClientRegistration oidc = registrations.get(OIDC_REGISTRATION_ID);
         if (oidc != null) {
             registrations.put(OIDC_REGISTRATION_ID, withProofKey(oidc));
         }
+
         return new InMemoryClientRegistrationRepository(registrations);
     }
 

@@ -96,6 +96,7 @@ final class ApiTokenAuthorizationManager implements AuthorizationManager<Request
                     principal.scope(),
                     request.getMethod());
         }
+
         return new AuthorizationDecision(allowed);
     }
 
@@ -106,6 +107,7 @@ final class ApiTokenAuthorizationManager implements AuthorizationManager<Request
                 && authentication.getPrincipal() instanceof ApiTokenPrincipal principal) {
             result = principal;
         }
+
         return result;
     }
 
@@ -114,6 +116,7 @@ final class ApiTokenAuthorizationManager implements AuthorizationManager<Request
         boolean readMatched = READ_OPERATIONS.stream().anyMatch(matcher -> matcher.matches(request));
         boolean writeMatched =
                 scope == TokenScope.WRITE && WRITE_OPERATIONS.stream().anyMatch(matcher -> matcher.matches(request));
+
         return (readable && readMatched) || writeMatched;
     }
 

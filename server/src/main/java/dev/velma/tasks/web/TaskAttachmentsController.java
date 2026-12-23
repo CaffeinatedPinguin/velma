@@ -42,6 +42,7 @@ final class TaskAttachmentsController {
         TaskAttachmentResponse response = TaskAttachmentResponse.from(attachment);
         UUID fileId = attachment.fileId();
         var location = TaskAttachmentPaths.locationOf(id, fileId);
+
         return ResponseEntity.created(location).body(response);
     }
 

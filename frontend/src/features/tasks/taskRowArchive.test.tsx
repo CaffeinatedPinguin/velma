@@ -35,6 +35,7 @@ function listResponder(
 ): ApiResponder {
   const respond = tasksResponder({ tasks, occurrences: [] }, overrides)
   const lists = taskListsResponder()
+
   return (request) => (request.url.startsWith(TASKS_PATH) ? respond(request) : lists(request))
 }
 
@@ -42,6 +43,7 @@ function listResponder(
 function archiveFailingOnce(taskId: string, tasks: readonly TaskResponse[]): ApiResponder {
   let attempts = 0
   const base = tasksResponder({ tasks, occurrences: [] })
+
   return (request) => {
     if (request.method === 'POST' && request.url === `${TASKS_PATH}/${taskId}/archive`) {
       attempts += 1
@@ -49,6 +51,7 @@ function archiveFailingOnce(taskId: string, tasks: readonly TaskResponse[]): Api
         return internalFailure()
       }
     }
+
     return base(request)
   }
 }
@@ -64,8 +67,10 @@ async function openRowMenu(title: string): Promise<void> {
 describe('archiving a task', () => {
   it('asks the server, drops the row and counts it in the archived section', async () => {
     const requests = mockApi(listResponder())
+
     renderApp(`/lists/${LIST_WORK.id}`)
     const open = await screen.findByRole('region', { name: 'Otwarte' })
+
     expect(await within(open).findByText('Do archiwum')).toBeTruthy()
 
     await openRowMenu('Do archiwum')
@@ -89,6 +94,7 @@ describe('archiving a task', () => {
 describe('restoring a task', () => {
   it('marks a series only on a row of a repeating task', async () => {
     const series: TaskResponse = { ...ARCHIVED_TASK, id: 'series', recurrence: 'WEEKLY' }
+
     mockApi(listResponder([{ ...ARCHIVED_TASK, recurrence: null }, series]))
     renderApp(`/lists/${LIST_WORK.id}`)
 
@@ -99,9 +105,11 @@ describe('restoring a task', () => {
 
   it('restores an archived task from its own section', async () => {
     const requests = mockApi(listResponder([ARCHIVED_TASK]))
+
     renderApp(`/lists/${LIST_WORK.id}`)
     fireEvent.click(await screen.findByRole('button', { name: /^Zarchiwizowane/ }))
     const archived = archivedCard()
+
     expect(await within(archived).findByText('Do archiwum')).toBeTruthy()
 
     await openRowMenu('Do archiwum')
@@ -116,6 +124,7 @@ describe('restoring a task', () => {
       ).toBe(true)
     })
     const open = await screen.findByRole('region', { name: 'Otwarte' })
+
     expect(await within(open).findByText('Do archiwum')).toBeTruthy()
   })
 })
@@ -128,13 +137,17 @@ describe('a failed archive', () => {
       if (request.method === 'POST' && request.url === `${TASKS_PATH}/${TASK.id}/archive`) {
         if (fail) {
           fail = false
+
           return internalFailure()
         }
       }
+
       return base(request)
     })
+
     renderApp(`/lists/${LIST_WORK.id}`)
     const open = await screen.findByRole('region', { name: 'Otwarte' })
+
     await within(open).findByText('Do archiwum')
 
     await openRowMenu('Do archiwum')
@@ -161,6 +174,7 @@ describe('a failure of one archived row', () => {
     mockApi(archiveFailingOnce(TASK.id, [TASK, OTHER]))
     renderApp(`/lists/${LIST_WORK.id}`)
     const open = await screen.findByRole('region', { name: 'Otwarte' })
+
     await within(open).findByText('Do archiwum')
 
     await openRowMenu('Do archiwum')

@@ -116,12 +116,14 @@ class OccurrenceReminderIntegrationTest extends SecurityIntegrationTest {
     private UUID openOccurrence(Person owner) {
         var draft =
                 PaymentFixtures.draft("Prąd " + UUID.randomUUID(), ServiceReminders.INHERIT, null, SettleMode.MANUAL);
+
         var rule = PaymentFixtures.monthly(LocalDate.of(2026, 3, 20), ScheduleVariant.FIXED_DAY);
         PaymentServiceCatalog catalog = bean(PaymentServiceCatalog.class);
         UUID service = PaymentFixtures.create(catalog, owner, draft, rule);
         catalog.materialize(owner.id(), service);
         var history = catalog.history(owner.id(), service, new PageQuery(0, 10, null));
         List<PaymentOccurrenceView> items = history.items();
+
         return items.getFirst().occurrence().id();
     }
 
@@ -132,6 +134,7 @@ class OccurrenceReminderIntegrationTest extends SecurityIntegrationTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body);
+
         return perform(request);
     }
 
@@ -143,6 +146,7 @@ class OccurrenceReminderIntegrationTest extends SecurityIntegrationTest {
     private JsonNode details(Person person, UUID id) throws Exception {
         var request = get(PATH + id).with(login(person));
         MvcResult result = perform(request);
+
         return json(result);
     }
 

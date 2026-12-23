@@ -14,6 +14,7 @@ interface TaskListNavHeadingProps {
 // The section header opens the management page; it is not a list row.
 export function TaskListNavHeading({ touch, onNavigate }: TaskListNavHeadingProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Anchor
       component={Link}

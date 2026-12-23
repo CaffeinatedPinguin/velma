@@ -32,6 +32,7 @@ public final class StorageProbe implements FileStorage {
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
             transactionActive.set(true);
         }
+
         delegate.store(key, content);
     }
 
@@ -45,6 +46,7 @@ public final class StorageProbe implements FileStorage {
         if (failDelete.get()) {
             throw new UncheckedIOException(new IOException("delete failed"));
         }
+
         delegate.delete(key);
     }
 

@@ -49,14 +49,17 @@ export async function openEditor(
 ): Promise<ApiRequest[]> {
   const route = path ?? '/today'
   const requests = renderTaskScreen(route, responder)
+
   if (route === '/lists/inbox') {
     await screen.findByRole('heading', { level: 1, name: 'Skrzynka' })
   } else {
     await findTodayHeading()
   }
+
   fireEvent.click(await screen.findByRole('button', { name: title }))
   await startEditing()
   await screen.findByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
+
   return requests
 }
 
@@ -70,8 +73,10 @@ export function bodyOf(request: ApiRequest): Record<string, unknown> {
 
 export function sentPutBody(requests: readonly ApiRequest[]): Record<string, unknown> {
   const put = findPut(requests)
+
   if (put === undefined) {
     throw new Error('The editor sent no PUT')
   }
+
   return bodyOf(put)
 }

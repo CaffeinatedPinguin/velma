@@ -11,6 +11,7 @@ interface PreferencesUnreadyProps {
 /** The loading line or the load failure of a preferences card. */
 export function PreferencesUnready({ failed, onRetry }: PreferencesUnreadyProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <SectionBlock>
       {failed ? (

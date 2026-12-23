@@ -22,6 +22,7 @@ interface TimePanelSelection {
  */
 export function timePanelDraft(draft: DueDraft): TimePanelDraft {
   const multiDay = draft.endDate !== null && draft.endDate !== draft.startDate
+
   return {
     mode: draft.endTime !== null || multiDay ? PanelMode.RANGE : PanelMode.SINGLE,
     startTime: draft.startTime,
@@ -60,11 +61,14 @@ export function resolveTimePanel(
       ? DueError.START_REQUIRED
       : { startTime: draft.startTime, endTime: null }
   }
+
   if (draft.startTime === null || draft.endTime === null) {
     return DueError.RANGE_INCOMPLETE
   }
+
   if (sameDay && draft.endTime <= draft.startTime) {
     return DueError.END_BEFORE_START
   }
+
   return { startTime: draft.startTime, endTime: draft.endTime }
 }

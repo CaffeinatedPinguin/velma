@@ -26,8 +26,10 @@ export function fieldMessage({
   if (rule !== null && shown) {
     return t(`${scope}.${rule}`)
   }
+
   if (serverCode === undefined) {
     return undefined
   }
+
   return t(`payments.error.${serverCode}`, { defaultValue: t(`${scope}.server`) })
 }

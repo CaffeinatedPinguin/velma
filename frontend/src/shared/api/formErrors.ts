@@ -24,9 +24,11 @@ export function pointerToFormPath(pointer: string): string {
 export function apiFieldErrors(error: unknown): FieldErrorMessages {
   const apiException = toApiException(error)
   const fieldErrors: FieldErrorMessages = {}
+
   for (const fieldError of apiException.errors) {
     fieldErrors[pointerToFormPath(fieldError.pointer)] = fieldError.code
   }
+
   return fieldErrors
 }
 
@@ -38,14 +40,18 @@ export function applyApiException(form: ApiExceptionForm, error: unknown): ApiEx
   const apiException = toApiException(error)
   const formPaths = new Set(Object.keys(form.getValues()))
   const fieldErrors: FieldErrorMessages = {}
+
   for (const [path, code] of Object.entries(apiFieldErrors(apiException))) {
     if (formPaths.has(path)) {
       fieldErrors[path] = code
     }
   }
+
   if (Object.keys(fieldErrors).length === 0) {
     return apiException
   }
+
   form.setErrors(fieldErrors)
+
   return null
 }

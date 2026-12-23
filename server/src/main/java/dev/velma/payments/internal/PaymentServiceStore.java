@@ -63,6 +63,7 @@ public class PaymentServiceStore {
         Page<PaymentServiceEntity> page = services.findPage(owner.value(), states, pageable);
         List<UUID> ids =
                 page.getContent().stream().map(PaymentServiceEntity::getId).toList();
+
         var tagIds = tags.tagIdsByService(owner, ids);
         return page.map(entity -> {
             List<UUID> own = tagIds.getOrDefault(entity.getId(), List.of());

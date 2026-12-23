@@ -55,6 +55,7 @@ class SessionMaxAgeIntegrationTest extends SecurityIntegrationTest {
         session.setAttribute(
                 HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
                 new SecurityContextImpl(authentication));
+
         repository.save(session);
         return session;
     }

@@ -95,6 +95,7 @@ public class PaymentAttachmentStore {
         PaymentServiceAttachmentEntity link = serviceLinks
                 .findByServiceIdAndFileIdAndPersonId(serviceId, fileId, owner.value())
                 .orElseThrow(() -> new ApiException(CommonError.NOT_FOUND));
+
         serviceLinks.delete(link);
         serviceLinks.flush();
     }
@@ -104,6 +105,7 @@ public class PaymentAttachmentStore {
         PaymentOccurrenceAttachmentEntity link = occurrenceLinks
                 .findByOccurrenceIdAndFileIdAndPersonId(occurrenceId, fileId, owner.value())
                 .orElseThrow(() -> new ApiException(CommonError.NOT_FOUND));
+
         occurrenceLinks.delete(link);
         occurrenceLinks.flush();
     }
@@ -113,6 +115,7 @@ public class PaymentAttachmentStore {
         List<UUID> own = serviceLinks.findFileIds(serviceId, owner.value());
         List<UUID> ids = new ArrayList<>(own);
         ids.addAll(occurrenceLinks.findFileIdsOfService(serviceId));
+
         return ids;
     }
 

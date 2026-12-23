@@ -131,6 +131,7 @@ class MySessionsIntegrationTest extends SecurityIntegrationTest {
     private MvcResult revoke(Person person, String id, String address) throws Exception {
         MockHttpServletRequestBuilder deletion =
                 delete(SESSIONS + "/" + id).with(login(person)).with(csrf()).with(from(address));
+
         return perform(deletion);
     }
 
@@ -159,6 +160,7 @@ class MySessionsIntegrationTest extends SecurityIntegrationTest {
                 return text(item, "id");
             }
         }
+
         throw new AssertionError("No other session");
     }
 
@@ -168,6 +170,7 @@ class MySessionsIntegrationTest extends SecurityIntegrationTest {
         session.setAttribute(
                 HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
                 new SecurityContextImpl(authenticationOf(person)));
+
         session.setLastAccessedTime(lastUsedAt);
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setRemoteAddr(address);
@@ -181,6 +184,7 @@ class MySessionsIntegrationTest extends SecurityIntegrationTest {
                 session.setAttribute(name, value);
             }
         }
+
         repository.save(session);
         return session;
     }
@@ -217,6 +221,7 @@ class MySessionsIntegrationTest extends SecurityIntegrationTest {
                 current++;
             }
         }
+
         return current;
     }
 

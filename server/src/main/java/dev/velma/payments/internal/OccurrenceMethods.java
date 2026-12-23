@@ -35,6 +35,7 @@ class OccurrenceMethods {
         if (found.isEmpty() && explicit) {
             throw ApiException.atField(PaymentError.PAYMENT_METHOD_NOT_FOUND, METHOD_POINTER);
         }
+
         return found.orElse(null);
     }
 
@@ -56,9 +57,11 @@ class OccurrenceMethods {
         if (method.isRetiredByUse()) {
             throw ApiException.atField(PaymentError.PAYMENT_METHOD_SINGLE_USE_SPENT, METHOD_POINTER);
         }
+
         if (explicit && method.isRetired()) {
             throw ApiException.atField(PaymentError.PAYMENT_METHOD_RETIRED, METHOD_POINTER);
         }
+
         spendIfSingleUse(method);
         return method.getId();
     }
@@ -74,6 +77,7 @@ class OccurrenceMethods {
             spendIfSingleUse(method);
             used = method.getId();
         }
+
         return used;
     }
 

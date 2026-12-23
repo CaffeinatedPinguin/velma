@@ -43,10 +43,12 @@ public class SearchService {
             log.debug("Rejected a search of person {}: the note list and the inbox are both set.", person);
             throw new ApiException(NoteError.INVALID_NOTE_FILTER);
         }
+
         if (query.isEmpty()) {
             log.debug("Skipped a search of person {}: the query is empty.", person);
             return new SearchResult(List.of(), List.of());
         }
+
         int limit = properties.limit();
         List<UUID> tagIds = resolveTags(person, query.tagNames());
         int named = query.tagNames().size();
@@ -58,6 +60,7 @@ public class SearchService {
                     named,
                     tagIds.size());
         }
+
         NoteSearch noteInput = new NoteSearch(query.text(), tagIds, scope.noteListId(), scope.noteInbox(), limit);
         List<Note> notesFound = unmatchedTag ? List.of() : notes.search(person, noteInput);
         List<Tag> tagsFound = findTags(person, query, limit);
@@ -72,6 +75,7 @@ public class SearchService {
                 tagsFound.size(),
                 tasks.size(),
                 taskLists.size());
+
         return new SearchResult(notesFound, tagsFound, tasks, taskLists);
     }
 
@@ -79,6 +83,7 @@ public class SearchService {
         if (names.isEmpty()) {
             return List.of();
         }
+
         return tags.resolveIds(person, names);
     }
 
@@ -86,6 +91,7 @@ public class SearchService {
         if (query.text().isEmpty()) {
             return List.of();
         }
+
         return tags.search(person, query.text(), limit);
     }
 }

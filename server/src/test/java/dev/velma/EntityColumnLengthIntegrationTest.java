@@ -38,6 +38,7 @@ class EntityColumnLengthIntegrationTest extends PostgresIntegrationTest {
             tables.add(table);
             collectColumns(entity, table, tables, declared);
         }
+
         // when
         Map<String, Integer> actual = stringColumnsOf(tables);
         // then
@@ -66,16 +67,19 @@ class EntityColumnLengthIntegrationTest extends PostgresIntegrationTest {
                 || field.isAnnotationPresent(Embedded.class)) {
             return;
         }
+
         CollectionTable collectionTable = field.getAnnotation(CollectionTable.class);
         if (collectionTable != null) {
             collectCollection(field, collectionTable.name(), tables, columns);
             return;
         }
+
         if (isCharacterField(field)) {
             Column column = field.getAnnotation(Column.class);
             if (column != null && "text".equalsIgnoreCase(column.columnDefinition())) {
                 return;
             }
+
             String name = columnName(field, column);
             int length = columnLength(column);
             columns.put(columnKey(table, name), length);
@@ -86,6 +90,7 @@ class EntityColumnLengthIntegrationTest extends PostgresIntegrationTest {
         if (!(field.getGenericType() instanceof ParameterizedType generic)) {
             return;
         }
+
         Type[] arguments = generic.getActualTypeArguments();
         if (Map.class.isAssignableFrom(field.getType()) && arguments.length == 2) {
             if (arguments[0] == String.class) {
@@ -94,6 +99,7 @@ class EntityColumnLengthIntegrationTest extends PostgresIntegrationTest {
                 int length = key == null ? DEFAULT_COLUMN_LENGTH : key.length();
                 columns.put(columnKey(table, name), length);
             }
+
             if (arguments[1] == String.class) {
                 addValueColumn(field, table, columns);
             }
@@ -102,6 +108,7 @@ class EntityColumnLengthIntegrationTest extends PostgresIntegrationTest {
                 && arguments[0] == String.class) {
             addValueColumn(field, table, columns);
         }
+
         tables.add(table);
     }
 
@@ -116,6 +123,7 @@ class EntityColumnLengthIntegrationTest extends PostgresIntegrationTest {
         if (field.getType() == String.class) {
             return true;
         }
+
         Enumerated enumerated = field.getAnnotation(Enumerated.class);
         return field.getType().isEnum() && enumerated != null && enumerated.value() == EnumType.STRING;
     }
@@ -124,6 +132,7 @@ class EntityColumnLengthIntegrationTest extends PostgresIntegrationTest {
         if (column == null || column.name().isEmpty()) {
             return snakeCase(field.getName());
         }
+
         return column.name();
     }
 
@@ -148,6 +157,7 @@ class EntityColumnLengthIntegrationTest extends PostgresIntegrationTest {
                         resultSet.getString("column_name"),
                         resultSet.getInt("character_maximum_length")))
                 .list();
+
         Map<String, Integer> result = new TreeMap<>();
         for (ColumnMetadata column : columns) {
             if (tables.contains(column.table())) {
@@ -155,6 +165,7 @@ class EntityColumnLengthIntegrationTest extends PostgresIntegrationTest {
                 result.put(key, column.length());
             }
         }
+
         return result;
     }
 
@@ -169,12 +180,14 @@ class EntityColumnLengthIntegrationTest extends PostgresIntegrationTest {
             if (Character.isUpperCase(character) && index > 0) {
                 result.append('_');
             }
+
             if (Character.isUpperCase(character)) {
                 result.append(Character.toLowerCase(character));
             } else {
                 result.append(character);
             }
         }
+
         return result.toString();
     }
 

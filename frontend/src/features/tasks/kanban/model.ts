@@ -32,6 +32,7 @@ function columnPosition(task: TaskResponse): number {
 
 function compareCards(left: TaskResponse, right: TaskResponse): number {
   const byPosition = columnPosition(left) - columnPosition(right)
+
   return byPosition === 0 ? left.title.localeCompare(right.title) : byPosition
 }
 
@@ -64,8 +65,10 @@ export function groupBoardColumns(
     )
     .sort((left, right) => {
       const byRank = (rank.get(left.id) ?? LAST_POSITION) - (rank.get(right.id) ?? LAST_POSITION)
+
       return byRank || left.title.localeCompare(right.title)
     })
+
   board.push({
     id: NO_COLUMN_ID,
     name: '',
@@ -73,6 +76,7 @@ export function groupBoardColumns(
     system: true,
     cards: loose,
   })
+
   return board
 }
 
@@ -83,9 +87,11 @@ export function looseOrderAfterMove(
 ): string[] {
   const loose = columns.find((column) => column.system)?.cards ?? []
   const ids = loose.map((card) => card.id).filter((id) => id !== move.taskId)
+
   if (move.columnId === null) {
     ids.splice(Math.max(move.targetPosition - 1, 0), 0, move.taskId)
   }
+
   return ids
 }
 
@@ -94,6 +100,7 @@ export function targetPositionFor(
   columnId: string | null,
 ): number {
   const id = columnId ?? NO_COLUMN_ID
+
   return (columns.find((column) => column.id === id)?.cards.length ?? 0) + 1
 }
 
@@ -102,18 +109,23 @@ function sortedGroups(
   movingId: string,
 ): Map<string, TaskResponse[]> {
   const groups = new Map<string, TaskResponse[]>()
+
   for (const task of tasks) {
     if (task.id === movingId) {
       continue
     }
+
     const key = task.kanbanColumnId ?? NO_COLUMN_ID
     const group = groups.get(key) ?? []
+
     group.push(task)
     groups.set(key, group)
   }
+
   for (const group of groups.values()) {
     group.sort(compareCards)
   }
+
   return groups
 }
 
@@ -126,21 +138,27 @@ export function applyCardMove(
   move: CardMoveIntent,
 ): TaskResponse[] {
   const moving = tasks.find((task) => task.id === move.taskId)
+
   if (moving === undefined) {
     return [...tasks]
   }
+
   const groups = sortedGroups(tasks, move.taskId)
   const targetKey = move.columnId ?? NO_COLUMN_ID
   const target = groups.get(targetKey) ?? []
   const index = Math.min(Math.max(move.targetPosition - 1, 0), target.length)
+
   target.splice(index, 0, { ...moving, kanbanColumnId: move.columnId })
   groups.set(targetKey, target)
   const positions = new Map<string, number>()
+
   for (const group of groups.values()) {
     group.forEach((task, position) => positions.set(task.id, position + 1))
   }
+
   return tasks.map((task) => {
     const position = positions.get(task.id)
+
     return {
       ...task,
       ...(task.id === move.taskId ? { kanbanColumnId: move.columnId } : {}),
@@ -159,6 +177,7 @@ export function isColumnDroppable(id: string): boolean {
 
 function targetColumnId(overId: string): string | null {
   const suffix = overId.slice(DROPPABLE_PREFIX.length)
+
   return suffix === NO_COLUMN_ID ? null : suffix
 }
 
@@ -170,19 +189,25 @@ function cardIntent(
   if (activeId === overId) {
     return null
   }
+
   if (isColumnDroppable(overId)) {
     const columnId = targetColumnId(overId)
+
     return {
       taskId: activeId,
       columnId,
       targetPosition: targetPositionFor(columns, columnId),
     }
   }
+
   const column = columns.find((candidate) => candidate.cards.some((card) => card.id === overId))
+
   if (column === undefined) {
     return null
   }
+
   const index = column.cards.findIndex((card) => card.id === overId)
+
   return {
     taskId: activeId,
     columnId: column.system ? null : column.id,
@@ -214,6 +239,7 @@ export function visibleTagNames(
   names: ReadonlyMap<string, string>,
 ): { readonly visible: readonly string[]; readonly hidden: number } {
   const resolved = tagIds.map((id) => names.get(id)).filter((name) => name !== undefined)
+
   return {
     visible: resolved.slice(0, KANBAN_TAG_LIMIT),
     hidden: Math.max(resolved.length - KANBAN_TAG_LIMIT, 0),

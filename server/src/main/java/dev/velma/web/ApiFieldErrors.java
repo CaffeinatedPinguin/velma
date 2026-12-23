@@ -29,6 +29,7 @@ final class ApiFieldErrors {
         for (FieldError fieldError : exception.getBindingResult().getFieldErrors()) {
             errors.add(fieldError(fieldError));
         }
+
         return errors;
     }
 
@@ -38,6 +39,7 @@ final class ApiFieldErrors {
         for (ConstraintViolation<?> violation : violations) {
             errors.add(fieldError(violation));
         }
+
         return errors;
     }
 
@@ -45,12 +47,14 @@ final class ApiFieldErrors {
         @Nullable String code = error.getCode();
         String fieldCode = code == null ? DEFAULT_CODE : code;
         String pointer = pointerOf(error.getField());
+
         return new ApiFieldError(pointer, snakeCase(fieldCode), paramsOf(error));
     }
 
     private static ApiFieldError fieldError(ConstraintViolation<?> violation) {
         Class<? extends Annotation> annotationType =
                 violation.getConstraintDescriptor().getAnnotation().annotationType();
+
         String pointer = pointerOf(violation.getPropertyPath());
         return new ApiFieldError(pointer, codeOf(annotationType), paramsOf(violation));
     }
@@ -59,6 +63,7 @@ final class ApiFieldErrors {
     static String codeOf(Class<? extends Annotation> annotationType) {
         String name = annotationType.getName();
         String simpleName = name.substring(name.lastIndexOf('.') + 1);
+
         return snakeCase(simpleName);
     }
 
@@ -67,6 +72,7 @@ final class ApiFieldErrors {
         if (violation == null) {
             return Map.of();
         }
+
         return paramsOf(violation);
     }
 
@@ -78,6 +84,7 @@ final class ApiFieldErrors {
                 params.put(attribute.getKey(), attribute.getValue());
             }
         }
+
         return params;
     }
 
@@ -85,10 +92,12 @@ final class ApiFieldErrors {
         if (path.isEmpty()) {
             return "";
         }
+
         StringBuilder pointer = new StringBuilder();
         for (String segment : segments(path)) {
             pointer.append('/').append(escape(segment));
         }
+
         return pointer.toString();
     }
 
@@ -113,8 +122,10 @@ final class ApiFieldErrors {
             } else {
                 current.append(character);
             }
+
             index++;
         }
+
         addSegment(segments, current);
         return segments;
     }
@@ -131,6 +142,7 @@ final class ApiFieldErrors {
         if (quoted) {
             return value.substring(1, value.length() - 1);
         }
+
         return value;
     }
 

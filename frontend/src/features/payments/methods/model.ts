@@ -70,6 +70,7 @@ export function expiryText(
   if (month === null || month === undefined || year === null || year === undefined) {
     return ''
   }
+
   return `${String(month).padStart(MONTH_PAD, '0')}/${String(year)}`
 }
 
@@ -117,13 +118,16 @@ export interface Expiry {
 /** The month and year of `M/YYYY` or `MM/YYYY`; null when the text is no valid expiry. */
 export function parseExpiry(text: string): Expiry | null {
   const match = EXPIRY_PATTERN.exec(text.trim())
+
   if (match === null) {
     return null
   }
+
   const month = Number(match[1])
   const year = Number(match[2])
   const valid =
     month >= 1 && month <= MONTHS_IN_YEAR && year >= EXPIRY_YEAR_MIN && year <= EXPIRY_YEAR_MAX
+
   return valid ? { month, year } : null
 }
 
@@ -148,6 +152,7 @@ export interface MethodDraftErrors {
 
 function nameError(draft: MethodDraft): MethodFieldError | null {
   const length = draft.name.trim().length
+
   return length < 1 || length > PAYMENT_METHOD_REQUEST_NAME_MAX_LENGTH
     ? MethodFieldError.NAME
     : null
@@ -155,21 +160,26 @@ function nameError(draft: MethodDraft): MethodFieldError | null {
 
 function lastFourError(draft: MethodDraft): MethodFieldError | null {
   const applies = draft.type === PaymentMethodType.CARD && draft.lastFour !== ''
+
   return applies && draft.lastFour.length !== LAST_FOUR_LENGTH ? MethodFieldError.LAST_FOUR : null
 }
 
 function expiryError(draft: MethodDraft): MethodFieldError | null {
   const applies = draft.type === PaymentMethodType.CARD && draft.expiry.trim() !== ''
+
   return applies && parseExpiry(draft.expiry) === null ? MethodFieldError.EXPIRY : null
 }
 
 function emailError(draft: MethodDraft): MethodFieldError | null {
   const email = draft.paypalEmail.trim()
+
   if (draft.type !== PaymentMethodType.PAYPAL || email === '') {
     return null
   }
+
   const invalid =
     email.length > PAYMENT_METHOD_REQUEST_PAYPAL_EMAIL_MAX_LENGTH || isEmail('x')(email) !== null
+
   return invalid ? MethodFieldError.EMAIL : null
 }
 
@@ -177,6 +187,7 @@ function bankNameError(draft: MethodDraft): MethodFieldError | null {
   const tooLong =
     draft.type === PaymentMethodType.BANK_ACCOUNT &&
     draft.bankName.trim().length > PAYMENT_METHOD_REQUEST_BANK_NAME_MAX_LENGTH
+
   return tooLong ? MethodFieldError.BANK_NAME : null
 }
 
@@ -184,11 +195,13 @@ function reminderDaysError(draft: MethodDraft): MethodFieldError | null {
   if (!hasOwnReminder(draft) || draft.reminderMode !== ReminderMode.CUSTOM) {
     return null
   }
+
   const days = draft.reminderDays.trim()
   const valid =
     DAYS_PATTERN.test(days) &&
     Number(days) >= REMINDER_DAYS_MIN &&
     Number(days) <= REMINDER_DAYS_MAX
+
   return valid ? null : MethodFieldError.DAYS
 }
 
@@ -210,6 +223,7 @@ export function isMethodDraftValid(errors: MethodDraftErrors): boolean {
 function cardFields(draft: MethodDraft): Partial<PaymentMethodRequest> {
   const expiry = parseExpiry(draft.expiry)
   const own = hasOwnReminder(draft)
+
   return {
     singleUse: draft.singleUse,
     ...(draft.lastFour === '' ? {} : { lastFour: draft.lastFour }),
@@ -224,6 +238,7 @@ function cardFields(draft: MethodDraft): Partial<PaymentMethodRequest> {
 /** The request of a valid draft: only the fields of its kind are sent (the others answer 400). */
 export function toMethodRequest(draft: MethodDraft): PaymentMethodRequest {
   const base = { type: draft.type, name: draft.name.trim() }
+
   switch (draft.type) {
     case PaymentMethodType.CARD:
       return { ...base, ...cardFields(draft) }

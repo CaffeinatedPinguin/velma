@@ -53,6 +53,7 @@ public class TaskStore {
         cards.place(owner, saved, kanbanColumnId);
         taskTags.replace(owner, saved.getId(), draft.tagIds());
         var taskReminders = reminders.replace(owner, saved.getId(), draft.reminders(), schedule);
+
         return views.of(saved, draft.tagIds(), taskReminders);
     }
 
@@ -87,15 +88,18 @@ public class TaskStore {
                 order.moveToEnd(owner, entity);
             }
         }
+
         if (seriesChanged) {
             occurrenceStatuses.deleteForTask(owner, id);
             reminders.cancelAll(owner, id);
         } else if (remindersChanged) {
             reminders.cancelPending(owner, id);
         }
+
         taskTags.replace(owner, id, draft.tagIds());
         tasks.flush();
         Task updated = views.of(entity, draft.tagIds(), taskReminders);
+
         return new UpdateResult(updated, recurrenceChanged);
     }
 
@@ -119,6 +123,7 @@ public class TaskStore {
             reminders.cancelPending(owner, entity.getId());
             order.compact(owner, entity.getListId());
         }
+
         return stateChange(owner, entity, changed);
     }
 
@@ -132,6 +137,7 @@ public class TaskStore {
             cards.reactivate(owner, entity);
             order.moveToEnd(owner, entity);
         }
+
         return stateChange(owner, entity, changed);
     }
 
@@ -149,6 +155,7 @@ public class TaskStore {
             reminders.cancelPending(owner, entity.getId());
             order.compact(owner, entity.getListId());
         }
+
         return stateChange(owner, entity, changed);
     }
 
@@ -162,6 +169,7 @@ public class TaskStore {
             cards.reactivate(owner, entity);
             order.moveToEnd(owner, entity);
         }
+
         return stateChange(owner, entity, changed);
     }
 
@@ -176,6 +184,7 @@ public class TaskStore {
         tasks.flush();
         reminders.cancelPending(owner, id);
         order.compact(owner, listId);
+
         return fileIds;
     }
 
@@ -199,6 +208,7 @@ public class TaskStore {
         if (changed) {
             tasks.flush();
         }
+
         Task task = toTask(owner, entity);
         return new StateChange(task, changed);
     }

@@ -35,6 +35,7 @@ class SettingsChanges {
         if (dueSoon) {
             cancellations.offScheduleDueSoon(person);
         }
+
         boolean missing = stale(before.missingInvoice(), after.missingInvoice());
         boolean end = stale(before.serviceEnd(), after.serviceEnd());
         if (dueSoon || missing || end) {
@@ -44,8 +45,10 @@ class SettingsChanges {
                     dueSoon,
                     missing,
                     end);
+
             cancelServices(person, new StaleKinds(dueSoon, missing, end));
         }
+
         if (stale(before.cardExpiry(), after.cardExpiry())) {
             log.debug("The settings of person {} made the card expiry reminders stale.", person.value());
             cancelCards(person);
@@ -62,9 +65,11 @@ class SettingsChanges {
             if (stale.dueSoon()) {
                 cancelInherited(person, id, ReminderKind.DUE_SOON, reminders.dueSoon());
             }
+
             if (stale.missingInvoice()) {
                 cancelInherited(person, id, ReminderKind.MISSING_INVOICE, reminders.missingInvoice());
             }
+
             if (stale.serviceEnd()) {
                 cancelInherited(person, id, ReminderKind.SERVICE_END, reminders.serviceEnd());
             }

@@ -39,6 +39,7 @@ public final class LocalAccountAdministration {
             log.debug("Rejected a local account: the username is already taken.");
             throw new ApiException(LocalPasswordError.LOCAL_USERNAME_TAKEN);
         }
+
         events.record(SecurityEventKind.LOCAL_USER_CREATED, SecurityEventReason.ADMIN_ACTION, actor, address);
         return account;
     }
@@ -49,12 +50,14 @@ public final class LocalAccountAdministration {
             log.debug("Rejected a password reset: local account {} does not exist.", id);
             return new ApiException(CommonError.NOT_FOUND);
         });
+
         String hash = passwords.encode(temporaryPassword);
         // Migration 0028 removes all sessions in this same database statement.
         if (!persons.updateLocalPassword(id, account.version(), hash, true)) {
             log.debug("Rejected a password reset of local account {}: the credentials changed concurrently.", id);
             throw new ApiException(LocalPasswordError.CREDENTIAL_CONFLICT);
         }
+
         events.record(SecurityEventKind.LOCAL_PASSWORD_RESET, SecurityEventReason.ADMIN_ACTION, actor, address);
     }
 

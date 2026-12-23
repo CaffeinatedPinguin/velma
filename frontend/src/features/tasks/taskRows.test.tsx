@@ -55,9 +55,11 @@ async function rowOf(title: string): Promise<HTMLElement> {
     name: `Oznacz jako ukończone: ${title}`,
   })
   const row = checkbox.closest('li')
+
   if (row === null) {
     throw new Error(`The row of "${title}" is not a list item`)
   }
+
   return row
 }
 
@@ -73,14 +75,17 @@ describe('a priority mark on a task row', () => {
     await findTodayHeading()
 
     const high = await rowOf('Wysoki priorytet')
+
     expect(within(high).getByRole('img', { name: 'Priorytet wysoki' })).toBeTruthy()
     expect(within(high).queryByText('Priorytet wysoki')).toBeNull()
 
     const medium = await rowOf('Średni priorytet')
+
     expect(within(medium).getByRole('img', { name: 'Priorytet średni' })).toBeTruthy()
     expect(within(medium).queryByText('Priorytet średni')).toBeNull()
 
     const low = await rowOf('Niski priorytet')
+
     expect(within(low).getByRole('img', { name: 'Priorytet niski' })).toBeTruthy()
     expect(within(low).queryByText('Priorytet niski')).toBeNull()
   })
@@ -91,6 +96,7 @@ describe('a priority mark on a task row', () => {
     await findTodayHeading()
 
     const none = await rowOf('Bez priorytetu')
+
     expect(within(none).queryByRole('img')).toBeNull()
     expect(within(none).queryByText(/Priorytet/)).toBeNull()
   })
@@ -104,9 +110,11 @@ describe('the priority tooltip', () => {
 
     const row = await rowOf('Wysoki priorytet')
     const mark = within(row).getByRole('img', { name: 'Priorytet wysoki' })
+
     mark.focus()
 
     const tooltip = await screen.findByRole('tooltip')
+
     expect(tooltip.textContent).toBe('Priorytet wysoki')
     expect(mark.getAttribute('aria-label')).toBe('Priorytet wysoki')
   })
@@ -126,6 +134,7 @@ describe('the Today counters with a skipped occurrence', () => {
     expect(await screen.findByText('Pominięte')).toBeTruthy()
     expect(screen.getByText(/2 zadania/)).toBeTruthy()
     const group = screen.getByRole('region', { name: 'Dziś' })
+
     expect(within(group).getByText('1 zadanie')).toBeTruthy()
   })
 
@@ -140,6 +149,7 @@ describe('the Today counters with a skipped occurrence', () => {
     await findTodayHeading()
 
     const group = await screen.findByRole('region', { name: 'Dziś' })
+
     expect(within(group).getByText('Pominięte')).toBeTruthy()
     expect(screen.queryByText('Nic na dziś')).toBeNull()
   })
@@ -152,16 +162,19 @@ describe('a task row completion', () => {
       release = resolve
     })
     const base = tasksResponder()
+
     mockApi((request) => {
       if (request.method === 'POST' && request.url === `${TASKS_PATH}/${TODAY_ID}/complete`) {
         return pending
       }
+
       return base(request)
     })
     renderApp('/today')
     await findTodayHeading()
 
     const row = await findCheckbox('Oznacz jako ukończone: Zamówić materiały')
+
     fireEvent.click(row)
     await waitFor(() => {
       expect(checkbox('Wznów: Zamówić materiały').checked).toBe(true)
@@ -178,10 +191,12 @@ describe('a task row completion', () => {
 describe('a repeating task occurrence row', () => {
   it('sets COMPLETED and clears the stored status again', async () => {
     const requests = mockApi(tasksResponder())
+
     renderApp('/today')
     await findTodayHeading()
 
     const row = await findCheckbox('Oznacz jako ukończone: Kopia zapasowa')
+
     fireEvent.click(row)
     await waitFor(() => {
       expect(
@@ -218,11 +233,13 @@ describe('a skipped occurrence row', () => {
         occurrences: [{ ...OCCURRENCE_TODAY, status: 'SKIPPED' }],
       }),
     )
+
     renderApp('/today')
     await findTodayHeading()
 
     expect(await screen.findByText('Pominięte')).toBeTruthy()
     const row = await findCheckbox('Oznacz jako otwarte: Kopia zapasowa')
+
     expect(row.checked).toBe(false)
     fireEvent.click(row)
 

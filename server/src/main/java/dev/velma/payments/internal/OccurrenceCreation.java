@@ -42,6 +42,7 @@ class OccurrenceCreation {
                 .distinct()
                 .map(tagId -> new PaymentOccurrenceTagEntity(owner, created.getId(), tagId))
                 .toList();
+
         occurrenceTags.saveAll(links);
         return PaymentServiceMapper.toOccurrence(created);
     }
@@ -54,6 +55,7 @@ class OccurrenceCreation {
         OccurrenceFields fields = fieldsOf(draft, service.getCurrency());
         PaymentOccurrenceEntity created =
                 occurrences.saveAndFlush(PaymentOccurrenceEntity.additional(owner, serviceId, fields));
+
         return PaymentServiceMapper.toOccurrence(created);
     }
 
@@ -63,6 +65,7 @@ class OccurrenceCreation {
         if (amount != null && currency == null) {
             throw ApiException.atField(PaymentError.OCCURRENCE_CURRENCY_REQUIRED, CURRENCY_POINTER);
         }
+
         return new OccurrenceFields(draft.title(), amount, currency, draft.dueDate(), draft.methodId(), draft.note());
     }
 }

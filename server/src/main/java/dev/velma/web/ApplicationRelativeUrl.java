@@ -24,6 +24,7 @@ public final class ApplicationRelativeUrl {
         if (value == null || value.isEmpty() || value.charAt(0) != SLASH) {
             return false;
         }
+
         return !startsAHost(value) && value.chars().noneMatch(Character::isISOControl);
     }
 

@@ -27,12 +27,14 @@ afterEach(() => {
 
 async function details(overrides = {}, path = DETAIL): Promise<HTMLElement> {
   await openServices({ services: [service(overrides)] }, path, 'Prąd')
+
   return screen.findByRole('region', { name: 'Prąd' })
 }
 
 describe('the data tab', () => {
   it('shows the service, the provider and the transfer data', async () => {
     const panel = await details()
+
     for (const text of [
       '186,40 zł',
       'co miesiąc, 10. dnia',
@@ -48,6 +50,7 @@ describe('the data tab', () => {
     ]) {
       expect(within(panel).getByText(text)).toBeTruthy()
     }
+
     expect(within(panel).getByText('Dom')).toBeTruthy()
     expect(within(panel).getByText('Rachunek · aktywna')).toBeTruthy()
   })
@@ -57,6 +60,7 @@ describe('the provider links', () => {
   it('opens the provider site in a new tab with rel noopener noreferrer', async () => {
     const panel = await details()
     const link = within(panel).getByRole('link', { name: /Otwórz stronę dostawcy/ })
+
     expect(link.getAttribute('href')).toBe('https://example.com')
     expect(link.getAttribute('target')).toBe('_blank')
     expect(link.getAttribute('rel')).toBe('noopener noreferrer')
@@ -64,6 +68,7 @@ describe('the provider links', () => {
 
   it('never makes a link of an address that is not http or https', async () => {
     const panel = await details({ provider: { url: UNSAFE_URL } })
+
     expect(within(panel).queryByRole('link', { name: /Otwórz stronę dostawcy/ })).toBeNull()
     expect(panel.querySelector('a[href^="java"]')).toBeNull()
     expect(within(panel).getByText(UNSAFE_URL)).toBeTruthy()
@@ -73,6 +78,7 @@ describe('the provider links', () => {
 describe('the transfer data', () => {
   it('copies the recipient, the account number and the transfer title', async () => {
     const panel = await details()
+
     for (const what of ['Odbiorca', 'Numer konta (IBAN)', 'Tytuł przelewu']) {
       expect(within(panel).getByRole('button', { name: `Kopiuj: ${what}` })).toBeTruthy()
     }
@@ -80,6 +86,7 @@ describe('the transfer data', () => {
 
   it('leaves out a block and a row that have no value', async () => {
     const panel = await details({ provider: {}, description: null, tags: [] })
+
     expect(within(panel).queryByText('Dostawca')).toBeNull()
     expect(within(panel).queryByText('Przelew', { selector: 'h3' })).toBeNull()
     expect(within(panel).queryByText('Opis')).toBeNull()
@@ -87,6 +94,7 @@ describe('the transfer data', () => {
 
   it('shows "kwota nieznana" for an unknown amount', async () => {
     const panel = await details({ defaultAmount: null })
+
     expect(within(panel).getByText('kwota nieznana')).toBeTruthy()
   })
 })
@@ -97,6 +105,7 @@ describe('the renewals', () => {
       previous: { id: 'svc-before', title: 'Prąd 2025' },
       next: { id: 'svc-after', title: 'Prąd 2027' },
     })
+
     expect(within(panel).getByRole('link', { name: 'Prąd 2025' }).getAttribute('href')).toBe(
       serviceHref('svc-before'),
     )
@@ -118,6 +127,7 @@ describe('the tabs', () => {
     await openServices({ services: [POWER] })
     fireEvent.click(screen.getByRole('button', { name: 'Prąd' }))
     const panel = await screen.findByRole('region', { name: 'Prąd' })
+
     fireEvent.click(within(panel).getByRole('button', { name: 'Zamknij' }))
     await waitFor(() => {
       expect(screen.queryByRole('region', { name: 'Prąd' })).toBeNull()
@@ -146,6 +156,7 @@ describe('the history tab', () => {
     await openServices({ services: [POWER], history: { [POWER.id]: lines } }, DETAIL, 'Prąd')
     fireEvent.click(await screen.findByRole('tab', { name: 'Historia' }))
     const first = (await screen.findAllByRole('link', { name: /Po terminie/ }))[0]
+
     expect(first?.getAttribute('href')).toBe(occurrenceHref('occ-0'))
     for (const text of [
       'Zapłacone ręcznie',
@@ -166,6 +177,7 @@ describe('the paging of the history', () => {
       DETAIL,
       'Prąd',
     )
+
     fireEvent.click(await screen.findByRole('tab', { name: 'Historia' }))
     await screen.findAllByRole('link', { name: /Po terminie/ })
     expect(screen.getAllByRole('link', { name: /zł/ })).toHaveLength(20)

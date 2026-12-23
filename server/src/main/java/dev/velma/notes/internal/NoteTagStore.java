@@ -28,6 +28,7 @@ class NoteTagStore {
         List<NoteTagEntity> rows = tagIds.stream()
                 .map(tagId -> new NoteTagEntity(owner, noteId, tagId))
                 .toList();
+
         assignments.saveAll(rows);
     }
 

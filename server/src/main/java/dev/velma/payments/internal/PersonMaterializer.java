@@ -45,15 +45,18 @@ public class PersonMaterializer {
                 if (exception.getErrorCode() != PaymentError.PAYMENT_SERVICE_NOT_FOUND) {
                     throw exception;
                 }
+
                 log.warn(
                         "Service {} of person {} was deleted during the materialization; skipped.", id, person.value());
             }
         }
+
         log.debug(
                 "Materialized person {}: {} services missed periods, {} occurrences created.",
                 person.value(),
                 candidates.size(),
                 created);
+
         return created;
     }
 
@@ -67,6 +70,7 @@ public class PersonMaterializer {
                 renewed.add(from);
             }
         }
+
         return rows.stream()
                 .filter(row -> {
                     PaymentServiceEntity service = (PaymentServiceEntity) row[0];
@@ -74,6 +78,7 @@ public class PersonMaterializer {
                     boolean ended = renewed.contains(service.getId());
                     LocalDate end = service.generationEnd(ended);
                     long reached = MaterializationPlanner.reachedPeriodCount(service.rule(), end, today);
+
                     return stored < reached;
                 })
                 .map(row -> ((PaymentServiceEntity) row[0]).getId())

@@ -44,6 +44,7 @@ function TitleField({ model }: { readonly model: PaymentFormModel }): ReactEleme
     field: FormField.TITLE,
     rule: model.errors.title,
   })
+
   return (
     <TextInput
       label={t('payments.occurrences.form.titleField')}
@@ -68,6 +69,7 @@ function Tags({
   readonly additional: boolean
 }): ReactElement {
   const { t } = useTranslation()
+
   if (additional) {
     return (
       <Text size="sm" c="dimmed">
@@ -75,6 +77,7 @@ function Tags({
       </Text>
     )
   }
+
   return (
     <TagPicker
       label={t('payments.occurrences.form.tags')}
@@ -88,11 +91,13 @@ function Tags({
 
 function useBinding(model: PaymentFormModel): ReturnType<typeof makeBinder<PaymentTextKey>> {
   const { t } = useTranslation()
+
   return makeBinder<PaymentTextKey>(t, FormArea.PAYMENT, model)
 }
 
 function useLabel(): (key: string) => string {
   const { t } = useTranslation()
+
   return (key) => t(`payments.occurrences.form.${key}`)
 }
 
@@ -103,6 +108,7 @@ function MoneyRow(props: {
   const { model } = props
   const bind = useBinding(model)
   const label = useLabel()
+
   return (
     <div className={styles.fieldGrid}>
       <AmountField
@@ -123,6 +129,7 @@ function DueMethodRow({ model }: { readonly model: PaymentFormModel }): ReactEle
   const { t } = useTranslation()
   const bind = useBinding(model)
   const label = useLabel()
+
   return (
     <div className={styles.fieldGrid}>
       <DateField
@@ -149,6 +156,7 @@ function PaymentFields(props: {
   const { model } = props
   const bind = useBinding(model)
   const label = useLabel()
+
   return (
     <Stack gap="sm">
       {props.fixedService ? null : <PaymentKindFields model={model} />}
@@ -174,8 +182,10 @@ export function PaymentForm(props: PaymentFormProps): ReactElement {
   const { t } = useTranslation()
   const model = usePaymentForm(props)
   const guard = useDiscardGuard(model.dirty, props.onClose)
+
   useDirtyReport(model.dirty, props.onDirtyChange)
   const saving = model.pending ? 'saving' : 'save'
+
   return (
     <>
       <PanelShell

@@ -26,6 +26,7 @@ import type {
 function UploadProgress({ progress }: { readonly progress: number | null }): ReactElement {
   const { t } = useTranslation()
   const value = progress ?? 0
+
   return (
     <div className={styles.progress}>
       <Progress value={value} aria-label={t('attachments.uploading')} />
@@ -45,6 +46,7 @@ interface AttachmentUploadProps {
 
 function chooseFile(event: ChangeEvent<HTMLInputElement>, onFile: (file: File) => void): void {
   const file = event.currentTarget.files?.[0]
+
   event.currentTarget.value = ''
   if (file !== undefined) {
     onFile(file)
@@ -60,6 +62,7 @@ interface FilePickerProps {
 
 function FilePicker({ inputRef, disabled, accept, onFile }: FilePickerProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <input
       ref={inputRef}
@@ -84,6 +87,7 @@ function AttachmentUpload({
   const { t } = useTranslation()
   const input = useRef<HTMLInputElement>(null)
   const disabled = !allowed || upload.uploading
+
   return (
     <div className={styles.upload}>
       {upload.uploading ? <UploadProgress progress={upload.progress} /> : null}
@@ -127,6 +131,7 @@ function AttachmentDeleteDialog({
   onConfirm,
 }: AttachmentDeleteDialogProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <AppDialog title={t('attachments.removeTitle')} onClose={onCancel} icon={IconTrash}>
       <Stack gap="md">
@@ -148,6 +153,7 @@ function AttachmentError({ message }: { readonly message: string | null }): Reac
   if (message === null) {
     return null
   }
+
   return (
     <p className={styles.error} role="alert">
       {message}
@@ -163,6 +169,7 @@ function AttachmentDeletePrompt({
   if (state.target === null) {
     return null
   }
+
   return (
     <AttachmentDeleteDialog
       item={state.target}
@@ -198,6 +205,7 @@ function AttachmentsView({
   const { t, i18n } = useTranslation()
   const { sectionRef, requestRemove } = useAttachmentFocus(list, removal)
   const sectionClass = [styles.attachments, className].filter(Boolean).join(' ')
+
   return (
     <section
       ref={sectionRef}
@@ -240,6 +248,7 @@ export function Attachments({
   const download = useAttachmentDownload(operations)
   const allowed = useAllowedTypes(types)
   const error = allowed.refused ?? upload.error ?? removal.error ?? download.error
+
   return (
     <AttachmentsView
       className={className}

@@ -10,12 +10,14 @@ import type { ApiReply, ApiRequest, ApiResponder } from './apiAdapter'
 import { person, session } from './personSession'
 
 const API = ['', 'api', 'v1'].join('/')
+
 export const ME_PATH = `${API}/me`
 export const METHODS_PATH = `${API}/payment-methods`
 export const SETTINGS_PATH = `${API}/payments/settings`
 const LANGUAGE_PATH = `${API}/profile/language`
 const TIME_ZONE_PATH = `${API}/profile/timezone`
 const SESSIONS_PATH = `${API}/me/sessions`
+
 export const NOTIFICATION_SETTINGS_PATH = `${API}/notification-settings`
 
 export function methodPath(id: string): string {
@@ -107,15 +109,19 @@ function bodyOf(request: ApiRequest): unknown {
 function personReply(request: ApiRequest, options: ServerOptions): ApiReply | undefined {
   const key = apiKey(request.method, request.url)
   const language = options.language ?? 'PL'
+
   if (key === apiKey('GET', ME_PATH)) {
     return { status: 200, data: person({ language }) }
   }
+
   if (key === apiKey('GET', LANGUAGE_PATH)) {
     return { status: 200, data: { effectiveLanguage: language, language: null } }
   }
+
   if (key === apiKey('GET', TIME_ZONE_PATH)) {
     return { status: 200, data: { effectiveZone: 'Europe/Warsaw', zone: null } }
   }
+
   return key === apiKey('GET', SESSIONS_PATH) ? { status: 200, data: [session()] } : undefined
 }
 
@@ -125,19 +131,24 @@ function settingsReply(
   store: Store,
 ): ApiReply | undefined {
   const key = apiKey(request.method, request.url)
+
   if (key === apiKey('GET', SETTINGS_PATH)) {
     return { status: 200, data: store.settings }
   }
+
   if (key === apiKey('PUT', SETTINGS_PATH)) {
     store.settings = bodyOf(request) as PaymentSettingsResponse
+
     return { status: 200, data: store.settings }
   }
+
   if (key === apiKey('GET', NOTIFICATION_SETTINGS_PATH)) {
     return {
       status: 200,
       data: { available: true, configured: options.pushoverConfigured ?? true },
     }
   }
+
   return undefined
 }
 
@@ -145,6 +156,7 @@ type ListInput = readonly PaymentMethodResponse[]
 
 function listReply(request: ApiRequest, items: ListInput): ApiReply {
   const retired = (request.params as { retired?: boolean } | undefined)?.retired === true
+
   return { status: 200, data: methodPage(items.filter((item) => item.retired === retired)) }
 }
 
@@ -156,28 +168,39 @@ interface Store {
 function changeReply(request: ApiRequest, store: Store, one: PaymentMethodResponse): ApiReply {
   if (request.method === 'DELETE') {
     store.items = store.items.filter((item) => item.id !== one.id)
+
     return { status: 204 }
   }
+
   if (request.method === 'PUT') {
     const updated = fromRequest(one.id, bodyOf(request) as PaymentMethodRequest, one)
+
     store.items = store.items.map((item) => (item.id === one.id ? updated : item))
+
     return { status: 200, data: updated }
   }
+
   return { status: 200, data: one }
 }
 
 function methodReply(request: ApiRequest, store: Store): ApiReply | undefined {
   const key = apiKey(request.method, request.url)
+
   if (key === apiKey('GET', METHODS_PATH)) {
     return listReply(request, store.items)
   }
+
   if (key === apiKey('POST', METHODS_PATH)) {
     const id = `method-${String(store.items.length + 1)}`
     const created = fromRequest(id, bodyOf(request) as PaymentMethodRequest)
+
     store.items = [...store.items, created]
+
     return { status: 201, data: created }
   }
+
   const one = store.items.find((item) => request.url === methodPath(item.id))
+
   return one === undefined ? undefined : changeReply(request, store, one)
 }
 
@@ -189,6 +212,7 @@ export function methodsServer(options: ServerOptions): MethodsServer {
   }
   const respond: ApiResponder = (request) => {
     const override = options.overrides?.[apiKey(request.method, request.url)]
+
     return (
       override ??
       methodReply(request, store) ??
@@ -196,6 +220,7 @@ export function methodsServer(options: ServerOptions): MethodsServer {
       settingsReply(request, options, store) ?? { status: 204 }
     )
   }
+
   return { respond, stored: () => store.items }
 }
 

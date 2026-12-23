@@ -11,6 +11,7 @@ function loginMethodLabel(method: GetMeResponse['loginMethod']): string {
 
 function ProfileFields({ person }: { readonly person: GetMeResponse }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       <SettingRow label={t('profile.displayName')}>
@@ -25,6 +26,7 @@ function ProfileFields({ person }: { readonly person: GetMeResponse }): ReactEle
 
 function ProfileFailure({ onRetry }: { readonly onRetry: () => void }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Alert color="red" title={t('profile.loadError')}>
       <Button variant="default" onClick={onRetry} style={{ minHeight: TOUCH_TARGET_REM }}>
@@ -53,6 +55,7 @@ export function ProfileDetailsCard({
       </SectionCard>
     )
   }
+
   if (person.isError) {
     return (
       <SectionCard heading={heading}>
@@ -66,6 +69,7 @@ export function ProfileDetailsCard({
       </SectionCard>
     )
   }
+
   return (
     <SectionCard heading={heading}>
       <ProfileFields person={person.data} />

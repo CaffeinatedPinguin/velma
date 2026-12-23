@@ -61,8 +61,10 @@ class OccurrenceAutoSettlement {
             if (stale) {
                 log.debug("The default method of occurrence {} moved; the auto-settlement starts again.", id);
             }
+
             result = stale ? Optional.empty() : autoSettleLocked(owner, target, day);
         }
+
         return result;
     }
 
@@ -93,6 +95,7 @@ class OccurrenceAutoSettlement {
             PaymentStatus status = occurrence.getStatus();
             settle = SettlePolicy.canAutoSettle(status, occurrence.getDueDate(), auto, day.today());
         }
+
         if (occurrence != null && settle) {
             UUID settledWith = method == null ? null : methods.useForAutoSettlement(method);
             LocalDate due = Objects.requireNonNull(occurrence.getDueDate());
@@ -105,6 +108,7 @@ class OccurrenceAutoSettlement {
         } else {
             log.debug("Occurrence {} of person {} no longer qualifies for auto-settlement.", target.id, owner.value());
         }
+
         return Optional.of(settle);
     }
 }

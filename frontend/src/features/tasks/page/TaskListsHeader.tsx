@@ -10,6 +10,7 @@ interface TaskListsHeaderProps {
 
 export function TaskListsHeader({ notice, onCreate }: TaskListsHeaderProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       <div className={`app-page-header ${styles.header ?? ''}`}>

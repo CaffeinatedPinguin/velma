@@ -62,12 +62,15 @@ function addressScope(raw: RawPageSearch): Omit<SearchPageSearch, 'q'> {
   if (raw.taskListId !== undefined && isTaskListId(raw.taskListId)) {
     return { taskListId: raw.taskListId }
   }
+
   if (raw.module === TASKS_MODULE) {
     return { module: TASKS_MODULE }
   }
+
   if (raw.listId !== undefined && isNoteListId(raw.listId)) {
     return { listId: raw.listId }
   }
+
   return INBOX_FLAGS.includes(raw.inbox) ? { inbox: '1' } : {}
 }
 
@@ -77,6 +80,7 @@ function addressScope(raw: RawPageSearch): Omit<SearchPageSearch, 'q'> {
  */
 export function pageSearchOf(raw: RawPageSearch): SearchPageSearch {
   const q = raw.q !== undefined && raw.q.trim() !== '' ? { q: raw.q } : {}
+
   return { ...q, ...addressScope(raw) }
 }
 
@@ -88,32 +92,41 @@ export function scopeFromPageSearch(search: SearchPageSearch): SearchScope {
   if (search.taskListId !== undefined) {
     return { kind: TaskSearchKind.LIST, listId: search.taskListId }
   }
+
   if (search.module === TASKS_MODULE) {
     return ALL_TASKS_SCOPE
   }
+
   if (search.listId !== undefined) {
     return { kind: NoteScopeKind.LIST, listId: search.listId }
   }
+
   if (search.inbox === '1') {
     return INBOX_NOTES_SCOPE
   }
+
   return ALL_NOTES_SCOPE
 }
 
 export function pageSearchFor(query: string, scope: SearchScope): SearchPageSearch {
   const q = query.trim() === '' ? {} : { q: query }
+
   if (scope.kind === TaskSearchKind.LIST) {
     return { ...q, taskListId: scope.listId }
   }
+
   if (scope.kind === TaskSearchKind.ALL) {
     return { ...q, module: TASKS_MODULE }
   }
+
   if (scope.kind === NoteScopeKind.LIST) {
     return { ...q, listId: scope.listId }
   }
+
   if (scope.kind === NoteScopeKind.INBOX) {
     return { ...q, inbox: '1' as const }
   }
+
   return q
 }
 
@@ -121,6 +134,7 @@ export function searchScopeKey(scope: SearchScope): string {
   if (scope.kind === TaskSearchKind.LIST) {
     return `${TaskSearchKind.LIST}:${scope.listId}`
   }
+
   return scope.kind === TaskSearchKind.ALL ? TaskSearchKind.ALL : notesScopeKey(scope)
 }
 
@@ -131,6 +145,7 @@ export function sameSearchScope(left: SearchScope, right: SearchScope): boolean 
 function taskScopeFromPath(pathname: string): SearchScope {
   const prefix = `${RoutePath.LISTS}/`
   const [listId = ''] = pathname.startsWith(prefix) ? pathname.slice(prefix.length).split('/') : []
+
   return isTaskListId(listId) ? { kind: TaskSearchKind.LIST, listId } : ALL_TASKS_SCOPE
 }
 
@@ -139,17 +154,23 @@ export function searchScopeFromPath(pathname: string): SearchScope {
   if (pathname !== NoteRoutePath.NOTES && !pathname.startsWith(`${NoteRoutePath.NOTES}/`)) {
     return taskScopeFromPath(pathname)
   }
+
   if (pathname === NoteRoutePath.INBOX || pathname.startsWith(`${NoteRoutePath.INBOX}/`)) {
     return INBOX_NOTES_SCOPE
   }
+
   const listPrefix = `${NoteRoutePath.NOTES}/`
+
   if (!pathname.startsWith(listPrefix)) {
     return ALL_NOTES_SCOPE
   }
+
   const [segment = ''] = pathname.slice(listPrefix.length).split('/')
+
   if (isNoteListId(segment)) {
     return { kind: NoteScopeKind.LIST, listId: segment }
   }
+
   return ALL_NOTES_SCOPE
 }
 
@@ -158,15 +179,19 @@ export function pathForScope(scope: SearchScope): string {
   if (scope.kind === TaskSearchKind.LIST) {
     return taskListPath(scope.listId)
   }
+
   if (scope.kind === TaskSearchKind.ALL) {
     return RoutePath.TODAY
   }
+
   if (scope.kind === NoteScopeKind.LIST) {
     return noteListPath(scope.listId)
   }
+
   if (scope.kind === NoteScopeKind.INBOX) {
     return NoteRoutePath.INBOX
   }
+
   return NoteRoutePath.NOTES
 }
 
@@ -185,10 +210,13 @@ export interface ActiveTagToken {
 
 export function activeTagToken(query: string): ActiveTagToken | null {
   const match = /(?:^|\s)#([^\s#]*)$/.exec(query)
+
   if (match === null) {
     return null
   }
+
   const prefix = match[1] ?? ''
+
   return { start: query.length - prefix.length - 1, prefix }
 }
 
@@ -198,9 +226,11 @@ export function replaceTagToken(query: string, token: ActiveTagToken, name: stri
 
 export function filterTagSuggestions(tags: readonly TagResponse[], prefix: string): TagResponse[] {
   const needle = prefix.trim().toLowerCase()
+
   return tags
     .filter((tag) => {
       const name = tag.name.trim()
+
       return !/\s/.test(name) && (needle === '' || name.toLowerCase().startsWith(needle))
     })
     .slice(0, SEARCH_TAG_SUGGESTION_LIMIT)
@@ -209,9 +239,11 @@ export function filterTagSuggestions(tags: readonly TagResponse[], prefix: strin
 export function searchSnippet(content: string): string {
   const normalized = content.replace(/\s+/g, ' ').trim()
   const characters = Array.from(normalized)
+
   if (characters.length <= SEARCH_SNIPPET_MAX_LENGTH) {
     return normalized
   }
+
   return `${characters.slice(0, SEARCH_SNIPPET_MAX_LENGTH).join('')}…`
 }
 
@@ -221,11 +253,14 @@ export function searchSnippet(content: string): string {
  */
 export function visibleResults(data: Partial<SearchResponse>, scope: SearchScope): SearchResponse {
   const { notes = [], tags = [], taskLists = [], tasks = [] } = data
+
   if (scope.kind === TaskSearchKind.LIST) {
     return { notes: [], tags: [], taskLists: [], tasks }
   }
+
   if (scope.kind === TaskSearchKind.ALL) {
     return { notes: [], tags, taskLists, tasks }
   }
+
   return { notes, tags, taskLists: [], tasks: [] }
 }

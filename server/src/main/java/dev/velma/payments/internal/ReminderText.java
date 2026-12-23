@@ -39,6 +39,7 @@ record ReminderText(
     Map<String, String> parameters() {
         String amountText = amount == null ? "" : amount.toPlainString() + (currency == null ? "" : " " + currency);
         String dateText = date == null ? "" : date.toString();
+
         return Map.of("title", cap(title), "amount", cap(amountText), "date", dateText);
     }
 

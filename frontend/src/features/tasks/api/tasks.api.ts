@@ -67,6 +67,7 @@ async function fetchTaskPage(
 ): Promise<PageResponseTaskResponse> {
   const params: GetTasksQuery = { page, size, ...filters }
   const response = await serverClient.get<PageResponseTaskResponse>(TASKS_PATH, { params })
+
   return response.data
 }
 
@@ -74,10 +75,13 @@ async function fetchTaskPage(
 export async function listTasks(filters: TaskFilters = {}): Promise<TaskResponse[]> {
   const first = await fetchTaskPage(filters, 0)
   const tasks = [...first.items]
+
   for (let page = 1; page < first.totalPages; page += 1) {
     const next = await fetchTaskPage(filters, page)
+
     tasks.push(...next.items)
   }
+
   return tasks
 }
 
@@ -85,6 +89,7 @@ async function fetchTagPage(page: number): Promise<PageResponseTagResponse> {
   const response = await serverClient.get<PageResponseTagResponse>(TAGS_PATH, {
     params: { page, size: TASK_PAGE_SIZE },
   })
+
   return response.data
 }
 
@@ -95,16 +100,20 @@ async function fetchTagPage(page: number): Promise<PageResponseTagResponse> {
 export async function listTaskTagOptions(): Promise<TagResponse[]> {
   const first = await fetchTagPage(0)
   const tags = [...first.items]
+
   for (let page = 1; page < first.totalPages; page += 1) {
     const next = await fetchTagPage(page)
+
     tags.push(...next.items)
   }
+
   return tags
 }
 
 /** The total of the filtered list from one small page, without downloading its rows. */
 export async function countTasks(filters: TaskFilters = {}): Promise<number> {
   const page = await fetchTaskPage(filters, 0, TASK_COUNT_PAGE_SIZE)
+
   return page.totalElements
 }
 
@@ -113,12 +122,14 @@ export async function createTask(request: CreateTaskRequest): Promise<CreateTask
     operationPath('createTask', {}),
     request,
   )
+
   return response.data
 }
 
 /** One task by id, for the addressed editor (`/tasks/{id}`). */
 export async function getTask(id: string): Promise<TaskResponse> {
   const response = await serverClient.get<TaskResponse>(operationPath('getTask', { id }))
+
   return response.data
 }
 
@@ -127,6 +138,7 @@ export async function updateTask(input: UpdateTaskInput): Promise<UpdateTaskResp
     operationPath('updateTask', { id: input.id }),
     input.request,
   )
+
   return response.data
 }
 
@@ -140,26 +152,31 @@ export async function moveTask(input: MoveTaskInput): Promise<TaskPositionRespon
     operationPath('moveTaskPosition', { id: input.id }),
     { targetPosition: input.targetPosition },
   )
+
   return response.data
 }
 
 export async function completeTask(id: string): Promise<TaskResponse> {
   const response = await serverClient.post<TaskResponse>(operationPath('completeTask', { id }))
+
   return response.data
 }
 
 export async function reopenTask(id: string): Promise<TaskResponse> {
   const response = await serverClient.post<TaskResponse>(operationPath('reopenTask', { id }))
+
   return response.data
 }
 
 export async function archiveTask(id: string): Promise<TaskResponse> {
   const response = await serverClient.post<TaskResponse>(operationPath('archiveTask', { id }))
+
   return response.data
 }
 
 export async function restoreTask(id: string): Promise<TaskResponse> {
   const response = await serverClient.post<TaskResponse>(operationPath('restoreTask', { id }))
+
   return response.data
 }
 
@@ -171,6 +188,7 @@ export async function listTaskOccurrences(
     operationPath('listTaskOccurrences', {}),
     { params },
   )
+
   return response.data
 }
 
@@ -184,6 +202,7 @@ export async function setTaskOccurrenceStatus(
   const response = await serverClient.put<SetTaskOccurrenceStatusResponse>(path, {
     status: input.status,
   })
+
   return response.data
 }
 
@@ -192,6 +211,7 @@ export async function clearTaskOccurrenceStatus(input: OccurrenceInput): Promise
     id: input.taskId,
     date: input.date,
   })
+
   await serverClient.delete<unknown>(path)
 }
 

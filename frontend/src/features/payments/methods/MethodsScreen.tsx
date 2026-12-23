@@ -28,6 +28,7 @@ const SKELETON_ROWS = 4
 
 function LoadingRows(): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="xs" aria-busy="true" aria-label={t('payments.methods.loading')}>
       {Array.from({ length: SKELETON_ROWS }, (_, index) => (
@@ -39,6 +40,7 @@ function LoadingRows(): ReactElement {
 
 function LoadFailure({ onRetry }: { readonly onRetry: () => void }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Alert color="red" role="alert" title={t('payments.methods.loadError')}>
       <Button variant="default" onClick={onRetry}>
@@ -55,6 +57,7 @@ interface EmptyProps {
 
 function EmptyMethods({ retired, onAdd }: EmptyProps): ReactElement {
   const { t } = useTranslation()
+
   if (retired) {
     return (
       <EmptyState
@@ -63,6 +66,7 @@ function EmptyMethods({ retired, onAdd }: EmptyProps): ReactElement {
       />
     )
   }
+
   return (
     <EmptyState
       title={t('payments.methods.empty.title')}
@@ -89,9 +93,11 @@ function selectedIdOf(target: MethodTarget | null): string | null {
 function MethodsList({ status, today, timeZone, modes }: ListProps): ReactElement {
   const retired = status === MethodStatus.RETIRED
   const query = usePaymentMethods(retired)
+
   if (query.isPending) {
     return <LoadingRows />
   }
+
   if (query.isError) {
     return (
       <LoadFailure
@@ -101,6 +107,7 @@ function MethodsList({ status, today, timeZone, modes }: ListProps): ReactElemen
       />
     )
   }
+
   if (query.data.length === 0) {
     return (
       <EmptyMethods
@@ -111,6 +118,7 @@ function MethodsList({ status, today, timeZone, modes }: ListProps): ReactElemen
       />
     )
   }
+
   return (
     <MethodsTable
       methods={query.data}
@@ -137,6 +145,7 @@ function MethodsHeader({ status, onAdd }: HeaderProps): ReactElement {
     count === undefined
       ? null
       : t(retired ? 'payments.methods.count.retired' : 'payments.methods.count.active', { count })
+
   return (
     <PageHeader
       title={t('payments.methods.title')}
@@ -156,6 +165,7 @@ function MethodsMain({
   const add = (): void => {
     modes.openTarget({ kind: MethodTargetKind.NEW })
   }
+
   return (
     <Stack gap="md">
       <MethodsHeader status={status} onAdd={add} />
@@ -175,9 +185,11 @@ function MethodsMain({
 
 function Inspector({ modes }: { readonly modes: MethodModes }): ReactElement | null {
   const open = modes.open
+
   if (open === null) {
     return null
   }
+
   return (
     <div className={inspectorStyles.panel}>
       {open.kind === MethodTargetKind.NEW ? (
@@ -206,6 +218,7 @@ function Inspector({ modes }: { readonly modes: MethodModes }): ReactElement | n
  */
 export function MethodsScreen({ timeZone }: MethodsScreenProps): ReactElement {
   const modes = useMethodModes()
+
   return (
     <div
       className={inspectorStyles.layout}

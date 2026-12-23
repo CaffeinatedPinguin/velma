@@ -78,6 +78,7 @@ public class LocalAccountStore {
             log.debug("Skipped the administrator bootstrap: local accounts already exist.");
             return;
         }
+
         LocalAccount account = createLocalAccount(username, passwordHash);
         Person person = signInLocalAccount(account.accountId(), null);
         UUID personId = person.id().value();
@@ -93,6 +94,7 @@ public class LocalAccountStore {
         LocalAccountEntity account = new LocalAccountEntity(UUID.randomUUID(), username, passwordHash);
         LocalAccountEntity saved = accounts.saveAndFlush(account);
         log.info("Created local account {}.", saved.getId());
+
         return toAccount(saved);
     }
 
@@ -108,8 +110,10 @@ public class LocalAccountStore {
                     "Skipped the password update of local account {}: the version {} is stale.",
                     accountId,
                     expectedVersion);
+
             return false;
         }
+
         log.info("Changed the password of local account {} (temporary: {}).", accountId, mustChangePassword);
         return true;
     }
@@ -118,12 +122,14 @@ public class LocalAccountStore {
     public Person signInLocalAccount(UUID accountId, @Nullable String language) {
         LocalAccountEntity account = accounts.findByIdForUpdate(accountId)
                 .orElseThrow(() -> new IllegalArgumentException("No local account " + accountId + "."));
+
         UUID existingPersonId = account.getPersonId();
         if (existingPersonId != null) {
             return persons.findById(existingPersonId)
                     .map(PersonStore::toPerson)
                     .orElseThrow(() -> new IllegalStateException("Local account points to missing person."));
         }
+
         UUID personId = UUID.randomUUID();
         String displayName = account.getUsername();
         PersonEntity newPerson = new PersonEntity(personId, displayName, language);
@@ -133,6 +139,7 @@ public class LocalAccountStore {
         account.attachPerson(person.getId());
         accounts.flush();
         log.info("Created person {} for local account {}.", person.getId(), accountId);
+
         return PersonStore.toPerson(person);
     }
 

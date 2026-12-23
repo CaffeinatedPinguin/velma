@@ -35,6 +35,7 @@ public class TaskAttachmentService {
         for (UUID fileId : fileIds) {
             files.find(person, fileId).ifPresent(file -> result.add(toAttachment(file)));
         }
+
         return List.copyOf(result);
     }
 
@@ -43,6 +44,7 @@ public class TaskAttachmentService {
         store.requireActiveTask(person, taskId);
         StoredFile stored = files.attach(person, upload, file -> store.link(person, taskId, file.id()));
         log.info("Attached file {} to task {} of person {}.", stored.id(), taskId, person.value());
+
         return toAttachment(stored);
     }
 

@@ -22,6 +22,7 @@ final class RedirectToSessionFilter extends OncePerRequestFilter {
             String target = LoginRedirect.sanitize(request.getParameter(REDIRECT_PARAMETER));
             request.getSession(true).setAttribute(LoginRedirect.SESSION_ATTRIBUTE, target);
         }
+
         filterChain.doFilter(request, response);
     }
 

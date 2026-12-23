@@ -35,6 +35,7 @@ public final class OccurrenceClassifier {
         if (dueDate == null) {
             return OccurrenceBucket.AWAITING_INVOICE;
         }
+
         return dueDate.isBefore(today) ? OccurrenceBucket.OVERDUE : OccurrenceBucket.DUE;
     }
 

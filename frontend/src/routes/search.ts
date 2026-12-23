@@ -45,6 +45,7 @@ export const listDetailSearchSchema = z
     if (search.view === 'kanban' || search.view === 'list') {
       return { view: search.view }
     }
+
     return {}
   })
 
@@ -62,6 +63,7 @@ export const noteViewSearchSchema = z
     if (search.note !== undefined && isUuid(search.note)) {
       return { note: search.note }
     }
+
     return {}
   })
 

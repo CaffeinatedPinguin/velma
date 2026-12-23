@@ -145,6 +145,7 @@ class FileTypeDetectorTest {
         byte[] webp = bytes("WEBP");
         System.arraycopy(riff, 0, content, 0, riff.length);
         System.arraycopy(webp, 0, content, 8, webp.length);
+
         return content;
     }
 

@@ -33,8 +33,10 @@ class OccurrenceTransactions {
             if (result != null && result.isPresent()) {
                 return result.get();
             }
+
             log.debug("The occurrence step found stale reads; attempt {} of {}.", attempt + 1, ATTEMPTS);
         }
+
         log.warn("The occurrence step still found stale reads after {} attempts; answering a conflict.", ATTEMPTS);
         throw PaymentError.OCCURRENCE_CHANGED.exception();
     }

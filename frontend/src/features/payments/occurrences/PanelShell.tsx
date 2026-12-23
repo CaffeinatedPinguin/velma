@@ -27,10 +27,12 @@ function Body({
   if (onSubmit === undefined) {
     return <div className={inspectorStyles.body}>{children}</div>
   }
+
   const submit = (event: SyntheticEvent): void => {
     event.preventDefault()
     onSubmit()
   }
+
   return (
     <form className={inspectorStyles.body} onSubmit={submit} noValidate>
       {children}
@@ -55,6 +57,7 @@ export function PanelFooter({ children }: { readonly children: ReactNode }): Rea
 export function PanelShell(props: PanelShellProps): ReactElement {
   const { t } = useTranslation()
   const section = useOpenFocus()
+
   return (
     <section
       ref={section}

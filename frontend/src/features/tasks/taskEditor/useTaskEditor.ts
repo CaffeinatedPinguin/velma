@@ -63,10 +63,13 @@ function deleteCallbacks(
       if (!mounted.current) {
         return
       }
+
       if (isNotFoundException(error)) {
         onMissing()
+
         return
       }
+
       showError()
     },
   }
@@ -82,6 +85,7 @@ function useTaskEditorDelete(
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const remove = useDeleteTask()
   const mounted = useMountedRef()
+
   return {
     deleteOpened,
     deleteError,
@@ -111,13 +115,16 @@ function useTaskEditorDiscard(
   options: TaskEditorSaveOptions,
 ): TaskEditorDiscardModel {
   const [discardOpened, setDiscardOpened] = useState(false)
+
   return {
     discardOpened,
     requestClose: () => {
       if (isDraftDirty(form.values, task, options.create)) {
         setDiscardOpened(true)
+
         return
       }
+
       options.onClose()
     },
     cancelDiscard: () => {
@@ -136,6 +143,7 @@ export function useTaskEditorModel(options: TaskEditorOptions): TaskEditorModel 
     validateInputOnChange: true,
   })
   const saveOptions = { create, onClose, onMissing }
+
   useDirtyReport(isDraftDirty(form.values, task, create), onDirtyChange)
   const save = useTaskEditorSave(task, form, saveOptions)
   const deletion = useTaskEditorDelete(task, onClose, onMissing)

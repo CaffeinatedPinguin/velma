@@ -47,6 +47,7 @@ public class PaymentMethodService {
                 page.getTotalElements(),
                 person.value(),
                 retired);
+
         return new PageResponse<>(
                 page.getContent(), page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages());
     }
@@ -65,6 +66,7 @@ public class PaymentMethodService {
         requireValid(draft);
         PaymentMethod created = store.create(person, draft);
         log.info("Created payment method {} of person {} of type {}.", created.id(), person.value(), created.type());
+
         return created;
     }
 
@@ -73,6 +75,7 @@ public class PaymentMethodService {
         requireValid(draft);
         PaymentMethod updated = store.update(person, id, draft).orElseThrow(() -> missing(id, person));
         log.info("Updated payment method {} of person {}.", id, person.value());
+
         return updated;
     }
 
@@ -81,6 +84,7 @@ public class PaymentMethodService {
         if (!store.delete(person, id)) {
             throw missing(id, person);
         }
+
         log.info("Deleted or retired payment method {} of person {}.", id, person.value());
     }
 
@@ -94,6 +98,7 @@ public class PaymentMethodService {
             log.debug("Rejected a payment method: the name is blank or too long.");
             throw ApiException.atField(PaymentError.PAYMENT_METHOD_NAME_INVALID, NAME_POINTER);
         }
+
         PaymentMethodType type = draft.type();
         boolean card = type == PaymentMethodType.CARD;
         rejectUnless(card, draft.singleUse(), SINGLE_USE_POINTER);
@@ -106,10 +111,12 @@ public class PaymentMethodService {
         if (reminder == null) {
             return;
         }
+
         if (!reminder.isConsistent()) {
             log.debug("Rejected a payment method: the reminder override is inconsistent.");
             throw ApiException.atField(PaymentError.PAYMENT_REMINDER_OVERRIDE_INVALID, REMINDER_DAYS_POINTER);
         }
+
         rejectUnless(!draft.singleUse(), reminder.mode() != ReminderMode.INHERIT, REMINDER_MODE_POINTER);
     }
 

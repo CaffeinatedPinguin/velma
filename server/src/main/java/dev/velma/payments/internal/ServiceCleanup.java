@@ -54,6 +54,7 @@ class ServiceCleanup {
         for (UUID reminded : occurrences.findRemindedScheduledFrom(serviceId, cut, OPEN_STATES)) {
             cancellations.snoozeOf(owner, reminded);
         }
+
         cancellations.serviceKinds(owner, serviceId, ALL_KINDS);
         files.detachAll(owner, attachments.fileIdsOfScheduledFrom(serviceId, cut, OPEN_STATES));
     }

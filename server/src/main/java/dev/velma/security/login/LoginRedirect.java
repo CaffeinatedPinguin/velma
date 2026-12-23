@@ -18,6 +18,7 @@ public final class LoginRedirect {
         if (target != null && ApplicationRelativeUrl.isSafe(target)) {
             return target;
         }
+
         return DEFAULT;
     }
 
@@ -26,6 +27,7 @@ public final class LoginRedirect {
         if (session == null) {
             return DEFAULT;
         }
+
         Object stored = session.getAttribute(SESSION_ATTRIBUTE);
         return stored instanceof String target ? sanitize(target) : DEFAULT;
     }

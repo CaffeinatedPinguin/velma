@@ -15,6 +15,7 @@ function ServicePicker({ model }: { readonly model: PaymentFormModel }): ReactEl
   const items = services.data ?? []
   const shown = model.errors.service !== null && model.shown.isShown(FormField.SERVICE)
   const rule = shown ? t('payments.occurrences.form.error.service') : undefined
+
   return (
     <Select
       label={t('payments.occurrences.form.service')}
@@ -36,6 +37,7 @@ function ServicePicker({ model }: { readonly model: PaymentFormModel }): ReactEl
       styles={{ input: { minHeight: TOUCH_TARGET_REM } }}
       onChange={(id) => {
         const item = items.find((candidate) => candidate.id === id)
+
         model.setService(id ?? '', item?.currency)
       }}
       onBlur={() => {
@@ -51,6 +53,7 @@ function ServicePicker({ model }: { readonly model: PaymentFormModel }): ReactEl
  */
 export function PaymentKindFields({ model }: { readonly model: PaymentFormModel }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="sm">
       <ChoiceSegmentedControl<PaymentKind>

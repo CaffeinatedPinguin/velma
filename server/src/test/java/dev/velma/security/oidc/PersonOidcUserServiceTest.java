@@ -89,6 +89,7 @@ class PersonOidcUserServiceTest extends PostgresIntegrationTest {
                 return user;
             }
         };
+
         return new PersonOidcUserService(delegate, bean(PersonService.class), bean(SecurityProperties.class));
     }
 
@@ -104,6 +105,7 @@ class PersonOidcUserServiceTest extends PostgresIntegrationTest {
         Instant issuedAt = Instant.EPOCH;
         OidcIdToken idToken =
                 new OidcIdToken(TOKEN_VALUE, issuedAt, issuedAt.plusSeconds(TOKEN_LIFETIME_SECONDS), claims);
+
         OidcUserAuthority authority = new OidcUserAuthority(idToken);
         return new DefaultOidcUser(List.of(authority), idToken);
     }
@@ -120,6 +122,7 @@ class PersonOidcUserServiceTest extends PostgresIntegrationTest {
     private Person personOf(OidcUser loaded) {
         String name = loaded.getName();
         PersonId id = new PersonId(UUID.fromString(name));
+
         return bean(PersonService.class).find(id).orElseThrow();
     }
 

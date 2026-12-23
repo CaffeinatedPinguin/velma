@@ -40,6 +40,7 @@ function RuleRow({ ruleKey, unit, rule, invalid, disabled, onChange }: RuleRowPr
   const { t } = useTranslation()
   const name = t(`payments.settings.rule.${ruleKey}`)
   const unitKey = unit === RuleUnit.BEFORE ? 'before' : 'after'
+
   return (
     <>
       <div className={styles.rule}>
@@ -83,6 +84,7 @@ function RuleGroupView({
   readonly model: SettingsDraftModel
 }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <div className={styles.group}>
       <h3 className={styles.groupTitle}>{t(`payments.settings.group.${group.titleKey}`)}</h3>
@@ -105,6 +107,7 @@ function RuleGroupView({
 
 function SaveFeedback({ model }: { readonly model: SettingsDraftModel }): ReactElement | null {
   const { t } = useTranslation()
+
   if (model.saveFailed) {
     return (
       <SectionBlock>
@@ -114,6 +117,7 @@ function SaveFeedback({ model }: { readonly model: SettingsDraftModel }): ReactE
       </SectionBlock>
     )
   }
+
   return model.saved && !model.dirty ? (
     <SectionBlock>
       <span role="status">{t('payments.settings.saved')}</span>
@@ -130,6 +134,7 @@ function SettingsForm({
 }): ReactElement {
   const { t } = useTranslation()
   const model = useSettingsDraft(settings)
+
   return (
     <>
       {pushoverConfigured === false ? (
@@ -161,6 +166,7 @@ function SettingsForm({
 
 function Unready({ failed, onRetry }: { readonly failed: boolean; readonly onRetry: () => void }) {
   const { t } = useTranslation()
+
   return (
     <SectionBlock>
       {failed ? (
@@ -189,6 +195,7 @@ export function PaymentReminderSettings({
 }: PaymentReminderSettingsProps): ReactElement {
   const { t } = useTranslation()
   const query = usePaymentSettings()
+
   return (
     <SectionCard heading={t('payments.settings.heading')}>
       {isPaymentSettings(query.data) ? (

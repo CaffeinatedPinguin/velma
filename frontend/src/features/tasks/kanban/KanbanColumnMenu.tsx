@@ -30,6 +30,7 @@ interface MenuItemsProps {
 /** Rename, reorder and delete; the edge moves are disabled at the edges. */
 function MenuItems({ column, isFirst, isLast, actions }: MenuItemsProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       <Menu.Item

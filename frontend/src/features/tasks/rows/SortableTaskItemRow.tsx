@@ -21,6 +21,7 @@ export function SortableTaskItemRow({
 }: SortableTaskItemRowProps): ReactElement {
   const { t } = useTranslation()
   const sortable = useSortableRow(task, disabled)
+
   return (
     <TaskItemRow
       task={task}

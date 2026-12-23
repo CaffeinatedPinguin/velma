@@ -22,6 +22,7 @@ function dayPropsFor(today: string) {
 /** The calendar marks the business "today", never the browser clock. */
 export function DueDateCalendar(props: DueDateCalendarProps): ReactElement {
   const dayProps = dayPropsFor(props.today)
+
   return (
     <DatesProvider settings={{ locale: props.locale }}>
       {props.mode === PanelMode.SINGLE ? (

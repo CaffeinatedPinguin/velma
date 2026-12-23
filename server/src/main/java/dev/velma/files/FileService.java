@@ -63,14 +63,17 @@ public class FileService {
                         "Rejected an upload of person {}: the detected type {} is not accepted.",
                         owner.value(),
                         contentType);
+
                 throw FileError.FILE_TYPE_NOT_ALLOWED.exception();
             }
+
             String originalName = truncate(fullName);
             String sha256 = sha256(bytes);
             UUID storageKey = UUID.randomUUID();
             storage.store(storageKey, new ByteArrayInputStream(bytes));
             StoredFileDraft draft =
                     new StoredFileDraft(owner, originalName, contentType, bytes.length, sha256, storageKey);
+
             return saveOrCleanUp(draft, link);
         } catch (IOException exception) {
             throw new UncheckedIOException("Cannot read the uploaded file.", exception);
@@ -89,6 +92,7 @@ public class FileService {
                     owner.value(),
                     draft.sizeBytes(),
                     draft.contentType());
+
             return stored;
         } finally {
             if (!saved) {
@@ -108,8 +112,10 @@ public class FileService {
         if (removed.isEmpty()) {
             log.debug(
                     "Skipped detaching file {} of person {}: no metadata row of the owner.", file.id(), owner.value());
+
             return;
         }
+
         StoredFile stored = removed.get();
         try {
             storage.delete(stored.storageKey());
@@ -131,10 +137,12 @@ public class FileService {
             log.debug("Detached no files of person {}: {} ids requested.", owner.value(), fileIds.size());
             return;
         }
+
         log.debug(
                 "Detached the metadata of {} files of person {}; content goes after commit.",
                 removed.size(),
                 owner.value());
+
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
@@ -160,6 +168,7 @@ public class FileService {
             log.debug("Rejected an upload: the file name is blank.");
             throw FileError.FILE_NAME_INVALID.exception();
         }
+
         return trimmed;
     }
 
@@ -171,6 +180,7 @@ public class FileService {
                 log.debug("Rejected an upload: the file name has a separator or a control character.");
                 throw FileError.FILE_NAME_INVALID.exception();
             }
+
             offset += Character.charCount(codePoint);
         }
     }
@@ -179,6 +189,7 @@ public class FileService {
         if (!FileLimits.isFileNameTooLong(value)) {
             return value;
         }
+
         int end = value.offsetByCodePoints(0, FileLimits.FILE_NAME_MAX_LENGTH);
         return value.substring(0, end);
     }
@@ -209,8 +220,10 @@ public class FileService {
                     log.debug("Rejected an upload: the content exceeds the limit of {} bytes.", limit);
                     throw FileError.FILE_TOO_LARGE.exception();
                 }
+
                 output.write(buffer, 0, read);
             }
+
             return output.toByteArray();
         } catch (IOException exception) {
             throw new UncheckedIOException("Cannot read the uploaded file.", exception);

@@ -25,6 +25,7 @@ class TaskViews {
     Task of(PersonId owner, TaskEntity entity) {
         List<UUID> tagIds = taskTags.tagIdsOf(entity);
         List<TaskReminder> taskReminders = reminders.of(owner, entity.getId());
+
         return of(entity, tagIds, taskReminders);
     }
 

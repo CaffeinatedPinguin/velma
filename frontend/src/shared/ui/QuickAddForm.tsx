@@ -19,9 +19,11 @@ function QuickAddFailure<Request>({
   retryLabel,
 }: Pick<QuickAddFormProps<Request>, 'add' | 'errorText' | 'retryLabel'>): ReactElement | null {
   const { failed } = add
+
   if (failed === undefined) {
     return null
   }
+
   return (
     <Text size="sm" c="red">
       {errorText}{' '}
@@ -48,6 +50,7 @@ export function QuickAddForm<Request>({
   retryLabel,
 }: QuickAddFormProps<Request>): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       <form className={styles.quickAdd} onSubmit={add.submit}>

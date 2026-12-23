@@ -14,6 +14,7 @@ import { method, methodsServer } from './paymentMethodsApi'
 import { TAGS, tagPage, TAGS_PATH } from './tagsApi'
 
 const API = ['', 'api', 'v1'].join('/')
+
 export const SERVICES_PATH = `${API}/payments/services`
 
 export function servicePath(id: string): string {
@@ -117,6 +118,7 @@ function page<Item>(
 } {
   const { page: number = 0, size = 100 } = request.params as { page?: number; size?: number }
   const totalPages = Math.max(1, Math.ceil(items.length / size))
+
   return {
     items: items.slice(number * size, (number + 1) * size),
     page: number,
@@ -164,6 +166,7 @@ function scheduleOf(
   if (!('schedule' in request)) {
     return base
   }
+
   return { ...request.schedule, effectiveFrom: request.schedule.anchor }
 }
 
@@ -173,6 +176,7 @@ function fromRequest(
   before: PaymentServiceResponse | null,
 ): PaymentServiceResponse {
   const base = before ?? service({ id })
+
   return {
     ...base,
     title: request.title,
@@ -203,12 +207,15 @@ class Store {
       jsonBody(request) as unknown as Written,
       null,
     )
+
     this.items = [...this.items, created]
+
     return { status: 201, data: created }
   }
 
   replace(one: PaymentServiceResponse, next: PaymentServiceResponse): ApiReply {
     this.items = this.items.map((item) => (item.id === one.id ? next : item))
+
     return { status: 200, data: next }
   }
 
@@ -217,31 +224,40 @@ class Store {
     if (request.url === SERVICES_PATH && request.method === 'POST') {
       return this.add(request)
     }
+
     const owner = this.items.find((item) => request.url.startsWith(servicePath(item.id)))
+
     if (owner === undefined) {
       return undefined
     }
+
     if (request.url === renewalPath(owner.id)) {
       return this.add(request)
     }
+
     if (request.url === schedulePath(owner.id)) {
       const schedule = { ...owner.schedule, ...jsonBody(request) }
+
       return this.replace(owner, { ...owner, schedule })
     }
+
     return this.single(owner, request)
   }
 
   private single(owner: PaymentServiceResponse, request: ApiRequest): ApiReply {
     if (request.method === 'DELETE') {
       this.items = this.items.filter((item) => item.id !== owner.id)
+
       return { status: 204 }
     }
+
     if (request.method === 'PUT') {
       return this.replace(
         owner,
         fromRequest(owner.id, jsonBody(request) as unknown as Written, owner),
       )
     }
+
     return { status: 200, data: owner }
   }
 }
@@ -250,6 +266,7 @@ function listReply(store: Store, request: ApiRequest): ApiReply {
   const state = (request.params as { state?: string }).state ?? 'ACTIVE'
   const listed = store.items.filter((item) => state === 'ALL' || item.state === state)
   const reply: PageResponsePaymentServiceItemResponse = page(listed.map(toItem), request)
+
   return { status: 200, data: reply }
 }
 
@@ -259,13 +276,16 @@ function historyReply(
   request: ApiRequest,
 ): ApiReply | undefined {
   const owner = store.items.find((item) => request.url === historyPath(item.id))
+
   if (owner === undefined) {
     return undefined
   }
+
   const reply: PageResponsePaymentServiceOccurrenceResponse = page(
     options.history?.[owner.id] ?? [],
     request,
   )
+
   return { status: 200, data: reply }
 }
 
@@ -273,12 +293,15 @@ function read(store: Store, options: ServerOptions, request: ApiRequest): ApiRep
   if (request.method !== 'GET') {
     return undefined
   }
+
   if (request.url === SERVICES_PATH) {
     return listReply(store, request)
   }
+
   if (request.url === TAGS_PATH) {
     return { status: 200, data: tagPage(TAGS) }
   }
+
   return historyReply(store, options, request)
 }
 
@@ -295,5 +318,6 @@ export function servicesServer(options: ServerOptions): ServicesServer {
     read(store, options, request) ??
     store.write(request) ??
     others(request)
+
   return { respond, stored: () => store.items }
 }

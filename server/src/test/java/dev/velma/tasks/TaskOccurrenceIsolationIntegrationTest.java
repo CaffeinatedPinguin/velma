@@ -51,6 +51,7 @@ class TaskOccurrenceIsolationIntegrationTest extends SecurityIntegrationTest {
             String taskId = occurrence.path("taskId").asString();
             otherTaskIds.add(taskId);
         }
+
         assertThat(otherTaskIds).containsExactly(otherTaskId);
         assertThat(otherOccurrences.size()).isEqualTo(3);
         JsonNode ownerOccurrences = MAPPER.readTree(bodyOf(ownerResult));
@@ -59,6 +60,7 @@ class TaskOccurrenceIsolationIntegrationTest extends SecurityIntegrationTest {
             String taskId = occurrence.path("taskId").asString();
             ownerTaskIds.add(taskId);
         }
+
         assertThat(ownerTaskIds).containsExactly(ownerTaskId);
         assertThat(statusOf(ownerResult)).isEqualTo(200);
     }
@@ -73,6 +75,7 @@ class TaskOccurrenceIsolationIntegrationTest extends SecurityIntegrationTest {
     private Task dailyTaskOf(Person owner, String title) {
         TaskDraft draft = new TaskDraft(
                 title, null, TaskPriority.NONE, null, List.of(), FROM, null, null, null, null, Recurrence.DAILY, null);
+
         return bean(TaskService.class).create(owner.id(), draft);
     }
 }

@@ -34,6 +34,7 @@ describe('the due-date day shapes set through the panels', () => {
   it('sets a single day from the date panel', () => {
     const { onConfirm } = renderDueSheet({ value: null })
     const datePanel = openDatePanel()
+
     fireEvent.click(within(datePanel).getByRole('button', { name: '9 grudnia 2026' }))
     pressLast('Gotowe')
     press('Gotowe')
@@ -44,6 +45,7 @@ describe('the due-date day shapes set through the panels', () => {
   it('sets a day range from the date panel', () => {
     const { onConfirm } = renderDueSheet({ value: null })
     const datePanel = openDatePanel()
+
     fireEvent.click(panelRadio(datePanel, 'Zakres dat'))
     fireEvent.click(within(datePanel).getByRole('button', { name: '8 grudnia 2026' }))
     fireEvent.click(within(datePanel).getByRole('button', { name: '11 grudnia 2026' }))
@@ -61,8 +63,10 @@ describe('the due-date day shapes set through the panels', () => {
 describe('the due-date time shapes set through the panels', () => {
   it('sets a point in time from the time panel', () => {
     const { onConfirm } = renderDueSheet({ value: null })
+
     press('Dziś')
     const timePanel = openTimePanel()
+
     fireEvent.click(within(timePanel).getByRole('button', { name: '09:00' }))
     pressLast('Gotowe')
     press('Gotowe')
@@ -72,8 +76,10 @@ describe('the due-date time shapes set through the panels', () => {
 
   it('sets a time range from the time panel', () => {
     const { onConfirm } = renderDueSheet({ value: null })
+
     press('Dziś')
     const timePanel = openTimePanel()
+
     fireEvent.click(panelRadio(timePanel, 'Zakres'))
     fireEvent.change(within(timePanel).getByLabelText('Początek'), {
       target: { value: '09:00' },
@@ -147,12 +153,14 @@ describe('the time panel transitions', () => {
       endDateExclusive: '2026-12-12',
     } as const
     const { onConfirm } = renderDueSheet({ value })
+
     fireEvent.click(screen.getByRole('switch', { name: 'Cały dzień' }))
 
     expect(screen.getByText('Wybierz godzinę końca.')).toBeDefined()
     expect(isDisabled('Gotowe')).toBe(true)
 
     const timePanel = openTimePanel()
+
     expect((panelRadio(timePanel, 'Zakres') as HTMLInputElement).checked).toBe(true)
     fireEvent.change(within(timePanel).getByLabelText('Koniec'), {
       target: { value: '11:00' },
@@ -172,6 +180,7 @@ describe('the time panel error', () => {
   it('clears a panel error after the choice is corrected', () => {
     renderDueSheet({ value: null })
     const timePanel = openTimePanel()
+
     fireEvent.click(panelRadio(timePanel, 'Zakres'))
     pressLast('Gotowe')
 
@@ -187,6 +196,7 @@ describe('the time panel error', () => {
   it('clears a panel error when the panel is closed and reopened', () => {
     renderDueSheet({ value: null })
     const timePanel = openTimePanel()
+
     fireEvent.click(panelRadio(timePanel, 'Zakres'))
     pressLast('Gotowe')
 
@@ -203,10 +213,12 @@ describe('the main sheet while the desktop panel is open', () => {
   it('waits with the main Done until the panel choice is applied', () => {
     const { onConfirm } = renderDueSheet({ value: null })
     const datePanel = openDatePanel()
+
     fireEvent.click(within(datePanel).getByRole('button', { name: '9 grudnia 2026' }))
 
     expect(sheetButton('Gotowe').hasAttribute('disabled')).toBe(true)
     const panelDone = within(datePanel).getByRole('button', { name: 'Gotowe' })
+
     expect(panelDone.hasAttribute('disabled')).toBe(false)
 
     pressLast('Gotowe')
@@ -218,6 +230,7 @@ describe('the main sheet while the desktop panel is open', () => {
   it('asks before discarding an unapplied panel choice from the main Cancel', () => {
     const { onClose } = renderDueSheet({ value: null })
     const datePanel = openDatePanel()
+
     fireEvent.click(within(datePanel).getByRole('button', { name: '9 grudnia 2026' }))
 
     pressSheet('Anuluj')

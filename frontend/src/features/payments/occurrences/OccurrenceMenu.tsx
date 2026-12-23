@@ -32,6 +32,7 @@ interface OccurrenceMenuProps {
 function ReminderItems({ date, onRemind, onCancel }: ReminderActions): ReactElement {
   const { t } = useTranslation()
   const hasReminder = isSet(date)
+
   return (
     <>
       <Menu.Item onClick={onRemind}>
@@ -50,6 +51,7 @@ function ReminderItems({ date, onRemind, onCancel }: ReminderActions): ReactElem
 
 function OpenItems(props: Pick<OccurrenceMenuProps, 'onSkip' | 'reminder'>): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       <Menu.Item onClick={props.onSkip}>{t('payments.occurrences.actions.skip')}</Menu.Item>
@@ -73,6 +75,7 @@ export function OccurrenceMenu({
 }: OccurrenceMenuProps): ReactElement {
   const { t } = useTranslation()
   const oneOff = occurrence.origin === OccurrenceOrigin.ONE_OFF
+
   return (
     <Menu position="bottom-end" withinPortal>
       <Menu.Target>

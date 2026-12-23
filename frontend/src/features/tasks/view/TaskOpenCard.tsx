@@ -18,6 +18,7 @@ interface TaskOpenCardProps {
 
 function OpenRows({ model, screen }: TaskOpenCardProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <TaskGroupCard
       title={t('tasks.list.open')}
@@ -44,6 +45,7 @@ function OpenRows({ model, screen }: TaskOpenCardProps): ReactElement {
 function SortableOpenRows({ model, screen }: TaskOpenCardProps): ReactElement {
   const rows = model.open.map((task) => ({ id: task.id, name: task.title }))
   const drag = useRowsDrag(rows, screen.precisePointer, model.order.dropTask, DragKind.TASK)
+
   return (
     <DndContext
       sensors={drag.sensors}

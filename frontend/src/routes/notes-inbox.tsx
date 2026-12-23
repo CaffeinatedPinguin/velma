@@ -6,6 +6,7 @@ import { noteViewSearchSchema } from './search'
 
 function NotesInboxPage(): ReactElement {
   const search = notesInboxRoute.useSearch()
+
   return <NotesScreen scope={INBOX_NOTES_SCOPE} initialNoteId={search.note ?? null} />
 }
 

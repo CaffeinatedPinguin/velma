@@ -7,6 +7,7 @@ import { loginSearchSchema } from './search'
 
 function LoginRouteComponent(): ReactElement {
   const search = loginRoute.useSearch()
+
   return (
     <LoginScreen
       redirectTo={search.redirectTo}

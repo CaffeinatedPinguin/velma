@@ -25,6 +25,7 @@ public class ProfileService {
             String defaultZone = properties.zone().getId();
             return new TimeZoneSetting(null, defaultZone);
         }
+
         return new TimeZoneSetting(stored.getId(), stored.getId());
     }
 
@@ -33,6 +34,7 @@ public class ProfileService {
         String stored = ZoneId.of(zone).getId();
         store.setTimeZone(personId, stored);
         log.info("Set the time zone {} of person {}.", stored, personId.value());
+
         return new TimeZoneSetting(stored, stored);
     }
 
@@ -55,6 +57,7 @@ public class ProfileService {
     public LanguageSetting setLanguage(PersonId personId, Language language) {
         store.setLanguage(personId, language.name());
         log.info("Set the language {} of person {}.", language, personId.value());
+
         return new LanguageSetting(language, language);
     }
 
@@ -74,8 +77,10 @@ public class ProfileService {
             log.warn(
                     "The stored time zone of person {} is not supported; using the instance default.",
                     personId.value());
+
             return null;
         }
+
         return stored.map(ZoneId::of).orElse(null);
     }
 
@@ -87,6 +92,7 @@ public class ProfileService {
         if (stored != null) {
             return stored;
         }
+
         return requested == null ? Language.PL : requested;
     }
 }

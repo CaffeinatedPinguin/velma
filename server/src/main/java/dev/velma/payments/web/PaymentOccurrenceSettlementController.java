@@ -26,6 +26,7 @@ final class PaymentOccurrenceSettlementController {
             @PathVariable UUID id, @Valid @RequestBody SettlePaymentRequest request, CurrentUser user) {
         var command = request.toCommand();
         var details = occurrences.settle(personIdOf(user), id, command);
+
         return PaymentOccurrenceResponse.from(details);
     }
 

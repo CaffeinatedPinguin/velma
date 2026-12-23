@@ -36,6 +36,7 @@ export function TaskItemRow({
   const completed = task.completedAt !== undefined && task.completedAt !== null
   const due = formatTaskDue(task, today, i18n.language)
   const tag = useTaskRowTag(task.tagIds)
+
   return (
     <TaskRow
       task={task}

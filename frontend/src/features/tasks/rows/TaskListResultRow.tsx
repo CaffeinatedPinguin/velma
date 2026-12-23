@@ -16,6 +16,7 @@ interface TaskListResultRowProps {
 export function TaskListResultRow({ list }: TaskListResultRowProps): ReactElement {
   const { t } = useTranslation()
   const phone = useMediaQuery(MOBILE_QUERY, false, { getInitialValueInEffect: false })
+
   return (
     <li className={styles.row} data-phone={phone || undefined}>
       <Link

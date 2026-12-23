@@ -65,6 +65,7 @@ class OccurrenceClassifierTest {
         assertThat(OccurrenceClassifier.bucket(undated, TODAY)).isEqualTo(OccurrenceBucket.AWAITING_INVOICE);
         assertThat(OccurrenceClassifier.isOverdue(PaymentStatus.AWAITING_INVOICE, longAgo, TODAY))
                 .isFalse();
+
         assertThat(OccurrenceClassifier.isOverdue(PaymentStatus.EXPECTED, null, TODAY))
                 .isFalse();
     }
@@ -79,10 +80,13 @@ class OccurrenceClassifierTest {
         assertThat(expected).isTrue();
         assertThat(OccurrenceClassifier.isOverdue(PaymentStatus.EXPECTED, TODAY, TODAY))
                 .isFalse();
+
         assertThat(OccurrenceClassifier.isOverdue(PaymentStatus.SKIPPED, past, TODAY))
                 .isFalse();
+
         assertThat(OccurrenceClassifier.isOverdue(PaymentStatus.PAID_MANUAL, past, TODAY))
                 .isFalse();
+
         assertThat(OccurrenceClassifier.isOverdue(PaymentStatus.AUTO_SETTLED, past, TODAY))
                 .isFalse();
     }
@@ -123,8 +127,10 @@ class OccurrenceClassifierTest {
         assertThat(dated).isEqualTo(PaymentStatus.EXPECTED);
         assertThat(OccurrenceClassifier.stateAfterDueDateCorrection(PaymentStatus.EXPECTED, null))
                 .isEqualTo(PaymentStatus.AWAITING_INVOICE);
+
         assertThat(OccurrenceClassifier.stateAfterDueDateCorrection(PaymentStatus.PAID_MANUAL, null))
                 .isEqualTo(PaymentStatus.PAID_MANUAL);
+
         assertThat(OccurrenceClassifier.stateAfterDueDateCorrection(PaymentStatus.SKIPPED, due))
                 .isEqualTo(PaymentStatus.SKIPPED);
     }
@@ -136,6 +142,7 @@ class OccurrenceClassifierTest {
         // when
         long settled =
                 java.util.Arrays.stream(all).filter(PaymentStatus::isSettled).count();
+
         // then
         assertThat(settled).isEqualTo(3);
         assertThat(PaymentStatus.SKIPPED.isPaid()).isFalse();

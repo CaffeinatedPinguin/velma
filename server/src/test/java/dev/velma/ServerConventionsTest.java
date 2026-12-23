@@ -161,9 +161,11 @@ class ServerConventionsTest {
                     if (!method.isMetaAnnotatedWith(REQUEST_MAPPING)) {
                         return;
                     }
+
                     boolean hasOperation = method.getAnnotations().stream()
                             .map(JavaAnnotation::getRawType)
                             .anyMatch(type -> type.getSimpleName().endsWith(OPERATION_SUFFIX));
+
                     if (!hasOperation) {
                         String message = method.getFullName() + " has no *Operation meta-annotation (ADR 0006).";
                         events.add(SimpleConditionEvent.violated(method, message));
@@ -181,6 +183,7 @@ class ServerConventionsTest {
                     if (!port && !repository && implementations < 2) {
                         String message = javaClass.getName() + " is an interface with " + implementations
                                 + " implementation(s); use the class directly or add it to the ports in ADR 0002.";
+
                         events.add(SimpleConditionEvent.violated(javaClass, message));
                     }
                 }
@@ -194,9 +197,11 @@ class ServerConventionsTest {
                         boolean handWritten = !constructor.getParameters().isEmpty()
                                 && !constructor.isAnnotatedWith(LOMBOK_GENERATED)
                                 && !hasQualifiedParameter(constructor);
+
                         if (handWritten) {
                             String message = constructor.getFullName()
                                     + " is hand-written; use @RequiredArgsConstructor (or a @Qualifier/@Value parameter).";
+
                             events.add(SimpleConditionEvent.violated(javaClass, message));
                         }
                     }
@@ -210,12 +215,14 @@ class ServerConventionsTest {
                     if (javaClass.isAssignableTo(SPRING_DATA_REPOSITORY)) {
                         return;
                     }
+
                     for (JavaField field : javaClass.getFields()) {
                         if (isPublic(field) && involvesAnEntity(field)) {
                             String message = field.getFullName() + " exposes an entity from internal (ADR 0003).";
                             events.add(SimpleConditionEvent.violated(javaClass, message));
                         }
                     }
+
                     for (JavaMethod method : javaClass.getMethods()) {
                         if (isPublic(method) && involvesAnEntity(method)) {
                             String message = method.getFullName() + " exposes an entity from internal (ADR 0003).";
@@ -232,16 +239,20 @@ class ServerConventionsTest {
                 if (isNativeQuery(method)) {
                     String message = method.getFullName()
                             + " uses @Query(nativeQuery = true); use JPQL or a derived query (ADR 0003).";
+
                     events.add(SimpleConditionEvent.violated(javaClass, message));
                 }
             }
+
             for (JavaMethodCall call : javaClass.getMethodCallsFromSelf()) {
                 boolean createsNativeQuery =
                         call.getTarget().getOwner().getName().equals(ENTITY_MANAGER)
                                 && call.getTarget().getName().equals("createNativeQuery");
+
                 if (createsNativeQuery) {
                     String message =
                             javaClass.getName() + " calls EntityManager.createNativeQuery; use JPQL (ADR 0003).";
+
                     events.add(SimpleConditionEvent.violated(javaClass, message));
                 }
             }
@@ -257,6 +268,7 @@ class ServerConventionsTest {
                         if (PAGEABLE.equals(type) || SORT.equals(type)) {
                             String message = method.getFullName() + " takes " + type
                                     + "; paging and sorting enter through PageQuery and its whitelist (ADR 0004).";
+
                             events.add(SimpleConditionEvent.violated(parameter, message));
                         }
                     }
@@ -272,11 +284,14 @@ class ServerConventionsTest {
                         boolean readsTypeName =
                                 call.getTarget().getOwner().getName().equals(JAVA_LANG_CLASS)
                                         && TYPE_NAME_METHODS.contains(targetName);
+
                         String origin =
                                 javaClass.getName() + "#" + call.getOrigin().getName() + "#" + targetName;
+
                         if (readsTypeName && !ALLOWED_TYPE_NAME_CALLS.contains(origin)) {
                             String message = javaClass.getName() + " calls Class." + targetName
                                     + "; decide by instanceof instead of a class name.";
+
                             events.add(SimpleConditionEvent.violated(call, message));
                         }
                     }
@@ -289,6 +304,7 @@ class ServerConventionsTest {
             if (!isExemptFromTheCurrentUseRule(javaClass) && !hasProductionUser(javaClass)) {
                 String message = javaClass.getName()
                         + " has no current use; kod bez bieżącego użycia nie wchodzi do repo (YAGNI).";
+
                 events.add(SimpleConditionEvent.violated(javaClass, message));
             }
         }
@@ -527,6 +543,7 @@ class ServerConventionsTest {
                 return true;
             }
         }
+
         return false;
     }
 
@@ -535,6 +552,7 @@ class ServerConventionsTest {
         while (current.getEnclosingClass().isPresent()) {
             current = current.getEnclosingClass().get();
         }
+
         return current;
     }
 
@@ -544,6 +562,7 @@ class ServerConventionsTest {
                 return true;
             }
         }
+
         return javaClass.isAnnotatedWith(SPRING_BOOT_APPLICATION);
     }
 
@@ -555,6 +574,7 @@ class ServerConventionsTest {
                 }
             }
         }
+
         return false;
     }
 
@@ -568,6 +588,7 @@ class ServerConventionsTest {
                 return true;
             }
         }
+
         return false;
     }
 
@@ -576,6 +597,7 @@ class ServerConventionsTest {
         if (annotation.isEmpty()) {
             return false;
         }
+
         Optional<Object> nativeQuery = annotation.get().get("nativeQuery");
         return nativeQuery.isPresent() && Boolean.TRUE.equals(nativeQuery.get());
     }

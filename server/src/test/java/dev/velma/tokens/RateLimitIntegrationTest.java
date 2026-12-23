@@ -43,6 +43,7 @@ class RateLimitIntegrationTest extends SecurityIntegrationTest {
             MvcResult allowed = performWithToken(firstToken);
             assertThat(statusOf(allowed)).as("request %d", request + 1).isEqualTo(200);
         }
+
         MvcResult limited = performWithToken(firstToken);
         MvcResult otherToken = performWithToken(secondToken);
 
@@ -71,6 +72,7 @@ class RateLimitIntegrationTest extends SecurityIntegrationTest {
             MvcResult allowed = performWithToken(rawToken);
             assertThat(statusOf(allowed)).isEqualTo(200);
         }
+
         QueryCountingDataSource counting = (QueryCountingDataSource) bean(DataSource.class);
         counting.reset();
 
@@ -92,6 +94,7 @@ class RateLimitIntegrationTest extends SecurityIntegrationTest {
             MvcResult rejected = performWithToken(unknownToken, clientAddress);
             assertThat(statusOf(rejected)).isEqualTo(401);
         }
+
         counting.reset();
 
         // when
@@ -153,6 +156,7 @@ class RateLimitIntegrationTest extends SecurityIntegrationTest {
     private MvcResult performWithToken(String token, String clientAddress) throws Exception {
         MockHttpServletRequestBuilder request =
                 get(NOTES).header(HttpHeaders.AUTHORIZATION, bearer(token)).with(remoteAddress(clientAddress));
+
         return perform(request);
     }
 

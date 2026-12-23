@@ -24,6 +24,7 @@ type NavProps = Pick<ToolbarProps, 'view' | 'month' | 'isCurrent' | 'onChange'>
 
 function CurrentButton({ view, onChange }: Pick<NavProps, 'view' | 'onChange'>): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Button
       variant="subtle"
@@ -42,6 +43,7 @@ function MonthNav({ view, month, isCurrent, onChange }: NavProps): ReactElement 
   const move = (count: number): void => {
     onChange({ ...view, month: addMonths(month, count) })
   }
+
   return (
     <div
       className={styles.monthNav}
@@ -74,6 +76,7 @@ function MonthNav({ view, month, isCurrent, onChange }: NavProps): ReactElement 
 export function DashboardToolbar(props: ToolbarProps): ReactElement {
   const { t } = useTranslation()
   const { view, onChange } = props
+
   return (
     <div className={styles.toolbar}>
       <MonthNav {...props} />

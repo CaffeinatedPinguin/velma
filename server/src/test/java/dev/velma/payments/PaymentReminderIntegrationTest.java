@@ -64,6 +64,7 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
         // then
         String march = ReminderPolicy.dueSoon(service, LocalDate.of(2026, 3, 20), LocalDate.of(2026, 3, 20), 3)
                 .dedupKey();
+
         assertThat(keys(owner)).containsExactly(march);
         assertThat(fireAt(march)).isEqualTo(midnight("2026-03-17"));
         assertThat(storedOccurrences(service)).isZero();
@@ -82,6 +83,7 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
         assertThat(keys(owner)).contains(march).doesNotHaveDuplicates();
         List<String> march20 =
                 keys(owner).stream().filter(key -> key.contains(":2026-03-20:")).toList();
+
         assertThat(march20).hasSize(1);
     }
 
@@ -92,6 +94,7 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
         enable(owner, new ReminderSetting(true, 3), OFF, OFF, OFF);
         ServiceReminders custom =
                 new ServiceReminders(ReminderOverride.custom(90), ReminderOverride.INHERIT, ReminderOverride.INHERIT);
+
         UUID service = service(owner, "Roczna", LocalDate.of(2026, 6, 18), ScheduleVariant.FIXED_DAY, custom);
 
         // when
@@ -100,6 +103,7 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
         // then
         String key = ReminderPolicy.dueSoon(service, LocalDate.of(2026, 6, 18), LocalDate.of(2026, 6, 18), 90)
                 .dedupKey();
+
         assertThat(keys(owner)).containsExactly(key);
         assertThat(fireAt(key)).isEqualTo(midnight("2026-03-20"));
         assertThat(storedOccurrences(service)).isZero();
@@ -112,13 +116,16 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
         enable(owner, new ReminderSetting(true, 3), OFF, OFF, OFF);
         UUID service =
                 service(owner, "Woda", LocalDate.of(2026, 3, 5), ScheduleVariant.FIXED_DAY, ServiceReminders.INHERIT);
+
         UUID march = occurrenceOf(owner, service, LocalDate.of(2026, 3, 5));
         correctDue(owner, march, LocalDate.of(2026, 3, 14));
         plan(owner);
         String first = ReminderPolicy.dueSoon(service, LocalDate.of(2026, 3, 5), LocalDate.of(2026, 3, 14), 3)
                 .dedupKey();
+
         String april = ReminderPolicy.dueSoon(service, LocalDate.of(2026, 4, 5), LocalDate.of(2026, 4, 5), 3)
                 .dedupKey();
+
         assertThat(keys(owner)).containsExactlyInAnyOrder(first, april);
 
         // when
@@ -127,6 +134,7 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
         // then
         String second = ReminderPolicy.dueSoon(service, LocalDate.of(2026, 3, 5), LocalDate.of(2026, 3, 16), 3)
                 .dedupKey();
+
         assertThat(keys(owner)).containsExactly(april);
         plan(owner);
         assertThat(keys(owner)).containsExactlyInAnyOrder(second, april);
@@ -146,6 +154,7 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
         enable(owner, new ReminderSetting(true, 3), OFF, OFF, OFF);
         UUID service =
                 service(owner, "Gaz", LocalDate.of(2026, 3, 5), ScheduleVariant.FIXED_DAY, ServiceReminders.INHERIT);
+
         UUID march = occurrenceOf(owner, service, LocalDate.of(2026, 3, 5));
         UUID april = occurrenceOf(owner, service, LocalDate.of(2026, 4, 5));
         LocalDate shared = LocalDate.of(2026, 4, 20);
@@ -154,8 +163,10 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
         plan(owner);
         String marchKey = ReminderPolicy.dueSoon(service, LocalDate.of(2026, 3, 5), shared, 3)
                 .dedupKey();
+
         String aprilKey = ReminderPolicy.dueSoon(service, LocalDate.of(2026, 4, 5), shared, 3)
                 .dedupKey();
+
         assertThat(keys(owner)).contains(marchKey, aprilKey);
 
         // when
@@ -172,15 +183,19 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
         enable(owner, new ReminderSetting(true, 3), OFF, OFF, OFF);
         UUID service = service(
                 owner, "Dostawca", LocalDate.of(2026, 3, 1), ScheduleVariant.FIXED_DAY, ServiceReminders.INHERIT);
+
         var draft =
                 new OccurrenceDraft("Dopłata", new BigDecimal("12.00"), "PLN", LocalDate.of(2026, 3, 15), null, null);
+
         UUID extra = bean(OccurrenceService.class)
                 .createAdditional(owner.id(), service, draft)
                 .occurrence()
                 .id();
+
         plan(owner);
         String key = ReminderPolicy.dueSoonOffSchedule(extra, LocalDate.of(2026, 3, 15), 3)
                 .dedupKey();
+
         assertThat(keys(owner)).contains(key);
         assertThat(relativeUrl(key)).isEqualTo("/payments/occurrences/" + extra);
 
@@ -208,9 +223,11 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
                 .createOneOff(owner.id(), draft, List.of())
                 .occurrence()
                 .id();
+
         plan(owner);
         String key = ReminderPolicy.dueSoonOffSchedule(id, LocalDate.of(2026, 3, 15), 3)
                 .dedupKey();
+
         jdbc().sql("update notification_delivery set status = 'SENT' where deduplication_key = ?")
                 .param(key)
                 .update();
@@ -229,8 +246,10 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
         Person owner = owner();
         ServiceReminders off =
                 new ServiceReminders(ReminderOverride.OFF, ReminderOverride.INHERIT, ReminderOverride.INHERIT);
+
         ServiceReminders zero =
                 new ServiceReminders(ReminderOverride.custom(0), ReminderOverride.INHERIT, ReminderOverride.INHERIT);
+
         UUID silent = service(owner, "Wyłączona", LocalDate.of(2026, 3, 14), ScheduleVariant.FIXED_DAY, off);
         UUID today = service(owner, "Dziś", LocalDate.of(2026, 3, 10), ScheduleVariant.FIXED_DAY, zero);
         UUID inherited = service(
@@ -246,8 +265,10 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
         assertThat(withoutSetting).hasSize(1).allMatch(key -> key.startsWith("DUE_SOON:svc:" + today));
         String dueToday = ReminderPolicy.dueSoon(today, LocalDate.of(2026, 3, 10), LocalDate.of(2026, 3, 10), 0)
                 .dedupKey();
+
         String viaSetting = ReminderPolicy.dueSoon(inherited, LocalDate.of(2026, 3, 14), LocalDate.of(2026, 3, 14), 3)
                 .dedupKey();
+
         assertThat(keys(owner)).contains(dueToday, viaSetting);
         assertThat(keys(owner)).noneMatch(key -> key.contains(silent.toString()));
         assertThat(fireAt(dueToday)).isEqualTo(midnight("2026-03-10"));
@@ -271,6 +292,7 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
         Person owner = owner();
         UUID service =
                 service(owner, "Stara", LocalDate.of(2025, 1, 5), ScheduleVariant.FIXED_DAY, ServiceReminders.INHERIT);
+
         bean(PaymentServiceCatalog.class).materializeAll(owner.id());
 
         // when
@@ -292,6 +314,7 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
         enable(owner, OFF, new ReminderSetting(true, 7), OFF, OFF);
         UUID monthly = service(
                 owner, "Faktura", LocalDate.of(2026, 3, 5), ScheduleVariant.UNTIL_INVOICE, ServiceReminders.INHERIT);
+
         UUID weekly = serviceEvery(owner, "Tygodniowa", LocalDate.of(2026, 3, 2), ScheduleUnit.WEEKS);
 
         // when
@@ -300,8 +323,10 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
         // then
         String monthlyKey = ReminderPolicy.missingInvoice(monthly, LocalDate.of(2026, 3, 5), 7)
                 .dedupKey();
+
         String weeklyKey = ReminderPolicy.missingInvoice(weekly, LocalDate.of(2026, 3, 2), 7)
                 .dedupKey();
+
         assertThat(keys(owner)).contains(monthlyKey, weeklyKey);
         assertThat(fireAt(monthlyKey)).isEqualTo(midnight("2026-03-08"));
 
@@ -327,17 +352,20 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
         enable(owner, OFF, OFF, new ReminderSetting(true, 5), OFF);
         var draft =
                 PaymentFixtures.draft("Umowa", ServiceReminders.INHERIT, LocalDate.of(2026, 3, 20), SettleMode.MANUAL);
+
         var rule = PaymentFixtures.monthly(LocalDate.of(2026, 3, 1), ScheduleVariant.FIXED_DAY);
         UUID service = PaymentFixtures.create(bean(PaymentServiceCatalog.class), owner, draft, rule);
         plan(owner);
         String key =
                 ReminderPolicy.serviceEnd(service, LocalDate.of(2026, 3, 20), 5).dedupKey();
+
         assertThat(keys(owner)).contains(key);
         assertThat(fireAt(key)).isEqualTo(midnight("2026-03-15"));
 
         // when
         var moved =
                 PaymentFixtures.draft("Umowa", ServiceReminders.INHERIT, LocalDate.of(2026, 3, 25), SettleMode.MANUAL);
+
         bean(PaymentServiceCatalog.class).update(owner.id(), service, moved);
 
         // then
@@ -345,6 +373,7 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
         plan(owner);
         String movedKey =
                 ReminderPolicy.serviceEnd(service, LocalDate.of(2026, 3, 25), 5).dedupKey();
+
         assertThat(keys(owner)).contains(movedKey);
     }
 
@@ -362,6 +391,7 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
         // then
         String key =
                 ReminderPolicy.cardExpiry(card, LocalDate.of(2026, 4, 30), 30).dedupKey();
+
         assertThat(keys(owner)).containsExactly(key);
         assertThat(keys(owner)).noneMatch(value -> value.contains(single.toString()));
         assertThat(fireAt(key)).isEqualTo(midnight("2026-03-31"));
@@ -397,6 +427,7 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
         Person owner = owner();
         UUID service = service(
                 owner, "Telefon", LocalDate.of(2026, 3, 5), ScheduleVariant.FIXED_DAY, ServiceReminders.INHERIT);
+
         UUID occurrence = occurrenceOf(owner, service, LocalDate.of(2026, 3, 5));
         OccurrenceService occurrences = bean(OccurrenceService.class);
 
@@ -407,6 +438,7 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
         // then
         String key =
                 ReminderPolicy.snooze(occurrence, LocalDate.of(2026, 3, 12)).dedupKey();
+
         assertThat(keys(owner)).containsExactly(key);
         assertThat(fireAt(key)).isEqualTo(midnight("2026-03-12"));
         assertThat(relativeUrl(key)).isEqualTo("/payments/occurrences/" + occurrence);
@@ -442,11 +474,13 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
         enable(owner, new ReminderSetting(true, 3), OFF, new ReminderSetting(true, 5), OFF);
         UUID service = service(
                 owner, "Do usunięcia", LocalDate.of(2026, 3, 14), ScheduleVariant.FIXED_DAY, ServiceReminders.INHERIT);
+
         var draft = new OccurrenceDraft("Jednorazowa", null, null, LocalDate.of(2026, 3, 15), null, null);
         UUID oneOff = bean(OccurrenceService.class)
                 .createOneOff(owner.id(), draft, List.of())
                 .occurrence()
                 .id();
+
         plan(owner);
         assertThat(keys(owner)).hasSize(2);
 
@@ -465,14 +499,17 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
         enable(owner, new ReminderSetting(true, 3), OFF, OFF, OFF);
         UUID first = service(
                 owner, "Pierwsza", LocalDate.of(2026, 3, 14), ScheduleVariant.FIXED_DAY, ServiceReminders.INHERIT);
+
         UUID second =
                 service(owner, "Druga", LocalDate.of(2026, 3, 15), ScheduleVariant.FIXED_DAY, ServiceReminders.INHERIT);
+
         plan(owner);
         assertThat(keys(owner)).hasSize(2);
 
         // when the first service switches the kind off
         var off = PaymentFixtures.draft(
                 "Pierwsza", PaymentFixtures.dueSoon(ReminderOverride.OFF), null, SettleMode.MANUAL);
+
         bean(PaymentServiceCatalog.class).update(owner.id(), first, off);
 
         // then only its reminders go
@@ -495,6 +532,7 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
         enable(owner, new ReminderSetting(true, 3), OFF, OFF, OFF);
         UUID service = service(
                 owner, "Wspólna", LocalDate.of(2026, 3, 14), ScheduleVariant.FIXED_DAY, ServiceReminders.INHERIT);
+
         int runs = 4;
         CountDownLatch start = new CountDownLatch(1);
         ExecutorService pool = Executors.newFixedThreadPool(runs);
@@ -507,8 +545,10 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
                     start.await();
                     return bean(PaymentReminderPlanner.class).plan(owner.id());
                 };
+
                 futures.add(pool.submit(run));
             }
+
             start.countDown();
             for (Future<Integer> future : futures) {
                 future.get();
@@ -520,6 +560,7 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
         // then
         String key = ReminderPolicy.dueSoon(service, LocalDate.of(2026, 3, 14), LocalDate.of(2026, 3, 14), 3)
                 .dedupKey();
+
         assertThat(keys(owner)).containsExactly(key);
         assertThat(keys(other)).isEmpty();
         UUID ownerId = owner.id().value();
@@ -553,6 +594,7 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
     private UUID serviceEvery(Person owner, String title, LocalDate anchor, ScheduleUnit unit) {
         var draft = PaymentFixtures.draft(title, ServiceReminders.INHERIT, null, SettleMode.MANUAL);
         var rule = dev.velma.payments.domain.ScheduleRule.fromAnchor(anchor, unit, 1, ScheduleVariant.UNTIL_INVOICE);
+
         return PaymentFixtures.create(bean(PaymentServiceCatalog.class), owner, draft, rule);
     }
 
@@ -578,6 +620,7 @@ class PaymentReminderIntegrationTest extends SecurityIntegrationTest {
     private UUID method(Person owner, String name, boolean singleUse) {
         var draft = new PaymentMethodDraft(
                 PaymentMethodType.CARD, name, singleUse, "1234", YearMonth.of(2026, 4), null, null, null);
+
         return bean(PaymentMethodService.class).create(owner.id(), draft).id();
     }
 

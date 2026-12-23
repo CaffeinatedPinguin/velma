@@ -39,6 +39,7 @@ public class PaymentPersons {
         merged.addAll(occurrences.personIdsAfter(cursor, limit));
         merged.addAll(methods.personIdsAfter(cursor, limit));
         List<UUID> page = new ArrayList<>(merged);
+
         return page.size() > size ? page.subList(0, size) : page;
     }
 }

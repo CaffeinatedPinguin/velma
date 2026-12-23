@@ -46,12 +46,16 @@ function applyTimePanel(
   setError: (error: DueError | null) => void,
 ): boolean {
   const selection = resolveTimePanel(panel, sameDay)
+
   if (typeof selection === 'string') {
     setError(selection)
+
     return false
   }
+
   applyTimes(selection.startTime, selection.endTime)
   setError(null)
+
   return true
 }
 
@@ -68,6 +72,7 @@ export function useDueTimePanel(
     setPanel(next)
   }
   const sameDay = draft.endDate === null || draft.endDate === draft.startDate
+
   return {
     model: {
       ...panel,

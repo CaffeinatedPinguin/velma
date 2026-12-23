@@ -24,6 +24,7 @@ record PaymentSettingsResponse(
         ReminderRuleBody missingInvoice = ReminderRuleBody.from(settings.missingInvoice());
         ReminderRuleBody serviceEnd = ReminderRuleBody.from(settings.serviceEnd());
         ReminderRuleBody cardExpiry = ReminderRuleBody.from(settings.cardExpiry());
+
         return new PaymentSettingsResponse(dueSoon, missingInvoice, serviceEnd, cardExpiry);
     }
 }

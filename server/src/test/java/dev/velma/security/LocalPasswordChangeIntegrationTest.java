@@ -49,6 +49,7 @@ class LocalPasswordChangeIntegrationTest extends PostgresIntegrationTest {
             CurrentUser user = new CurrentUser(personId);
             bean(UserSessions.class).revokeOthers(user, null, "127.0.0.1");
         }
+
         jdbc().sql("DELETE FROM local_account WHERE username = ?")
                 .param(USERNAME)
                 .update();
@@ -72,6 +73,7 @@ class LocalPasswordChangeIntegrationTest extends PostgresIntegrationTest {
         // then
         boolean mustChange =
                 MAPPER.readTree(me.body()).path("mustChangePassword").asBoolean();
+
         String blockedCode = MAPPER.readTree(blocked.body()).path("code").asString();
         assertThat(me.statusCode()).isEqualTo(200);
         assertThat(mustChange).isTrue();
@@ -90,6 +92,7 @@ class LocalPasswordChangeIntegrationTest extends PostgresIntegrationTest {
         // then
         boolean stillMustChange =
                 MAPPER.readTree(refreshedMe.body()).path("mustChangePassword").asBoolean();
+
         assertThat(changed.statusCode()).isEqualTo(204);
         assertThat(first.cookie("SESSION")).isNotEqualTo(oldSession);
         assertThat(refreshedMe.statusCode()).isEqualTo(200);
@@ -195,6 +198,7 @@ class LocalPasswordChangeIntegrationTest extends PostgresIntegrationTest {
         String body = loginBody(TEMPORARY_PASSWORD);
         HttpResponse<String> response = client.post(ApiPaths.AUTH_LOGIN, body);
         assertThat(response.statusCode()).isEqualTo(204);
+
         return client;
     }
 

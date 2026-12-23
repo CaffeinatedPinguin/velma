@@ -55,6 +55,7 @@ export function DesktopAddAction({
   onAppendNote,
 }: DesktopAddActionProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Menu position="bottom-end" withinPortal>
       <Menu.Target>
@@ -91,6 +92,7 @@ export function DesktopAddAction({
 
 function TaskNavigation({ pathname }: { readonly pathname: string }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="0" component="nav" aria-label={t('shell.modules.tasks')}>
       <NavLink
@@ -115,6 +117,7 @@ function TaskNavigation({ pathname }: { readonly pathname: string }): ReactEleme
 /** Tags, settings and sign-out, separated at the bottom of the sidebar. */
 function GlobalNavigation({ pathname }: { readonly pathname: string }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="0" mt="auto" className={styles.sidebarFoot}>
       <NavLink
@@ -139,6 +142,7 @@ function GlobalNavigation({ pathname }: { readonly pathname: string }): ReactEle
 function LogoutEntry(): ReactElement {
   const { t } = useTranslation()
   const logout = useLogout()
+
   return (
     <NavLink
       component="button"
@@ -163,6 +167,7 @@ function ModuleNavigation({
   if (notesActive) {
     return <NotesNav pathname={pathname} />
   }
+
   return isPaymentsPath(pathname) ? (
     <PaymentsNav pathname={pathname} />
   ) : (
@@ -174,6 +179,7 @@ function ModuleNavigation({
 // page keeps its state when the layout switches between desktop and phone.
 export function DesktopSidebar({ pathname }: { readonly pathname: string }): ReactElement {
   const notesActive = pathname.startsWith(NoteRoutePath.NOTES)
+
   return (
     <Stack h="100%" gap="sm">
       <ModuleSwitcher pathname={pathname} />

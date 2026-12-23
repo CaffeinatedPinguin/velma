@@ -42,6 +42,7 @@ final class NoteAttachmentsController {
         NoteAttachmentResponse response = NoteAttachmentResponse.from(attachment);
         UUID fileId = attachment.fileId();
         var location = NoteAttachmentPaths.locationOf(id, fileId);
+
         return ResponseEntity.created(location).body(response);
     }
 

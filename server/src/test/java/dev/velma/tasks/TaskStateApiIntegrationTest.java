@@ -235,6 +235,7 @@ class TaskStateApiIntegrationTest extends SecurityIntegrationTest {
     private MvcResult call(Person owner, UUID id, String action) throws Exception {
         String path = TASKS_PATH + "/" + id + "/" + action;
         MockHttpServletRequestBuilder request = post(path).with(login(owner)).with(csrf());
+
         return perform(request);
     }
 
@@ -249,24 +250,28 @@ class TaskStateApiIntegrationTest extends SecurityIntegrationTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body);
+
         return perform(request);
     }
 
     private MvcResult callDelete(Person owner, UUID id) throws Exception {
         MockHttpServletRequestBuilder request =
                 delete(TASKS_PATH + "/" + id).with(login(owner)).with(csrf());
+
         return perform(request);
     }
 
     private JsonNode read(Person owner, UUID id) throws Exception {
         MvcResult result = callGet(owner, id);
         assertStatus(result, 200);
+
         return bodyJson(result);
     }
 
     private Task taskOf(Person owner, String title) {
         TaskDraft draft = new TaskDraft(
                 title, null, TaskPriority.NONE, null, List.of(), null, null, null, null, null, null, null);
+
         return bean(TaskService.class).create(owner.id(), draft);
     }
 
@@ -284,6 +289,7 @@ class TaskStateApiIntegrationTest extends SecurityIntegrationTest {
                 null,
                 Recurrence.DAILY,
                 null);
+
         return bean(TaskService.class).create(owner.id(), draft);
     }
 

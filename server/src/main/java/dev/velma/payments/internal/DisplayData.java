@@ -27,6 +27,7 @@ record DisplayData(Map<UUID, Tag> tags, Map<UUID, ServiceMethod> methods, Map<UU
         if (service != null) {
             return tagsOfService(service, context);
         }
+
         List<UUID> ids = oneOffTagIds.getOrDefault(entity.getId(), List.of());
         return ReadContext.pick(tags, ids);
     }

@@ -23,11 +23,14 @@ export function methodChoices(
   const choices = methods
     .filter((method) => !(excludeSingleUse && method.singleUse))
     .map((method) => ({ value: method.id, label: methodLabel(t, method) }))
+
   if (current !== null && !choices.some((choice) => choice.value === current.id)) {
     const name = current.retired
       ? t('payments.shared.methodRetired', { name: methodLabel(t, current) })
       : methodLabel(t, current)
+
     choices.push({ value: current.id, label: name })
   }
+
   return choices
 }

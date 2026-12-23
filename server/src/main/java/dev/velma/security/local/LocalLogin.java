@@ -46,19 +46,24 @@ public final class LocalLogin {
             log.debug("Rejected a local login: no local accounts exist.");
             throw new ApiException(CommonError.NOT_FOUND);
         }
+
         if (password == null || LocalPassword.isTooLong(password)) {
             throw failed(clientAddress);
         }
+
         Optional<LocalAccount> account =
                 username == null ? Optional.empty() : persons.findLocalAccountByUsername(username);
+
         if (account.isEmpty()) {
             passwords.matches(password, passwords.dummyHash());
             throw failed(clientAddress);
         }
+
         LocalAccount local = account.get();
         if (!passwords.matches(password, local.passwordHash())) {
             throw failed(clientAddress);
         }
+
         RequestLanguage requestLanguage = RequestLanguageResolver.current();
         Language requested = Language.fromAcceptLanguage(requestLanguage.header());
         Person person = persons.signInLocalAccount(local.accountId(), requested);
@@ -67,15 +72,18 @@ public final class LocalLogin {
         Collection<SimpleGrantedAuthority> authorities = PersonRoleAuthorities.of(roles);
         LocalPersonUser principal =
                 new LocalPersonUser(personId, local.accountId(), local.version(), local.mustChangePassword());
+
         Authentication authentication = UsernamePasswordAuthenticationToken.authenticated(principal, null, authorities);
         events.record(SecurityEventKind.LOGIN_SUCCEEDED, SecurityEventReason.LOCAL, authentication, clientAddress);
         log.info("Person {} signed in with a local account.", personId);
+
         return authentication;
     }
 
     private ApiException failed(String clientAddress) {
         log.debug("Rejected a local login: the credentials do not match.");
         events.record(SecurityEventKind.LOGIN_FAILED, SecurityEventReason.BAD_CREDENTIALS, null, clientAddress);
+
         return new ApiException(LocalLoginError.INVALID_CREDENTIALS);
     }
 }

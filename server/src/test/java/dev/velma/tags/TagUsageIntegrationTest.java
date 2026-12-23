@@ -104,8 +104,10 @@ class TagUsageIntegrationTest extends SecurityIntegrationTest {
         for (int index = 0; index < MANY_TAGS; index++) {
             UUID createdId =
                     tags.create(owner, new TagDraft("tag-" + index, null)).id();
+
             ids.add(createdId);
         }
+
         resetCalls();
 
         // when
@@ -127,6 +129,7 @@ class TagUsageIntegrationTest extends SecurityIntegrationTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"Praca\"}");
+
         MvcResult result = perform(request);
 
         // then
@@ -138,6 +141,7 @@ class TagUsageIntegrationTest extends SecurityIntegrationTest {
                 .param(id)
                 .query(Long.class)
                 .single();
+
         assertThat(statusOf(result)).isEqualTo(201);
         assertThat(usageCount).isZero();
         assertThat(stored).isEqualTo(1L);
@@ -156,6 +160,7 @@ class TagUsageIntegrationTest extends SecurityIntegrationTest {
         for (int index = 0; index < MANY_TAGS; index++) {
             tags.create(owner, new TagDraft("tag-" + index, null));
         }
+
         counting.reset();
 
         // when
@@ -201,6 +206,7 @@ class TagUsageIntegrationTest extends SecurityIntegrationTest {
                     result.put(tagId, count);
                 }
             }
+
             return result;
         }
 

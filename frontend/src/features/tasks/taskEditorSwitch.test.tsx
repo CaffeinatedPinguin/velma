@@ -33,9 +33,11 @@ function lastPutBody(requests: readonly ApiRequest[]): Record<string, unknown> {
   const put = requests
     .filter((request) => request.method === 'PUT' && request.url === PUT_URL)
     .at(-1)
+
   if (put === undefined) {
     throw new Error('The editor sent no PUT')
   }
+
   return JSON.parse(put.data as string) as Record<string, unknown>
 }
 
@@ -61,6 +63,7 @@ async function expectStoredDueForm(name: string, endDateExclusive: string | null
   }
   const responder = tasksResponder({ tasks: [stored], occurrences: [] })
   const requests = renderTaskScreen('/today', responder)
+
   await findTodayHeading()
   fireEvent.click(await screen.findByRole('button', { name: stored.title }))
   await startEditing()
@@ -89,10 +92,12 @@ describe('switching to another task with a changed draft', () => {
     fireEvent.click(await screen.findByRole('button', { name: EDIT_TASK.title }))
     await startEditing()
     const draft = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
+
     fireEvent.change(draft, { target: { value: 'Niedokończony szkic' } })
 
     fireEvent.click(screen.getByRole('button', { name: SECOND_TASK.title }))
     const dialog = await screen.findByRole('dialog')
+
     expect(within(dialog).getByText('Odrzucić zmiany?')).toBeTruthy()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Anuluj' }))
     expect(titleInput().value).toBe('Niedokończony szkic')
@@ -123,10 +128,13 @@ function pendingSave(): PendingSave {
   const requests = mockApi((request) => {
     if (request.method === 'PUT' && !held) {
       held = true
+
       return pending
     }
+
     return base(request)
   })
+
   return { requests, release }
 }
 
@@ -136,10 +144,12 @@ async function switchToSecondTask(): Promise<void> {
   fireEvent.click(await screen.findByRole('button', { name: EDIT_TASK.title }))
   await startEditing()
   const title = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
+
   fireEvent.change(title, { target: { value: 'Zapis w locie' } })
   fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }))
   fireEvent.click(screen.getByRole('button', { name: SECOND_TASK.title }))
   const dialog = await screen.findByRole('dialog')
+
   fireEvent.click(within(dialog).getByRole('button', { name: 'Odrzuć' }))
   await startEditing()
   await waitFor(() => {
@@ -150,6 +160,7 @@ async function switchToSecondTask(): Promise<void> {
 describe('a save response for the task that was left', () => {
   it('does not close the editor of the task opened in the meantime', async () => {
     const { requests, release } = pendingSave()
+
     await switchToSecondTask()
     const getsBefore = taskListGets(requests)
 
@@ -165,6 +176,7 @@ describe('a save response for the task that was left', () => {
 
   it('does not close the editor when the left task no longer exists', async () => {
     const { release } = pendingSave()
+
     await switchToSecondTask()
 
     await act(async () => {

@@ -92,6 +92,7 @@ class LocalDiskFileStorageTest {
         } catch (IOException exception) {
             throw new IllegalStateException("Cannot create the test storage root", exception);
         }
+
         return root;
     }
 
@@ -109,6 +110,7 @@ class LocalDiskFileStorageTest {
         } catch (IOException exception) {
             throw new IllegalStateException("Cannot create the link target", exception);
         }
+
         createLink(link, target);
         return key;
     }
@@ -125,11 +127,13 @@ class LocalDiskFileStorageTest {
         if (!System.getProperty("os.name").toLowerCase(Locale.ROOT).contains(WINDOWS)) {
             throw new IllegalStateException("Cannot create a link for the traversal test", cause);
         }
+
         try {
             Process process = new ProcessBuilder("cmd", "/c", "mklink", "/J", link.toString(), target.toString())
                     .redirectOutput(ProcessBuilder.Redirect.DISCARD)
                     .redirectError(ProcessBuilder.Redirect.DISCARD)
                     .start();
+
             int exitCode = process.waitFor();
             if (exitCode != 0) {
                 throw new IllegalStateException("Cannot create a junction for the traversal test", cause);

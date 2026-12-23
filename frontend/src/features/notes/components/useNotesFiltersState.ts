@@ -25,6 +25,7 @@ export function useNotesFiltersState(): NotesFiltersState {
     }),
     [archiveView, filter, sort],
   )
+
   return {
     archiveView,
     filter,

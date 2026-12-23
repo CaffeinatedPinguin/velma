@@ -14,13 +14,17 @@ export function SearchSuggestions({ query, onPick }: SearchSuggestionsProps): Re
   const { t } = useTranslation()
   const token = activeTagToken(query)
   const catalog = useSearchTagCatalog(token !== null)
+
   if (token === null) {
     return null
   }
+
   const suggestions = filterTagSuggestions(catalog.data ?? [], token.prefix)
+
   if (suggestions.length === 0) {
     return null
   }
+
   return (
     <ul className={styles.suggestions} aria-label={t('search.suggestions')}>
       {suggestions.map((tag) => (

@@ -60,12 +60,14 @@ public class NotificationDeliveryTask implements BackgroundTask {
                 log.debug("The notification delivery budget is spent; the remaining deliveries stay queued.");
                 break;
             }
+
             int limit = Math.min(CLAIM_CHUNK_SIZE, properties.batchSize() - claimed);
             List<ClaimedDelivery> chunk = store.claim(clock.instant(), limit);
             log.debug("Claimed {} due notification deliveries.", chunk.size());
             if (chunk.isEmpty()) {
                 break;
             }
+
             claimed += chunk.size();
             int started = sendChunk(chunk, deadline);
             if (started < chunk.size()) {
@@ -83,6 +85,7 @@ public class NotificationDeliveryTask implements BackgroundTask {
             deliver(chunk.get(started));
             started++;
         }
+
         return started;
     }
 

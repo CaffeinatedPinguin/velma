@@ -89,6 +89,7 @@ public abstract class SecurityIntegrationTest extends PostgresIntegrationTest {
         context.setAuthentication(authenticationOf(person));
         MockHttpSession session = new MockHttpSession();
         session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
+
         return session;
     }
 
@@ -96,6 +97,7 @@ public abstract class SecurityIntegrationTest extends PostgresIntegrationTest {
     protected String authenticatedCookie(Person person) {
         JdbcIndexedSessionRepository repository = bean(JdbcIndexedSessionRepository.class);
         Session session = createSession(repository, person);
+
         return HttpSessionClient.sessionCookie(session.getId());
     }
 
@@ -104,6 +106,7 @@ public abstract class SecurityIntegrationTest extends PostgresIntegrationTest {
         session.setAttribute(
                 HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
                 new SecurityContextImpl(authenticationOf(person)));
+
         repository.save(session);
         return session;
     }
@@ -114,6 +117,7 @@ public abstract class SecurityIntegrationTest extends PostgresIntegrationTest {
         OidcIdToken idToken = new OidcIdToken("id-token", Instant.EPOCH, Instant.EPOCH.plusSeconds(3600), claims);
         OidcUserAuthority authority = new OidcUserAuthority(idToken);
         UUID personId = person.id().value();
+
         return new PersonOidcUser(List.of(authority, new SimpleGrantedAuthority("OIDC_USER")), idToken, personId);
     }
 }

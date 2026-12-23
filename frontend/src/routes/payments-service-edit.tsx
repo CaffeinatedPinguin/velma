@@ -9,9 +9,11 @@ function PaymentsServiceEditPage(): ReactElement | null {
   const me = useMe()
   const search = paymentsServiceEditRoute.useSearch()
   const { serviceId } = paymentsServiceEditRoute.useParams()
+
   if (me.data === undefined) {
     return null
   }
+
   return (
     <ServicesScreen
       timeZone={me.data.timeZone}

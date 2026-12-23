@@ -11,6 +11,7 @@ const SCRIPT = '<script>window.__xss = true</script>'
 
 function Interpolated(): ReactElement {
   const { t } = useTranslation()
+
   return <p data-testid="message">{t(KEY, { target: SCRIPT })}</p>
 }
 
@@ -27,6 +28,7 @@ describe('i18n interpolation', () => {
     const { container } = renderWithProviders(<Interpolated />)
 
     const message = screen.getByTestId('message')
+
     expect(message.textContent).toContain(SCRIPT)
     expect(container.querySelector('script')).toBeNull()
   })

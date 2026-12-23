@@ -20,6 +20,7 @@ public final class MaterializationPlanner {
     public static List<LocalDate> missingPeriods(MaterializationRequest request) {
         ScheduleRule rule = request.rule();
         LocalDate last = lastPeriodDate(rule, request.endDate(), request.today());
+
         return PaymentScheduleCalculator.periodsBetween(rule, rule.effectiveFrom(), last).stream()
                 .filter(period -> !request.existingDates().contains(period))
                 .toList();
@@ -34,6 +35,7 @@ public final class MaterializationPlanner {
         if (last.isBefore(rule.effectiveFrom())) {
             return 0;
         }
+
         return PaymentScheduleCalculator.countPeriodsBetween(rule, rule.effectiveFrom(), last);
     }
 

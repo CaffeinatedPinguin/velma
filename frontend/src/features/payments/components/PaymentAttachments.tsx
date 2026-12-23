@@ -34,5 +34,6 @@ export function PaymentAttachments({ owner, ownerId }: PaymentAttachmentsProps):
     hint: t('payments.shared.fileTypes'),
     rejected: t('payments.shared.fileTypeRejected'),
   }
+
   return <Attachments operations={operations} types={types} />
 }

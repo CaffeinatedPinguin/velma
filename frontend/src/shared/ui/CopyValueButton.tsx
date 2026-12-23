@@ -17,6 +17,7 @@ const ICON_SIZE = '1rem'
 /** An icon button that copies a value and says so, in its name and to a screen reader. */
 export function CopyValueButton({ value, what }: CopyValueButtonProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <CopyButton value={value} timeout={2000}>
       {({ copied, copy }) => (

@@ -55,11 +55,13 @@ interface PaymentServiceFields {
         if (end != null) {
             ScheduleBody.requireSupportedYear(end, END_DATE_POINTER);
         }
+
         ProviderBody provider = provider();
         List<UUID> tagIds = tagIds();
         SettleMode settleMode = settleMode();
         Boolean autoRenew = autoRenew();
         var reminders = ServiceRemindersBody.toReminders(reminders());
+
         return new PaymentServiceDraft(
                 type(),
                 title(),

@@ -5,9 +5,11 @@ const DATE_PARTS = /^(\d{4})-(\d{2})-(\d{2})$/
 
 function dayNumber(date: string): number {
   const match = DATE_PARTS.exec(date)
+
   if (match === null) {
     return Number.NaN
   }
+
   return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) / MS_PER_DAY
 }
 
@@ -24,8 +26,10 @@ export function formatDayCount(t: TFunction, days: number): string {
   if (days === 0) {
     return t('payments.shared.days.today')
   }
+
   if (days > 0) {
     return t('payments.shared.days.upcoming', { count: days })
   }
+
   return t('payments.shared.days.overdue', { count: -days })
 }

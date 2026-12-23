@@ -51,6 +51,7 @@ class TaskListGuard {
     TaskEntity lockedActive(PersonId owner, UUID id) {
         TaskEntity task = locked(owner, id);
         requireActive(task);
+
         return task;
     }
 
@@ -63,6 +64,7 @@ class TaskListGuard {
     TaskEntity visibleActive(PersonId owner, UUID id) {
         TaskEntity task = visible(owner, id);
         requireActive(task);
+
         return task;
     }
 

@@ -35,9 +35,11 @@ final class AdminRoleAuthorizationManager implements AuthorizationManager<Reques
         if (personId == null) {
             return new AuthorizationDecision(false);
         }
+
         var roles = persons.roles(new PersonId(personId));
         var authorities = PersonRoleAuthorities.of(roles);
         Authentication current = UsernamePasswordAuthenticationToken.authenticated(personId, null, authorities);
+
         return ADMIN_ROLE.authorize(() -> current, context);
     }
 

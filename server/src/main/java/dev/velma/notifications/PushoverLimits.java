@@ -16,6 +16,7 @@ public final class PushoverLimits {
         if (value.codePointCount(0, value.length()) <= maxLength) {
             return value;
         }
+
         int end = value.offsetByCodePoints(0, maxLength - 1);
         return value.substring(0, end) + "\u2026";
     }

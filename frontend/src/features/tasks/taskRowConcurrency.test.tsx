@@ -52,10 +52,13 @@ async function renderPendingFirst(): Promise<PendingFirst> {
         return pending
       }
     }
+
     return base(request)
   })
+
   renderApp('/today')
   await findTodayHeading()
+
   return { requests, release }
 }
 
@@ -90,6 +93,7 @@ describe('a retried row toggle', () => {
   it('clears the alert after the failed row is retried successfully', async () => {
     let attempts = 0
     const base = tasksResponder()
+
     mockApi((request) => {
       if (request.method === 'POST' && request.url === FIRST_COMPLETE) {
         attempts += 1
@@ -97,6 +101,7 @@ describe('a retried row toggle', () => {
           return internalFailure()
         }
       }
+
       return base(request)
     })
     renderApp('/today')
@@ -105,6 +110,7 @@ describe('a retried row toggle', () => {
     fireEvent.click(await findCheckbox(FIRST_MARK))
     expect(await screen.findByText(TOGGLE_ERROR)).toBeTruthy()
     const retry = screen.getByRole('button', { name: 'Ponów' })
+
     await waitFor(() => {
       expect(retry.hasAttribute('disabled')).toBe(false)
     })

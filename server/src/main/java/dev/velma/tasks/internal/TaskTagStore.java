@@ -28,6 +28,7 @@ class TaskTagStore {
         List<TaskTagEntity> rows = tagIds.stream()
                 .map(tagId -> new TaskTagEntity(owner, taskId, tagId))
                 .toList();
+
         assignments.saveAll(rows);
     }
 

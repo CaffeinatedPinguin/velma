@@ -7,6 +7,7 @@ import styles from '../screens.module.css'
 /** The coloured icon of one priority; the name stands next to it. */
 export function PriorityIcon({ priority }: { readonly priority: TaskPriority }): ReactElement {
   const Shape = PRIORITY_ICON[priority]
+
   return (
     <span className={styles.taskPriorityMark} data-priority={priority} aria-hidden>
       <Shape size="1rem" stroke={2.5} />

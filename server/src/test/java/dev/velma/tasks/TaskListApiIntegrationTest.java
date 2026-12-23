@@ -341,6 +341,7 @@ class TaskListApiIntegrationTest extends SecurityIntegrationTest {
             int index = batch;
             batches.add(gated(ready, start, () -> createBatch(owner, index)));
         }
+
         return batches;
     }
 
@@ -353,18 +354,21 @@ class TaskListApiIntegrationTest extends SecurityIntegrationTest {
             MvcResult result = perform(request);
             statuses.add(statusOf(result));
         }
+
         return statuses;
     }
 
     private int moveOnce(Person owner, UUID id, int targetPosition) throws Exception {
         MockHttpServletRequestBuilder request = moveList(owner, id, targetPosition);
         MvcResult result = perform(request);
+
         return statusOf(result);
     }
 
     private int deleteOnce(Person owner, UUID id) throws Exception {
         MockHttpServletRequestBuilder request = deleteList(owner, id);
         MvcResult result = perform(request);
+
         return statusOf(result);
     }
 
@@ -372,6 +376,7 @@ class TaskListApiIntegrationTest extends SecurityIntegrationTest {
         MockHttpServletRequestBuilder request = getLists(owner, archived);
         MvcResult result = perform(request);
         assertThat(statusOf(result)).isEqualTo(200);
+
         return bodyJson(result).path("items");
     }
 
@@ -382,6 +387,7 @@ class TaskListApiIntegrationTest extends SecurityIntegrationTest {
         List<Integer> positions = new ArrayList<>(positionsOf(active));
         positions.addAll(positionsOf(archivedItems));
         positions.sort(Integer::compareTo);
+
         return positions;
     }
 
@@ -395,6 +401,7 @@ class TaskListApiIntegrationTest extends SecurityIntegrationTest {
             String name = item.path("name").asString();
             names.add(name);
         });
+
         return names;
     }
 
@@ -404,6 +411,7 @@ class TaskListApiIntegrationTest extends SecurityIntegrationTest {
             int position = item.path("position").asInt();
             positions.add(position);
         });
+
         return positions;
     }
 
@@ -412,6 +420,7 @@ class TaskListApiIntegrationTest extends SecurityIntegrationTest {
         for (int position = 1; position <= size; position++) {
             positions.add(position);
         }
+
         return positions;
     }
 
@@ -423,6 +432,7 @@ class TaskListApiIntegrationTest extends SecurityIntegrationTest {
         return () -> {
             ready.countDown();
             start.await();
+
             return action.call();
         };
     }
@@ -472,6 +482,7 @@ class TaskListApiIntegrationTest extends SecurityIntegrationTest {
     private MockHttpServletRequestBuilder moveList(Person owner, UUID id, int targetPosition) throws Exception {
         String path = POSITION_PATH.replace("{id}", id.toString());
         String body = positionBody(targetPosition);
+
         return put(path)
                 .with(login(owner))
                 .with(csrf())

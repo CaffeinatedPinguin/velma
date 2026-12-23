@@ -67,6 +67,7 @@ class NoteListMigrationIntegrationTest extends NoteTestSupport {
         snapshot.put("archived", true);
         snapshot.put("createdAt", moment.toString());
         snapshot.put("updatedAt", moment.toString());
+
         return MAPPER.writeValueAsString(snapshot);
     }
 
@@ -84,6 +85,7 @@ class NoteListMigrationIntegrationTest extends NoteTestSupport {
                 .param(timestamp)
                 .param(timestamp)
                 .update();
+
         jdbc().sql("insert into note_tag"
                         + " (id, person_id, note_id, tag_id, created_at, updated_at)"
                         + " values (?, ?, ?, ?, ?, ?)")

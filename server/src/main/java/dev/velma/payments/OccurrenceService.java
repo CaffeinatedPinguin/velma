@@ -68,6 +68,7 @@ public class OccurrenceService {
         requireValid(draft);
         PaymentOccurrence created = store.createOneOff(person, draft, tagIds);
         log.info("Created one-off payment {} of person {}.", created.id(), person.value());
+
         return get(person, created.id());
     }
 
@@ -76,6 +77,7 @@ public class OccurrenceService {
         requireValid(draft);
         PaymentOccurrence created = store.createAdditional(person, serviceId, draft);
         log.info("Created additional payment {} of service {} of person {}.", created.id(), serviceId, person.value());
+
         return get(person, created.id());
     }
 
@@ -87,6 +89,7 @@ public class OccurrenceService {
         requireValidSettlement(command);
         store.settle(person, id, command, clock.instant());
         log.info("Settled payment {} of person {} as {}.", id, person.value(), command.target());
+
         return get(person, id);
     }
 
@@ -101,8 +104,10 @@ public class OccurrenceService {
             log.debug("Rejected a payment reminder of person {}: the date is in the past.", person.value());
             throw ApiException.atField(PaymentError.REMINDER_DATE_IN_PAST, "/date");
         }
+
         store.setReminder(person, id, date);
         log.info("Snoozed the reminder of payment {} of person {}.", id, person.value());
+
         return get(person, id);
     }
 
@@ -110,6 +115,7 @@ public class OccurrenceService {
     public OccurrenceDetails cancelReminder(PersonId person, UUID id) {
         store.clearReminder(person, id);
         log.info("Cancelled the snoozed reminder of payment {} of person {}.", id, person.value());
+
         return get(person, id);
     }
 
@@ -117,6 +123,7 @@ public class OccurrenceService {
     public OccurrenceDetails reopen(PersonId person, UUID id) {
         store.reopen(person, id);
         log.info("Reopened payment {} of person {}.", id, person.value());
+
         return get(person, id);
     }
 
@@ -127,6 +134,7 @@ public class OccurrenceService {
         requireDateInRange(correction.dueDate());
         store.correct(person, id, correction);
         log.info("Corrected payment {} of person {}.", id, person.value());
+
         return get(person, id);
     }
 
@@ -151,6 +159,7 @@ public class OccurrenceService {
     public AutoSettleResult autoSettle(PersonId person) {
         ZoneId zone = profiles.effectiveZone(person);
         LocalDate today = clock.instant().atZone(zone).toLocalDate();
+
         return autoSettler.settleDue(person, today, zone);
     }
 
@@ -163,6 +172,7 @@ public class OccurrenceService {
             log.debug("Rejected a payment draft: the title is blank or too long.");
             throw ApiException.atField(PaymentError.OCCURRENCE_TITLE_INVALID, TITLE_POINTER);
         }
+
         requireValidAmount(draft.amount());
         requireValidCurrency(draft.currency());
         requireDateInRange(draft.dueDate());
@@ -173,6 +183,7 @@ public class OccurrenceService {
             requireValidAmount(command.amount());
             requireValidCurrency(command.currency());
         }
+
         Instant paidAt = command.paidAt();
         if (paidAt != null) {
             int year = paidAt.atZone(ZoneOffset.UTC).getYear();

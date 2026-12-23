@@ -23,9 +23,11 @@ function statusOf(query: UseQueryResult<NoteListResponse[]>): NoteListsStatus {
   if (query.isError && query.data === undefined) {
     return NoteListsStatus.ERROR
   }
+
   if (query.isPending) {
     return NoteListsStatus.LOADING
   }
+
   return NoteListsStatus.READY
 }
 
@@ -37,6 +39,7 @@ function ScreenHeader({
   readonly onCreate: () => void
 }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       <div className={`app-page-header ${styles.header ?? ''}`}>
@@ -56,6 +59,7 @@ function OrderAlert({
   readonly onRetry: () => void
 }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Alert color="red">
       <Group justify="space-between" gap="sm">
@@ -87,6 +91,7 @@ function NoteListsDialogs({
   onDeleted,
 }: NoteListsDialogsProps): ReactElement {
   const editingList = dialogs.editing === NEW_NOTE_LIST ? null : dialogs.editing
+
   return (
     <>
       {dialogs.editing === null ? null : (
@@ -125,6 +130,7 @@ function useNoteListsModel(options: NoteListsScreenOptions) {
   const dialogs = useNoteListDialogs()
   const ordered = sortNoteLists(lists.data ?? [])
   const order = useNoteListOrder(ordered)
+
   useNoteListFromSearch(newListFromSearch, dialogs.openNew, dialogs.closeNew)
   const actions: NoteListRowActions = {
     onRename: dialogs.openRename,
@@ -136,6 +142,7 @@ function useNoteListsModel(options: NoteListsScreenOptions) {
     },
     onDelete: dialogs.openDelete,
   }
+
   return {
     lists,
     status: statusOf(lists),
@@ -160,11 +167,13 @@ export function NoteListsScreen({
   const redirectAfterDelete = useNoteListDeleteRedirect()
   const onDeleted = (): void => {
     const deletedId = model.dialogs.deleting?.id
+
     model.dialogs.closeDelete()
     if (deletedId !== undefined) {
       redirectAfterDelete(deletedId)
     }
   }
+
   return (
     <Stack gap="md" className={styles.page}>
       <ScreenHeader notice={model.dialogs.notice} onCreate={model.dialogs.openNew} />

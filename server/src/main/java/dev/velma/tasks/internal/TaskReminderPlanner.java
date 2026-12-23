@@ -60,8 +60,10 @@ class TaskReminderPlanner {
         if (taskReminders.isEmpty()) {
             return 0;
         }
+
         TaskPlan plan = taskPlan(task, taskReminders, owner);
         Map<String, OccurrenceStatus> settled = statuses.settled(task.getId(), window, plan.maxMinutesBefore());
+
         return planTask(plan, settled, window);
     }
 
@@ -73,12 +75,15 @@ class TaskReminderPlanner {
         TaskSchedule schedule = TaskMapper.scheduleOf(task);
         LocalDate anchor = TaskSchedule.anchorOf(schedule)
                 .orElseThrow(() -> new IllegalArgumentException("Task " + task.getId() + " has no anchor."));
+
         TaskReminderDeliveries.DeliveryTask delivery =
                 new TaskReminderDeliveries.DeliveryTask(task.getId(), task.getPersonId(), task.getTitle());
+
         int maxMinutesBefore = taskReminders.stream()
                 .mapToInt(TaskReminder::minutesBefore)
                 .max()
                 .orElseThrow();
+
         return new TaskPlan(
                 delivery,
                 task.getRecurrence(),
@@ -101,8 +106,10 @@ class TaskReminderPlanner {
             Instant fireAt = reminder.fireAt(schedule);
             TaskReminderDeliveries.ReminderMoment moment =
                     new TaskReminderDeliveries.ReminderMoment(reminder, plan.anchor(), fireAt);
+
             planned += deliveries.plan(plan.delivery(), plan.zone(), moment, window);
         }
+
         return planned;
     }
 
@@ -113,10 +120,12 @@ class TaskReminderPlanner {
         Duration longestReminder = Duration.ofMinutes(plan.maxMinutesBefore());
         LocalDate lastDate =
                 window.to().plus(longestReminder).atZone(schedule.zone()).toLocalDate();
+
         int planned = 0;
         for (LocalDate occurrence : recurrence.occurrences(plan.anchor(), firstDate, lastDate)) {
             planned += planOccurrence(plan, occurrence, settled, window);
         }
+
         return planned;
     }
 
@@ -129,9 +138,11 @@ class TaskReminderPlanner {
                 Instant fireAt = reminder.fireAtOccurrence(schedule, occurrence);
                 TaskReminderDeliveries.ReminderMoment moment =
                         new TaskReminderDeliveries.ReminderMoment(reminder, occurrence, fireAt);
+
                 planned += deliveries.plan(plan.delivery(), plan.zone(), moment, window);
             }
         }
+
         return planned;
     }
 
@@ -139,6 +150,7 @@ class TaskReminderPlanner {
             TaskReminderDeliveries.DeliveryTask task, LocalDate occurrence, Map<String, OccurrenceStatus> settled) {
         String key = TaskReminderStatuses.occurrenceKey(task.id(), occurrence);
         OccurrenceStatus status = settled.getOrDefault(key, OccurrenceStatus.OPEN);
+
         return switch (status) {
             case OPEN -> false;
             case COMPLETED, SKIPPED -> true;

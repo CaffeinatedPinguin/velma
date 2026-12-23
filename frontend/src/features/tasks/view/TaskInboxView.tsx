@@ -9,5 +9,6 @@ interface TaskInboxViewProps {
 /** The virtual Inbox: the same screen with the `inbox` filter instead of a list id. */
 export function TaskInboxView({ timeZone }: TaskInboxViewProps): ReactElement {
   const { t } = useTranslation()
+
   return <TaskScreen title={t('tasks.inbox')} filter={{ inbox: true }} timeZone={timeZone} />
 }

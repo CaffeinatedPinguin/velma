@@ -53,6 +53,7 @@ public record Task(
         if (recurrence != null) {
             return null;
         }
+
         return switch (schedule) {
             case TaskSchedule.None none -> null;
             case TaskSchedule.AllDay allDay -> {

@@ -37,12 +37,14 @@ export interface TaskDueFields {
 
 function datePart(value: string): string {
   const [date = ''] = value.split(DATE_TIME_SEPARATOR)
+
   return date
 }
 
 /** The server sends seconds; the interface shows hours and minutes. */
 function timePart(value: string): string {
   const [, time = ''] = value.split(DATE_TIME_SEPARATOR)
+
   return time.slice(0, MINUTES_END)
 }
 
@@ -55,22 +57,29 @@ export function taskDueDate(task: TaskDueFields): string | null {
     if (task.endDateExclusive === undefined || task.endDateExclusive === null) {
       return task.startDate
     }
+
     return dayjs(task.endDateExclusive).subtract(ONE_DAY, 'day').format(LOCAL_DATE_FORMAT)
   }
+
   if (task.startAt !== undefined && task.startAt !== null) {
     const endAt = task.endAt
+
     return endAt !== undefined && endAt !== null ? datePart(endAt) : datePart(task.startAt)
   }
+
   return null
 }
 
 /** "Wczoraj" and "przedwczoraj" for the two days before today, else the date. */
 function rowDay(date: string, today: string, locale: string): string {
   const offset = dayjs(date).diff(dayjs(today), 'day')
+
   if (offset < 0 && offset >= -RELATIVE_PAST_DAYS) {
     const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+
     return capitalize(relative.format(offset, 'day'))
   }
+
   return formatDueDate(date, locale)
 }
 
@@ -78,8 +87,10 @@ function pointMeta(task: TaskDueFields, today: string, locale: string): string |
   if (task.startAt === undefined || task.startAt === null) {
     return null
   }
+
   const date = datePart(task.startAt)
   const time = timePart(task.startAt)
+
   return date === today ? time : `${rowDay(date, today, locale)}, ${time}`
 }
 
@@ -92,12 +103,15 @@ function timedRangeMeta(task: TaskDueFields, today: string, locale: string): str
   ) {
     return null
   }
+
   const startDate = datePart(task.startAt)
   const endDate = datePart(task.endAt)
   const times = `${timePart(task.startAt)}${RANGE_DASH}${timePart(task.endAt)}`
+
   if (startDate === endDate) {
     return startDate === today ? times : `${rowDay(startDate, today, locale)}, ${times}`
   }
+
   return `${formatDueDate(startDate, locale)}, ${timePart(task.startAt)}${RANGE_DASH}${formatDueDate(endDate, locale)}, ${timePart(task.endAt)}`
 }
 
@@ -110,10 +124,13 @@ function allDayMeta(
   if (task.startDate === undefined || task.startDate === null) {
     return null
   }
+
   const lastDay = taskDueDate(task)
+
   if (lastDay === null) {
     return null
   }
+
   if (lastDay === task.startDate) {
     // On a screen with a day heading the heading already names this day; keep
     // the date only when it is not the group day (overdue) or when a range
@@ -122,6 +139,7 @@ function allDayMeta(
       ? null
       : rowDay(lastDay, today, locale)
   }
+
   return formatDueDateRange(task.startDate, lastDay, locale)
 }
 
@@ -136,6 +154,7 @@ function dueMeta(
       ? pointMeta(task, today, locale)
       : timedRangeMeta(task, today, locale)
   }
+
   return allDayMeta(task, today, locale, hideGroupDay)
 }
 
@@ -154,9 +173,11 @@ function editorDayLabel(date: string, today: string, locale: string, labels: Due
   if (date === today) {
     return labels.today
   }
+
   if (date === dayjs(today).add(TOMORROW_OFFSET, 'day').format(LOCAL_DATE_FORMAT)) {
     return labels.tomorrow
   }
+
   return formatDueDate(date, locale)
 }
 
@@ -171,14 +192,19 @@ function timedProperty(
   const startTime = timePart(startAt)
   const startDay = datePart(startAt)
   const day = editorDayLabel(startDay, today, locale, labels)
+
   if (task.endAt === undefined || task.endAt === null) {
     return `${day} ${startTime}`
   }
+
   const endTime = timePart(task.endAt)
+
   if (startDay === datePart(task.endAt)) {
     return `${day} ${startTime}${RANGE_DASH}${endTime}`
   }
+
   const endLabel = editorDayLabel(datePart(task.endAt), today, locale, labels)
+
   return `${day} ${startTime}${RANGE_DASH}${endLabel} ${endTime}`
 }
 
@@ -191,10 +217,13 @@ function allDayProperty(
   if (task.startDate === undefined || task.startDate === null) {
     return null
   }
+
   const lastDay = taskDueDate(task)
+
   if (lastDay === null || lastDay === task.startDate) {
     return editorDayLabel(task.startDate, today, locale, labels)
   }
+
   return formatDueDateRange(task.startDate, lastDay, locale)
 }
 
@@ -211,6 +240,7 @@ export function formatDueProperty(
   if (task.startAt !== undefined && task.startAt !== null) {
     return timedProperty(task, today, locale, labels)
   }
+
   return allDayProperty(task, today, locale, labels)
 }
 
@@ -230,8 +260,10 @@ export function formatListTaskDue(
 export function formatDueDateRange(startDate: string, endDate: string, locale: string): string {
   const start = dayjs(startDate).locale(locale)
   const end = dayjs(endDate).locale(locale)
+
   if (start.isSame(end, 'month') && start.isSame(end, 'year')) {
     return `${start.format(DAY)}${RANGE_DASH}${end.format(DAY_AND_MONTH)}`
   }
+
   return `${start.format(DAY_AND_MONTH)}${RANGE_DASH}${end.format(DAY_AND_MONTH)}`
 }

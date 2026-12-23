@@ -16,6 +16,7 @@ interface DefaultRowProps {
 
 function DefaultRow({ effectiveZone, hasOwnZone, onReset }: DefaultRowProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Group gap="sm" wrap="wrap">
       <Text size="xs" c="dimmed">
@@ -37,6 +38,7 @@ interface FooterProps {
 
 function Footer({ dirty, saveAllowed, onCancel, onSave }: FooterProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <SectionFooter>
       <Button
@@ -68,6 +70,7 @@ interface ZoneInputProps {
 
 function ZoneInput({ value, error, onChange, onLeft }: ZoneInputProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Autocomplete
       aria-label={t('profile.timeZone.label')}
@@ -92,7 +95,9 @@ function isUnknownZone(draft: string, left: boolean): boolean {
   if (SUPPORTED_TIME_ZONES.includes(draft)) {
     return false
   }
+
   const typed = draft.toLowerCase()
+
   return left || !SUPPORTED_TIME_ZONES.some((zone) => zone.toLowerCase().includes(typed))
 }
 

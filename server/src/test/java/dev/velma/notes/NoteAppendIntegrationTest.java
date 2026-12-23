@@ -97,6 +97,7 @@ class NoteAppendIntegrationTest extends NoteTestSupport {
                     return tag.id();
                 })
                 .toList();
+
         String body = noteBody(null, "Treść", tagIds);
 
         // when
@@ -244,6 +245,7 @@ class NoteAppendIntegrationTest extends NoteTestSupport {
         String body = appendBody(fragment, requestId);
         MockHttpServletRequestBuilder request = appendNote(owner, id, body);
         MvcResult result = perform(request);
+
         return statusOf(result);
     }
 
@@ -251,6 +253,7 @@ class NoteAppendIntegrationTest extends NoteTestSupport {
         return () -> {
             ready.countDown();
             start.await();
+
             return action.call();
         };
     }

@@ -16,6 +16,7 @@ final class PaymentMethodMapper {
             PaymentMethodEntity entity, long defaultServiceCount, @Nullable MethodSettlementUsage usage) {
         boolean retiredSingleUse = entity.isSingleUse() && entity.isRetired();
         Instant usedAt = usage == null || !retiredSingleUse ? null : usage.lastPaidAt();
+
         return new PaymentMethod(
                 entity.getId(),
                 entity.getType(),
@@ -44,6 +45,7 @@ final class PaymentMethodMapper {
         if (year == null || month == null) {
             return null;
         }
+
         return YearMonth.of(year, month);
     }
 
@@ -52,6 +54,7 @@ final class PaymentMethodMapper {
         if (mode == null) {
             return null;
         }
+
         return new ReminderOverride(mode, entity.getExpiryReminderDays());
     }
 }

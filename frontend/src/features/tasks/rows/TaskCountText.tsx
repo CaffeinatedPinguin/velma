@@ -9,5 +9,6 @@ interface TaskCountTextProps {
 /** The count in the form of the interface language; both bundles share the keys. */
 export function TaskCountText({ count }: TaskCountTextProps): ReactElement {
   const { t } = useTranslation()
+
   return <>{t(`tasks.count.${taskCountForm(count)}`, { count })}</>
 }

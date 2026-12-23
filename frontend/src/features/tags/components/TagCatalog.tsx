@@ -25,6 +25,7 @@ function LoadingState(): ReactElement {
 
 function ErrorState({ onRetry }: { readonly onRetry: () => void }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Alert color="red" title={t('tags.loadError')}>
       <Button variant="default" onClick={onRetry} style={{ minHeight: TOUCH_TARGET_REM }}>
@@ -36,6 +37,7 @@ function ErrorState({ onRetry }: { readonly onRetry: () => void }): ReactElement
 
 function EmptyState(): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Text c="dimmed" p="md">
       {t('tags.empty')}
@@ -65,9 +67,11 @@ export function TagCatalog({
       </div>
     )
   }
+
   if (status === TagsStatus.ERROR) {
     return <ErrorState onRetry={onRetry} />
   }
+
   return (
     <div className={styles.catalog}>
       {tags.length === 0 ? (

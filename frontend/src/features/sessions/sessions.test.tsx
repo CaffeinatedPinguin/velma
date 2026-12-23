@@ -43,6 +43,7 @@ function sessionsRequests(requests: readonly ApiRequest[]): number {
   const listRequests = requests.filter(
     (request) => request.method === 'GET' && request.url === SESSIONS_PATH,
   )
+
   return listRequests.length
 }
 
@@ -54,29 +55,37 @@ function respondWith(replies: Readonly<Record<string, ApiReply>> = {}): ApiRespo
   return (request) => {
     const key = apiKey(request.method, request.url)
     const reply = replies[key]
+
     if (reply !== undefined) {
       return reply
     }
+
     if (key === apiKey('GET', ME_PATH)) {
       return { status: 200, data: PERSON }
     }
+
     if (key === apiKey('GET', SESSIONS_PATH)) {
       return { status: 200, data: [CURRENT_SESSION, OTHER_SESSION] }
     }
+
     if (key === apiKey('GET', LANGUAGE_PATH)) {
       return { status: 200, data: { effectiveLanguage: 'PL', language: null } }
     }
+
     if (key === apiKey('GET', TIME_ZONE_PATH)) {
       return { status: 200, data: { effectiveZone: 'Europe/Warsaw', zone: null } }
     }
+
     return { status: 204 }
   }
 }
 
 async function renderSessions(): Promise<ApiRequest[]> {
   const requests = mockApi(respondWith())
+
   renderApp('/settings')
   expect(await screen.findByText('Firefox · Windows')).toBeTruthy()
+
   return requests
 }
 

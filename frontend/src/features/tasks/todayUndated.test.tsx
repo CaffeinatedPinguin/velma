@@ -20,9 +20,11 @@ describe('a task without a date', () => {
     await findTodayHeading()
 
     const row = (await screen.findByRole('button', { name: UNDATED.title })).closest('li')
+
     if (row === null) {
       throw new Error('The task title is outside a row')
     }
+
     expect(
       within(row).getByRole('img', { name: 'Brak terminu, więc zadanie jest na liście Dziś' }),
     ).toBeTruthy()

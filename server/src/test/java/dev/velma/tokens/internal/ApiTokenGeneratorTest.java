@@ -53,6 +53,7 @@ class ApiTokenGeneratorTest {
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
         byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
         byte[] hash = digest.digest(bytes);
+
         return HexFormat.of().formatHex(hash);
     }
 }

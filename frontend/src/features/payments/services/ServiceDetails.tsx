@@ -40,6 +40,7 @@ interface HeaderProps {
 
 function Actions({ service, today, nav, onAddPayment }: HeaderProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       <Button
@@ -58,6 +59,7 @@ function Actions({ service, today, nav, onAddPayment }: HeaderProps): ReactEleme
 function PhoneHeader(props: HeaderProps): ReactElement {
   const { t } = useTranslation()
   const { service, nav } = props
+
   return (
     <div className={inspectorStyles.phoneHeader}>
       <TooltipActionIcon
@@ -82,6 +84,7 @@ function PhoneHeader(props: HeaderProps): ReactElement {
 function DesktopHeader(props: HeaderProps): ReactElement {
   const { t } = useTranslation()
   const { service, nav } = props
+
   return (
     <div className={inspectorStyles.header}>
       <span className={inspectorStyles.headerIcon}>
@@ -114,6 +117,7 @@ function DetailsHeader(props: HeaderProps): ReactElement {
     type: t(`payments.services.type.${service.type}`),
     state: t(`payments.services.state.${service.state}`),
   })
+
   return (
     <>
       {isPhone ? <PhoneHeader {...props} /> : <DesktopHeader {...props} />}
@@ -125,11 +129,13 @@ function DetailsHeader(props: HeaderProps): ReactElement {
 /** The details of one service in the inspector (the whole screen on a phone), in tabs. */
 export function ServiceDetails({ service, timeZone, nav }: DetailsProps): ReactElement {
   const [adding, setAdding] = useState(false)
+
   if (adding) {
     const back = (): void => {
       setAdding(false)
       nav.setDirty(false)
     }
+
     return (
       <PaymentForm
         serviceId={service.id}
@@ -140,6 +146,7 @@ export function ServiceDetails({ service, timeZone, nav }: DetailsProps): ReactE
       />
     )
   }
+
   return (
     <DetailsView
       service={service}
@@ -161,6 +168,7 @@ function DetailsTabs({
 }): ReactElement {
   const { t } = useTranslation()
   const [tab, setTab] = useState<string>(ServiceTab.DATA)
+
   return (
     <div className={inspectorStyles.scroll}>
       <InspectorTabs
@@ -197,6 +205,7 @@ function DetailsView({
 }: DetailsProps & { readonly onAddPayment: () => void }): ReactElement {
   const today = useBusinessDate(timeZone)
   const section = useOpenFocus()
+
   return (
     <section
       ref={section}

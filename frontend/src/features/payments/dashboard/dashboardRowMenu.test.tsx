@@ -25,6 +25,7 @@ afterEach(() => {
 describe('the row menu', () => {
   it('skips a payment without opening the inspector or loading it', async () => {
     const { requests, router } = await openPayments('/payments', { month: FULL }, 'Czynsz')
+
     fireEvent.click(screen.getByRole('button', { name: 'Akcje: Czynsz' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Pomiń' }))
     await waitFor(() => {
@@ -46,6 +47,7 @@ describe('the row menu', () => {
       { month: month({ rows: [PAID, ONE_OFF] }) },
       'Spotify',
     )
+
     fireEvent.click(screen.getByRole('button', { name: 'Akcje: Spotify' }))
     expect(screen.queryByRole('menuitem', { name: 'Pomiń' })).toBeNull()
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Wznów' }))
@@ -59,9 +61,11 @@ describe('the row menu', () => {
 describe('the reminder in the row menu', () => {
   it('is set for the payment of the row', async () => {
     const { requests } = await openPayments('/payments', { month: FULL }, 'Czynsz')
+
     fireEvent.click(screen.getByRole('button', { name: 'Akcje: Czynsz' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Przypomnij później' }))
     const dialog = await screen.findByRole('dialog')
+
     fireEvent.click(within(dialog).getByRole('button', { name: 'Ustaw przypomnienie' }))
     await waitFor(() => {
       expect(
@@ -79,6 +83,7 @@ describe('the reminder in the row menu', () => {
       { month: month({ rows: [reminded] }) },
       'Czynsz',
     )
+
     fireEvent.click(screen.getByRole('button', { name: 'Akcje: Czynsz' }))
     expect(await screen.findByRole('menuitem', { name: 'Zmień przypomnienie' })).toBeTruthy()
     fireEvent.click(screen.getByRole('menuitem', { name: 'Anuluj przypomnienie' }))

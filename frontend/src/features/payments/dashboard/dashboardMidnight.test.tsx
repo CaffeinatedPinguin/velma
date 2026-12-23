@@ -43,6 +43,7 @@ describe('the month view over midnight', () => {
   it('moves to the new month and asks again when the day changes', async () => {
     const answer = month({ rows: [row()] })
     const { requests, queryClient } = await openPayments('/payments', { month: answer }, 'Czynsz')
+
     expect(screen.getByText('Grudzień 2026')).toBeTruthy()
     expect(callsTo(requests, DASHBOARD_PATH)).toHaveLength(1)
     await passMidnight(queryClient)
@@ -60,6 +61,7 @@ describe('the month view over midnight', () => {
       { month: month({ rows: [row()] }) },
       'Czynsz',
     )
+
     await passMidnight(queryClient)
     expect(screen.getByText('Czerwiec 2026')).toBeTruthy()
   })

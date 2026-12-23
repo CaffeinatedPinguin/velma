@@ -17,6 +17,7 @@ const STEP = 1
 
 function ReminderChips({ model }: { readonly model: DueDraftModel }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Group gap="xs" className={styles.reminderChips}>
       {model.reminders.map((minutes) => (
@@ -47,6 +48,7 @@ function reminderDisabled(model: DueDraftModel, minutes: number): boolean {
 
 function ReminderPresets({ model }: { readonly model: DueDraftModel }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Group gap="xs" className={styles.reminderPresets}>
       {REMINDER_PRESETS.map((preset) => (
@@ -70,6 +72,7 @@ function ReminderPresets({ model }: { readonly model: DueDraftModel }): ReactEle
 function CustomReminder({ model }: { readonly model: DueDraftModel }): ReactElement {
   const { t } = useTranslation()
   const [minutes, setMinutes] = useState<number | string>('')
+
   return (
     <Group align="flex-end" gap="sm" className={styles.customReminder}>
       <NumberInput
@@ -85,6 +88,7 @@ function CustomReminder({ model }: { readonly model: DueDraftModel }): ReactElem
         disabled={model.reminders.length >= REMINDER_MAX_COUNT}
         onClick={() => {
           const value = typeof minutes === 'number' ? minutes : Number(minutes)
+
           if (model.addReminder(value)) {
             setMinutes('')
           }
@@ -121,6 +125,7 @@ function ReminderErrors({ model }: { readonly model: DueDraftModel }): ReactElem
 function ReminderControls({ model }: { readonly model: DueDraftModel }): ReactElement {
   const { t } = useTranslation()
   const [adding, setAdding] = useState(false)
+
   return (
     <>
       <ReminderPresets model={model} />
@@ -148,6 +153,7 @@ function ReminderControls({ model }: { readonly model: DueDraftModel }): ReactEl
 export function RemindersSection({ model }: { readonly model: DueDraftModel }): ReactElement {
   const { t } = useTranslation()
   const unavailable = model.reminderRule !== null
+
   return (
     <div className={styles.section}>
       <div className={styles.row}>

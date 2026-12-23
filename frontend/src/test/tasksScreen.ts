@@ -29,7 +29,9 @@ export function renderTaskScreen(
   responder: ApiResponder = tasksResponder(),
 ): ApiRequest[] {
   const requests = mockApi(responder)
+
   renderTaskRoute(path)
+
   return requests
 }
 

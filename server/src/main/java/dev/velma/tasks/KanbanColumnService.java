@@ -35,6 +35,7 @@ public class KanbanColumnService {
     public KanbanColumn create(PersonId person, UUID listId, KanbanColumnDraft draft) {
         KanbanColumn created = store.create(person, listId, requireValid(draft));
         log.info("Created kanban column {} in list {} of person {}.", created.id(), listId, person.value());
+
         return created;
     }
 
@@ -42,6 +43,7 @@ public class KanbanColumnService {
     public KanbanColumn rename(PersonId person, UUID listId, UUID columnId, KanbanColumnDraft draft) {
         KanbanColumn renamed = store.rename(person, listId, columnId, requireValid(draft))
                 .orElseThrow(() -> missing(listId, columnId, person));
+
         log.info("Renamed kanban column {} in list {} of person {}.", columnId, listId, person.value());
         return renamed;
     }
@@ -51,6 +53,7 @@ public class KanbanColumnService {
         if (!store.delete(person, listId, columnId)) {
             throw missing(listId, columnId, person);
         }
+
         log.info("Deleted kanban column {} in list {} of person {}.", columnId, listId, person.value());
     }
 
@@ -63,6 +66,7 @@ public class KanbanColumnService {
             log.debug("Rejected a kanban column move: column {} has target position {}.", columnId, targetPosition);
             throw ApiException.atField(TaskError.KANBAN_COLUMN_POSITION_INVALID, POSITION_POINTER);
         }
+
         List<KanbanColumn> ordered = store.move(person, listId, columnId, targetPosition);
         log.info(
                 "Moved kanban column {} to position {} in list {} of person {}.",
@@ -71,6 +75,7 @@ public class KanbanColumnService {
                         + CatalogPositions.FIRST_POSITION,
                 listId,
                 person.value());
+
         return ordered;
     }
 
@@ -80,6 +85,7 @@ public class KanbanColumnService {
                 columnId,
                 listId,
                 person.value());
+
         return TaskError.KANBAN_COLUMN_NOT_FOUND.exception();
     }
 
@@ -88,6 +94,7 @@ public class KanbanColumnService {
             log.debug("Rejected a kanban column name: it is blank or too long.");
             throw ApiException.atField(TaskError.KANBAN_COLUMN_NAME_INVALID, NAME_POINTER);
         }
+
         return draft;
     }
 }

@@ -20,6 +20,7 @@ public enum Language {
         if (header == null || header.isBlank()) {
             return null;
         }
+
         return firstSupported(rangesOf(header));
     }
 
@@ -30,6 +31,7 @@ public enum Language {
                 return Optional.of(language);
             }
         }
+
         return Optional.empty();
     }
 
@@ -40,6 +42,7 @@ public enum Language {
                 return language.get();
             }
         }
+
         return null;
     }
 

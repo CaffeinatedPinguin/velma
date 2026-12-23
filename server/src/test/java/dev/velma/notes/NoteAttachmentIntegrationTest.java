@@ -90,6 +90,7 @@ class NoteAttachmentIntegrationTest extends NoteTestSupport {
         assertStatus(uploaded, 201);
         assertThat(headerOf(uploaded, HttpHeaders.LOCATION))
                 .isEqualTo(NOTES_PATH + "/" + noteId + "/attachments/" + fileIdText);
+
         assertThat(text(uploadedJson, "name")).isEqualTo(fileName);
         assertThat(text(uploadedJson, "contentType")).isEqualTo(FileTypes.PDF);
         long uploadedSize = uploadedJson.path("sizeBytes").asLong();
@@ -112,12 +113,15 @@ class NoteAttachmentIntegrationTest extends NoteTestSupport {
         assertThat(download.body()).isEqualTo(PDF);
         String disposition =
                 download.headers().firstValue(HttpHeaders.CONTENT_DISPOSITION).orElseThrow();
+
         assertThat(disposition).startsWith("attachment").contains("filename*=UTF-8''");
         String contentTypeOptions =
                 download.headers().firstValue("X-Content-Type-Options").orElseThrow();
+
         assertThat(contentTypeOptions).isEqualTo("nosniff");
         String contentSecurityPolicy =
                 download.headers().firstValue("Content-Security-Policy").orElseThrow();
+
         assertThat(contentSecurityPolicy).isEqualTo("sandbox allow-downloads");
 
         // when
@@ -378,6 +382,7 @@ class NoteAttachmentIntegrationTest extends NoteTestSupport {
         try {
             upload = executor.submit(() ->
                     bean(NoteAttachmentService.class).upload(owner.id(), noteId, new FileUpload("scan.png", content)));
+
             assertThat(content.awaitReadStarted(WAIT_SECONDS)).isTrue();
             assertStatus(callPatch(owner, noteId, "{\"archived\":true}"), 200);
             content.release();
@@ -414,6 +419,7 @@ class NoteAttachmentIntegrationTest extends NoteTestSupport {
         try {
             upload = executor.submit(() ->
                     bean(NoteAttachmentService.class).upload(owner.id(), noteId, new FileUpload("scan.png", content)));
+
             assertThat(content.awaitReadStarted(WAIT_SECONDS)).isTrue();
             assertStatus(callDelete(owner, noteId), 204);
             content.release();
@@ -451,6 +457,7 @@ class NoteAttachmentIntegrationTest extends NoteTestSupport {
                             .param(noteId)
                             .param(fileId)
                             .update();
+
                     throw new IllegalStateException("rollback");
                 }))
                 .isInstanceOf(IllegalStateException.class)
@@ -471,6 +478,7 @@ class NoteAttachmentIntegrationTest extends NoteTestSupport {
     private StorageProbe storage() {
         StorageProbe storage = bean(StorageProbe.class);
         storage.reset();
+
         return storage;
     }
 
@@ -507,6 +515,7 @@ class NoteAttachmentIntegrationTest extends NoteTestSupport {
         String path = ATTACHMENTS_PATH.replace("{id}", noteId.toString());
         MockMultipartFile file =
                 new MockMultipartFile("file", fileName, MediaType.APPLICATION_OCTET_STREAM_VALUE, content);
+
         var request = multipart(path).file(file).with(login(owner)).with(csrf());
         return mockMvc().perform(request).andReturn();
     }
@@ -514,12 +523,14 @@ class NoteAttachmentIntegrationTest extends NoteTestSupport {
     private MvcResult callList(Person owner, UUID noteId) throws Exception {
         String path = ATTACHMENTS_PATH.replace("{id}", noteId.toString());
         MockHttpServletRequestBuilder request = get(path).with(login(owner));
+
         return perform(request);
     }
 
     private MvcResult callDelete(Person owner, UUID noteId, UUID fileId) throws Exception {
         String path = ATTACHMENT_PATH.replace("{id}", noteId.toString()).replace("{fileId}", fileId.toString());
         MockHttpServletRequestBuilder request = delete(path).with(login(owner)).with(csrf());
+
         return perform(request);
     }
 
@@ -527,6 +538,7 @@ class NoteAttachmentIntegrationTest extends NoteTestSupport {
         assertStatus(uploaded, 201);
         JsonNode body = bodyJson(uploaded);
         String fileIdText = text(body, "fileId");
+
         return UUID.fromString(fileIdText);
     }
 
@@ -541,6 +553,7 @@ class NoteAttachmentIntegrationTest extends NoteTestSupport {
         UUID parsedFileId = UUID.fromString(itemFileId);
         String itemName = text(item, "name");
         long itemSize = item.path("sizeBytes").asLong();
+
         return new ShadowAttachment(noteId, parsedFileId, itemName, itemSize);
     }
 
@@ -554,11 +567,13 @@ class NoteAttachmentIntegrationTest extends NoteTestSupport {
         String body = listId == null
                 ? "{\"listId\":null}"
                 : new Json().put("listId", listId).text();
+
         MockHttpServletRequestBuilder request = put(path)
                 .with(login(owner))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body);
+
         return perform(request);
     }
 
@@ -569,8 +584,10 @@ class NoteAttachmentIntegrationTest extends NoteTestSupport {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body);
+
         MvcResult result = perform(request);
         assertStatus(result, 201);
+
         return bodyJson(result);
     }
 

@@ -33,10 +33,12 @@ public class NotificationSettingsService {
             log.debug("Rejected the Pushover keys of person {}: the server has no encryption.", person.value());
             throw NotificationError.NOTIFICATION_ENCRYPTION_UNAVAILABLE.exception();
         }
+
         String encryptedToken = encryption.encrypt(applicationToken);
         String encryptedKey = encryption.encrypt(userKey);
         settings.save(person, encryptedToken, encryptedKey);
         log.info("Saved the Pushover keys of person {}.", person.value());
+
         return status(person);
     }
 
@@ -51,16 +53,19 @@ public class NotificationSettingsService {
             log.debug("Rejected the Pushover test of person {}: the server has no encryption.", person.value());
             throw NotificationError.NOTIFICATION_ENCRYPTION_UNAVAILABLE.exception();
         }
+
         if (!settings.exists(person)) {
             log.debug("Rejected the Pushover test of person {}: no keys are stored.", person.value());
             throw NotificationError.PUSHOVER_NOT_CONFIGURED.exception();
         }
+
         NotificationMessage message = new NotificationMessage(person, TEST_MESSAGE_KEY, Map.of(), TEST_RELATIVE_URL);
         SendResult result = channel.send(message);
         if (!result.accepted()) {
             log.warn("The Pushover test message of person {} failed: {}.", person.value(), result.failureReason());
             throw NotificationError.PUSHOVER_TEST_FAILED.exception();
         }
+
         log.info("Sent the Pushover test message of person {}.", person.value());
     }
 }

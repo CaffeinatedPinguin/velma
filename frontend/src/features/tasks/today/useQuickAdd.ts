@@ -30,10 +30,13 @@ export function useQuickAdd(
     if (create.isPending) {
       return
     }
+
     const value = title.trim()
+
     if (value === '') {
       return
     }
+
     send({ ...extra, title: value })
   }
 

@@ -42,6 +42,7 @@ public class NotificationDeliveryStore {
         if (deliveries.existsByPersonIdAndDeduplicationKey(personId, deduplicationKey)) {
             return;
         }
+
         deliveries.saveAndFlush(new NotificationDeliveryEntity(UUID.randomUUID(), message, fireAt, deduplicationKey));
     }
 
@@ -60,6 +61,7 @@ public class NotificationDeliveryStore {
         if (claimed.isEmpty()) {
             return List.of();
         }
+
         Map<UUID, Map<String, String>> parameters = parametersById(claimed);
         List<ClaimedDelivery> snapshots = new ArrayList<>(claimed.size());
         for (NotificationDeliveryEntity delivery : claimed) {
@@ -77,6 +79,7 @@ public class NotificationDeliveryStore {
                 log.warn("Notification delivery {} cannot be rebuilt and is marked FAILED.", deliveryId, invalid);
             }
         }
+
         return snapshots;
     }
 
@@ -88,6 +91,7 @@ public class NotificationDeliveryStore {
                     .computeIfAbsent(parameter.deliveryId(), ignored -> new HashMap<>())
                     .put(parameter.name(), parameter.value());
         }
+
         return parameters;
     }
 
@@ -119,6 +123,7 @@ public class NotificationDeliveryStore {
         DeliveryStatus nextStatus = exhausted ? DeliveryStatus.FAILED : DeliveryStatus.PENDING;
         int updated =
                 deliveries.recordFailureIfClaimed(delivery.id(), delivery.claimToken(), nextStatus, nextAttemptAt);
+
         return updated > 0 && exhausted;
     }
 

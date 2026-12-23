@@ -217,6 +217,7 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
                     SELECT person_id FROM person_identity WHERE issuer = ? AND subject = ?
                 )
                 """).param(issuer()).param(SUBJECT).update();
+
         String ordinary = completeLoginCookie(client, login);
         java.util.UUID grant = java.util.UUID.randomUUID();
 
@@ -227,6 +228,7 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
                 SELECT ?, person_id, 'ADMIN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
                 FROM person_identity WHERE issuer = ? AND subject = ?
                 """).param(grant).param(issuer()).param(SUBJECT).update();
+
         try {
             HttpResponse<String> allowedExistingSession = send(client, users, ordinary);
 
@@ -355,6 +357,7 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
         HttpResponse<String> authorization = send(client, authorizationUrl, null);
         String authorizationCookie = sessionSetCookie(authorization);
         HttpResponse<String> provider = send(client, location(authorization), null);
+
         return send(client, location(provider), cookiePair(authorizationCookie));
     }
 
@@ -365,6 +368,7 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
         HttpResponse<String> provider = send(client, location(authorization), null);
         HttpResponse<String> callback = send(client, location(provider), cookiePair(authorizationCookie));
         String callbackCookie = sessionSetCookieOrFallback(callback, authorizationCookie);
+
         return cookiePair(callbackCookie);
     }
 
@@ -390,6 +394,7 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
         if (cookie != null) {
             builder.header(HttpHeaders.COOKIE, cookie);
         }
+
         headers.forEach(builder::header);
         return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
     }
@@ -407,6 +412,7 @@ class OidcProviderIntegrationTest extends SecurityIntegrationTest {
                 return URLDecoder.decode(encoded, StandardCharsets.UTF_8);
             }
         }
+
         throw new AssertionError("No redirect_uri in " + authorizationLocation);
     }
 

@@ -43,6 +43,7 @@ public class NoteListStore {
         persons.lock(owner);
         int position = (int) lists.countByPersonId(owner.value()) + FIRST_POSITION;
         NoteListEntity saved = lists.saveAndFlush(new NoteListEntity(owner, draft, position));
+
         return NoteListMapper.toNoteList(saved);
     }
 
@@ -52,6 +53,7 @@ public class NoteListStore {
         return lists.findByIdAndPersonId(id, owner.value()).map(entity -> {
             entity.rename(draft);
             lists.flush();
+
             return NoteListMapper.toNoteList(entity);
         });
     }
@@ -63,15 +65,18 @@ public class NoteListStore {
         if (found.isEmpty()) {
             return false;
         }
+
         if (notes.countByPersonIdAndListId(owner.value(), id) > 0) {
             log.debug("Rejected a note-list delete: list {} of person {} still has notes.", id, owner.value());
             throw NoteError.NOTE_LIST_NOT_EMPTY.exception();
         }
+
         lists.delete(found.orElseThrow());
         lists.flush();
         List<NoteListEntity> remaining = lists.findAllByPersonIdOrderByPositionAsc(owner.value());
         renumber(remaining);
         lists.flush();
+
         return true;
     }
 
@@ -84,11 +89,13 @@ public class NoteListStore {
         if (current < 0) {
             throw NoteError.NOTE_LIST_NOT_FOUND.exception();
         }
+
         NoteListEntity moving = ordered.remove(current);
         int target = insertIndex(targetPosition, ordered.size());
         ordered.add(target, moving);
         renumber(ordered);
         lists.flush();
+
         return ordered.stream().map(NoteListMapper::toNoteList).toList();
     }
 
@@ -109,6 +116,7 @@ public class NoteListStore {
                 return index;
             }
         }
+
         return -1;
     }
 
@@ -116,6 +124,7 @@ public class NoteListStore {
         if (targetPosition <= FIRST_POSITION) {
             return 0;
         }
+
         return Math.min(targetPosition - FIRST_POSITION, catalogSize);
     }
 
@@ -130,6 +139,7 @@ public class NoteListStore {
     private static Pageable pageableOf(PageQuery query) {
         Pageable pageable = query.toPageable(SORTABLE_FIELDS);
         Sort sort = pageable.getSort().isSorted() ? pageable.getSort() : DEFAULT_SORT;
+
         return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort);
     }
 }

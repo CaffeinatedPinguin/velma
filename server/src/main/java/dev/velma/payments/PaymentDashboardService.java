@@ -50,6 +50,7 @@ public class PaymentDashboardService {
     public Dashboard dashboard(PersonId person, @Nullable YearMonth month, PaymentFilter filter) {
         LocalDate today = prepare(person);
         YearMonth selected = month == null ? YearMonth.from(today) : requireInRange(month);
+
         return dashboardViews.of(person, selected, today, filter);
     }
 
@@ -59,6 +60,7 @@ public class PaymentDashboardService {
         YearMonth start = first == null
                 ? YearMonth.from(today).minusMonths(StatisticsViews.WINDOW_MONTHS - 1L)
                 : requireInRange(first);
+
         return statisticsViews.of(person, start, today, filter);
     }
 
@@ -69,11 +71,13 @@ public class PaymentDashboardService {
             if (!result.more() || result.settled() == 0) {
                 break;
             }
+
             log.debug(
                     "The dashboard of person {} settled {} due payments and continues.",
                     person.value(),
                     result.settled());
         }
+
         return clock.instant().atZone(profiles.effectiveZone(person)).toLocalDate();
     }
 
@@ -83,6 +87,7 @@ public class PaymentDashboardService {
             log.debug("Rejected the month {}: the year is out of range.", month.getYear());
             throw ApiException.atField(PaymentError.PAYMENT_DATE_OUT_OF_RANGE, MONTH_POINTER);
         }
+
         return month;
     }
 }

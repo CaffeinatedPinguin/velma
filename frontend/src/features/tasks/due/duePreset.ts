@@ -33,6 +33,7 @@ function addDays(date: string, days: number): string {
 // next Saturday and Sunday, never the weekend that ends today.
 function weekendRange(today: string): DuePresetRange {
   const startDate = addDays(today, SATURDAY - dayjs(today).day())
+
   return { startDate, endDate: addDays(startDate, ONE_DAY) }
 }
 
@@ -40,6 +41,7 @@ function nextWeekRange(today: string): DuePresetRange {
   const day = dayjs(today).day()
   const offset = day === MONDAY ? DAYS_IN_WEEK : (DAYS_IN_WEEK + MONDAY - day) % DAYS_IN_WEEK
   const startDate = addDays(today, offset)
+
   return { startDate, endDate: addDays(startDate, DAYS_IN_WEEK - ONE_DAY) }
 }
 
@@ -70,9 +72,11 @@ function draftMatchesPreset(draft: DueDraft, range: DuePresetRange): boolean {
   if (draft.startDate !== range.startDate) {
     return false
   }
+
   if (range.endDate === null) {
     return draft.endDate === null || draft.endDate === range.startDate
   }
+
   return draft.endDate === range.endDate
 }
 

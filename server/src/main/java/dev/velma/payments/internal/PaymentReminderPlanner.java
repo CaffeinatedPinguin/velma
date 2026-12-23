@@ -47,6 +47,7 @@ public class PaymentReminderPlanner {
         int planned = planAll(serviceIds, context, servicePlanner::plan)
                 + planAll(oneOffIds, context, oneOffPlanner::plan)
                 + planAll(cardIds, context, cardPlanner::plan);
+
         log.debug(
                 "Planned reminders of person {}: {} services, {} one-off payments, {} cards, {} deliveries handed over.",
                 owner,
@@ -54,6 +55,7 @@ public class PaymentReminderPlanner {
                 oneOffIds.size(),
                 cardIds.size(),
                 planned);
+
         return planned;
     }
 
@@ -71,6 +73,7 @@ public class PaymentReminderPlanner {
                 log.warn("Could not plan the payment reminders of object {}.", id, failure);
             }
         }
+
         return planned;
     }
 }

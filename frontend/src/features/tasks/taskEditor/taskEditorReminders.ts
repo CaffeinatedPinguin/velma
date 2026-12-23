@@ -7,6 +7,7 @@ export const REMINDER_MAX_COUNT = 10
 
 const REMINDER_FIVE_MINUTES = 5
 const REMINDER_FIFTEEN_MINUTES = 15
+
 export const REMINDER_MINUTES_PER_HOUR = 60
 export const REMINDER_MINUTES_PER_DAY = 1_440
 
@@ -37,9 +38,11 @@ export function reminderText(minutes: number, t: TFunction): string {
   if (minutes % REMINDER_MINUTES_PER_DAY === 0) {
     return t('tasks.editor.reminderValue.days', { count: minutes / REMINDER_MINUTES_PER_DAY })
   }
+
   if (minutes % REMINDER_MINUTES_PER_HOUR === 0) {
     return t('tasks.editor.reminderValue.hours', { count: minutes / REMINDER_MINUTES_PER_HOUR })
   }
+
   return t('tasks.editor.reminderValue.minutes', { count: minutes })
 }
 

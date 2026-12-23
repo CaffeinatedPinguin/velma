@@ -60,21 +60,25 @@ public class PaymentMethodStore {
         if (found.isEmpty()) {
             return Optional.empty();
         }
+
         PaymentMethodEntity entity = found.get();
         long defaults = services.countByDefaultMethodIdAndPersonId(id, owner.value());
         if (draft.singleUse() && !entity.isSingleUse() && defaults > 0) {
             log.debug("Rejected an update of payment method {}: it is the default of {} services.", id, defaults);
             throw ApiException.atField(PaymentError.PAYMENT_METHOD_SINGLE_USE_DEFAULT, "/singleUse");
         }
+
         MethodSettlementUsage usage = usageOf(owner, id);
         if (usage != null) {
             requireSameIdentity(entity, draft);
         }
+
         String before = reminderSignature(entity);
         entity.apply(draft);
         if (!before.equals(reminderSignature(entity))) {
             cancellations.card(owner, id);
         }
+
         methods.flush();
         return Optional.of(PaymentMethodMapper.toPaymentMethod(entity, defaults, usage));
     }
@@ -90,10 +94,12 @@ public class PaymentMethodStore {
         if (found.isEmpty()) {
             return false;
         }
+
         PaymentMethodEntity entity = found.get();
         cancellations.card(owner, id);
         boolean referenced = services.existsByDefaultMethodIdAndPersonId(id, owner.value())
                 || occurrences.existsByMethod(id, owner.value());
+
         if (referenced) {
             entity.retire();
             methods.flush();
@@ -102,6 +108,7 @@ public class PaymentMethodStore {
             methods.delete(entity);
             log.debug("Deleted payment method {}: nothing references it.", id);
         }
+
         return true;
     }
 
@@ -113,6 +120,7 @@ public class PaymentMethodStore {
     private PaymentMethod viewOf(PersonId owner, PaymentMethodEntity entity) {
         UUID id = entity.getId();
         long defaults = services.countByDefaultMethodIdAndPersonId(id, owner.value());
+
         return PaymentMethodMapper.toPaymentMethod(entity, defaults, usageOf(owner, id));
     }
 
@@ -120,6 +128,7 @@ public class PaymentMethodStore {
             PaymentMethodEntity entity, Map<UUID, Long> defaults, Map<UUID, MethodSettlementUsage> usage) {
         UUID id = entity.getId();
         long count = defaults.getOrDefault(id, 0L);
+
         return PaymentMethodMapper.toPaymentMethod(entity, count, usage.get(id));
     }
 
@@ -130,6 +139,7 @@ public class PaymentMethodStore {
         Page<PaymentMethodEntity> page = methods.findAllByPersonIdAndRetired(owner.value(), retired, pageable);
         Map<UUID, Long> defaults = defaultCounts(owner, page.getContent());
         Map<UUID, MethodSettlementUsage> usage = usageCounts(owner, page.getContent());
+
         return page.map(entity -> listed(entity, defaults, usage));
     }
 
@@ -150,11 +160,13 @@ public class PaymentMethodStore {
         if (entities.isEmpty()) {
             return Map.of();
         }
+
         List<UUID> ids = entities.stream().map(PaymentMethodEntity::getId).toList();
         Map<UUID, MethodSettlementUsage> usage = new HashMap<>();
         for (MethodSettlementUsage row : occurrences.settlementUsage(owner.value(), ids)) {
             usage.put(row.methodId(), row);
         }
+
         return usage;
     }
 
@@ -164,12 +176,15 @@ public class PaymentMethodStore {
         if (draft.type() != entity.getType()) {
             throw ApiException.atField(PaymentError.PAYMENT_METHOD_IN_USE, "/type");
         }
+
         if (draft.singleUse() != entity.isSingleUse()) {
             throw ApiException.atField(PaymentError.PAYMENT_METHOD_IN_USE, "/singleUse");
         }
+
         if (!Objects.equals(draft.lastFour(), entity.getLastFour())) {
             throw ApiException.atField(PaymentError.PAYMENT_METHOD_IN_USE, "/lastFour");
         }
+
         Integer year = expiry == null ? null : expiry.getYear();
         Integer month = expiry == null ? null : expiry.getMonthValue();
         if (!Objects.equals(year, entity.getExpiryYear()) || !Objects.equals(month, entity.getExpiryMonth())) {
@@ -181,11 +196,13 @@ public class PaymentMethodStore {
         if (entities.isEmpty()) {
             return Map.of();
         }
+
         List<UUID> ids = entities.stream().map(PaymentMethodEntity::getId).toList();
         Map<UUID, Long> counts = new HashMap<>();
         for (MethodDefaultCount row : services.defaultCounts(owner.value(), ids)) {
             counts.put(row.methodId(), row.count());
         }
+
         return counts;
     }
 }

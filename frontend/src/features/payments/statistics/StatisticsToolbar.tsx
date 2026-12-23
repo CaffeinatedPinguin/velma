@@ -27,6 +27,7 @@ function WindowNav({
 }: Pick<ToolbarProps, 'first' | 'isLatest' | 'onMove'>): ReactElement {
   const { t, i18n } = useTranslation()
   const wide = `${dashboardStyles.monthName ?? ''} ${dashboardStyles.wide ?? ''}`
+
   return (
     <div
       className={dashboardStyles.monthNav}

@@ -6,6 +6,7 @@ import { rootRoute } from './__root'
 
 function LoggedOutPage(): ReactElement {
   const router = useRouter()
+
   return (
     <LoggedOutView
       reason={LoggedOutReason.THIS_DEVICE}

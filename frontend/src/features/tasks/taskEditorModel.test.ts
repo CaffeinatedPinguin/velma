@@ -20,6 +20,7 @@ function valuesOf(overrides: Partial<TaskEditorValues> = {}): TaskEditorValues {
 
 function reminderRule(values: TaskEditorValues): string | undefined {
   const result = taskEditorSchema.safeParse(values)
+
   return result.success
     ? undefined
     : result.error.issues.find((issue) => issue.path[0] === 'reminders')?.message
@@ -51,13 +52,16 @@ describe('the reminder rule check', () => {
 describe('the editor schema reminders', () => {
   it('requires a schedule and forbids a range', () => {
     const noSchedule = valuesOf({ ...taskEditorValues(NO_SCHEDULE), reminders: [15] })
+
     expect(reminderRule(noSchedule)).toBe(TaskEditorRule.REMINDER_REQUIRES_SCHEDULE)
     const range = valuesOf({ ...taskEditorValues(RANGE), reminders: [15] })
+
     expect(reminderRule(range)).toBe(TaskEditorRule.REMINDER_NOT_ALLOWED_FOR_RANGE)
   })
 
   it('rejects duplicates, too many values and out-of-range values', () => {
     const tooMany = Array.from({ length: REMINDER_MAX_COUNT + 1 }, (_, index) => index + 1)
+
     expect(reminderRule(valuesOf({ reminders: [15, 15] }))).toBe(TaskEditorRule.INVALID_REMINDER)
     expect(reminderRule(valuesOf({ reminders: tooMany }))).toBe(TaskEditorRule.INVALID_REMINDER)
     expect(reminderRule(valuesOf({ reminders: [0] }))).toBe(TaskEditorRule.INVALID_REMINDER)
@@ -78,6 +82,7 @@ describe('the full update body', () => {
   it('keeps the column while the list stays and clears it after a list change', () => {
     expect(taskUpdateRequest(taskEditorValues(TASK), TASK).kanbanColumnId).toBe('column-1')
     const changed = taskUpdateRequest({ ...taskEditorValues(TASK), listId: LIST_HOME.id }, TASK)
+
     expect(changed.kanbanColumnId).toBeNull()
     expect(changed.reminders).toEqual([15])
     expect(changed.tagIds).toEqual(['tag-home'])
@@ -93,11 +98,13 @@ describe('the full update body', () => {
       endAt: null,
       reminders: [],
     }
+
     expect(taskUpdateRequest(cleared, TASK).zone).toBeNull()
   })
 
   it('compares the same trimmed text that it sends', () => {
     const values = taskEditorValues(TASK)
+
     expect(isTaskDraftChanged({ ...values, title: `  ${TASK.title}  ` }, TASK)).toBe(false)
     expect(isTaskDraftChanged({ ...values, title: `${TASK.title}!` }, TASK)).toBe(true)
   })
@@ -111,6 +118,7 @@ describe('preserving due-time precision in the editor', () => {
       endAt: '2026-12-08T10:45:17',
     }
     const values = taskEditorValues(timed)
+
     expect(taskUpdateRequest({ ...values, title: values.title + '!' }, timed)).toMatchObject({
       startAt: timed.startAt,
       endAt: timed.endAt,
@@ -132,6 +140,7 @@ describe('saving a valid sub-minute time range', () => {
       endAt: '2026-12-08T12:30:45',
     }
     const values = taskEditorValues(timed)
+
     expect(taskEditorSchema.safeParse({ ...values, title: values.title + '!' }).success).toBe(true)
     expect(taskUpdateRequest({ ...values, title: values.title + '!' }, timed)).toMatchObject({
       startAt: timed.startAt,

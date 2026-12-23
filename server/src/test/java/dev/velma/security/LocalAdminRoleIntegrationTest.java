@@ -48,6 +48,7 @@ class LocalAdminRoleIntegrationTest extends LocalAccountsIntegrationTest {
                 SELECT ?, person_id, 'ADMIN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
                 FROM local_account WHERE username = ?
                 """).param(grantId).param(LOCAL_USERNAME).update();
+
         HttpResponse<String> allowed = client.get(ApiPaths.ADMIN_USERS);
 
         // then

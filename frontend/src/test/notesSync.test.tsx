@@ -43,6 +43,7 @@ async function openDetail(title: string): Promise<void> {
 async function openEditor(): Promise<HTMLInputElement> {
   await openDetail('Plan na kwartał')
   await startEditing()
+
   return screen.findByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
 }
 
@@ -56,6 +57,7 @@ function pendingUpdate(api: NotesApi): PendingUpdate {
   const pending = new Promise<ApiReply>((resolve) => {
     finish = resolve
   })
+
   return {
     respond: (request) => (request.method === 'PUT' ? pending : api.respond(request)),
     resolve: (reply) => {
@@ -77,6 +79,7 @@ function clickTwice(button: HTMLElement): void {
 
 async function openAppendDialog(): Promise<HTMLElement> {
   fireEvent.click(screen.getByRole('button', { name: 'Doklej' }))
+
   return screen.findByRole('dialog', { name: 'Doklej do notatki' })
 }
 
@@ -90,10 +93,12 @@ function submitFragment(dialog: HTMLElement, text: string): void {
 describe('append keyboard shortcuts', () => {
   it('submits the fragment with Ctrl+Enter', async () => {
     const requests = mockApi(createNotesApi().respond)
+
     renderApp('/notes')
     await openDetail('Plan na kwartał')
     const dialog = await openAppendDialog()
     const field = within(dialog).getByRole('textbox', { name: 'Fragment' })
+
     fireEvent.change(field, { target: { value: 'skrótem' } })
     fireEvent.keyDown(field, { key: 'Enter', ctrlKey: true })
 
@@ -109,6 +114,7 @@ describe('append keyboard shortcuts', () => {
     await openDetail('Plan na kwartał')
     const dialog = await openAppendDialog()
     const field = within(dialog).getByRole('textbox', { name: 'Fragment' })
+
     fireEvent.keyDown(field, { key: 'Escape' })
 
     await waitFor(() => {
@@ -121,17 +127,21 @@ describe('a stale detail refresh after append', () => {
   it('keeps the appended note when the refresh returns an older copy', async () => {
     const api = createNotesApi()
     const stale = api.state.notes.find((item) => item.id === NOTE_1_ID)
+
     if (stale === undefined) {
       throw new Error('missing fixture')
     }
+
     const respond: ApiResponder = (request) =>
       request.method === 'GET' && request.url === DETAIL_URL
         ? { status: 200, data: stale }
         : api.respond(request)
     const requests = mockApi(respond)
+
     renderApp('/notes')
     await openDetail('Plan na kwartał')
     const dialog = await openAppendDialog()
+
     submitFragment(dialog, 'nowy fragment')
 
     await waitFor(() => {
@@ -157,15 +167,19 @@ describe('an older append response over a newer detail', () => {
     const respond: ApiResponder = (request) => {
       if (request.method === 'GET' && request.url === DETAIL_URL) {
         detailCalls += 1
+
         return { status: 200, data: detailCalls === 1 ? newer : NOTE_WORK }
       }
+
       return api.respond(request)
     }
     const requests = mockApi(respond)
+
     renderApp('/notes')
     await openDetail('Plan na kwartał')
     expect(screen.getByTestId('note-content').textContent).toBe('najnowsza treść')
     const dialog = await openAppendDialog()
+
     submitFragment(dialog, 'stary fragment')
 
     await waitFor(() => {
@@ -185,10 +199,13 @@ describe('saving a note that stays pending', () => {
     const api = createNotesApi()
     const put = pendingUpdate(api)
     const requests = mockApi(put.respond)
+
     renderApp('/notes')
     const title = await openEditor()
+
     fireEvent.change(title, { target: { value: 'Nowy tytuł' } })
     const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Zapisz zmiany' })
+
     clickTwice(save)
 
     await waitFor(() => {

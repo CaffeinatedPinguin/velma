@@ -17,12 +17,15 @@ interface TaskCompletedCardProps {
 
 function CompletedBody({ model, screen }: TaskCompletedCardProps): ReactElement {
   const { t } = useTranslation()
+
   if (model.completed.status === TaskListsStatus.ERROR) {
     return <TaskLoadError message={t('tasks.taskLoadError')} onRetry={model.completed.retry} />
   }
+
   if (model.completed.status === TaskListsStatus.LOADING) {
     return <TaskLoadingRows />
   }
+
   if (model.completed.rows.length === 0) {
     return (
       <Text size="sm" c="dimmed" p="md">
@@ -30,6 +33,7 @@ function CompletedBody({ model, screen }: TaskCompletedCardProps): ReactElement 
       </Text>
     )
   }
+
   return (
     <ul className={styles.groupRows}>
       {model.completed.rows.map((task, index) => (
@@ -52,6 +56,7 @@ function CompletedBody({ model, screen }: TaskCompletedCardProps): ReactElement 
  */
 export function TaskCompletedCard({ model, screen }: TaskCompletedCardProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <section className={styles.group} aria-label={t('tasks.list.completed')}>
       <CollapsibleHeader

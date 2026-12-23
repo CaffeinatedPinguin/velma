@@ -11,6 +11,7 @@ interface TagEditorFooterProps {
 
 export function TagEditorFooter({ model }: TagEditorFooterProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <DialogFooter className={styles.footer}>
       {model.canDelete ? (

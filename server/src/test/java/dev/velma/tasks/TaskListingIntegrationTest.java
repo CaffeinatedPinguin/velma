@@ -86,6 +86,7 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
         String listId = list.id().toString();
         MockHttpServletRequestBuilder both =
                 get(TASKS_PATH).param("listId", listId).param("inbox", "true").with(login(owner));
+
         MockHttpServletRequestBuilder unknownState =
                 get(TASKS_PATH).param("state", "OPENED").with(login(owner));
 
@@ -106,10 +107,13 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
         Person owner = person("task-deadline-" + UUID.randomUUID());
         MockHttpServletRequestBuilder beforeRange =
                 get(TASKS_PATH).param("dueFrom", "1999-12-31").with(login(owner));
+
         MockHttpServletRequestBuilder afterRange =
                 get(TASKS_PATH).param("dueTo", "3001-01-01").with(login(owner));
+
         MockHttpServletRequestBuilder absurdFrom =
                 get(TASKS_PATH).param("dueFrom", "+999999999-12-31").with(login(owner));
+
         MockHttpServletRequestBuilder absurdTo =
                 get(TASKS_PATH).param("dueTo", "+999999999-12-31").with(login(owner));
 
@@ -200,10 +204,12 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
         JsonNode single = createTask(owner, "Cały dzień", "startDate", "2025-07-01");
         JsonNode range =
                 createTask(owner, "Koniec zakresu", "startDate", "2025-06-30", "endDateExclusive", "2025-07-02");
+
         UUID singleId = idOf(single);
         UUID rangeId = idOf(range);
         MvcResult zonedSingle =
                 perform(putTask(owner, singleId, "Cały dzień", "startDate", "2025-07-01", "zone", KIRITIMATI));
+
         MvcResult zonedRange = perform(putTask(
                 owner,
                 rangeId,
@@ -223,6 +229,7 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
         // then
         String singleDueDay =
                 MAPPER.readTree(bodyOf(zonedSingle)).path("dueDay").asString();
+
         String rangeDueDay = MAPPER.readTree(bodyOf(zonedRange)).path("dueDay").asString();
         assertThat(statusOf(zonedSingle)).isEqualTo(200);
         assertThat(statusOf(zonedRange)).isEqualTo(200);
@@ -250,8 +257,10 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
                 "2025-06-30T17:00",
                 "zone",
                 NEW_YORK);
+
         MockHttpServletRequestBuilder afterRequest = putTask(
                 owner, idOf(afterMidnight), "Po północy w Warszawie", "startAt", "2025-06-30T21:00", "zone", NEW_YORK);
+
         MvcResult movedBefore = perform(beforeRequest);
         MvcResult movedAfter = perform(afterRequest);
         JsonNode firstDay = pageOf(owner, params("dueFrom", "2025-06-30", "dueTo", "2025-06-30"));
@@ -260,6 +269,7 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
         // then
         String beforeDueDay =
                 MAPPER.readTree(bodyOf(movedBefore)).path("dueDay").asString();
+
         String afterDueDay = MAPPER.readTree(bodyOf(movedAfter)).path("dueDay").asString();
         String firstListedDay = firstDay.path("items").get(0).path("dueDay").asString();
         String secondListedDay = secondDay.path("items").get(0).path("dueDay").asString();
@@ -299,10 +309,12 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
                 .param("dueFrom", "2025-01-01")
                 .param("dueTo", "2026-01-01")
                 .with(login(owner));
+
         MockHttpServletRequestBuilder overLimit = get(TASKS_PATH)
                 .param("dueFrom", "2025-01-01")
                 .param("dueTo", "2026-01-02")
                 .with(login(owner));
+
         MockHttpServletRequestBuilder reversed = get(TASKS_PATH)
                 .param("dueFrom", "2025-07-02")
                 .param("dueTo", "2025-07-01")
@@ -364,8 +376,10 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
         taskService().complete(other.id(), foreign.id());
         JsonNode theDay =
                 pageOf(owner, params("state", "COMPLETED", "completedFrom", "2025-10-26", "completedTo", "2025-10-26"));
+
         JsonNode theNextDay =
                 pageOf(owner, params("state", "COMPLETED", "completedFrom", "2025-10-27", "completedTo", "2025-10-27"));
+
         JsonNode fromOnly = pageOf(owner, params("state", "COMPLETED", "completedFrom", "2025-10-27"));
         JsonNode toOnly = pageOf(owner, params("state", "COMPLETED", "completedTo", "2025-10-26"));
 
@@ -385,10 +399,12 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
                 .param("completedFrom", "2025-01-01")
                 .param("completedTo", "2026-01-02")
                 .with(login(owner));
+
         MockHttpServletRequestBuilder reversed = get(TASKS_PATH)
                 .param("completedFrom", "2025-07-02")
                 .param("completedTo", "2025-07-01")
                 .with(login(owner));
+
         MockHttpServletRequestBuilder beforeRange =
                 get(TASKS_PATH).param("completedFrom", "1999-12-31").with(login(owner));
 
@@ -526,8 +542,10 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
         MockHttpServletRequestBuilder rescheduled = putTask(owner, id, "Termin", "startAt", "2025-07-02T09:00");
         MockHttpServletRequestBuilder rezoned =
                 putTask(owner, id, "Termin", "startAt", "2025-07-01T09:00", "zone", NEW_YORK);
+
         MockHttpServletRequestBuilder recurring =
                 putTask(owner, id, "Termin", "startAt", "2025-07-01T09:00", "zone", NEW_YORK, "recurrence", "DAILY");
+
         MockHttpServletRequestBuilder plain =
                 putTask(owner, id, "Termin", "startAt", "2025-07-01T09:00", "zone", NEW_YORK);
 
@@ -576,8 +594,10 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
                     null,
                     null,
                     null);
+
             taskService().create(owner.id(), draft);
         }
+
         QueryCountingDataSource counting = (QueryCountingDataSource) bean(DataSource.class);
 
         // when
@@ -623,6 +643,7 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
         params.forEach(request::param);
         MvcResult result = perform(request);
         assertThat(statusOf(result)).isEqualTo(200);
+
         return MAPPER.readTree(bodyOf(result));
     }
 
@@ -634,8 +655,10 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body);
+
         MvcResult result = perform(request);
         assertThat(statusOf(result)).isEqualTo(201);
+
         return MAPPER.readTree(bodyOf(result));
     }
 
@@ -643,6 +666,7 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
             throws Exception {
         Map<String, Object> fields = task(title, pairs);
         String body = MAPPER.writeValueAsString(fields);
+
         return put(TASKS_PATH + "/" + id)
                 .with(login(owner))
                 .with(csrf())
@@ -665,6 +689,7 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
         for (int index = 0; index < pairs.length; index += 2) {
             fields.put((String) pairs[index], pairs[index + 1]);
         }
+
         return fields;
     }
 
@@ -673,6 +698,7 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
         for (int index = 0; index < pairs.length; index += 2) {
             params.put(pairs[index], pairs[index + 1]);
         }
+
         return params;
     }
 
@@ -682,6 +708,7 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
             String title = item.path("title").asString();
             titles.add(title);
         }
+
         return titles;
     }
 
@@ -706,6 +733,7 @@ class TaskListingIntegrationTest extends SecurityIntegrationTest {
     private Task taskOf(Person owner, String title, TaskPriority priority, @Nullable LocalDateTime startAt) {
         TaskDraft draft =
                 new TaskDraft(title, null, priority, null, List.of(), null, null, startAt, null, null, null, null);
+
         return taskService().create(owner.id(), draft);
     }
 

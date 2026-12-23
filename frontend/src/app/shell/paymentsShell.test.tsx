@@ -15,6 +15,7 @@ beforeEach(async () => {
   // The payments screens ask for their month and statistics; the rest is the tasks server.
   const tasks = tasksResponder()
   const payments = dashboardServer({})
+
   mockApi((request) =>
     request.url === DASHBOARD_PATH || request.url === STATISTICS_PATH
       ? payments(request)
@@ -33,9 +34,11 @@ describe('desktop payments navigation', () => {
     renderApp('/payments/services')
 
     const nav = await screen.findByRole('navigation', { name: 'Płatności' })
+
     for (const name of ['Płatności', 'Usługi', 'Metody płatności', 'Statystyki']) {
       expect(within(nav).getByRole('link', { name })).toBeTruthy()
     }
+
     expect(within(nav).getByRole('link', { name: 'Usługi' }).getAttribute('data-active')).toBe(
       'true',
     )
@@ -55,6 +58,7 @@ describe('desktop payments navigation', () => {
   ])('marks the right entry on %s', async (path, name) => {
     renderApp(path)
     const nav = await screen.findByRole('navigation', { name: 'Płatności' })
+
     expect(within(nav).getByRole('link', { name }).getAttribute('data-active')).toBe('true')
   })
 })
@@ -64,8 +68,10 @@ describe('payments in the module switcher', () => {
     renderApp('/payments')
 
     const switcher = await screen.findByRole('button', { name: 'Płatności — zmień moduł' })
+
     fireEvent.click(switcher)
     const item = await screen.findByRole('menuitem', { name: 'Płatności' })
+
     expect(item.getAttribute('aria-current')).toBe('page')
     expect(screen.getByRole('menuitem', { name: 'Zadania' }).hasAttribute('aria-current')).toBe(
       false,
@@ -95,10 +101,12 @@ describe('phone payments navigation', () => {
 
     const footer = await screen.findByRole('contentinfo')
     const lists = within(footer).getByRole('button', { name: 'Listy' })
+
     expect(lists.hasAttribute('data-active')).toBe(true)
     fireEvent.click(lists)
 
     const sheet = await screen.findByRole('dialog', { name: 'Listy' })
+
     expect(
       within(sheet).getByRole('link', { name: 'Metody płatności' }).getAttribute('data-active'),
     ).toBe('true')
@@ -118,8 +126,10 @@ describe('phone payments modules', () => {
     renderApp('/payments')
 
     const footer = await screen.findByRole('contentinfo')
+
     fireEvent.click(within(footer).getByRole('button', { name: 'Więcej' }))
     const sheet = await screen.findByRole('dialog', { name: 'Więcej' })
+
     expect(within(sheet).getByRole('link', { name: 'Płatności' }).getAttribute('data-active')).toBe(
       'true',
     )
@@ -132,9 +142,11 @@ describe('phone payments modules', () => {
     viewport(PHONE_WIDTH)
     renderApp('/payments')
     const footer = await screen.findByRole('contentinfo')
+
     fireEvent.click(within(footer).getByRole('button', { name: 'Listy' }))
     const sheet = await screen.findByRole('dialog', { name: 'Listy' })
     const link = within(sheet).getByRole('link', { name: 'Usługi' })
+
     expect(link.style.minHeight).toBe('var(--app-size-hit-min)')
   })
 })

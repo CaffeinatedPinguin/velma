@@ -69,6 +69,7 @@ public final class QueryCountingDataSource extends DelegatingDataSource {
                             countTable(args);
                         }
                     }
+
                     try {
                         return method.invoke(connection, args);
                     } catch (InvocationTargetException exception) {

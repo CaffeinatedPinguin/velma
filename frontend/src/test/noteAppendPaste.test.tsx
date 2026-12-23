@@ -28,6 +28,7 @@ async function openPasteButton(): Promise<HTMLElement> {
   fireEvent.click(await screen.findByText('Plan na kwartał'))
   fireEvent.click(await screen.findByRole('button', { name: 'Doklej' }))
   const dialog = await screen.findByRole('dialog', { name: 'Doklej do notatki' })
+
   return within(dialog).getByRole('button', { name: 'Wklej ze schowka' })
 }
 
@@ -39,6 +40,7 @@ describe('appending from the clipboard', () => {
   it('appends what the clipboard holds', async () => {
     withClipboard(vi.fn().mockResolvedValue('ze schowka'))
     const requests = mockApi(createNotesApi().respond)
+
     fireEvent.click(await openPasteButton())
 
     await waitFor(() => {
@@ -50,6 +52,7 @@ describe('appending from the clipboard', () => {
   it('says why nothing happened when the access is refused', async () => {
     withClipboard(vi.fn().mockRejectedValue(new Error('denied')))
     const requests = mockApi(createNotesApi().respond)
+
     fireEvent.click(await openPasteButton())
 
     expect(await screen.findByText(i18n.t('notes.append.pasteBlocked'))).toBeTruthy()
@@ -59,6 +62,7 @@ describe('appending from the clipboard', () => {
   it('is disabled in a browser that cannot read the clipboard', async () => {
     const requests = mockApi(createNotesApi().respond)
     const button = await openPasteButton()
+
     expect(button.getAttribute('aria-disabled')).toBe('true')
     fireEvent.click(button)
     expect(appended(requests)).toBeUndefined()

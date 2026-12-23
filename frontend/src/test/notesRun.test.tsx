@@ -13,6 +13,7 @@ describe('note draft rules', () => {
   it('caps title and tag count', () => {
     const tags = Array.from({ length: 21 }, (_value, index) => `tag-${String(index)}`)
     const errors = validateNoteDraft({ title: 'x'.repeat(181), content: 'ok', tagIds: tags })
+
     expect(errors.title).toBe('title_too_long')
     expect(errors.tags).toBe('tags_too_many')
   })

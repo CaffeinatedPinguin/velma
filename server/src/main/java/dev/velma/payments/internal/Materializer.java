@@ -53,6 +53,7 @@ public class Materializer {
         List<PaymentOccurrenceEntity> created = missing.stream()
                 .map(period -> PaymentOccurrenceEntity.scheduled(owner, locked, period))
                 .toList();
+
         occurrences.saveAll(created);
         occurrences.flush();
         int count = created.size();
@@ -61,6 +62,7 @@ public class Materializer {
         } else {
             log.debug("Service {} of person {} has no missing periods.", locked.getId(), owner.value());
         }
+
         return count;
     }
 }

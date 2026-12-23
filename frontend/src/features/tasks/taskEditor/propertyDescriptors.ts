@@ -75,17 +75,21 @@ function listText(
   if (values.listId === null) {
     return t('tasks.inbox')
   }
+
   const found = lists.find((list) => list.id === values.listId)
+
   return found?.name ?? t('tasks.inbox')
 }
 
 function tagText(tagIds: readonly string[], tags: readonly TagResponse[]): string {
   const names = tagIds.map((id) => tags.find((tag) => tag.id === id)?.name ?? id)
+
   return names.join(PROPERTY_SEPARATOR)
 }
 
 function dueLabel(input: PropertyInput): string | null {
   const { t, locale, values, today } = input
+
   return dueSummaryOf(values, today, locale, {
     today: t('tasks.due.preset.today'),
     tomorrow: t('tasks.due.preset.tomorrow'),
@@ -96,6 +100,7 @@ function priorityValue(values: TaskEditorValues, t: TFunction): string | null {
   if (values.priority === TaskPriority.NONE) {
     return null
   }
+
   return t(`tasks.priority.${PRIORITY_KEY[values.priority]}`)
 }
 
@@ -103,6 +108,7 @@ function recurrenceValue(values: TaskEditorValues, t: TFunction): string | null 
   if (values.recurrence === null) {
     return null
   }
+
   return t(`tasks.recurrence.${values.recurrence.toLowerCase()}`)
 }
 
@@ -110,13 +116,16 @@ function remindersValue(values: TaskEditorValues, t: TFunction): string | null {
   if (values.reminders.length === 0) {
     return null
   }
+
   const texts = values.reminders.map((minutes) => reminderText(minutes, t))
+
   return texts.join(PROPERTY_SEPARATOR)
 }
 
 function dueProperty(input: PropertyInput): PropertyDescriptor {
   const { t, errors } = input
   const due = dueLabel(input)
+
   return {
     property: TaskEditorProperty.DUE,
     label: t('tasks.editor.due'),
@@ -130,6 +139,7 @@ function dueProperty(input: PropertyInput): PropertyDescriptor {
 
 function listProperty(input: PropertyInput): PropertyDescriptor {
   const { t, values, lists, errors } = input
+
   return {
     property: TaskEditorProperty.LIST,
     label: t('tasks.editor.list'),
@@ -148,11 +158,13 @@ function columnText(
   if (values.kanbanColumnId === null) {
     return null
   }
+
   return columns.find((column) => column.id === values.kanbanColumnId)?.name ?? null
 }
 
 function columnProperty(input: PropertyInput): PropertyDescriptor {
   const { t, values, columns, errors } = input
+
   return {
     property: TaskEditorProperty.COLUMN,
     label: t('tasks.editor.column'),
@@ -166,6 +178,7 @@ function columnProperty(input: PropertyInput): PropertyDescriptor {
 
 function priorityProperty(input: PropertyInput): PropertyDescriptor {
   const { t, values, errors } = input
+
   return {
     property: TaskEditorProperty.PRIORITY,
     label: t('tasks.editor.priority'),
@@ -179,6 +192,7 @@ function priorityProperty(input: PropertyInput): PropertyDescriptor {
 
 function recurrenceProperty(input: PropertyInput): PropertyDescriptor {
   const { t, values, errors } = input
+
   return {
     property: TaskEditorProperty.RECURRENCE,
     label: t('tasks.editor.recurrence'),
@@ -192,6 +206,7 @@ function recurrenceProperty(input: PropertyInput): PropertyDescriptor {
 
 function remindersProperty(input: PropertyInput): PropertyDescriptor {
   const { t, values, errors } = input
+
   return {
     property: TaskEditorProperty.REMINDERS,
     label: t('tasks.editor.reminders'),
@@ -205,6 +220,7 @@ function remindersProperty(input: PropertyInput): PropertyDescriptor {
 
 function tagsProperty(input: PropertyInput): PropertyDescriptor {
   const { t, values, tags, errors } = input
+
   return {
     property: TaskEditorProperty.TAGS,
     label: t('tasks.editor.tags'),
@@ -219,6 +235,7 @@ function tagsProperty(input: PropertyInput): PropertyDescriptor {
 /** The six property chips of the editor, in the mockup order; the column only for a kanban list. */
 export function propertyDescriptors(input: PropertyInput): readonly PropertyDescriptor[] {
   const column = input.columnVisible && input.columns.length > 0 ? [columnProperty(input)] : []
+
   return [
     dueProperty(input),
     listProperty(input),

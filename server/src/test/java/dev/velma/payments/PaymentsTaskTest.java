@@ -102,10 +102,12 @@ class PaymentsTaskTest extends SecurityIntegrationTest {
                 .createAdditional(owner.id(), service, settledDraft)
                 .occurrence()
                 .id();
+
         UUID kept = occurrences
                 .createAdditional(owner.id(), service, keptDraft)
                 .occurrence()
                 .id();
+
         bean(PaymentReminderPlanner.class).plan(owner.id());
         var skip = new SettleCommand(PaymentStatus.SKIPPED, null, null, null, null, null);
         NotificationChannelProbe probe = bean(NotificationChannelProbe.class);
@@ -143,6 +145,7 @@ class PaymentsTaskTest extends SecurityIntegrationTest {
     private UUID autoService(Person owner) {
         var draft = PaymentFixtures.draft("Auto", ServiceReminders.INHERIT, null, SettleMode.AUTO);
         var rule = PaymentFixtures.monthly(LocalDate.of(2026, 1, 8), ScheduleVariant.FIXED_DAY);
+
         return PaymentFixtures.create(bean(PaymentServiceCatalog.class), owner, draft, rule);
     }
 

@@ -55,10 +55,12 @@ function failure(status: number, code: ErrorCode): ApiReply {
 
 function rejectionResponder(reply: ApiReply): ApiResponder {
   const api = attachmentResponder()
+
   return (request) => {
     if (request.method === 'POST' && request.url === ATTACHMENTS_URL) {
       return reply
     }
+
     return api.respond(request)
   }
 }
@@ -67,6 +69,7 @@ describe('listing and downloading note attachments', () => {
   it('lists and downloads attachments through the note API', async () => {
     const api = attachmentResponder({ [NOTE_1_ID]: [ATTACHMENT_1] })
     const requests = mockApi(api.respond)
+
     renderApp('/notes')
     await openDetail('Plan na kwartał')
 
@@ -74,6 +77,7 @@ describe('listing and downloading note attachments', () => {
     const listRequest = requests.find(
       (request) => request.method === 'GET' && request.url === ATTACHMENTS_URL,
     )
+
     expect(listRequest).toBeTruthy()
     fireEvent.click(actionButton('Pobierz paragon-zakupy.pdf'))
     await waitFor(() => {
@@ -91,6 +95,7 @@ describe('uploading a note attachment', () => {
   it('uploads the file as multipart form data', async () => {
     const api = attachmentResponder()
     const requests = mockApi(api.respond)
+
     renderApp('/notes')
     await openDetail('Plan na kwartał')
     await screen.findByText('Brak załączników')
@@ -104,8 +109,10 @@ describe('uploading a note attachment', () => {
     const post = requests.find(
       (request) => request.method === 'POST' && request.url === ATTACHMENTS_URL,
     )
+
     expect(post?.data).toBeInstanceOf(FormData)
     const uploaded = (post?.data as FormData).get('file')
+
     expect(uploaded instanceof File ? uploaded.name : null).toBe('notatka.txt')
     expect(await screen.findByText('notatka.txt')).toBeTruthy()
   })
@@ -115,12 +122,14 @@ describe('removing a note attachment', () => {
   it('detaches a file only after confirming the dialog', async () => {
     const api = attachmentResponder({ [NOTE_1_ID]: [ATTACHMENT_1] })
     const requests = mockApi(api.respond)
+
     renderApp('/notes')
     await openDetail('Plan na kwartał')
     expect(await screen.findByText('paragon-zakupy.pdf')).toBeTruthy()
 
     fireEvent.click(actionButton('Usuń załącznik paragon-zakupy.pdf'))
     const dialog = await screen.findByRole('dialog', { name: 'Usunąć załącznik?' })
+
     expect(requests.some((request) => request.method === 'DELETE')).toBe(false)
     fireEvent.click(within(dialog).getByRole('button', { name: 'Usuń załącznik' }))
     await waitFor(() => {
@@ -160,6 +169,7 @@ describe('a disallowed note attachment type', () => {
 
     pickFile(addInput(), new File(['x'], 'skrypt.html', { type: 'text/html' }))
     const alert = await screen.findByRole('alert')
+
     expect(alert.textContent).toBe('Ten typ pliku nie jest dozwolony.')
   })
 })
@@ -168,6 +178,7 @@ describe('attachments of an archived note', () => {
   it('blocks adding while keeping the attachment list', async () => {
     const api = attachmentResponder({ [NOTE_ARCHIVED_ID]: [ATTACHMENT_1] })
     const requests = mockApi(api.respond)
+
     renderApp('/notes')
     fireEvent.click(await screen.findByRole('radio', { name: 'Archiwalne' }))
     fireEvent.click(await screen.findByText('Stary plan'))
@@ -183,6 +194,7 @@ describe('attachments of an archived note', () => {
 describe('attachments in the note editor', () => {
   it('sits above the cancel and save footer', async () => {
     const api = attachmentResponder({ [NOTE_1_ID]: [ATTACHMENT_1] })
+
     mockApi(api.respond)
     renderApp('/notes')
     await openDetail('Plan na kwartał')
@@ -191,6 +203,7 @@ describe('attachments in the note editor', () => {
     const attachments = screen.getByTestId('attachments')
     const save = screen.getByRole('button', { name: 'Zapisz zmiany' })
     const position = attachments.compareDocumentPosition(save)
+
     expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(
       attachments.compareDocumentPosition(screen.getByRole('button', { name: 'Anuluj' })) &
@@ -206,8 +219,10 @@ describe('closing the note editor during an upload', () => {
       if (request.method === 'POST' && request.url === ATTACHMENTS_URL) {
         return new Promise<ApiReply>(() => undefined)
       }
+
       return base.respond(request)
     })
+
     renderApp('/notes')
     await openDetail('Plan na kwartał')
     await screen.findByRole('textbox', { name: 'Tytuł' })
@@ -217,6 +232,7 @@ describe('closing the note editor during an upload', () => {
       expect(requests.some((request) => request.method === 'POST')).toBe(true)
     })
     const upload = requests.find((request) => request.method === 'POST')
+
     expect(upload?.signal?.aborted).toBe(false)
     fireEvent.click(screen.getByRole('button', { name: 'Anuluj' }))
     await waitFor(() => {

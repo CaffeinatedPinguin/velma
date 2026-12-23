@@ -18,8 +18,10 @@ afterEach(() => {
 describe('server client', () => {
   it('sends a contract path without adding a base prefix', async () => {
     let resolvedUrl = ''
+
     serverClient.defaults.adapter = (config) => {
       resolvedUrl = axios.getUri(config)
+
       return Promise.resolve({
         data: null,
         status: 200,

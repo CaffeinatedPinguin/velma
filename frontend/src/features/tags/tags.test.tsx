@@ -52,6 +52,7 @@ describe('tag list', () => {
 
     expect(await screen.findByText('Dom')).toBeTruthy()
     const row = screen.getByText('Dom').closest('li')
+
     expect(row).not.toBeNull()
     expect(within(row as HTMLElement).getByText('4')).toBeTruthy()
     expect(screen.queryByText('4 zadania')).toBeNull()
@@ -59,6 +60,7 @@ describe('tag list', () => {
 
   it('renders a name from the API as text, never as markup', async () => {
     const dangerous: TagResponse = { ...TAG_HOME, name: '<img src=x onerror=alert(1)>' }
+
     mockApi(tagResponder([dangerous]))
     renderApp('/tags')
 
@@ -73,6 +75,7 @@ describe('catalog loading and errors', () => {
     const pending = new Promise<ApiReply>((resolve) => {
       release = resolve
     })
+
     mockApi(tagsCatalogResponder(() => pending))
 
     renderApp('/tags')
@@ -89,7 +92,9 @@ describe('catalog loading and errors', () => {
         if (!fail) {
           return { status: 200, data: tagPage(TAGS) }
         }
+
         fail = false
+
         return {
           status: 500,
           data: { status: 500, code: 'internal_error', detail: '', params: {}, errors: [] },
@@ -117,14 +122,17 @@ describe('a failed catalog refresh', () => {
             data: { status: 500, code: 'internal_error', detail: '', params: {}, errors: [] },
           }
         }
+
         return { status: 200, data: tagPage(TAGS) }
       }),
     )
+
     renderApp('/tags')
 
     expect(await screen.findByText('Dom')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Nowy tag' }))
     const dialog = await screen.findByRole('dialog', { name: 'Nowy tag' })
+
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Podróże' } })
 
     fail = true
@@ -147,9 +155,11 @@ describe('the tag menu button', () => {
     renderApp('/tags')
 
     const menu = await screen.findByRole('button', { name: 'Akcje tagu „Dom”' })
+
     menu.focus()
 
     const tooltip = await screen.findByRole('tooltip')
+
     expect(tooltip.textContent).toBe('Akcje tagu „Dom”')
     expect(menu.getAttribute('aria-label')).toBe('Akcje tagu „Dom”')
   })
@@ -181,6 +191,7 @@ describe('catalog content', () => {
       .filter((request) => request.method === 'GET' && request.url === TAGS_PATH)
       .map(pageOf)
       .sort()
+
     expect(pages).toEqual([0, 1])
   })
 })

@@ -32,6 +32,7 @@ final class ApiTokenAuthenticationToken extends AbstractAuthenticationToken {
     static ApiTokenAuthenticationToken unauthenticated(String rawToken, String clientAddress) {
         ApiTokenAuthenticationToken token = new ApiTokenAuthenticationToken(rawToken, null, List.of(), false);
         token.setDetails(clientAddress);
+
         return token;
     }
 
@@ -41,6 +42,7 @@ final class ApiTokenAuthenticationToken extends AbstractAuthenticationToken {
         List<SimpleGrantedAuthority> authorities = List.of(authority);
         ApiTokenAuthenticationToken token = new ApiTokenAuthenticationToken(null, principal, authorities, true);
         token.setDetails(details);
+
         return token;
     }
 

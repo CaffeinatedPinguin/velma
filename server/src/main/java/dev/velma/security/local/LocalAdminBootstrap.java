@@ -41,6 +41,7 @@ final class LocalAdminBootstrap implements ApplicationRunner {
                     "Set both VELMA_BOOTSTRAP_ADMIN_USERNAME and VELMA_BOOTSTRAP_ADMIN_PASSWORD "
                             + "with a valid login and a password of at least 15 characters and at most 72 UTF-8 bytes.");
         }
+
         persons.bootstrapAdmin(username, passwords.encode(password));
     }
 }

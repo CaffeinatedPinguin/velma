@@ -82,6 +82,7 @@ record PaymentMethodResponse(
     static PaymentMethodResponse from(PaymentMethod method) {
         YearMonth expiry = method.expiry();
         ReminderOverride reminder = method.expiryReminder();
+
         return new PaymentMethodResponse(
                 method.id(),
                 method.type(),

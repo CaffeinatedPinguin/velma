@@ -50,6 +50,7 @@ class LikePatternGuardTest {
         if (normalized.endsWith(LIKE_PATTERN)) {
             return;
         }
+
         String content = Files.readString(path);
         if (WILDCARD_CONSTRUCTION.matcher(content).find()) {
             offenders.add(normalized);
@@ -61,10 +62,12 @@ class LikePatternGuardTest {
         if (Files.exists(current.resolve(REPOSITORY_MARKER))) {
             return current;
         }
+
         Path parent = current.getParent();
         if (parent != null && Files.exists(parent.resolve(REPOSITORY_MARKER))) {
             return parent;
         }
+
         throw new IllegalStateException("Cannot find the repository root from " + current);
     }
 }

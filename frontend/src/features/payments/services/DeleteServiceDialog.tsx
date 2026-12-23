@@ -17,6 +17,7 @@ interface DeleteServiceDialogProps {
 
 function BlockedDialog({ onClose }: { readonly onClose: () => void }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <AppDialog title={t('payments.services.delete.blockedTitle')} onClose={onClose}>
       <Stack gap="md">
@@ -44,6 +45,7 @@ function ConfirmDialog({
   readonly onConfirm: () => void
 }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <AppDialog
       title={t('payments.services.delete.title', { title: service.title })}
@@ -77,9 +79,11 @@ export function DeleteServiceDialog({
   const blocked =
     remove.error !== null &&
     toApiException(remove.error).code === ErrorCode.PAYMENT_SERVICE_HAS_RENEWAL
+
   if (blocked) {
     return <BlockedDialog onClose={onClose} />
   }
+
   return (
     <ConfirmDialog
       service={service}

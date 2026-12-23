@@ -75,6 +75,7 @@ public class PersonStore {
         roles.save(userRole);
         IdentityLinkEntity stored = new IdentityLinkEntity(UUID.randomUUID(), person, link.issuer(), link.subject());
         links.saveAndFlush(stored);
+
         return toPerson(person);
     }
 

@@ -31,6 +31,7 @@ function paidText(t: TFunction, language: string, props: GoneNoticeProps): strin
     isSet(details.amount) && isSet(details.currency)
       ? formatMoney(details.amount, details.currency, language)
       : null
+
   return money === null
     ? t('payments.settle.gone.paidUnknownAmount', { date, method })
     : t('payments.settle.gone.paid', { amount: money, date, method })
@@ -43,8 +44,10 @@ function reasonText(t: TFunction, language: string, props: GoneNoticeProps): str
     case GoneReason.AUTO_SETTLED: {
       const at = props.details.paidAt
       const date = isSet(at) ? formatInstantDay(at, props.timeZone, language) : ''
+
       return t('payments.settle.gone.autoSettled', { date })
     }
+
     case GoneReason.SKIPPED:
       return t('payments.settle.gone.skipped')
     case GoneReason.MOVED:
@@ -59,6 +62,7 @@ function reasonText(t: TFunction, language: string, props: GoneNoticeProps): str
 export function GoneNotice(props: GoneNoticeProps): ReactElement {
   const { t, i18n } = useTranslation()
   const moved = props.details.reason === GoneReason.MOVED
+
   return (
     <Stack gap="sm">
       <Alert

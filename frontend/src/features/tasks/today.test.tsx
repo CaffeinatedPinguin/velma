@@ -56,11 +56,14 @@ function addTitle(): HTMLInputElement {
 
 function submitQuickAdd(title: string): void {
   const input = addTitle()
+
   fireEvent.change(input, { target: { value: title } })
   const form = input.closest('form')
+
   if (form === null) {
     throw new Error('The quick add field is not in a form')
   }
+
   fireEvent.submit(form)
 }
 
@@ -84,12 +87,16 @@ async function renderPartialMove(): Promise<ApiRequest[]> {
       !failedOnce
     ) {
       failedOnce = true
+
       return { status: 400, data: { code: 'task_title_invalid' } }
     }
+
     return base(request)
   })
+
   renderTaskRoute('/today')
   await findTodayHeading()
+
   return requests
 }
 
@@ -98,15 +105,18 @@ async function postedBody(requests: readonly ApiRequest[]): Promise<Record<strin
     expect(requests.some((request) => request.method === 'POST')).toBe(true)
   })
   const post = requests.find((request) => request.method === 'POST')
+
   return JSON.parse(post?.data as string) as Record<string, unknown>
 }
 
 describe('the quick add of Today', () => {
   it('creates a whole-day task for today, clears the field, refreshes and shows it', async () => {
     const requests = renderTaskScreen('/today')
+
     await findTodayHeading()
 
     const before = taskListRequests(requests)
+
     submitQuickAdd('Kupić mleko')
 
     expect(await postedBody(requests)).toEqual({ title: 'Kupić mleko', startDate: TODAY })
@@ -117,12 +127,14 @@ describe('the quick add of Today', () => {
       expect(taskListRequests(requests)).toBeGreaterThan(before)
     })
     const group = await screen.findByRole('region', { name: 'Dziś' })
+
     expect(within(group).getByText('Kupić mleko')).toBeTruthy()
   })
 
   it('takes today from the profile zone, not from the browser date', async () => {
     vi.setSystemTime(new Date('2026-12-07T23:30:00Z'))
     const requests = renderTaskScreen('/today')
+
     await findTodayHeading()
 
     submitQuickAdd('Po północy')
@@ -139,11 +151,14 @@ describe('the quick add while a request is in flight', () => {
     })
     let posted = false
     const base = tasksResponder()
+
     mockApi((request) => {
       if (request.method === 'POST' && request.url === TASKS_PATH && !posted) {
         posted = true
+
         return pending
       }
+
       return base(request)
     })
     renderTaskRoute('/today')
@@ -165,9 +180,11 @@ describe('the quick add while a request is in flight', () => {
 describe('the overdue group of Today', () => {
   it('moves the whole group to today and keeps the rest of the task', async () => {
     const requests = renderTaskScreen('/today')
+
     await findTodayHeading()
 
     const group = await screen.findByRole('region', { name: 'Przeterminowane' })
+
     expect(within(group).getByText('Wysłać fakturę')).toBeTruthy()
     fireEvent.click(within(group).getByRole('button', { name: 'Przełóż na dziś' }))
 
@@ -176,6 +193,7 @@ describe('the overdue group of Today', () => {
     })
     const put = requests.find((request) => request.method === 'PUT')
     const body = JSON.parse(put?.data as string) as Record<string, unknown>
+
     expect(body).toMatchObject({
       title: 'Wysłać fakturę',
       priority: 'HIGH',
@@ -189,15 +207,18 @@ describe('the overdue group of Today', () => {
       '/today',
       tasksResponder({ tasks: [REMINDER_TASK], occurrences: [] }),
     )
+
     await findTodayHeading()
 
     const group = await screen.findByRole('region', { name: 'Przeterminowane' })
+
     fireEvent.click(within(group).getByRole('button', { name: 'Przełóż na dziś' }))
     await waitFor(() => {
       expect(putWrites(requests, REMINDER_TASK_ID)).toBe(1)
     })
 
     const moved = (await listTasks()).find((task) => task.id === REMINDER_TASK_ID)
+
     expect(moved?.reminders).toEqual([15])
   })
 })
@@ -211,11 +232,14 @@ describe('the disjoint groups of Today', () => {
         occurrences: DEFAULT_DATASET.occurrences,
       }),
     )
+
     await findTodayHeading()
 
     const overdueGroup = await screen.findByRole('region', { name: 'Przeterminowane' })
+
     expect(within(overdueGroup).getByText('Zadanie po godzinie')).toBeTruthy()
     const todayGroup = await screen.findByRole('region', { name: 'Dziś' })
+
     expect(within(todayGroup).queryByText('Zadanie po godzinie')).toBeNull()
     expect(within(todayGroup).getByText('Zamówić materiały')).toBeTruthy()
     expect(screen.getByText(/4 zadania/)).toBeTruthy()
@@ -237,6 +261,7 @@ describe('a task day on Today', () => {
     await findTodayHeading()
 
     const group = await screen.findByRole('region', { name: 'Dziś' })
+
     expect(within(group).getByText('Po północy u zadania')).toBeTruthy()
     expect(within(group).queryByText('Przed północą u zadania')).toBeNull()
   })
@@ -248,6 +273,7 @@ describe('a partial move of the overdue group', () => {
     const before = taskListRequests(requests)
 
     const group = await screen.findByRole('region', { name: 'Przeterminowane' })
+
     fireEvent.click(within(group).getByRole('button', { name: 'Przełóż na dziś' }))
     await waitFor(() => {
       expect(screen.getByText('Nie udało się przełożyć zadań.')).toBeTruthy()
@@ -258,6 +284,7 @@ describe('a partial move of the overdue group', () => {
       expect(taskListRequests(requests)).toBeGreaterThan(before)
     })
     const retry = screen.getByRole('button', { name: 'Ponów' })
+
     await waitFor(() => {
       expect(retry.hasAttribute('disabled')).toBe(false)
     })

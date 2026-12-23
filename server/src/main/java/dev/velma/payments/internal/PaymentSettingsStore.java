@@ -36,6 +36,7 @@ public class PaymentSettingsStore {
         PaymentSettings before = settings.findByPersonId(personId)
                 .map(PaymentSettingsEntity::toSettings)
                 .orElseGet(PaymentSettings::defaults);
+
         changes.cancelStale(person, before, values);
         PaymentSettingsEntity entity = settings.findByPersonId(personId)
                 .map(existing -> {
@@ -43,6 +44,7 @@ public class PaymentSettingsStore {
                     return existing;
                 })
                 .orElseGet(() -> new PaymentSettingsEntity(personId, values));
+
         PaymentSettingsEntity saved = settings.saveAndFlush(entity);
         return saved.toSettings();
     }

@@ -28,6 +28,7 @@ public final class ScheduleChangePolicy {
         LocalDate from = rule.effectiveFrom().isAfter(firstUnreached) ? rule.effectiveFrom() : firstUnreached;
         LocalDate next = PaymentScheduleCalculator.firstPeriodOnOrAfter(rule, from);
         boolean beyondEnd = endDate != null && next.isAfter(endDate);
+
         return beyondEnd ? Optional.empty() : Optional.of(next);
     }
 
@@ -47,6 +48,7 @@ public final class ScheduleChangePolicy {
             int day = current.unit().keepsDayOfMonth() ? current.anchor().getDayOfMonth() : startsOn.getDayOfMonth();
             anchor = anchorKeepingDay(startsOn, unit, interval, day);
         }
+
         return new ScheduleRule(anchor, unit, interval, startsOn, rhythm.variant());
     }
 
@@ -60,6 +62,7 @@ public final class ScheduleChangePolicy {
                 return candidate;
             }
         }
+
         return startsOn;
     }
 

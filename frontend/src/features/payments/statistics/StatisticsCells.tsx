@@ -25,6 +25,7 @@ interface CellProps {
  */
 export function AmountCell({ total, skipped = 0 }: CellProps): ReactElement {
   const { t, i18n } = useTranslation()
+
   if (!total.hasData) {
     return skipped > 0 ? (
       <span className={styles.skipped} title={t('payments.statistics.skipped', { count: skipped })}>
@@ -38,13 +39,16 @@ export function AmountCell({ total, skipped = 0 }: CellProps): ReactElement {
       </span>
     )
   }
+
   if (total.knownCount === 0) {
     return <span className={styles.unknown}>{t('payments.shared.amountUnknown')}</span>
   }
+
   const number = new Intl.NumberFormat(i18n.language, {
     minimumFractionDigits: DECIMALS,
     maximumFractionDigits: DECIMALS,
   }).format(total.known)
+
   return (
     <>
       {number}
@@ -62,6 +66,7 @@ export function AmountCell({ total, skipped = 0 }: CellProps): ReactElement {
 export function RowName({ row }: { readonly row: PaymentStatisticsRowBody }): ReactElement {
   const { t } = useTranslation()
   const service = row.service
+
   return (
     <>
       {service === null || service === undefined ? (

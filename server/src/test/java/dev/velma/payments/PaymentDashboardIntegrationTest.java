@@ -71,6 +71,7 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
                 carried.add(label);
             }
         }
+
         assertThat(carried).containsExactlyInAnyOrder("Rent:2026-01", "Rent:2026-02", "Water:2026-01", "Water:2026-02");
         assertThat(march.path("rows")).hasSize(8);
         JsonNode pln = currency(march.path("currencies"), "PLN");
@@ -104,12 +105,14 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
             JsonNode pln = currency(owed.path("currencies"), "PLN");
             assertThat(decimalAt(pln, "toPay", "known")).isEqualByComparingTo("300");
         }
+
         List<String> queue = new ArrayList<>();
         for (JsonNode row : march.path("rows")) {
             if (flagAt(row, "payNow")) {
                 queue.add(textAt(row, "dueDate"));
             }
         }
+
         assertThat(queue).containsExactly("2026-01-10", "2026-02-10", "2026-03-10");
     }
 
@@ -131,6 +134,7 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
             assertThat(projection.has("id")).isFalse();
             assertThat(textAt(projection, "period")).isEqualTo("2026-04-10");
         }
+
         JsonNode picked1 = currency(april.path("currencies"), "PLN");
         assertThat(flagAt(picked1, "remaining", "hasData")).isFalse();
         JsonNode water = projections.path(0);
@@ -161,6 +165,7 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
                 inMay.add(textAt(row, "title"));
             }
         });
+
         assertThat(inMay).containsExactly("Moved");
         for (JsonNode projection : may.path("projections")) {
             assertThat(textAt(projection, "period")).isNotEqualTo("2026-03-10");
@@ -287,6 +292,7 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"date\":\"2026-03-12\"}");
+
         MvcResult reminded = perform(request);
 
         // then
@@ -305,6 +311,7 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
         UUID tag = bean(TagService.class)
                 .create(owner.id(), new TagDraft("Loose", null))
                 .id();
+
         Map<String, Object> loose = body("title", "Loose", "amount", 25, "currency", "PLN", "tagIds", List.of(tag));
         MvcResult created = postJson(owner, "/api/v1/payments/occurrences", loose);
         assertThat(statusOf(created)).as(bodyOf(created)).isEqualTo(201);
@@ -346,13 +353,16 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
         UUID smallTag = bean(TagService.class)
                 .create(small.id(), new TagDraft("T", null))
                 .id();
+
         service(small, "One", "defaultAmount", 1, "currency", "PLN", "tagIds", List.of(smallTag));
         UUID tag = bean(TagService.class)
                 .create(large.id(), new TagDraft("T", null))
                 .id();
+
         for (int index = 0; index < MANY; index++) {
             service(large, "Service " + index, "defaultAmount", 1, "currency", "PLN", "tagIds", List.of(tag));
         }
+
         dashboard(small, "month", "2026-04");
         dashboard(large, "month", "2026-04");
         QueryCountingDataSource counting = (QueryCountingDataSource) bean(DataSource.class);
@@ -402,10 +412,12 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
         UUID home = bean(TagService.class)
                 .create(owner.id(), new TagDraft("Home", null))
                 .id();
+
         service(owner, "Rent", "defaultAmount", 100, "currency", "PLN", "tagIds", List.of(home));
         service(owner, "Water", "schedule", schedule("UNTIL_INVOICE"));
         service(owner, "Netflix", "defaultAmount", 10, "currency", "EUR", "settleMode", "AUTO");
         service(owner, "Gym", "settleMode", "AUTO");
+
         return owner;
     }
 
@@ -418,11 +430,14 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
         for (int index = 0; index < fields.length; index += 2) {
             body.put((String) fields[index], fields[index + 1]);
         }
+
         if (body.get("endDate") == null && !body.containsKey("autoRenew")) {
             body.put("autoRenew", true);
         }
+
         MvcResult result = postJson(owner, SERVICES, body);
         assertThat(statusOf(result)).as(bodyOf(result)).isEqualTo(201);
+
         return json(result).path("id").asString();
     }
 
@@ -437,8 +452,10 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
         for (int index = 0; index < params.length; index += 2) {
             request = request.param(params[index], params[index + 1]);
         }
+
         MvcResult result = perform(request);
         assertThat(statusOf(result)).as(bodyOf(result)).isEqualTo(200);
+
         return json(result);
     }
 
@@ -454,6 +471,7 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json);
+
         return perform(request);
     }
 
@@ -464,6 +482,7 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json);
+
         MvcResult result = perform(request);
         assertThat(statusOf(result)).as(bodyOf(result)).isEqualTo(200);
     }
@@ -482,6 +501,7 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
                 return textAt(item, "id");
             }
         }
+
         throw new AssertionError("no occurrence of " + period);
     }
 
@@ -490,6 +510,7 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
         for (Object step : path) {
             node = step instanceof Integer index ? node.path(index) : node.path((String) step);
         }
+
         return node;
     }
 
@@ -516,6 +537,7 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
     private static List<String> titles(JsonNode view) {
         List<String> titles = new ArrayList<>();
         view.path("rows").forEach(row -> titles.add(textAt(row, "title")));
+
         return titles;
     }
 
@@ -526,6 +548,7 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
                 return item;
             }
         }
+
         throw new AssertionError("no currency " + code + " in " + list);
     }
 
@@ -534,6 +557,7 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
         for (int index = 0; index < pairs.length; index += 2) {
             body.put((String) pairs[index], pairs[index + 1]);
         }
+
         return body;
     }
 

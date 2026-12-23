@@ -75,45 +75,58 @@ function respondWith(replies: Readonly<Record<string, ApiReply>> = {}): ApiRespo
   return (request) => {
     const key = apiKey(request.method, request.url)
     const reply = replies[key] ?? COMMON_REPLIES[key]
+
     if (reply !== undefined) {
       return reply
     }
+
     if (key === apiKey('GET', ME_PATH)) {
       return { status: 200, data: PERSON }
     }
+
     return { status: 200, data: [] }
   }
 }
 
 function profileExpiryResponder(): ApiResponder {
   let meCalls = 0
+
   return (request) => {
     const key = apiKey(request.method, request.url)
+
     if (key === apiKey('GET', ME_PATH)) {
       meCalls += 1
       if (meCalls === 1) {
         return { status: 200, data: PERSON }
       }
+
       if (meCalls === 2) {
         return { status: 500, data: { status: 500 } }
       }
+
       return { status: 401, data: { status: 401 } }
     }
+
     const common = COMMON_REPLIES[key]
+
     if (common !== undefined) {
       return common
     }
+
     return { status: 200, data: [] }
   }
 }
 
 function secondPersonResponder(): ApiResponder {
   let signedInAsSecond = false
+
   return (request) => {
     const key = apiKey(request.method, request.url)
+
     if (key === apiKey('GET', ME_PATH)) {
       return { status: 200, data: signedInAsSecond ? OTHER_PERSON : PERSON }
     }
+
     if (key === apiKey('GET', SESSIONS_PATH)) {
       // The second person's list fails so the test can prove the first
       // person's cached list is gone instead of merely refetched.
@@ -121,14 +134,19 @@ function secondPersonResponder(): ApiResponder {
         ? { status: 500, data: { status: 500 } }
         : { status: 200, data: [OTHER_SESSION] }
     }
+
     if (key === apiKey('POST', LOGIN_PATH)) {
       signedInAsSecond = true
+
       return { status: 204 }
     }
+
     const reply = SECOND_PERSON_REPLIES[key] ?? COMMON_REPLIES[key]
+
     if (reply !== undefined) {
       return reply
     }
+
     return { status: 204 }
   }
 }
@@ -164,6 +182,7 @@ async function expectSecondPersonInCache(
         .getAll()
         .map((query) => query.state.data),
     )
+
     expect(cached).not.toContain(PERSON.displayName)
     expect(cached).not.toContain(OTHER_SESSION.userAgent)
     expect(cached).toContain(OTHER_PERSON.displayName)
@@ -184,6 +203,7 @@ describe('expired session after a route has loaded', () => {
     const failure: Record<string, ApiReply> = {
       [apiKey('GET', SESSIONS_PATH)]: { status: 401, data: { status: 401 } },
     }
+
     mockApi(respondWith(failure))
     const { router } = renderApp('/settings')
 
@@ -195,6 +215,7 @@ describe('expired session after a route has loaded', () => {
       [apiKey('GET', SESSIONS_PATH)]: { status: 200, data: [OTHER_SESSION] },
       [apiKey('DELETE', OTHER_SESSION_PATH)]: { status: 401, data: { status: 401 } },
     }
+
     mockApi(respondWith(failure))
     const { router } = renderApp('/settings')
 
@@ -219,6 +240,7 @@ describe('signing in as another person after expiry', () => {
   it('drops the previous person from the query cache and the settings screen', async () => {
     mockApi(secondPersonResponder())
     const { router, queryClient } = renderApp('/settings')
+
     expect(await screen.findByText(PERSON.displayName)).toBeTruthy()
     expect(await screen.findByText(OTHER_SESSION.userAgent)).toBeTruthy()
 

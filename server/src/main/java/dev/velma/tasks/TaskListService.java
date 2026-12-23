@@ -50,6 +50,7 @@ public class TaskListService {
     public TaskList create(PersonId person, TaskListDraft draft) {
         TaskList created = store.create(person, requireValid(draft));
         log.info("Created task list {} of person {}.", created.id(), person.value());
+
         return created;
     }
 
@@ -57,6 +58,7 @@ public class TaskListService {
     public TaskList rename(PersonId person, UUID id, TaskListDraft draft) {
         TaskList renamed = store.rename(person, id, requireValid(draft)).orElseThrow(() -> missing(id, person));
         log.info("Renamed task list {} of person {}.", id, person.value());
+
         return renamed;
     }
 
@@ -64,6 +66,7 @@ public class TaskListService {
     public TaskList setArchived(PersonId person, UUID id, boolean archived) {
         TaskList changed = store.setArchived(person, id, archived).orElseThrow(() -> missing(id, person));
         log.info("Set task list {} of person {} archived to {}.", id, person.value(), archived);
+
         return changed;
     }
 
@@ -72,6 +75,7 @@ public class TaskListService {
         if (!store.delete(person, id)) {
             throw missing(id, person);
         }
+
         log.info("Deleted task list {} of person {}.", id, person.value());
     }
 
@@ -84,8 +88,10 @@ public class TaskListService {
             log.debug("Rejected a task-list move: list {} has target position {}.", id, targetPosition);
             throw ApiException.atField(TaskError.TASK_LIST_POSITION_INVALID, POSITION_POINTER);
         }
+
         List<TaskList> ordered = store.move(person, id, targetPosition);
         log.info("Moved task list {} of person {} to position {}.", id, person.value(), targetPosition);
+
         return ordered;
     }
 
@@ -99,6 +105,7 @@ public class TaskListService {
             log.debug("Rejected a task-list name: it is blank or too long.");
             throw ApiException.atField(TaskError.TASK_LIST_NAME_INVALID, NAME_POINTER);
         }
+
         return draft;
     }
 }

@@ -50,12 +50,14 @@ class ServiceScheduleChanges {
             log.debug("Rejected a rhythm change of service {}: the start date is not the first free period.", id);
             throw rules.scheduleChangeNotAllowed(allowed);
         }
+
         ScheduleRule rule = ScheduleChangePolicy.newRule(entity.rule(), change.rhythm());
         rules.requireWithinLimit(rule, end, today);
         entity.applyRule(rule);
         cleanup.afterScheduleChange(owner, id);
         entity.touch(clock.instant());
         services.flush();
+
         return PaymentServiceMapper.toService(entity, tags.tagIdsOf(entity));
     }
 }

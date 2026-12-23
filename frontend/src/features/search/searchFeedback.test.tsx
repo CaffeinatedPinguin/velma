@@ -44,6 +44,7 @@ describe('the desktop search field address sync', () => {
     mockApi(searchResponder({ notes: [NOTE_WORK], tags: [] }))
     const { router } = renderApp('/search?q=pierwsza')
     const input = await screen.findByRole<HTMLInputElement>('searchbox')
+
     expect(input.value).toBe('pierwsza')
 
     await router.navigate({ to: '/search', search: { q: 'druga' } })
@@ -69,6 +70,7 @@ describe('the phone search field address sync', () => {
     mockApi(searchResponder({ notes: [NOTE_WORK], tags: [] }))
     const { router } = renderApp('/search?q=pierwsza')
     const input = await screen.findByRole<HTMLInputElement>('searchbox')
+
     expect(input.value).toBe('pierwsza')
 
     await router.navigate({ to: '/search', search: { q: 'druga' } })
@@ -85,8 +87,10 @@ describe('the phone search field address sync', () => {
 describe('the debounced search input', () => {
   it('sends one request after the delay and none per character', async () => {
     const requests = mockApi(searchResponder({ notes: [NOTE_WORK], tags: [] }))
+
     renderApp('/search')
     const input = await screen.findByRole('searchbox')
+
     vi.useFakeTimers()
 
     fireEvent.change(input, { target: { value: 'p' } })
@@ -108,8 +112,10 @@ describe('the debounced search input', () => {
 describe('the search Enter key', () => {
   it('submits the query before the debounce delay', async () => {
     const requests = mockApi(searchResponder({ notes: [NOTE_WORK], tags: [] }))
+
     renderApp('/search')
     const input = await screen.findByRole('searchbox')
+
     vi.useFakeTimers()
 
     fireEvent.change(input, { target: { value: 'plan' } })
@@ -154,12 +160,14 @@ describe('search tag suggestions', () => {
   it('does not offer tag names with spaces because the server splits tokens', async () => {
     viewport(PHONE_WIDTH)
     const spaced = { ...TAG_HOME, id: 'tag-space', name: 'Dom i ogród' }
+
     mockApi(searchResponder({ notes: [], tags: [], catalog: [spaced, TAG_HOME] }))
     renderApp('/search')
     const input = await screen.findByRole('searchbox')
 
     fireEvent.change(input, { target: { value: '#do' } })
     const suggestions = await screen.findByRole('list', { name: 'Podpowiedzi tagów' })
+
     expect(within(suggestions).getByRole('button', { name: /Dom/ })).toBeTruthy()
     expect(within(suggestions).queryByText(/ogród/)).toBeNull()
   })
@@ -169,6 +177,7 @@ describe('search note snippets', () => {
   it('truncates by code points with an ellipsis and never breaks a surrogate pair', async () => {
     const content = `${'a'.repeat(SEARCH_SNIPPET_MAX_LENGTH - 2)}😀😀😀😀`
     const note: NoteResponse = { ...NOTE_WORK, title: 'Długa notatka', content }
+
     mockApi(
       searchResponder({
         notes: [note],
@@ -181,6 +190,7 @@ describe('search note snippets', () => {
     const link = await screen.findByRole('link', { name: /Długa notatka/ })
     const preview = within(link).getByText(/…$/)
     const text = preview.textContent
+
     expect(Array.from(text)).toHaveLength(SEARCH_SNIPPET_MAX_LENGTH + 1)
     expect(text).not.toContain('\uFFFD')
   })
@@ -192,8 +202,10 @@ describe('search result focus', () => {
     renderApp('/search?q=plan')
 
     const link = await screen.findByRole('link', { name: /Plan na kwartał/ })
+
     fireEvent.click(link)
     const opened = await screen.findByRole('region', { name: 'Notatka' })
+
     await waitFor(() => {
       expect(document.activeElement).toBe(opened)
     })

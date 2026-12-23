@@ -87,10 +87,12 @@ class OpenApiContractTest extends PostgresIntegrationTest {
             updateContract(contract, generated);
             return;
         }
+
         if (!Files.exists(contract)) {
             updateContract(contract, generated);
             throw new AssertionError("api/openapi/public.json was created; rerun the test.");
         }
+
         String committed = Files.readString(contract);
         assertThat(generated)
                 .as("The generated contract differs from api/openapi/public.json. Regenerate it with"
@@ -112,6 +114,7 @@ class OpenApiContractTest extends PostgresIntegrationTest {
         assertThat(allowsNull(language, schemas))
                 .as("language must accept null")
                 .isTrue();
+
         JsonNode expectedLanguages = MAPPER.valueToTree(supportedLanguages());
         assertThat(nonNullEnum(language, schemas))
                 .as("null must be an alternative to the language enum, not a replacement")
@@ -133,6 +136,7 @@ class OpenApiContractTest extends PostgresIntegrationTest {
         assertThat(allowsNull(username, schemas))
                 .as("username must not accept null")
                 .isFalse();
+
         assertThat(allowsNull(password, schemas))
                 .as("password must not accept null")
                 .isFalse();
@@ -179,6 +183,7 @@ class OpenApiContractTest extends PostgresIntegrationTest {
         for (String name : List.of("TaskCreateRequest", "TaskUpdateRequest", "TaskResponse")) {
             JsonNode items =
                     schemas.path(name).path("properties").path("reminders").path("items");
+
             int minimum = items.path("minimum").asInt();
             int maximum = items.path("maximum").asInt();
             assertThat(minimum).as(name).isEqualTo(TaskReminder.MIN_MINUTES_BEFORE);
@@ -194,6 +199,7 @@ class OpenApiContractTest extends PostgresIntegrationTest {
         // then
         int tokenMinLength =
                 properties.path("applicationToken").path("minLength").asInt();
+
         int keyMinLength = properties.path("userKey").path("minLength").asInt();
         assertThat(tokenMinLength).isEqualTo(1);
         assertThat(keyMinLength).isEqualTo(1);
@@ -239,8 +245,10 @@ class OpenApiContractTest extends PostgresIntegrationTest {
         for (ContractOperation operation : ContractOperations.read(contract.path("paths"))) {
             boolean takesRequestLanguage =
                     "getMe".equals(operation.operationId()) || "getLanguage".equals(operation.operationId());
+
             boolean documentsParameter =
                     operation.operation().path("parameters").isArray();
+
             boolean documentsBody = operation.operation().has("requestBody");
             if (takesRequestLanguage && (documentsParameter || documentsBody)) {
                 offenders.add(operation.operationId());
@@ -251,6 +259,7 @@ class OpenApiContractTest extends PostgresIntegrationTest {
         assertThat(schemas.has("RequestLanguage"))
                 .as("the request language is resolved by the server, not sent by the client")
                 .isFalse();
+
         assertThat(offenders).isEmpty();
     }
 
@@ -324,8 +333,10 @@ class OpenApiContractTest extends PostgresIntegrationTest {
             if (handler == null || !handler.hasMethodAnnotation(PublicEndpoint.class)) {
                 continue;
             }
+
             MvcResult result =
                     docsMockMvc.perform(ContractRequests.anonymous(operation)).andReturn();
+
             int status = result.getResponse().getStatus();
             statuses.put(operation.operationId(), status);
             boolean documented = operation.operation().path("responses").has("401");
@@ -367,6 +378,7 @@ class OpenApiContractTest extends PostgresIntegrationTest {
         if (code.length() != 3 || !code.chars().allMatch(Character::isDigit)) {
             return false;
         }
+
         int value = Integer.parseInt(code);
         return value >= 400;
     }
@@ -380,20 +392,24 @@ class OpenApiContractTest extends PostgresIntegrationTest {
             offenders.add(label + " has no controller method");
             return;
         }
+
         JsonNode responses = operation.operation().path("responses");
         List<String> successCodes = successCodes(responses);
         if (successCodes.size() != 1) {
             offenders.add(label + " has " + successCodes.size() + " success responses");
             return;
         }
+
         if (isVoid(handler)) {
             return;
         }
+
         JsonNode content = responses.path(successCodes.getFirst()).path("content");
         if (content.isEmpty()) {
             offenders.add(label + " returns a value without a documented schema");
             return;
         }
+
         for (String mediaType : content.propertyNames()) {
             if (!content.path(mediaType).path("schema").isObject()) {
                 offenders.add(label + " " + mediaType + " has no schema");
@@ -406,6 +422,7 @@ class OpenApiContractTest extends PostgresIntegrationTest {
         for (JsonNode field : schema.path("required")) {
             required.add(field.asString());
         }
+
         JsonNode properties = schema.path("properties");
         for (String property : properties.propertyNames()) {
             boolean nullable = allowsNull(properties.path(property), schemas);
@@ -422,14 +439,17 @@ class OpenApiContractTest extends PostgresIntegrationTest {
             offenders.add(label + " has no controller method");
             return;
         }
+
         JsonNode responses = operation.operation().path("responses");
         if (responses.has("429")) {
             offenders.add(label + " documents a 429 although no limiter exists");
         }
+
         boolean safe = SAFE_METHODS.contains(operation.method());
         if (!safe && !responses.has("403")) {
             offenders.add(label + " does not document the CSRF rejection");
         }
+
         if (operation.path().startsWith(ApiPaths.PREFIX + "/admin/")) {
             if (!responses.has("403")) {
                 offenders.add(label + " does not document administrator authorization");
@@ -437,6 +457,7 @@ class OpenApiContractTest extends PostgresIntegrationTest {
         } else if (safe && responses.has("403")) {
             offenders.add(label + " documents the CSRF rejection of a safe method");
         }
+
         // The 401 of a public operation is a promise of the operation itself, so only the
         // behavioural test above may decide whether the contract documents it.
         if (!handler.hasMethodAnnotation(PublicEndpoint.class) && !responses.has("401")) {
@@ -452,6 +473,7 @@ class OpenApiContractTest extends PostgresIntegrationTest {
                 codes.add(code);
             }
         }
+
         return codes;
     }
 
@@ -483,10 +505,13 @@ class OpenApiContractTest extends PostgresIntegrationTest {
             if (!reference.startsWith(SCHEMA_REF_PREFIX)) {
                 return false;
             }
+
             String name = reference.substring(SCHEMA_REF_PREFIX.length());
             JsonNode referenced = schemas.path(name);
+
             return allowsNull(referenced, schemas);
         }
+
         JsonNode allOf = schema.path("allOf");
         if (allOf.isArray()) {
             for (JsonNode branch : allOf) {
@@ -495,6 +520,7 @@ class OpenApiContractTest extends PostgresIntegrationTest {
                 }
             }
         }
+
         JsonNode alternatives = schema.has("oneOf") ? schema.path("oneOf") : schema.path("anyOf");
         if (alternatives.isArray()) {
             boolean allows = false;
@@ -504,10 +530,12 @@ class OpenApiContractTest extends PostgresIntegrationTest {
                     break;
                 }
             }
+
             if (!allows) {
                 return false;
             }
         }
+
         JsonNode enumeration = schema.path("enum");
         if (enumeration.isArray()) {
             boolean includesNull = false;
@@ -517,10 +545,12 @@ class OpenApiContractTest extends PostgresIntegrationTest {
                     break;
                 }
             }
+
             if (!includesNull) {
                 return false;
             }
         }
+
         JsonNode type = schema.path("type");
         if (type.isArray()) {
             for (JsonNode value : type) {
@@ -528,8 +558,10 @@ class OpenApiContractTest extends PostgresIntegrationTest {
                     return true;
                 }
             }
+
             return false;
         }
+
         return !type.isTextual() || "null".equals(type.asString());
     }
 
@@ -544,18 +576,21 @@ class OpenApiContractTest extends PostgresIntegrationTest {
                     String name = reference.substring(SCHEMA_REF_PREFIX.length());
                     candidate = schemas.path(name);
                 }
+
                 if (candidate.path("enum").isArray()) {
                     enumeration = candidate.path("enum");
                     break;
                 }
             }
         }
+
         List<JsonNode> values = new ArrayList<>();
         for (JsonNode value : enumeration) {
             if (!value.isNull()) {
                 values.add(value);
             }
         }
+
         return MAPPER.valueToTree(values);
     }
 
@@ -570,6 +605,7 @@ class OpenApiContractTest extends PostgresIntegrationTest {
         String body = result.getResponse().getContentAsString();
         Object document = MAPPER.readValue(body, Object.class);
         String formatted = MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(document);
+
         return formatted.replace("\r\n", "\n") + "\n";
     }
 }

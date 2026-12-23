@@ -22,14 +22,17 @@ function mergeAttachments(
   removed: ReadonlySet<string>,
 ): AttachmentItem[] {
   const byId = new Map<string, AttachmentItem>()
+
   for (const item of loaded) {
     if (!removed.has(item.fileId)) {
       byId.set(item.fileId, item)
     }
   }
+
   for (const item of current) {
     byId.set(item.fileId, item)
   }
+
   return [...byId.values()]
 }
 
@@ -40,12 +43,14 @@ function addToCache(
 ): void {
   const current = queryClient.getQueryData<AttachmentItem[]>(key) ?? []
   const items = current.filter((item) => item.fileId !== created.fileId)
+
   queryClient.setQueryData<AttachmentItem[]>(key, [...items, created])
 }
 
 function removeFromCache(queryClient: QueryClient, key: readonly unknown[], fileId: string): void {
   const current = queryClient.getQueryData<AttachmentItem[]>(key) ?? []
   const items = current.filter((item) => item.fileId !== fileId)
+
   queryClient.setQueryData<AttachmentItem[]>(key, items)
 }
 
@@ -56,6 +61,7 @@ export function createAttachmentOperations(
 ): AttachmentOperations {
   const key = [...scope.cacheKey, ownerId]
   const removed = new Set<string>()
+
   return {
     list: () =>
       queryClient.query({
@@ -63,14 +69,17 @@ export function createAttachmentOperations(
         queryFn: async () => {
           const loaded = await listAttachments(scope, ownerId)
           const current = queryClient.getQueryData<AttachmentItem[]>(key) ?? []
+
           return mergeAttachments(loaded, current, removed)
         },
       }),
     upload: async (file, onProgress, signal) => {
       const created = await uploadAttachment(scope, ownerId, { file, onProgress, signal })
+
       if (!signal.aborted) {
         addToCache(queryClient, key, created)
       }
+
       return created
     },
     remove: async (fileId) => {
@@ -88,6 +97,7 @@ export function useAttachmentOperations(
   ownerId: string,
 ): AttachmentOperations {
   const queryClient = useQueryClient()
+
   return useMemo(
     () => createAttachmentOperations(queryClient, scope, ownerId),
     [queryClient, scope, ownerId],

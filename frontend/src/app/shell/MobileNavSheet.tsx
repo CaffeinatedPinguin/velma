@@ -18,6 +18,7 @@ interface SheetProps {
 
 function TaskSheetNav({ pathname, onClose }: SheetProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       <NavLink
@@ -45,9 +46,11 @@ function ModuleSheetNav({ pathname, onClose }: SheetProps): ReactElement {
   if (isNotesPath(pathname)) {
     return <NotesNav pathname={pathname} touch onNavigate={onClose} />
   }
+
   if (isPaymentsPath(pathname)) {
     return <PaymentsNav pathname={pathname} touch onNavigate={onClose} />
   }
+
   return <TaskSheetNav pathname={pathname} onClose={onClose} />
 }
 
@@ -58,6 +61,7 @@ export function MobileNavSheet({
   onClose,
 }: SheetProps & { readonly opened: boolean }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Drawer
       opened={opened}

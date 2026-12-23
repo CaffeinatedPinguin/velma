@@ -68,6 +68,7 @@ class LocalUserAdminIntegrationTest extends LocalAccountsIntegrationTest {
         assertThat(created.body())
                 .contains(username, "\"mustChangePassword\":true")
                 .doesNotContain(TEMPORARY, "passwordHash");
+
         assertThat(duplicate.statusCode()).isEqualTo(409);
         assertThat(list.statusCode()).isEqualTo(200);
         assertThat(list.body()).contains(username).doesNotContain(TEMPORARY, "passwordHash");
@@ -106,10 +107,12 @@ class LocalUserAdminIntegrationTest extends LocalAccountsIntegrationTest {
                 .param(LOCAL_USERNAME)
                 .query(UUID.class)
                 .single();
+
         String path = resetPath(id.toString());
         long before = adminEvents();
         jdbc().sql("CREATE TABLE reset_blocker (session_id CHAR(36) REFERENCES spring_session(primary_id))")
                 .update();
+
         try {
             jdbc().sql("""
                     INSERT INTO reset_blocker SELECT primary_id FROM spring_session
@@ -151,6 +154,7 @@ class LocalUserAdminIntegrationTest extends LocalAccountsIntegrationTest {
         client.get(ApiPaths.AUTH_OPTIONS);
         HttpResponse<String> result = client.post(ApiPaths.AUTH_LOGIN, loginBody(login, password));
         assertThat(result.statusCode()).isEqualTo(204);
+
         return client;
     }
 

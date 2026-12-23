@@ -48,6 +48,7 @@ public class PaymentServiceCatalog {
                 items.size(),
                 page.getTotalElements(),
                 person.value());
+
         return new PageResponse<>(
                 items, page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages());
     }
@@ -58,6 +59,7 @@ public class PaymentServiceCatalog {
             log.debug("Payment service {} of person {} does not exist.", id, person.value());
             return PaymentError.PAYMENT_SERVICE_NOT_FOUND.exception();
         });
+
         return viewOf(person, service);
     }
 
@@ -67,6 +69,7 @@ public class PaymentServiceCatalog {
         LocalDate today = today(person);
         var created = store.create(person, draft, rule, today);
         log.info("Created payment service {} of person {}.", created.id(), person.value());
+
         return viewOf(person, created);
     }
 
@@ -75,6 +78,7 @@ public class PaymentServiceCatalog {
         ServiceDraftValidation.requireValid(draft, null);
         PaymentService updated = store.update(person, id, draft);
         log.info("Updated payment service {} of person {}.", id, person.value());
+
         return viewOf(person, updated);
     }
 
@@ -89,6 +93,7 @@ public class PaymentServiceCatalog {
         LocalDate today = today(person);
         var changed = store.changeSchedule(person, id, change, today);
         log.info("Changed the rhythm of payment service {} of person {}.", id, person.value());
+
         return viewOf(person, changed);
     }
 
@@ -98,6 +103,7 @@ public class PaymentServiceCatalog {
         ServiceRenewal renewal = new ServiceRenewal(draft, rule, today(person));
         PaymentService renewed = store.renew(person, id, renewal);
         log.info("Renewed payment service {} of person {} as {}.", id, person.value(), renewed.id());
+
         return viewOf(person, renewed);
     }
 
@@ -129,9 +135,11 @@ public class PaymentServiceCatalog {
                 page.getNumberOfElements(),
                 page.getTotalElements(),
                 id);
+
         List<PaymentOccurrenceView> items = page.getContent().stream()
                 .map(occurrence -> new PaymentOccurrenceView(occurrence, isOverdue(occurrence, today)))
                 .toList();
+
         return new PageResponse<>(
                 items, page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages());
     }

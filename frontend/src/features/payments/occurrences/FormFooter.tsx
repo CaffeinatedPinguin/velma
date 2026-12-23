@@ -19,6 +19,7 @@ export function FormFooter({
   onCancel,
 }: FormFooterProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <PanelFooter>
       <Button variant="default" onClick={onCancel}>

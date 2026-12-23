@@ -66,6 +66,7 @@ class ApiTokenPasswordChangeIntegrationTest extends PostgresIntegrationTest {
         String body = MAPPER.writeValueAsString(Map.of(
                 "currentPassword", INITIAL_PASSWORD,
                 "newPassword", NEW_PASSWORD));
+
         HttpResponse<String> changed = client.post(ApiPaths.CHANGE_PASSWORD, body);
 
         // then
@@ -75,6 +76,7 @@ class ApiTokenPasswordChangeIntegrationTest extends PostgresIntegrationTest {
                 .param(tokenId)
                 .query(Long.class)
                 .single();
+
         assertThat(revoked).isEqualTo(1L);
     }
 
@@ -91,6 +93,7 @@ class ApiTokenPasswordChangeIntegrationTest extends PostgresIntegrationTest {
         LocalAccount targetAccount = bean(PersonService.class)
                 .findLocalAccountByUsername(targetUsername)
                 .orElseThrow();
+
         TestHttpClient adminClient = signIn(adminUsername, PERMANENT_PASSWORD);
 
         // when
@@ -105,6 +108,7 @@ class ApiTokenPasswordChangeIntegrationTest extends PostgresIntegrationTest {
                 .param(tokenId)
                 .query(Long.class)
                 .single();
+
         assertThat(revoked).isEqualTo(1L);
     }
 
@@ -117,8 +121,10 @@ class ApiTokenPasswordChangeIntegrationTest extends PostgresIntegrationTest {
             LocalAccount stored = persons.findLocalAccount(account.accountId()).orElseThrow();
             boolean updated = persons.updateLocalPassword(
                     account.accountId(), stored.version(), passwords.encode(password), false);
+
             assertThat(updated).isTrue();
         }
+
         return person;
     }
 
@@ -136,6 +142,7 @@ class ApiTokenPasswordChangeIntegrationTest extends PostgresIntegrationTest {
         String body = MAPPER.writeValueAsString(Map.of("username", username, "password", password));
         HttpResponse<String> response = client.post(ApiPaths.AUTH_LOGIN, body);
         assertThat(response.statusCode()).isEqualTo(204);
+
         return client;
     }
 
@@ -143,6 +150,7 @@ class ApiTokenPasswordChangeIntegrationTest extends PostgresIntegrationTest {
         TestHttpClient client = new TestHttpClient(port);
         client.withHeader("Authorization", "Bearer " + rawToken);
         HttpResponse<String> response = client.get(NOTES);
+
         return response.statusCode();
     }
 }

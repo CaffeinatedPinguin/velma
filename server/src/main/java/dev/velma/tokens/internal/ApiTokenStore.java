@@ -52,8 +52,10 @@ public class ApiTokenStore {
             log.debug("Rejected an API token request of person {}: the local session is not current.", personId);
             throw new ApiException(CommonError.UNAUTHENTICATED);
         }
+
         ApiTokenEntity entity = new ApiTokenEntity(UUID.randomUUID(), personId, values);
         ApiTokenEntity saved = tokens.saveAndFlush(entity);
+
         return toApiToken(saved);
     }
 
@@ -63,12 +65,14 @@ public class ApiTokenStore {
         if (found.isEmpty()) {
             return new RevocationResult(false, false);
         }
+
         ApiTokenEntity entity = found.get();
         boolean newlyRevoked = entity.getRevokedAt() == null;
         if (newlyRevoked) {
             entity.revoke(now);
             tokens.flush();
         }
+
         return new RevocationResult(true, newlyRevoked);
     }
 
@@ -84,6 +88,7 @@ public class ApiTokenStore {
         if (found.isPresent()) {
             result = verifyFound(found.get(), now);
         }
+
         return result;
     }
 
@@ -102,6 +107,7 @@ public class ApiTokenStore {
             VerifiedApiToken verified = new VerifiedApiToken(entity.getId(), new PersonId(personId), entity.getScope());
             result = new VerificationResult(Optional.of(verified), null);
         }
+
         return result;
     }
 

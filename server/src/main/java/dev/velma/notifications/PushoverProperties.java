@@ -22,6 +22,7 @@ public record PushoverProperties(URI apiUrl, Duration connectTimeout, Duration r
             throw new IllegalArgumentException(
                     "velma.notifications.pushover.api-url must be https unless allow-plain-http is true.");
         }
+
         requirePositive(connectTimeout, "velma.notifications.pushover.connect-timeout");
         requirePositive(readTimeout, "velma.notifications.pushover.read-timeout");
     }

@@ -77,15 +77,19 @@ export function isPaymentDraftDirty(draft: PaymentDraft, initial: PaymentDraft):
 
 function titleRule(title: string): string | null {
   const length = title.trim().length
+
   return length === 0 || length > TITLE_MAX ? 'invalid' : null
 }
 
 function currencyRule(draft: PaymentDraft, currencyKnown: boolean): string | null {
   const pattern = currencyError(draft.currency)
+
   if (pattern !== null) {
     return pattern
   }
+
   const hasAmount = draft.amount.trim() !== ''
+
   return hasAmount && draft.currency === '' && !currencyKnown ? 'required' : null
 }
 
@@ -97,6 +101,7 @@ function untypedCurrency(draft: PaymentDraft): string {
 /** Switching the kind keeps every common field; an untyped currency follows the kind. */
 export function withKind(draft: PaymentDraft, kind: PaymentKind): PaymentDraft {
   const next = { ...draft, kind }
+
   return draft.currencyTyped ? next : { ...next, currency: untypedCurrency(next) }
 }
 
@@ -107,11 +112,13 @@ export function withService(
   currency: string | null | undefined,
 ): PaymentDraft {
   const next = { ...draft, serviceId, serviceCurrency: currency ?? '' }
+
   return draft.currencyTyped ? next : { ...next, currency: untypedCurrency(next) }
 }
 
 function serviceRule(draft: PaymentDraft, fixedService: boolean): string | null {
   const missing = draft.kind === PaymentKind.SERVICE && !fixedService && draft.serviceId === ''
+
   return missing ? 'required' : null
 }
 
@@ -133,6 +140,7 @@ export function isPaymentValid(errors: PaymentErrors): boolean {
 function commonFields(draft: PaymentDraft): CreatePaymentServiceOccurrenceRequest {
   const parsed = parseAmountInput(draft.amount)
   const note = draft.note.trim()
+
   return {
     title: draft.title.trim(),
     amount: parsed.kind === AmountParseKind.VALID ? Number(parsed.value) : null,

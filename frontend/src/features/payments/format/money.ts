@@ -27,8 +27,10 @@ function toMinor(amount: MoneyAmount): bigint | null {
   if (amount === null) {
     return null
   }
+
   const text = typeof amount === 'number' ? amount.toFixed(AMOUNT_DECIMALS) : amount
   const parsed = parseAmountInput(text)
+
   return parsed.kind === AmountParseKind.VALID ? parsed.minor : null
 }
 
@@ -39,10 +41,13 @@ function toMinor(amount: MoneyAmount): bigint | null {
  */
 export function formatMoney(amount: MoneyAmount, currency: string, locale: string): string | null {
   const minor = toMinor(amount)
+
   if (minor === null) {
     return null
   }
+
   const decimal = minorToDecimal(minor)
+
   try {
     return new Intl.NumberFormat(locale, {
       style: 'currency',
@@ -58,25 +63,32 @@ export function formatMoney(amount: MoneyAmount, currency: string, locale: strin
 export function sumByCurrency(items: readonly MoneyItem[]): MoneyTotals {
   const sums = new Map<string, { minor: bigint; unknownCount: number }>()
   let unattributedUnknown = 0
+
   for (const item of items) {
     const minor = toMinor(item.amount)
+
     if (item.currency === null) {
       unattributedUnknown += minor === null ? 1 : 0
       continue
     }
+
     const entry = sums.get(item.currency) ?? { minor: 0n, unknownCount: 0 }
+
     if (minor === null) {
       entry.unknownCount += 1
     } else {
       entry.minor += minor
     }
+
     sums.set(item.currency, entry)
   }
+
   const totals = [...sums].map(([currency, entry]) => ({
     currency,
     amount: minorToDecimal(entry.minor),
     incomplete: entry.unknownCount > 0,
     unknownCount: entry.unknownCount,
   }))
+
   return { totals, unattributedUnknown }
 }

@@ -28,6 +28,7 @@ export function TaskListCard({
   onDrop,
 }: TaskListCardProps): ReactElement {
   const { t } = useTranslation()
+
   if (status === TaskListsStatus.ERROR) {
     return (
       <Alert color="red" title={t('tasks.loadError')}>
@@ -37,6 +38,7 @@ export function TaskListCard({
       </Alert>
     )
   }
+
   return (
     <section className={styles.card} aria-label={t('tasks.cardTitle')}>
       <TaskListCardHeader precisePointer={view.precisePointer} />

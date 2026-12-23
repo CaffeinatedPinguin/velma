@@ -49,6 +49,7 @@ interface MoreButtonProps {
 
 function ListsButton({ active, onOpen }: MoreButtonProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <UnstyledButton
       className={styles.navButton}
@@ -65,6 +66,7 @@ function ListsButton({ active, onOpen }: MoreButtonProps): ReactElement {
 
 function MoreButton({ active, onOpen }: MoreButtonProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <UnstyledButton
       className={styles.navButton}
@@ -110,6 +112,7 @@ interface MoreSheetProps {
 
 function MoreSheetLogout({ onLogout }: { readonly onLogout: () => void }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <NavLink
       component="button"
@@ -125,6 +128,7 @@ function MoreSheetLogout({ onLogout }: { readonly onLogout: () => void }): React
 /** The only place that lists every module on the phone, so it can grow. */
 function MoreSheetModules({ pathname, onClose }: Omit<MoreSheetProps, 'opened' | 'onLogout'>) {
   const { t } = useTranslation()
+
   return (
     <>
       <Text className={styles.sheetSection}>{t('shell.section.modules')}</Text>
@@ -148,6 +152,7 @@ function MoreSheetContent({
   onLogout,
 }: Omit<MoreSheetProps, 'opened'>): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="0" className={styles.sheet}>
       <MoreSheetModules pathname={pathname} onClose={onClose} />
@@ -173,6 +178,7 @@ function MoreSheetContent({
 
 export function MoreSheet({ opened, pathname, onClose, onLogout }: MoreSheetProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Drawer
       opened={opened}
@@ -195,6 +201,7 @@ interface AddButtonProps {
 /** The round phone add button; its label is the tooltip and the accessible name. */
 function AddButton({ onOpen }: AddButtonProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <TooltipActionIcon
       label={t('shell.add')}
@@ -225,6 +232,7 @@ export function MobileFooter({
 }: MobileFooterProps): ReactElement {
   const { t } = useTranslation()
   const global = pathname === RoutePath.TAGS || pathname === RoutePath.SETTINGS
+
   return (
     <Group h="100%" gap="0" wrap="nowrap">
       <div className={styles.navHalf}>

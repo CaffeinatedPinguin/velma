@@ -24,6 +24,7 @@ interface NoteListCardProps {
 
 function CardHeader({ precisePointer }: { readonly precisePointer: boolean }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <div className={styles.cardHeader}>
       <span>{t('notes.lists.cardTitle')}</span>
@@ -47,6 +48,7 @@ function LoadingRows({ isPhone }: { readonly isPhone: boolean }): ReactElement {
 
 function LoadError({ onRetry }: { readonly onRetry: () => void }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Alert color="red" title={t('notes.lists.loadError')}>
       <Button variant="default" onClick={onRetry} style={{ minHeight: TOUCH_TARGET_REM }}>
@@ -67,9 +69,11 @@ export function NoteListCard({
   onDrop,
 }: NoteListCardProps): ReactElement {
   const { t } = useTranslation()
+
   if (status === NoteListsStatus.ERROR) {
     return <LoadError onRetry={onRetry} />
   }
+
   return (
     <section className={styles.card} aria-label={t('notes.lists.cardTitle')}>
       <CardHeader precisePointer={precisePointer} />

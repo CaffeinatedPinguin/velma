@@ -28,6 +28,7 @@ final class NoteListsController {
     PageResponse<NoteListResponse> listNoteLists(@Valid PageQuery query, CurrentUser user) {
         var page = noteLists.list(personIdOf(user), query);
         var items = page.items().stream().map(NoteListResponse::from).toList();
+
         return new PageResponse<>(items, page.page(), page.size(), page.totalElements(), page.totalPages());
     }
 
@@ -37,6 +38,7 @@ final class NoteListsController {
         var list = noteLists.create(personIdOf(user), request.toDraft());
         UUID id = list.id();
         var location = NoteListPaths.locationOf(id);
+
         return ResponseEntity.created(location).body(NoteListResponse.from(list));
     }
 

@@ -45,6 +45,7 @@ export function shownMonth(view: MonthView, today: string): string {
 /** The address of a view; the defaults leave no trace, and the month of today is no month. */
 export function searchOf(view: MonthView, today: string): MonthSearch {
   const current = view.month === null || view.month === monthOfDate(today)
+
   return {
     ...(current ? {} : { month: view.month }),
     ...(view.scope === MonthScope.ALL ? { scope: MonthScope.ALL } : {}),

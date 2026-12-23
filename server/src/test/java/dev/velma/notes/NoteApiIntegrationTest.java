@@ -308,6 +308,7 @@ class NoteApiIntegrationTest extends NoteTestSupport {
             NoteDraft draft = new NoteDraft("Notatka " + index, "Treść", tagIds);
             noteService().create(owner.id(), draft);
         }
+
         counting.reset();
         listNotesDirectly(owner);
         int manyNotesQueries = counting.selectCount();
@@ -344,6 +345,7 @@ class NoteApiIntegrationTest extends NoteTestSupport {
     private String nullTagBody() throws Exception {
         Json fields = new Json().put("content", "Null");
         fields.put("tagIds", Collections.singletonList(null));
+
         return fields.text();
     }
 
@@ -353,6 +355,7 @@ class NoteApiIntegrationTest extends NoteTestSupport {
             String id = item.path("id").asString();
             ids.add(id);
         }
+
         return ids;
     }
 
@@ -362,6 +365,7 @@ class NoteApiIntegrationTest extends NoteTestSupport {
             String title = item.path("title").asString();
             titles.add(title);
         }
+
         return titles;
     }
 
@@ -371,6 +375,7 @@ class NoteApiIntegrationTest extends NoteTestSupport {
                 return item;
             }
         }
+
         throw new AssertionError("The tag " + id + " is not on the page.");
     }
 }

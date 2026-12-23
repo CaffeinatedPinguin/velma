@@ -70,6 +70,7 @@ function showOwnScreen(
 
 function isRepeat(view: MonthView, target: PanelTarget, editing: boolean): boolean {
   const asksEdit = target.kind === 'open' && target.edit && !editing
+
   return sameTarget(view, target) && !asksEdit
 }
 
@@ -99,6 +100,7 @@ function usePanelMoves(view: MonthView, today: string): PanelMoves {
     if (isRepeat(view, target, editing)) {
       return
     }
+
     if (dirty) {
       setPending(target)
     } else {
@@ -113,6 +115,7 @@ function usePanelMoves(view: MonthView, today: string): PanelMoves {
       go(pending)
     }
   }
+
   return { editing, asking: pending !== null, show, setEditing, setDirty, cancel, confirm }
 }
 
@@ -124,6 +127,7 @@ export function useMonthNavigation(
 ): MonthNavigation {
   const navigate = useNavigate()
   const moves = usePanelMoves(view, today)
+
   return {
     ...moves,
     setView: (next) => {

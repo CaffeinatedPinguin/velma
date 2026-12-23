@@ -35,13 +35,16 @@ final class ServiceDraftValidation {
         if (!PaymentLimits.isValidTitle(draft.title())) {
             throw ApiException.atField(PaymentError.PAYMENT_SERVICE_TITLE_INVALID, TITLE_POINTER);
         }
+
         if (draft.defaultAmount() != null && draft.currency() == null) {
             throw ApiException.atField(PaymentError.PAYMENT_SERVICE_CURRENCY_REQUIRED, CURRENCY_POINTER);
         }
+
         String url = draft.provider().url();
         if (url != null && !ProviderUrls.isValid(url)) {
             throw ApiException.atField(PaymentError.PAYMENT_PROVIDER_URL_INVALID, URL_POINTER);
         }
+
         ServiceReminders reminders = draft.reminders();
         requireConsistent("dueSoon", reminders.dueSoon());
         requireConsistent("missingInvoice", reminders.missingInvoice());

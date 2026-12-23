@@ -5,8 +5,10 @@ export function safeWebAddress(text: string | null | undefined): string | null {
   if (text === null || text === undefined || text === '') {
     return null
   }
+
   try {
     const url = new URL(text)
+
     return WEB_PROTOCOLS.has(url.protocol) && url.hostname !== '' ? url.href : null
   } catch {
     return null

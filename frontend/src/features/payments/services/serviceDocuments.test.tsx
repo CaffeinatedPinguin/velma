@@ -36,6 +36,7 @@ describe('the documents of a service', () => {
       'Prąd',
     )
     const region = await screen.findByRole('region', { name: 'Prąd' })
+
     fireEvent.click(within(region).getByRole('tab', { name: 'Dokumenty' }))
     expect(await screen.findByText('umowa.png')).toBeTruthy()
     expect(screen.getByText('Dozwolone: PDF, JPEG, PNG, WEBP.')).toBeTruthy()

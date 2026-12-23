@@ -28,6 +28,7 @@ interface FieldsProps {
 function AmountFields({ model }: Pick<FieldsProps, 'model'>): ReactElement {
   const { t } = useTranslation()
   const { draft } = model
+
   return (
     <div className={styles.fieldGrid}>
       <TextInput
@@ -66,6 +67,7 @@ function AmountFields({ model }: Pick<FieldsProps, 'model'>): ReactElement {
 
 function KindFields({ model }: Pick<FieldsProps, 'model'>): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       <ChoiceSegmentedControl<ServiceType>
@@ -96,6 +98,7 @@ function KindFields({ model }: Pick<FieldsProps, 'model'>): ReactElement {
 function NameFields({ model }: Pick<FieldsProps, 'model'>): ReactElement {
   const { t } = useTranslation()
   const { draft } = model
+
   return (
     <>
       <TextInput
@@ -133,6 +136,7 @@ function NameFields({ model }: Pick<FieldsProps, 'model'>): ReactElement {
 /** The "Dane" tab: name, kind, amount, method and the rhythm. */
 export function DataFields({ model, service, today }: FieldsProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="sm">
       <NameFields model={model} />

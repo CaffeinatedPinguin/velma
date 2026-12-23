@@ -42,9 +42,11 @@ public class TaskSearchStore {
         if (search.limit() < 1) {
             return new TaskSearchResult(List.of(), List.of());
         }
+
         List<TaskSearchHit> foundTasks = searchTasks(owner, search).stream()
                 .map(task -> new TaskSearchHit(task, task.dueDay(zone)))
                 .toList();
+
         List<TaskList> foundLists = searchLists(owner, search.text(), search.limit());
         return new TaskSearchResult(foundTasks, foundLists);
     }
@@ -53,6 +55,7 @@ public class TaskSearchStore {
         if (search.unmatchedTag() || (search.text().isEmpty() && search.tagIds().isEmpty()) || search.limit() < 1) {
             return List.of();
         }
+
         String pattern = LikePattern.contains(search.text());
         int tagCount = search.tagIds().size();
         TaskSearchScope scope = new TaskSearchScope(search.listId(), search.tagIds(), tagCount);
@@ -60,6 +63,7 @@ public class TaskSearchStore {
         List<TaskEntity> found = tagCount == 0
                 ? tasks.searchText(owner.value(), pattern, scope, pageable)
                 : tasks.searchTagged(owner.value(), pattern, scope, pageable);
+
         return toTasks(owner, found);
     }
 
@@ -68,8 +72,10 @@ public class TaskSearchStore {
         if (stripped.isEmpty() || limit < 1) {
             return List.of();
         }
+
         String pattern = LikePattern.contains(stripped);
         Pageable pageable = PageRequest.of(0, limit);
+
         return lists.search(owner.value(), pattern, pageable).stream()
                 .map(TaskListMapper::toTaskList)
                 .toList();
@@ -80,6 +86,7 @@ public class TaskSearchStore {
         List<UUID> taskIds = found.stream().map(TaskEntity::getId).toList();
         Map<UUID, List<TaskReminder>> remindersByTask = taskIds.isEmpty() ? Map.of() : reminders.byTaskIds(taskIds);
         Instant now = clock.instant();
+
         return found.stream()
                 .map(entity -> toTask(entity, tagIds, remindersByTask, now))
                 .toList();
@@ -92,6 +99,7 @@ public class TaskSearchStore {
         List<TaskReminder> sortedReminders = taskReminders.stream()
                 .sorted(Comparator.comparingInt(TaskReminder::minutesBefore))
                 .toList();
+
         return TaskMapper.toTask(entity, ids, sortedReminders, now);
     }
 }

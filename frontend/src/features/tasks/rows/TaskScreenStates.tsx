@@ -14,6 +14,7 @@ interface TaskLoadErrorProps {
 
 export function TaskLoadError({ message, onRetry }: TaskLoadErrorProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Alert color="red" title={message}>
       <Button variant="default" onClick={onRetry} style={{ minHeight: TOUCH_TARGET_REM }}>

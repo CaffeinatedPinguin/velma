@@ -36,6 +36,7 @@ describe('a clean draft', () => {
   it('closes at once', async () => {
     await openMethods()
     const form = await openEdit('Gotówka')
+
     fireEvent.click(within(form).getByRole('button', { name: 'Anuluj' }))
     expect(screen.queryByRole('region', { name: 'Edytuj metodę' })).toBeNull()
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -47,6 +48,7 @@ describe('a changed draft and another row', () => {
     await openChanged()
     openRow('Konto główne')
     const dialog = await screen.findByRole('dialog', { name: DISCARD })
+
     fireEvent.click(within(dialog).getByRole('button', { name: 'Anuluj' }))
     expect(screen.getByDisplayValue('Kasa')).toBeTruthy()
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -56,6 +58,7 @@ describe('a changed draft and another row', () => {
     await openChanged()
     openRow('Konto główne')
     const dialog = await screen.findByRole('dialog', { name: DISCARD })
+
     fireEvent.click(within(dialog).getByRole('button', { name: 'Odrzuć' }))
     expect(await screen.findByDisplayValue('Konto główne')).toBeTruthy()
   })

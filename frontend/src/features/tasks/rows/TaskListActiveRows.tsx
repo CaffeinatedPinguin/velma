@@ -29,6 +29,7 @@ export function TaskListActiveRows({
       </li>
     )
   }
+
   return (
     <>
       {lists.map((list, index) => (

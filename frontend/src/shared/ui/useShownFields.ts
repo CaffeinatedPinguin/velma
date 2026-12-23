@@ -12,6 +12,7 @@ export interface ShownFields<Field extends string = string> {
 export function useShownFields<Field extends string = string>(): ShownFields<Field> {
   const [touched, setTouched] = useState<ReadonlySet<Field>>(new Set())
   const [attempted, setAttempted] = useState(false)
+
   return {
     isShown: (field) => attempted || touched.has(field),
     touch: (field) => {

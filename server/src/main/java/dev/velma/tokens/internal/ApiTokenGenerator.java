@@ -30,6 +30,7 @@ public final class ApiTokenGenerator {
         byte[] bytes = new byte[TOKEN_BYTES];
         random.nextBytes(bytes);
         String value = TOKEN_PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+
         return new GeneratedToken(value, value.substring(0, PREFIX_LENGTH), hash(value));
     }
 
@@ -39,6 +40,7 @@ public final class ApiTokenGenerator {
             MessageDigest digest = MessageDigest.getInstance(HASH_ALGORITHM);
             byte[] tokenBytes = token.getBytes(StandardCharsets.UTF_8);
             byte[] digestBytes = digest.digest(tokenBytes);
+
             return HexFormat.of().formatHex(digestBytes);
         } catch (NoSuchAlgorithmException exception) {
             throw new IllegalStateException("SHA-256 is not available.", exception);

@@ -28,6 +28,7 @@ record NoteListAssignmentRequest(
         if (!valid.has(FIELD)) {
             throw ApiException.atField(CommonError.VALIDATION_FAILED, LIST_POINTER);
         }
+
         JsonNode value = valid.get(FIELD);
         return new NoteListAssignmentRequest(parseListId(value));
     }
@@ -36,6 +37,7 @@ record NoteListAssignmentRequest(
         if (body == null || !body.isObject()) {
             throw new ApiException(CommonError.INVALID_BODY);
         }
+
         return body;
     }
 
@@ -52,16 +54,20 @@ record NoteListAssignmentRequest(
         if (value == null || value.isNull()) {
             return null;
         }
+
         if (!value.isString()) {
             throw ApiException.atField(CommonError.VALIDATION_FAILED, LIST_POINTER);
         }
+
         try {
             String text = value.asString();
             UUID parsed = UUID.fromString(text);
+
             return parsed;
         } catch (IllegalArgumentException exception) {
             ApiException failure = ApiException.atField(CommonError.VALIDATION_FAILED, LIST_POINTER);
             failure.initCause(exception);
+
             throw failure;
         }
     }

@@ -29,6 +29,7 @@ public class TaskSearchService {
         List<TaskSearchHit> tasks = result.tasks();
         List<TaskList> lists = result.taskLists();
         log.debug("Task search of person {} found {} tasks and {} lists.", person.value(), tasks.size(), lists.size());
+
         return result;
     }
 

@@ -10,5 +10,6 @@ export function useTaskRowTag(tagIds: readonly string[]): string | null {
   const first = tagIds
     .map((id) => tags.data?.find((candidate) => candidate.id === id))
     .find((tag) => tag !== undefined)
+
   return first?.name ?? null
 }

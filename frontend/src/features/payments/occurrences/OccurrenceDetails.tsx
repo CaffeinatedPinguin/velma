@@ -27,6 +27,7 @@ function barTone(occurrence: PaymentOccurrence): RowMarkTone | undefined {
   if (occurrence.overdue) {
     return RowMarkTone.DANGER
   }
+
   return occurrence.status === PaymentStatus.AWAITING_INVOICE ? RowMarkTone.WARNING : undefined
 }
 
@@ -36,28 +37,35 @@ function paidText(t: TFunction, language: string, props: OccurrenceDetailsProps)
     ? formatInstantDay(occurrence.paidAt, timeZone, language)
     : ''
   const auto = occurrence.status === PaymentStatus.AUTO_SETTLED
+
   return t(auto ? 'payments.occurrences.when.auto' : 'payments.occurrences.when.paid', { date })
 }
 
 /** The line beside the amount: days to the due date, or when it was paid, settled or skipped. */
 function whenText(t: TFunction, language: string, props: OccurrenceDetailsProps): string {
   const due = props.occurrence.dueDate
+
   if (isPaid(props.occurrence)) {
     return paidText(t, language, props)
   }
+
   if (!isSet(due)) {
     const skipped = props.occurrence.status === PaymentStatus.SKIPPED
+
     return t(skipped ? 'payments.occurrences.when.skippedNoDue' : 'payments.occurrences.when.noDue')
   }
+
   if (props.occurrence.status === PaymentStatus.SKIPPED) {
     return t('payments.occurrences.when.skipped', { date: formatDay(due, language) })
   }
+
   return formatDayCount(t, daysUntil(due, props.today))
 }
 
 function AmountRow(props: OccurrenceDetailsProps): ReactElement {
   const { t, i18n } = useTranslation()
   const { occurrence } = props
+
   return (
     <div className={styles.amountRow}>
       <RowMark tone={barTone(occurrence)} />
@@ -81,6 +89,7 @@ function Row({ label, show = true, children }: RowProps): ReactElement | null {
   if (!show) {
     return null
   }
+
   return (
     <div className={styles.dlRow}>
       <dt>{label}</dt>
@@ -91,9 +100,11 @@ function Row({ label, show = true, children }: RowProps): ReactElement | null {
 
 function methodOf(occurrence: PaymentOccurrence): string | null {
   const method = occurrence.settledMethod ?? occurrence.chosenMethod ?? occurrence.suggestedMethod
+
   if (!isSet(method)) {
     return null
   }
+
   return hasText(method.lastFour) ? `${method.name} ••${method.lastFour}` : method.name
 }
 
@@ -102,6 +113,7 @@ function ProviderRows({ occurrence }: { readonly occurrence: PaymentOccurrence }
   const provider = occurrence.provider
   const site = safeWebAddress(provider?.url)
   const label = (key: string): string => t(`payments.occurrences.details.${key}`)
+
   return (
     <>
       <Row label={label('provider')} show={site !== null}>
@@ -131,6 +143,7 @@ function TimeRows(props: OccurrenceDetailsProps): ReactElement {
   const { t, i18n } = useTranslation()
   const { occurrence, timeZone } = props
   const label = (key: string): string => t(`payments.occurrences.details.${key}`)
+
   return (
     <>
       <Row label={label('dueDate')} show={isSet(occurrence.dueDate)}>
@@ -152,6 +165,7 @@ function OwnRows({ occurrence }: { readonly occurrence: PaymentOccurrence }): Re
   const { t } = useTranslation()
   const label = (key: string): string => t(`payments.occurrences.details.${key}`)
   const method = methodOf(occurrence)
+
   return (
     <>
       <Row label={label('method')} show={method !== null}>
@@ -186,6 +200,7 @@ function OwnRows({ occurrence }: { readonly occurrence: PaymentOccurrence }): Re
 
 function DetailRows(props: OccurrenceDetailsProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <section className={styles.block} aria-labelledby="occurrence-details">
       <h3 id="occurrence-details" className={styles.blockTitle}>

@@ -22,6 +22,7 @@ function moveTargetsOf(
   inboxName: string,
 ): MoveTarget[] {
   const inbox: MoveTarget[] = currentListId === null ? [] : [{ id: null, name: inboxName }]
+
   return [
     ...inbox,
     ...sortNoteLists(lists)
@@ -35,10 +36,12 @@ function moveErrorKey(error: unknown): string {
     if (error.code === ErrorCode.NOTE_LIST_NOT_FOUND) {
       return 'notes.error.note_list_not_found'
     }
+
     if (error.code === ErrorCode.NOTE_ARCHIVED) {
       return 'notes.error.note_archived'
     }
   }
+
   return 'notes.move.error'
 }
 
@@ -82,6 +85,7 @@ function useMoveChoice(noteId: string, onClose: () => void) {
     if (inFlight.current) {
       return
     }
+
     inFlight.current = true
     setError(null)
     move.mutate(
@@ -98,6 +102,7 @@ function useMoveChoice(noteId: string, onClose: () => void) {
       },
     )
   }
+
   return { choose, error, pending: move.isPending }
 }
 

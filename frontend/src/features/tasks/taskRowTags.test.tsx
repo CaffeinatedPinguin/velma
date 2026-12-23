@@ -36,14 +36,17 @@ function handlesTasks(url: string): boolean {
 function listResponder(dataset: TaskDataset): ApiResponder {
   const tasks = tasksResponder(dataset)
   const lists = taskListsResponder()
+
   return (request) => (handlesTasks(request.url) ? tasks(request) : lists(request))
 }
 
 async function rowOf(title: string): Promise<HTMLElement> {
   const row = (await screen.findByText(title)).closest('li')
+
   if (row === null) {
     throw new Error(`The row of "${title}" is not a list item`)
   }
+
   return row
 }
 
@@ -54,6 +57,7 @@ describe('the tag of a list row', () => {
     const open = await screen.findByRole('region', { name: 'Otwarte' })
 
     const row = await rowOf('Z tagiem')
+
     expect(within(row).getByText('Praca')).toBeTruthy()
     expect(within(row).getByText('Praca').getAttribute('title')).toBe('Praca')
     expect(within(row).queryByText('Dom')).toBeNull()
@@ -66,17 +70,20 @@ describe('the tag of a list row', () => {
     await screen.findByRole('region', { name: 'Otwarte' })
 
     const row = await rowOf('Bez tagu')
+
     expect(within(row).queryByText('Praca')).toBeNull()
     expect(within(row).queryByText('Dom')).toBeNull()
   })
 
   it('shows the tag in the Inbox too', async () => {
     const inboxTask = { ...TAGGED, id: 'inbox-tagged', listId: null, position: 1 }
+
     mockApi(listResponder({ tasks: [inboxTask], occurrences: [] }))
     renderApp('/lists/inbox')
     await screen.findByRole('heading', { level: 1, name: 'Skrzynka' })
 
     const row = await rowOf('Z tagiem')
+
     expect(await within(row).findByText('Praca')).toBeTruthy()
   })
 })

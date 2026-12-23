@@ -33,6 +33,7 @@ function step(title: string): HTMLElement {
 
 function queueTitles(): string[] {
   const list = within(screen.getByRole('region', { name: 'Kolejka' })).getAllByRole('button')
+
   return list.map((button) => button.getAttribute('aria-label') ?? '')
 }
 
@@ -57,6 +58,7 @@ describe('the first step', () => {
       { items: THREE },
       '/payments/settle?tags=%5B%22tag-home%22%5D',
     )
+
     expect(callsTo(requests, DASHBOARD_PATH)[0]).toMatchObject({ tagId: ['tag-home'] })
     expect(callsTo(requests, DASHBOARD_PATH)[0]).not.toHaveProperty('month')
   })
@@ -64,9 +66,11 @@ describe('the first step', () => {
   it('shows the transfer data and a safe provider link', async () => {
     await openSession({ items: THREE })
     const panel = step('Czynsz')
+
     expect(within(panel).getByText('Przykładowa Spółdzielnia')).toBeTruthy()
     expect(within(panel).getByRole('button', { name: 'Kopiuj: Odbiorca' })).toBeTruthy()
     const link = within(panel).getByRole('link', { name: /Otwórz stronę dostawcy/ })
+
     expect(link.getAttribute('target')).toBe('_blank')
     expect(link.getAttribute('rel')).toBe('noopener noreferrer')
   })
@@ -75,9 +79,11 @@ describe('the first step', () => {
 describe('the actions of a step', () => {
   it('settles with the typed amount, then shows the next step once', async () => {
     const { requests } = await openSession({ items: THREE })
+
     await pay('Czynsz')
     expect(await screen.findByRole('region', { name: 'Prąd' })).toBeTruthy()
     const call = requests.find((request) => request.url === `${occurrencePath('rent')}/settle`)
+
     expect(JSON.parse(String(call?.data))).toMatchObject({ status: 'PAID_MANUAL', amount: 2450 })
     expect(screen.getByText('2 z 3 · rozliczone 1')).toBeTruthy()
     expect(queueTitles()).toEqual(['Przejdź do: Prąd', 'Przejdź do: Domena'])
@@ -85,14 +91,17 @@ describe('the actions of a step', () => {
 
   it('skips a payment and keeps nothing but the skip', async () => {
     const { requests } = await openSession({ items: THREE })
+
     fireEvent.click(within(step('Czynsz')).getByRole('button', { name: 'Pomiń' }))
     expect(await screen.findByRole('region', { name: 'Prąd' })).toBeTruthy()
     const call = requests.find((request) => request.url === `${occurrencePath('rent')}/settle`)
+
     expect(JSON.parse(String(call?.data))).toEqual({ status: 'SKIPPED' })
   })
 
   it('postpones inside the session without saving and moves the item to the end', async () => {
     const { requests } = await openSession({ items: THREE })
+
     fireEvent.click(within(step('Czynsz')).getByRole('button', { name: 'Odłóż w sesji' }))
     expect(await screen.findByRole('region', { name: 'Prąd' })).toBeTruthy()
     expect(queueTitles()).toEqual(['Przejdź do: Prąd', 'Przejdź do: Domena', 'Przejdź do: Czynsz'])
@@ -109,6 +118,7 @@ describe('the actions of a step', () => {
 describe('the queue is fixed', () => {
   it('ignores a refetch that reorders or changes the month', async () => {
     const { server, queryClient } = await openSession({ items: THREE })
+
     server.setRows([])
     await queryClient.invalidateQueries({ queryKey: ['payments', 'dashboard'] })
     expect(queueTitles()).toHaveLength(3)
@@ -122,6 +132,7 @@ describe('the queue is fixed', () => {
 describe('a cached month', () => {
   it('never starts the queue: it waits for an answer fetched after the screen opened', async () => {
     const opened = await openSession({ items: THREE }, '/payments', null)
+
     await screen.findAllByText('Czynsz')
     // Settled on another screen meanwhile: the cached month still lists it.
     opened.server.setRows([itemOf(POWER).row, itemOf(DOMAIN).row])
@@ -133,6 +144,7 @@ describe('a cached month', () => {
 
   it('shows the load error when the fresh fetch fails, even with a cached answer', async () => {
     const opened = await openSession({ items: THREE }, '/payments', null)
+
     await screen.findAllByText('Czynsz')
     opened.server.failDashboard(true)
     await opened.router.navigate({ to: '/payments/settle' })

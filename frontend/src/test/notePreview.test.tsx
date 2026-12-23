@@ -21,9 +21,11 @@ afterEach(() => {
 
 async function openPreview(): Promise<readonly ApiRequest[]> {
   const requests = mockApi(createNotesApi().respond)
+
   renderApp('/notes')
   fireEvent.click(await screen.findByText('Plan na kwartał'))
   await screen.findByRole('button', { name: 'Edytuj' })
+
   return requests
 }
 
@@ -50,6 +52,7 @@ describe('an opened note', () => {
 describe('the list picked in the note editor', () => {
   it('is sent only after Zapisz', async () => {
     const requests = await openPreview()
+
     await startEditing()
     await pickInbox()
     expect(writes(requests)).toEqual([])
@@ -59,6 +62,7 @@ describe('the list picked in the note editor', () => {
       expect(writes(requests)).toHaveLength(1)
     })
     const [move] = writes(requests)
+
     expect(move?.url).toContain(`${NOTE_1_ID}/list`)
     expect(jsonBody(move)).toEqual({ listId: null })
   })

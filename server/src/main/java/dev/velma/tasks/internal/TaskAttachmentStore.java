@@ -61,6 +61,7 @@ public class TaskAttachmentStore {
         TaskAttachmentEntity link = attachments
                 .findByTaskIdAndFileIdAndPersonId(taskId, fileId, owner.value())
                 .orElseThrow(() -> new ApiException(CommonError.NOT_FOUND));
+
         attachments.delete(link);
         attachments.flush();
     }

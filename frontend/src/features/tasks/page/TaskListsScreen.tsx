@@ -14,6 +14,7 @@ export function TaskListsScreen({
   onNewListClosed = () => undefined,
 }: TaskListsScreenOptions): ReactElement {
   const model = useTaskListsScreen({ newListFromSearch, onNewListClosed })
+
   return (
     <Stack gap="md" className={styles.page}>
       <TaskListsHeader notice={model.notice} onCreate={model.openNew} />

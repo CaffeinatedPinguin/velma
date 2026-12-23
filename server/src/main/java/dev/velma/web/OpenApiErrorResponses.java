@@ -41,13 +41,16 @@ public final class OpenApiErrorResponses implements GlobalOperationCustomizer {
         if (!handlerMethod.hasMethodAnnotation(PublicEndpoint.class)) {
             addMissingError(responses, UNAUTHORIZED, CommonError.UNAUTHENTICATED.getDetail());
         }
+
         // The user chain protects every unsafe method with CSRF; a safe method never carries a token.
         if (!isSafeMethod(handlerMethod)) {
             addMissingError(responses, FORBIDDEN, CommonError.FORBIDDEN.getDetail());
         }
+
         for (Map.Entry<String, ApiResponse> response : responses.entrySet()) {
             documentError(response.getKey(), response.getValue());
         }
+
         return operation;
     }
 
@@ -58,6 +61,7 @@ public final class OpenApiErrorResponses implements GlobalOperationCustomizer {
     private static boolean isSafeMethod(HandlerMethod handlerMethod) {
         RequestMapping mapping =
                 AnnotatedElementUtils.findMergedAnnotation(handlerMethod.getMethod(), RequestMapping.class);
+
         return mapping != null
                 && mapping.method().length > 0
                 && Arrays.stream(mapping.method()).allMatch(SAFE_METHODS::contains);
@@ -69,6 +73,7 @@ public final class OpenApiErrorResponses implements GlobalOperationCustomizer {
             responses = new ApiResponses();
             operation.setResponses(responses);
         }
+
         return responses;
     }
 
@@ -88,6 +93,7 @@ public final class OpenApiErrorResponses implements GlobalOperationCustomizer {
         if (!isStatusCode(code)) {
             return false;
         }
+
         HttpStatusCode status = HttpStatusCode.valueOf(Integer.parseInt(code));
         return status.isError();
     }
@@ -110,6 +116,7 @@ public final class OpenApiErrorResponses implements GlobalOperationCustomizer {
         MediaType mediaType = new MediaType().schema(schema);
         Content content = new Content();
         content.addMediaType(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON_VALUE, mediaType);
+
         return content;
     }
 }

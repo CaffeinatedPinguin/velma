@@ -20,6 +20,7 @@ export function useListArchive(): ListArchiveModel {
     if (archive.isPending) {
       return
     }
+
     archive.mutate(input, {
       onSuccess: () => {
         setFailed(null)

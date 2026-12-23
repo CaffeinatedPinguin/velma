@@ -30,6 +30,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail detail = body instanceof ProblemDetail existing ? existing : ProblemDetail.forStatus(status);
         CommonError error = CommonError.forStatus(status);
         ApiExceptionBodies.apply(detail, error);
+
         return super.createResponseEntity(detail, headers, status, request);
     }
 
@@ -38,6 +39,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             MethodArgumentNotValidException exception, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         ProblemDetail detail = ApiExceptionBodies.of(CommonError.VALIDATION_FAILED, ApiFieldErrors.of(exception));
         log.debug("Rejected a request body: {} field errors.", exception.getErrorCount());
+
         return customResponse(detail, headers, status);
     }
 
@@ -46,6 +48,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             HttpMessageNotReadableException exception, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         ErrorCode error = isUnknownField(exception) ? CommonError.UNKNOWN_FIELD : CommonError.INVALID_BODY;
         log.debug("Rejected an unreadable request body: {}.", error.getCode());
+
         return customResponse(ApiExceptionBodies.of(error), headers, status);
     }
 
@@ -55,6 +58,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail detail = ApiExceptionBodies.of(error, exception.getFieldErrors());
         HttpStatus status = error.getStatus();
         log.debug("Rejected a request with {} ({}).", error.getCode(), status.value());
+
         return errorResponse(error.getStatus(), detail);
     }
 
@@ -63,6 +67,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail detail = ApiExceptionBodies.of(CommonError.VALIDATION_FAILED, ApiFieldErrors.of(exception));
         int violations = exception.getConstraintViolations().size();
         log.debug("Rejected a request: {} constraint violations.", violations);
+
         return errorResponse(CommonError.VALIDATION_FAILED.getStatus(), detail);
     }
 
@@ -82,6 +87,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<ProblemDetail> unexpected(Exception exception) {
         log.error("unexpected request failure", exception);
         ErrorCode error = CommonError.INTERNAL_ERROR;
+
         return errorResponse(error.getStatus(), ApiExceptionBodies.of(error));
     }
 

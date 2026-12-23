@@ -52,6 +52,7 @@ class PushoverClient {
                     .body(form)
                     .retrieve()
                     .toEntity(JsonNode.class);
+
             result = classify(response);
         } catch (RestClientResponseException response) {
             result = failureFor(response);
@@ -60,6 +61,7 @@ class PushoverClient {
         } catch (RestClientException other) {
             result = unavailable(other);
         }
+
         return result;
     }
 
@@ -69,11 +71,13 @@ class PushoverClient {
             log.debug("Pushover answered with the unexpected HTTP status {}.", status);
             return SendResult.permanentFailure("pushover-rejected");
         }
+
         JsonNode body = response.getBody();
         boolean accepted = body != null && body.path(STATUS_FIELD).asInt() == STATUS_OK;
         if (!accepted) {
             log.debug("Pushover answered 200 without an accepted status.");
         }
+
         return accepted ? SendResult.success() : SendResult.permanentFailure("pushover-rejected");
     }
 
@@ -83,6 +87,7 @@ class PushoverClient {
         if (status.is4xxClientError()) {
             return SendResult.permanentFailure("pushover-rejected");
         }
+
         return SendResult.failure("pushover-unavailable");
     }
 
@@ -101,6 +106,7 @@ class PushoverClient {
         if (url != null) {
             form.add(URL_FIELD, url);
         }
+
         return form;
     }
 }

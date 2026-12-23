@@ -34,6 +34,7 @@ class TaskReminderTransactionIntegrationTest extends SecurityIntegrationTest {
         doThrow(new DataAccessResourceFailureException("delivery store is down"))
                 .when(notifications)
                 .cancelAll(any(PersonId.class), anyString());
+
         TaskDraft changed = draft("Przejęty", movedStart);
 
         // when
@@ -48,6 +49,7 @@ class TaskReminderTransactionIntegrationTest extends SecurityIntegrationTest {
                 .param(created.id())
                 .query(Long.class)
                 .single();
+
         assertThat(reminders).isEqualTo(1L);
     }
 

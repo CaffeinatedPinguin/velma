@@ -57,17 +57,20 @@ function paramsOf(request: ApiRequest | undefined): Record<string, unknown> {
 
 async function typeQuery(value: string): Promise<void> {
   const input = await screen.findByRole('searchbox')
+
   fireEvent.change(input, { target: { value } })
 }
 
 function clickScope(name: string): void {
   const group = screen.getByRole('group', { name: 'Zakres wyszukiwania' })
+
   fireEvent.click(within(group).getByRole('button', { name }))
 }
 
 async function expectScopeResult(content: string): Promise<void> {
   await waitFor(() => {
     const link = screen.getByRole('link', { name: new RegExp(SAME_TITLE) })
+
     expect(link.textContent).toContain(content)
   })
 }
@@ -100,12 +103,14 @@ describe('the desktop top bar search', () => {
   it('sends the active list scope and opens a note result', async () => {
     const notes = [WORK_TITLE_NOTE, HOME_TITLE_NOTE, INBOX_TITLE_NOTE]
     const requests = mockApi(searchResponder({ notes, tags: TAGS }))
+
     renderApp(`/notes/${NOTE_LIST_WORK_ID}`)
 
     await typeQuery(SAME_TITLE)
 
     const result = await screen.findByRole('link', { name: new RegExp(SAME_TITLE) })
     const params = paramsOf(searchRequests(requests)[0])
+
     expect(params.q).toBe(SAME_TITLE)
     expect(params.noteListId).toBe(NOTE_LIST_WORK_ID)
     expect(params.noteInbox).toBeUndefined()
@@ -122,6 +127,7 @@ describe('the desktop top bar search', () => {
 describe('the desktop search scope', () => {
   it('keeps results scoped to the chosen list and Inbox across switches and Back', async () => {
     const notes = [WORK_TITLE_NOTE, HOME_TITLE_NOTE, INBOX_TITLE_NOTE]
+
     mockApi(searchResponder({ notes, tags: [] }))
     const { router } = renderApp(
       `/search?q=${encodeURIComponent(SAME_TITLE)}&listId=${NOTE_LIST_WORK_ID}`,
@@ -145,8 +151,10 @@ describe('the desktop tag result', () => {
     renderApp('/search?q=dom')
 
     const link = await screen.findByRole('link', { name: /Dom/ })
+
     fireEvent.click(link)
     const heading = await screen.findByRole('heading', { level: 1, name: 'Tagi' })
+
     await waitFor(() => {
       expect(document.activeElement).toBe(heading)
     })
@@ -157,10 +165,12 @@ describe('search query tokens and suggestions', () => {
   it('suggests #tags from the catalog and sends the chosen tag token', async () => {
     viewport(PHONE_WIDTH)
     const requests = mockApi(searchResponder({ notes: [], tags: [TAG_HOME], catalog: TAGS }))
+
     renderApp('/search')
 
     await typeQuery('#do')
     const suggestions = await screen.findByRole('list', { name: 'Podpowiedzi tagów' })
+
     fireEvent.click(within(suggestions).getByRole('button', { name: /Dom/ }))
 
     await waitFor(() => {
@@ -171,6 +181,7 @@ describe('search query tokens and suggestions', () => {
 
   it('sends #tag tokens literally and shows the empty result state', async () => {
     const requests = mockApi(searchResponder({ notes: [WORK_TITLE_NOTE], tags: TAGS }))
+
     renderApp('/search?q=%23nieznany')
 
     expect(await screen.findByText('Nic nie znaleziono dla „#nieznany”.')).toBeTruthy()
@@ -186,6 +197,7 @@ describe('search content safety', () => {
       title: dangerous,
       content: '<img src=x onerror=alert(1)>',
     }
+
     mockApi(
       searchResponder({
         notes: [note],
@@ -204,6 +216,7 @@ describe('search content safety', () => {
 describe('search empty and long queries', () => {
   it('shows the empty state without calling the API for a blank query', async () => {
     const requests = mockApi(searchResponder())
+
     renderApp('/search?q=%20%20')
 
     expect(await screen.findByText('Wpisz frazę, aby wyszukać notatki i tagi.')).toBeTruthy()
@@ -212,6 +225,7 @@ describe('search empty and long queries', () => {
 
   it('rejects a query longer than 200 characters without calling the API', async () => {
     const requests = mockApi(searchResponder())
+
     renderApp(`/search?q=${'a'.repeat(201)}`)
 
     expect(await screen.findByText(/najwyżej 200 znaków/)).toBeTruthy()
@@ -228,15 +242,18 @@ describe('search network errors', () => {
         search: (): ApiReply | undefined => {
           if (fail) {
             fail = false
+
             return {
               status: 500,
               data: { status: 500, code: 'internal_error', detail: '', params: {}, errors: [] },
             }
           }
+
           return { status: 200, data: { notes: [NOTE_WORK], tags: [] } }
         },
       }),
     )
+
     renderApp('/search?q=plan')
 
     expect(await screen.findByText('Nie udało się wczytać wyników wyszukiwania.')).toBeTruthy()
@@ -277,6 +294,7 @@ describe('the phone search screen', () => {
     const open = await screen.findByRole('link', {
       name: 'Otwórz wyszukiwanie notatek i tagów',
     })
+
     fireEvent.click(open)
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/search')

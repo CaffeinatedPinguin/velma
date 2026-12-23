@@ -15,6 +15,7 @@ export function languageFromTag(tag: string | undefined): Language {
   if (tag === undefined) {
     return DEFAULT_LANGUAGE
   }
+
   return tag.toLowerCase().startsWith(ENGLISH_TAG) ? Language.EN : DEFAULT_LANGUAGE
 }
 
@@ -22,5 +23,6 @@ export function detectLanguage(): Language {
   if (typeof navigator === 'undefined') {
     return DEFAULT_LANGUAGE
   }
+
   return languageFromTag(navigator.language)
 }

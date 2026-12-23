@@ -58,6 +58,7 @@ public final class FileTypeDetector {
         if (!expected.equals(detected)) {
             throw notAllowed();
         }
+
         return detected;
     }
 
@@ -83,16 +84,20 @@ public final class FileTypeDetector {
         } else if (isWebp(content)) {
             detected = FileTypes.WEBP;
         }
+
         if (detected != null) {
             return detected;
         }
+
         if (startsWith(content, ZIP_SIGNATURE)) {
             throw notAllowed();
         }
+
         @Nullable String text = text(content);
         if (text == null || isHtmlOrSvg(text)) {
             throw notAllowed();
         }
+
         return FileTypes.PLAIN_TEXT;
     }
 
@@ -100,6 +105,7 @@ public final class FileTypeDetector {
         String normalized = stripLeadingBom(text).stripLeading();
         int inspected = Math.min(normalized.length(), HTML_INSPECTION_LENGTH);
         String prefix = normalized.substring(0, inspected).toLowerCase(Locale.ROOT);
+
         return prefix.startsWith(HTML_DOCTYPE) || prefix.startsWith(HTML_TAG) || prefix.startsWith(SVG_TAG);
     }
 
@@ -131,6 +137,7 @@ public final class FileTypeDetector {
                 return true;
             }
         }
+
         return false;
     }
 
@@ -149,6 +156,7 @@ public final class FileTypeDetector {
         for (int index = 0; matches && index < signature.length; index++) {
             matches = content[offset + index] == signature[index];
         }
+
         return matches;
     }
 
@@ -157,6 +165,7 @@ public final class FileTypeDetector {
         if (separator < 0 || separator == fileName.length() - 1) {
             return "";
         }
+
         return fileName.substring(separator + 1).toLowerCase(Locale.ROOT);
     }
 

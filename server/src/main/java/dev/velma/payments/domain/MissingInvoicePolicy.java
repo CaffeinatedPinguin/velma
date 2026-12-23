@@ -37,6 +37,7 @@ public final class MissingInvoicePolicy {
                 waits = waits || status == null || status == PaymentStatus.AWAITING_INVOICE;
             }
         }
+
         return waits;
     }
 }

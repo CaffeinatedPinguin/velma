@@ -41,9 +41,11 @@ function statusOf(query: UseQueryResult<GetNotificationSettingsResponse>): Pusho
   if (query.isPending) {
     return PushoverStatus.LOADING
   }
+
   if (query.isError || !hasSettings(query.data)) {
     return PushoverStatus.ERROR
   }
+
   return PushoverStatus.READY
 }
 
@@ -56,6 +58,7 @@ interface NoticeApi {
 
 function useNotice(): NoticeApi {
   const [notice, setNotice] = useState<PushoverNotice | null>(null)
+
   return {
     notice,
     clear: () => {
@@ -108,6 +111,7 @@ function useActions(notice: NoticeApi): PushoverActionsModel {
   const test = useTestPushover()
   const remove = useDeletePushoverSettings()
   const [confirming, setConfirming] = useState(false)
+
   return {
     testing: test.isPending,
     deleting: remove.isPending,

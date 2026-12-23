@@ -18,6 +18,7 @@ export function KanbanToolbar({
   hiddenNoColumn,
 }: KanbanToolbarProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Group className={styles.toolbar}>
       <Button variant={hasColumns ? 'default' : 'light'} onClick={onAddColumn}>

@@ -177,6 +177,7 @@ const STATUS_PALETTES: TokenMap = {
 
 const cssVariablesResolver: CSSVariablesResolver = (mantineTheme) => {
   const base = defaultCssVariablesResolver(mantineTheme)
+
   return {
     variables: { ...base.variables, ...appTokens.shared },
     light: { ...base.light, ...appTokens.light, ...BRIDGE, ...STATUS_PALETTES },

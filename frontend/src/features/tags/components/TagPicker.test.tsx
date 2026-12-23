@@ -17,6 +17,7 @@ interface HarnessProps {
 
 function Harness({ onChange }: HarnessProps): ReactElement {
   const [value, setValue] = useState<string[]>([TAG_HOME.id])
+
   return (
     <TagPicker
       value={value}
@@ -41,6 +42,7 @@ describe('the shared tag picker', () => {
   it('shows the catalog and reports the selected ids', async () => {
     mockApi(tagResponder())
     const onChange = vi.fn()
+
     renderWithProviders(
       <QueryClientProvider client={createQueryClient()}>
         <Harness onChange={onChange} />

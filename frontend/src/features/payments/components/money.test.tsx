@@ -35,6 +35,7 @@ describe('MoneyTotals', () => {
       { amount: '12.00', currency: 'EUR' },
       { amount: null, currency: 'EUR' },
     ])
+
     renderWithProviders(<MoneyTotals value={value} />)
     expect(screen.getByText(/320,00/).textContent).toContain('zł')
     expect(screen.getByText(/12,00/).textContent).toContain('€')

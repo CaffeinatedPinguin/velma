@@ -42,6 +42,7 @@ public record TaskListing(
         requireWindow(person, filter.completedFrom(), filter.completedTo(), "completion");
         TaskState state = stateOf(person, filter.state());
         boolean overdue = Boolean.TRUE.equals(filter.overdue());
+
         return new TaskListing(
                 filter.listId(),
                 inbox,
@@ -66,6 +67,7 @@ public record TaskListing(
         if (outsideScheduleYears(from) || outsideScheduleYears(to)) {
             rejectWindow(person, from, to, name);
         }
+
         if (from != null && to != null) {
             long days = ChronoUnit.DAYS.between(from, to) + 1;
             if (days < 1 || days > MAX_DEADLINE_WINDOW_DAYS) {
@@ -87,11 +89,13 @@ public record TaskListing(
         if (requested == null) {
             return TaskState.OPEN;
         }
+
         for (TaskState state : TaskState.values()) {
             if (state.name().equals(requested)) {
                 return state;
             }
         }
+
         log.debug("Rejected the task filter state of person {}: {}.", person.value(), requested);
         throw TaskError.INVALID_TASK_FILTER.exception();
     }

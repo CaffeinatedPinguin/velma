@@ -41,6 +41,7 @@ function refreshPayments(queryClient: QueryClient): Promise<void> {
 // A conflict or a missing row means what the screen shows is stale.
 function refreshWhenStale(queryClient: QueryClient, error: Error): void {
   const exception = toApiException(error)
+
   if (isNotFoundException(error) || exception.status === HTTP_CONFLICT) {
     void refreshPayments(queryClient)
   }
@@ -57,6 +58,7 @@ function useChange<Input>(
   changesTags = false,
 ): UseMutationResult<PaymentOccurrence, Error, Input> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn,
     onSuccess: async (occurrence) => {
@@ -102,6 +104,7 @@ export function useCreateAdditional(): UseMutationResult<
 
 export function useDeleteOccurrence(): UseMutationResult<void, Error, string> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: deleteOccurrence,
     onSuccess: async (_none, id) => {

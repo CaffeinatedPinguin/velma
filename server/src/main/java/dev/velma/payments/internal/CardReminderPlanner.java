@@ -32,12 +32,14 @@ class CardReminderPlanner {
     int plan(UUID methodId, ReminderContext context) {
         UUID person = context.person().value();
         Optional<PaymentMethodEntity> locked = methods.findLockedByIdAndPersonId(methodId, person);
+
         return locked.isPresent() && hasExpiryReminder(locked.get()) ? planCard(locked.get(), context) : 0;
     }
 
     private static boolean hasExpiryReminder(PaymentMethodEntity method) {
         boolean card = method.getType() == PaymentMethodType.CARD;
         boolean usable = !method.isRetired() && !method.isSingleUse();
+
         return card && usable && method.getExpiryYear() != null && method.getExpiryMonth() != null;
     }
 
@@ -53,8 +55,10 @@ class CardReminderPlanner {
             PlannedReminder reminder = ReminderPolicy.cardExpiry(method.getId(), expiry, days.getAsInt());
             var text = new ReminderText(
                     ReminderKind.CARD_EXPIRY, method.getName(), null, null, expiry, ReminderMessages.METHODS_URL);
+
             planned = deliveries.schedule(context, reminder, text);
         }
+
         return planned;
     }
 

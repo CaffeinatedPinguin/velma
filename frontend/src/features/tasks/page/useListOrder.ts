@@ -32,11 +32,15 @@ function submitMove(
   if (move.isPending) {
     return true
   }
+
   const targetPosition = resolveMoveIntent(lists, intent)
+
   if (targetPosition === null) {
     return false
   }
+
   move.mutate({ id: intent.id, targetPosition }, callbacks)
+
   return true
 }
 
@@ -54,6 +58,7 @@ export function useListOrder(lists: readonly TaskListResponse[]): ListOrderModel
         setFailedMove(intent)
       },
     })
+
     if (!keepsIntent) {
       setFailedMove(null)
     }

@@ -20,9 +20,11 @@ function statusOf(query: UseQueryResult<TaskListResponse[]>): TaskListsStatus {
   if (query.isError && query.data === undefined) {
     return TaskListsStatus.ERROR
   }
+
   if (query.isPending) {
     return TaskListsStatus.LOADING
   }
+
   return TaskListsStatus.READY
 }
 
@@ -105,6 +107,7 @@ export function useTaskListsScreen(options: TaskListsScreenOptions = {}): TaskLi
   const dialogs = useTaskListDialogs()
   const order = useListOrder(active.data ?? [])
   const archive = useListArchive()
+
   useNewListFromSearch(newListFromSearch, dialogs.openNew, dialogs.closeNew)
   const archiveList: ArchiveList = (list, nextArchived) => {
     archive.setArchived(list, nextArchived)

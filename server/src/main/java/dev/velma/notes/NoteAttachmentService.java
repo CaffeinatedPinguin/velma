@@ -36,6 +36,7 @@ public class NoteAttachmentService {
         for (UUID fileId : fileIds) {
             files.find(person, fileId).ifPresent(file -> result.add(toAttachment(file)));
         }
+
         return List.copyOf(result);
     }
 
@@ -44,6 +45,7 @@ public class NoteAttachmentService {
         store.requireActiveNote(person, noteId);
         StoredFile stored = files.attach(person, upload, file -> store.link(person, noteId, file.id()));
         log.info("Attached file {} to note {} of person {}.", stored.id(), noteId, person.value());
+
         return toAttachment(stored);
     }
 

@@ -186,6 +186,7 @@ class SearchApiIntegrationTest extends SearchTestSupport {
                 .sorted(Comparator.comparing(UUID::toString))
                 .map(UUID::toString)
                 .toList();
+
         assertThat(noteIds(result)).isEqualTo(expectedIds);
         List<String> foundTags = tagIds(tagResult);
         String alphaId = idOf(alpha);
@@ -202,6 +203,7 @@ class SearchApiIntegrationTest extends SearchTestSupport {
                 return note;
             }
         }
+
         throw new AssertionError("The note " + id + " is missing from the search response.");
     }
 }

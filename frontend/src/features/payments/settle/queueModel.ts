@@ -130,6 +130,7 @@ export function startQueue(items: readonly QueueItem[]): QueueState {
 /** The item after `id` in the list, else the first other one (the queue wraps), else null. */
 function nextAfter(list: readonly string[], id: string): string | null {
   const next = list[list.indexOf(id) + 1]
+
   return next ?? list.find((other) => other !== id) ?? null
 }
 
@@ -144,9 +145,11 @@ function outcomeOf(
   paid: { amount: number | null; currency: string | null } | undefined,
 ): Outcome | null {
   const item = state.items[id]
+
   if (item === undefined) {
     return null
   }
+
   return {
     item,
     kind,
@@ -158,6 +161,7 @@ function outcomeOf(
 function leave(state: QueueState, id: string, outcome: Outcome | null): QueueState {
   // The step moves on only when the item that left was the step shown.
   const current = state.current === id ? nextAfter(state.remaining, id) : state.current
+
   return {
     ...state,
     remaining: without(state.remaining, id),
@@ -170,6 +174,7 @@ function leave(state: QueueState, id: string, outcome: Outcome | null): QueueSta
 function postpone(state: QueueState, id: string): QueueState {
   const moved = [...without(state.remaining, id), id]
   const current = state.current === id ? nextAfter(state.remaining, id) : state.current
+
   return { ...state, remaining: moved, current: current ?? id, notice: null }
 }
 
@@ -177,6 +182,7 @@ function gone(state: QueueState, id: string, details: GoneDetails): QueueState {
   const next = nextAfter(state.remaining, id)
   const left = leave(state, id, outcomeOf(state, id, OutcomeKind.ELSEWHERE, undefined))
   const shows = state.current === id
+
   return {
     ...left,
     current: shows ? id : left.current,
@@ -193,9 +199,11 @@ export function queueReducer(state: QueueState, action: QueueAction): QueueState
   if (action.type === QueueActionType.ADVANCE) {
     return state.notice === null ? state : { ...state, current: state.notice.next, notice: null }
   }
+
   if (!state.remaining.includes(action.id)) {
     return state
   }
+
   switch (action.type) {
     case QueueActionType.JUMP:
       return { ...state, current: action.id, notice: null }
@@ -216,6 +224,7 @@ export function isComplete(state: QueueState): boolean {
 /** The place of the step in "3 z 9": the finished ones plus the one shown. */
 export function positionOf(state: QueueState): number {
   const shown = state.current !== null && state.notice === null ? 1 : 0
+
   return Math.min(state.done.length + shown, state.total)
 }
 
@@ -225,10 +234,12 @@ export type SegmentState = (typeof SegmentState)[keyof typeof SegmentState]
 /** One segment of the progress bar per item the session started with. */
 export function segmentsOf(state: QueueState): SegmentState[] {
   const now = state.current !== null && state.notice === null ? 1 : 0
+
   return Array.from({ length: state.total }, (_unused, index) => {
     if (index < state.done.length) {
       return SegmentState.DONE
     }
+
     return index < state.done.length + now ? SegmentState.NOW : SegmentState.PENDING
   })
 }
@@ -236,6 +247,7 @@ export function segmentsOf(state: QueueState): SegmentState[] {
 /** The neighbour of the step in the queue order; null at the ends. */
 export function neighbourOf(state: QueueState, direction: -1 | 1): string | null {
   const index = state.current === null ? -1 : state.remaining.indexOf(state.current)
+
   return index < 0 ? null : (state.remaining[index + direction] ?? null)
 }
 
@@ -250,8 +262,10 @@ export type Summary = Readonly<Record<OutcomeKind, OutcomeSum>>
 export function summaryOf(state: QueueState): Summary {
   const sumOf = (kind: OutcomeKind): OutcomeSum => {
     const outcomes = state.done.filter((outcome) => outcome.kind === kind)
+
     return { count: outcomes.length, totals: sumByCurrency(outcomes) }
   }
+
   return {
     [OutcomeKind.SETTLED]: sumOf(OutcomeKind.SETTLED),
     [OutcomeKind.SKIPPED]: sumOf(OutcomeKind.SKIPPED),
@@ -268,6 +282,7 @@ export function qualifies(occurrence: PaymentOccurrence, today: string): boolean
   if (occurrence.status !== PaymentStatus.EXPECTED || !isSet(occurrence.dueDate)) {
     return false
   }
+
   return monthOfDate(occurrence.dueDate) <= monthOfDate(today)
 }
 
@@ -288,6 +303,7 @@ function reasonOf(status: PaymentStatus): GoneReason {
 /** The real state of a payment that left the queue, for the notice. */
 export function goneDetailsOf(occurrence: PaymentOccurrence): GoneDetails {
   const method = occurrence.settledMethod
+
   return {
     reason: reasonOf(occurrence.status),
     amount: occurrence.amount ?? null,

@@ -18,6 +18,7 @@ interface ColorChoiceProps {
 
 function ColorChoice({ color, selected }: ColorChoiceProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Radio.Card
       value={color}
@@ -33,6 +34,7 @@ function ColorChoice({ color, selected }: ColorChoiceProps): ReactElement {
 
 function NoColorChoice({ selected }: { readonly selected: boolean }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Radio.Card
       value={TAG_NO_COLOR}
@@ -60,6 +62,7 @@ interface TagColorPaletteProps {
 // alone (theme.md, section 1a).
 export function TagColorPalette({ value, onChange }: TagColorPaletteProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Radio.Group
       name="tagColor"

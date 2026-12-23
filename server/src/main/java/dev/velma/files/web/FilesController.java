@@ -68,6 +68,7 @@ final class FilesController {
             log.debug("Rejected a download: file {} of person {} does not exist.", fileId, owner.value());
             return notFound();
         });
+
         return DownloadResponse.of(file, open(file));
     }
 
@@ -79,6 +80,7 @@ final class FilesController {
                 log.warn("The content of stored file {} is missing from the storage.", file.id());
                 throw notFound();
             }
+
             throw exception;
         }
     }

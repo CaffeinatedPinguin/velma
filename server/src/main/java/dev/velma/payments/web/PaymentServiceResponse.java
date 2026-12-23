@@ -85,6 +85,7 @@ record PaymentServiceResponse(
         var reminders = ServiceRemindersBody.from(service.reminders());
         var previous = Bodies.nullable(view.previous(), ServiceLinkBody::from);
         var next = Bodies.nullable(view.next(), ServiceLinkBody::from);
+
         return new PaymentServiceResponse(
                 service.id(),
                 service.type(),

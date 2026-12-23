@@ -126,6 +126,7 @@ final class ApiTokenAuthenticationFilter extends OncePerRequestFilter {
             SecurityContextHolder.clearContext();
             unauthorized.invalidToken(request, response, exception);
         }
+
         return resolved;
     }
 

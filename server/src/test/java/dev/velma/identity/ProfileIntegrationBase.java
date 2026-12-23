@@ -25,6 +25,7 @@ abstract class ProfileIntegrationBase extends SecurityIntegrationTest {
     protected MvcResult me(String cookie) throws Exception {
         Cookie session = sessionCookie(cookie);
         MockHttpServletRequestBuilder request = get(ME).cookie(session);
+
         return perform(request);
     }
 
@@ -53,6 +54,7 @@ abstract class ProfileIntegrationBase extends SecurityIntegrationTest {
             assertThat(text(error, "pointer")).isEqualTo(pointer);
             codes.add(text(error, "code"));
         }
+
         assertThat(codes).isEqualTo(expectedCodes);
     }
 }

@@ -23,6 +23,7 @@ public class PaymentSettingsService {
     public PaymentSettings save(PersonId person, PaymentSettings settings) {
         PaymentSettings saved = store.save(person, settings);
         log.info("Saved the payment reminder settings of person {}.", person.value());
+
         return saved;
     }
 }

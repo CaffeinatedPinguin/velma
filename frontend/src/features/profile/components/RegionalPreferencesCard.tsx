@@ -16,6 +16,7 @@ function RegionalContent({ model }: { readonly model: RegionalPreferencesModel }
   }
 
   const confirmedZone = timeZone.zone ?? timeZone.effectiveZone
+
   return (
     <>
       {model.saveFailed ? (
@@ -39,6 +40,7 @@ function RegionalContent({ model }: { readonly model: RegionalPreferencesModel }
 export function RegionalPreferencesCard(): ReactElement {
   const { t } = useTranslation()
   const model = useRegionalPreferences()
+
   return (
     <SectionCard heading={t('profile.regionalHeading')}>
       <RegionalContent model={model} />

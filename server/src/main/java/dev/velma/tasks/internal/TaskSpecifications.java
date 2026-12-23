@@ -33,6 +33,7 @@ final class TaskSpecifications {
         specification = specification.and(completedDay(completedFrom, completedTo, zone));
         specification = specification.and(overdue(overdue, now));
         specification = specification.and(tagged(personId, tagId));
+
         return specification;
     }
 
@@ -45,6 +46,7 @@ final class TaskSpecifications {
         if (listId != null) {
             return (root, query, builder) -> builder.equal(root.get("listId"), listId);
         }
+
         return listing.inbox()
                 ? (root, query, builder) -> builder.isNull(root.get("listId"))
                 : (root, query, builder) -> builder.conjunction();
@@ -57,12 +59,14 @@ final class TaskSpecifications {
                 (root, query, builder) -> {
                     Predicate completed = builder.isNull(root.get("completedAt"));
                     Predicate archived = builder.isNull(root.get("archivedAt"));
+
                     return builder.and(completed, archived);
                 };
             case COMPLETED ->
                 (root, query, builder) -> {
                     Predicate completed = builder.isNotNull(root.get("completedAt"));
                     Predicate archived = builder.isNull(root.get("archivedAt"));
+
                     return builder.and(completed, archived);
                 };
             case ARCHIVED -> (root, query, builder) -> builder.isNotNull(root.get("archivedAt"));
@@ -79,13 +83,16 @@ final class TaskSpecifications {
         if (from == null && to == null) {
             return (root, query, builder) -> builder.conjunction();
         }
+
         Instant fromInstant = from == null ? null : from.atStartOfDay(zone).toInstant();
         Instant toInstant =
                 to == null ? null : to.plusDays(1).atStartOfDay(zone).toInstant();
+
         return (root, query, builder) -> {
             Predicate hasDeadline = builder.isNotNull(root.get("deadlineAt"));
             Predicate wholeDay = wholeDay(root, builder, from, to);
             Predicate timed = timed(root, builder, fromInstant, toInstant);
+
             return builder.and(hasDeadline, builder.or(wholeDay, timed));
         };
     }
@@ -97,19 +104,23 @@ final class TaskSpecifications {
             Predicate startsOnOrAfter = builder.greaterThanOrEqualTo(root.get("startDate"), from);
             singleDay = builder.and(singleDay, startsOnOrAfter);
         }
+
         if (to != null) {
             Predicate startsOnOrBefore = builder.lessThanOrEqualTo(root.get("startDate"), to);
             singleDay = builder.and(singleDay, startsOnOrBefore);
         }
+
         Predicate range = builder.isNotNull(root.get("endDateExclusive"));
         if (from != null) {
             Predicate endsAfter = builder.greaterThanOrEqualTo(root.get("endDateExclusive"), from.plusDays(1));
             range = builder.and(range, endsAfter);
         }
+
         if (to != null) {
             Predicate endsOnOrBefore = builder.lessThanOrEqualTo(root.get("endDateExclusive"), to.plusDays(1));
             range = builder.and(range, endsOnOrBefore);
         }
+
         Predicate hasStartDate = builder.isNotNull(root.get("startDate"));
         return builder.and(hasStartDate, builder.or(singleDay, range));
     }
@@ -121,10 +132,12 @@ final class TaskSpecifications {
             Predicate notBeforeFrom = builder.greaterThanOrEqualTo(root.get("deadlineAt"), from);
             timedSchedule = builder.and(timedSchedule, notBeforeFrom);
         }
+
         if (to != null) {
             Predicate beforeTo = builder.lessThan(root.get("deadlineAt"), to);
             timedSchedule = builder.and(timedSchedule, beforeTo);
         }
+
         return timedSchedule;
     }
 
@@ -139,16 +152,20 @@ final class TaskSpecifications {
         if (from == null && to == null) {
             return (root, query, builder) -> builder.conjunction();
         }
+
         Instant fromInstant = from == null ? null : from.atStartOfDay(zone).toInstant();
         Instant toInstant =
                 to == null ? null : to.plusDays(1).atStartOfDay(zone).toInstant();
+
         return (root, query, builder) -> {
             Predicate hasCompleted = builder.isNotNull(root.get("completedAt"));
             Predicate startsOnOrAfter = fromInstant == null
                     ? builder.conjunction()
                     : builder.greaterThanOrEqualTo(root.get("completedAt"), fromInstant);
+
             Predicate beforeEnd =
                     toInstant == null ? builder.conjunction() : builder.lessThan(root.get("completedAt"), toInstant);
+
             return builder.and(hasCompleted, startsOnOrAfter, beforeEnd);
         };
     }
@@ -157,11 +174,13 @@ final class TaskSpecifications {
         if (!overdue) {
             return (root, query, builder) -> builder.conjunction();
         }
+
         return (root, query, builder) -> {
             Predicate hasDeadline = builder.isNotNull(root.get("deadlineAt"));
             Predicate passed = builder.lessThanOrEqualTo(root.get("deadlineAt"), now);
             Predicate open = builder.isNull(root.get("completedAt"));
             Predicate notArchived = builder.isNull(root.get("archivedAt"));
+
             return builder.and(hasDeadline, passed, open, notArchived);
         };
     }
@@ -170,12 +189,14 @@ final class TaskSpecifications {
         if (tagId == null) {
             return (root, query, builder) -> builder.conjunction();
         }
+
         return (root, query, builder) -> {
             Subquery<UUID> tasksWithTag = query.subquery(UUID.class);
             Root<TaskTagEntity> assignment = tasksWithTag.from(TaskTagEntity.class);
             Predicate samePerson = builder.equal(assignment.get("personId"), personId);
             Predicate sameTag = builder.equal(assignment.get("tagId"), tagId);
             tasksWithTag.select(assignment.get("taskId")).where(samePerson, sameTag);
+
             return root.get("id").in(tasksWithTag);
         };
     }

@@ -37,15 +37,20 @@ export function expiryWarning(method: WarnableMethod, today: string): ExpiryWarn
     !method.retired &&
     expiresOn !== null &&
     expiresOn !== undefined
+
   if (!applies) {
     return null
   }
+
   const days = daysUntil(expiresOn, today)
+
   if (expiresOn <= addMonths(today, RED_WITHIN_MONTHS)) {
     return { tone: RowMarkTone.DANGER, days }
   }
+
   if (expiresOn <= addMonths(today, ORANGE_WITHIN_MONTHS)) {
     return { tone: RowMarkTone.WARNING, days }
   }
+
   return null
 }

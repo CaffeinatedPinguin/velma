@@ -19,6 +19,7 @@ interface ResetLanguageButtonProps {
 
 function ResetLanguageButton({ disabled, onReset }: ResetLanguageButtonProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <ResetButton disabled={disabled} onClick={onReset}>
       {t('profile.language.reset')}
@@ -28,6 +29,7 @@ function ResetLanguageButton({ disabled, onReset }: ResetLanguageButtonProps): R
 
 export function LanguageSection(props: LanguageSectionProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <SettingRow label={t('profile.language.heading')}>
       <ChoiceSegmentedControl

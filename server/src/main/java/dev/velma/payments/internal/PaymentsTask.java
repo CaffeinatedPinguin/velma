@@ -64,6 +64,7 @@ public class PaymentsTask implements BackgroundTask {
                 if (!runPerson(new PersonId(id))) {
                     failed++;
                 }
+
                 after = id;
             }
         } while (page.size() == properties.batchSize());
@@ -76,6 +77,7 @@ public class PaymentsTask implements BackgroundTask {
             catalog.materializeAll(person);
             settleDue(person);
             planner.plan(person);
+
             return true;
         } catch (DataAccessException
                 | TransactionException
@@ -94,6 +96,7 @@ public class PaymentsTask implements BackgroundTask {
                 return;
             }
         }
+
         log.debug("The auto-settle rounds of person {} ran out with due payments left.", person.value());
     }
 }

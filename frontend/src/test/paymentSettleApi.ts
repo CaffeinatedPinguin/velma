@@ -27,6 +27,7 @@ export function itemOf(item: SettleItem): {
 } {
   const dueDate = item.dueDate ?? '2026-12-28'
   const currency = item.currency ?? 'PLN'
+
   return {
     row: row({
       id: item.id,
@@ -77,6 +78,7 @@ function settledFrom(
   body: Record<string, unknown>,
 ): PaymentOccurrenceResponse {
   const skipped = body.status === 'SKIPPED'
+
   return skipped
     ? { ...stored, status: 'SKIPPED', bucket: 'SKIPPED' }
     : {
@@ -100,22 +102,30 @@ function paymentReply(
 ): ApiReply {
   const [id = '', action] = rest.split('/')
   const current = stored.get(id)
+
   if (current === undefined) {
     return { status: 404 }
   }
+
   if (request.method === 'POST' && action === 'settle') {
     const next = settledFrom(current, bodyOf(request))
+
     stored.set(id, next)
+
     return { status: 200, data: next }
   }
+
   if (action === 'reminder') {
     const next = {
       ...current,
       reminderDate: request.method === 'PUT' ? String(bodyOf(request).date) : null,
     }
+
     stored.set(id, next)
+
     return { status: 200, data: next }
   }
+
   return failing.has(id) ? { status: 500 } : { status: 200, data: current }
 }
 
@@ -126,6 +136,7 @@ function controls(
   return {
     change: (id, patch) => {
       const current = stored.get(id)
+
       if (current !== undefined) {
         stored.set(id, { ...current, ...patch })
       }
@@ -153,19 +164,24 @@ export function settleServer(options: ServerOptions): SettleServer {
   })
   const respond: ApiResponder = (request) => {
     const override = options.overrides?.[`${request.method} ${request.url}`]
+
     if (override !== undefined) {
       return override
     }
+
     if (request.method === 'GET' && request.url === DASHBOARD_PATH) {
       return dashboard.failing
         ? { status: 500 }
         : { status: 200, data: month({ rows: shown.rows }) }
     }
+
     const prefix = `${OCCURRENCES_PATH}/`
+
     return request.url.startsWith(prefix)
       ? paymentReply(stored, failing, request, request.url.slice(prefix.length))
       : base.respond(request)
   }
+
   return {
     respond,
     ...controls(stored, failing),
@@ -192,8 +208,10 @@ export async function openSession(
   const server = settleServer(options)
   const requests = mockApi(server.respond)
   const app = renderApp(address)
+
   if (ready !== null) {
     await screen.findByRole('region', { name: ready })
   }
+
   return { ...app, requests, server }
 }

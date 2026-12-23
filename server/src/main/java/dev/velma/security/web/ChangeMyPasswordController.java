@@ -64,8 +64,10 @@ final class ChangeMyPasswordController {
             log.debug(
                     "Rejected a password change of account {}: the credentials changed concurrently.",
                     account.accountId());
+
             throw new ApiException(CommonError.UNAUTHENTICATED);
         }
+
         Authentication refreshed = refreshedAuthentication(user, authentication);
         HttpSession session = httpRequest.getSession(false);
         String currentSessionId = session == null ? null : session.getId();
@@ -81,6 +83,7 @@ final class ChangeMyPasswordController {
         if (authentication.getPrincipal() instanceof LocalPersonUser user && user.accountId() != null) {
             return user;
         }
+
         log.debug("Rejected a password change: the caller does not use a local account.");
         throw new ApiException(CommonError.BAD_REQUEST);
     }
@@ -88,12 +91,15 @@ final class ChangeMyPasswordController {
     private LocalAccount currentAccount(LocalPersonUser user) {
         LocalAccount account = persons.findLocalAccount(user.accountId())
                 .orElseThrow(() -> new ApiException(CommonError.UNAUTHENTICATED));
+
         if (account.version() != user.credentialVersion()) {
             log.debug(
                     "Rejected a password change of account {}: the session credentials are stale.",
                     account.accountId());
+
             throw new ApiException(CommonError.UNAUTHENTICATED);
         }
+
         return account;
     }
 
@@ -104,6 +110,7 @@ final class ChangeMyPasswordController {
             log.debug(
                     "Rejected a password change of account {}: the current password does not match.",
                     account.accountId());
+
             throw new ApiException(LocalPasswordError.PASSWORD_MISMATCH);
         }
     }
@@ -113,6 +120,7 @@ final class ChangeMyPasswordController {
             log.debug(
                     "Rejected a password change of account {}: the new password is invalid or unchanged.",
                     account.accountId());
+
             throw new ApiException(LocalPasswordError.INVALID_PASSWORD);
         }
     }
@@ -122,6 +130,7 @@ final class ChangeMyPasswordController {
         UUID accountId = user.accountId();
         long nextCredentialVersion = user.credentialVersion() + 1;
         LocalPersonUser refreshedUser = new LocalPersonUser(personId, accountId, nextCredentialVersion, false);
+
         return UsernamePasswordAuthenticationToken.authenticated(refreshedUser, null, authentication.getAuthorities());
     }
 

@@ -8,6 +8,7 @@ const defaultApiBasePath = '/api'
 
 function apiProxyPrefix(url: string): string {
   const segment = url.split('/').find((part) => part !== '') ?? 'api'
+
   return `/${segment}`
 }
 
