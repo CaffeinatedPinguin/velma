@@ -4,20 +4,11 @@
 
 /* One card per group: a header strip with the count, then the rows. */
 .group {
-  overflow: hidden;
-  border: 1px solid var(--app-color-border-soft);
-  border-radius: var(--app-radius-panel);
-  background: var(--app-color-surface);
+  composes: group from '../../shared/ui/groupCard.module.css';
 }
 
 .groupHeader {
-  display: flex;
-  align-items: center;
-  gap: var(--mantine-spacing-xs);
-  min-height: 2.125rem;
-  padding-inline: var(--mantine-spacing-sm);
-  border-bottom: 1px solid var(--app-color-border-soft);
-  background: var(--app-color-subtle);
+  composes: groupHeader from '../../shared/ui/groupCard.module.css';
 }
 
 .groupHeader[data-overdue='true'] .groupTitle {
@@ -25,28 +16,19 @@
 }
 
 .groupTitle {
-  margin: 0;
-  color: var(--app-color-text-muted);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  composes: groupTitle from '../../shared/ui/groupCard.module.css';
 }
 
 .groupCount {
-  color: var(--app-color-text-muted);
-  font-size: 0.75rem;
-  font-weight: 500;
+  composes: groupCount from '../../shared/ui/groupCard.module.css';
 }
 
 .groupAction {
-  margin-left: auto;
+  composes: groupAction from '../../shared/ui/groupCard.module.css';
 }
 
 .groupRows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  composes: groupRows from '../../shared/ui/groupCard.module.css';
 }
 
 /* The desktop row is 40 px, the phone row at least 56 px (ui-ux.md). */
@@ -80,12 +62,7 @@
 }
 
 .taskPriority {
-  flex: none;
-  align-self: stretch;
-  width: 0.1875rem;
-  margin-block: 0.5rem;
-  border-radius: 0.125rem;
-  background: transparent;
+  composes: rowMark from '../../shared/ui/rowMark.module.css';
 }
 
 .taskPriority[data-priority='HIGH'] {
@@ -242,18 +219,7 @@
    tag shrinks with an ellipsis instead of pushing the deadline out of the row;
    the full name stays in its `title`. */
 .taskTag {
-  flex: 0 1 auto;
-  max-width: 100%;
-  min-width: 0;
-  overflow: hidden;
-  padding: 0 0.3125rem;
-  border: 1px solid var(--app-color-border-soft);
-  border-radius: var(--app-radius-control);
-  color: var(--app-color-text-muted);
-  font-size: 0.6875rem;
-  line-height: 1rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  composes: tagChip from '../../shared/ui/tagChip.module.css';
 }
 
 /* The row menu column; a row without a menu gives the space to its metadata. */

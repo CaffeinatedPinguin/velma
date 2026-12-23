@@ -31,6 +31,12 @@ class PushoverMessageFactory {
 
     private static final String MINUTES_PARAMETER = "minutes";
 
+    private static final String AMOUNT_PARAMETER = "amount";
+
+    private static final String DATE_PARAMETER = "date";
+
+    private static final String UNKNOWN_AMOUNT_CODE = "notifications.amount.unknown";
+
     private final MessageSource messages;
 
     private final ProfileService profiles;
@@ -44,7 +50,9 @@ class PushoverMessageFactory {
         String title = parameter(parameters, TITLE_PARAMETER);
         String deadline = parameter(parameters, DEADLINE_PARAMETER);
         String minutes = parameter(parameters, MINUTES_PARAMETER);
-        List<Object> arguments = List.of(title, deadline, minutes);
+        String amount = amountOf(parameters, locale);
+        String date = parameter(parameters, DATE_PARAMETER);
+        List<Object> arguments = List.of(title, deadline, minutes, amount, date);
         String key = MESSAGE_PREFIX + message.messageKey();
         String localizedTitle = resolve(key + TITLE_SUFFIX, List.of(title), locale, message.messageKey());
         String localizedMessage = resolve(key + MESSAGE_SUFFIX, arguments, locale, message.messageKey());
@@ -58,6 +66,15 @@ class PushoverMessageFactory {
     private String resolve(String code, List<Object> arguments, Locale locale, String fallback) {
         String resolved = messages.getMessage(code, arguments.toArray(), fallback, locale);
         return Objects.requireNonNull(resolved, "A notification message key must resolve.");
+    }
+
+    /** The amount text of a message; an amount that was sent empty reads "unknown" in the language of the person. */
+    private String amountOf(Map<String, String> parameters, Locale locale) {
+        String amount = parameter(parameters, AMOUNT_PARAMETER);
+        if (amount.isBlank() && parameters.containsKey(AMOUNT_PARAMETER)) {
+            return resolve(UNKNOWN_AMOUNT_CODE, List.of(), locale, "unknown");
+        }
+        return amount;
     }
 
     private static Locale localeOf(Language language) {

@@ -85,3 +85,15 @@
     font-size: var(--app-type-field-touch-size);
   }
 }
+
+/* The phone has its add control beside the title; the desktop has the button. */
+.phoneAdd {
+  display: none;
+}
+
+@media (max-width: 47.99em) {
+  .phoneAdd {
+    display: inline-flex;
+    margin-inline-start: 0.5rem;
+  }
+}

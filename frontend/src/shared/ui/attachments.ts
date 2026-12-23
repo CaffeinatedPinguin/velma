@@ -21,12 +21,27 @@ export interface AttachmentOperations {
   readonly download: (item: AttachmentItem) => Promise<void> | void
 }
 
+/**
+ * Restricts what can be attached: the owner of the files states the types it
+ * accepts (the server still decides). Without it every file is offered.
+ */
+export interface AttachmentTypeRule {
+  /** Content types and extensions for the file picker's `accept`, such as `application/pdf` and `.pdf`. */
+  readonly accept: readonly string[]
+  /** The allowed types in words, shown beside the add button. */
+  readonly hint: string
+  /** What a rejected file is told. */
+  readonly rejected: string
+}
+
 export interface AttachmentsProps {
   readonly operations: AttachmentOperations
   /** A preview only lists and downloads. */
   readonly readOnly?: boolean | undefined
   readonly canAdd?: boolean | undefined
   readonly addDisabledReason?: string | undefined
+  /** Allowed file types; a file of another type is refused before it is sent. */
+  readonly types?: AttachmentTypeRule | undefined
   readonly className?: string | undefined
 }
 
@@ -97,4 +112,14 @@ export function uploadErrorMessage(error: unknown, t: TFunction): string {
     return t('attachments.archivedError')
   }
   return t('attachments.uploadError')
+}
+
+/** Whether a file matches one of the accepted content types or extensions. */
+export function isAcceptedFile(
+  file: Pick<File, 'name' | 'type'>,
+  accept: readonly string[],
+): boolean {
+  const name = file.name.toLowerCase()
+  const type = file.type.toLowerCase()
+  return accept.some((rule) => (rule.startsWith('.') ? name.endsWith(rule) : rule === type))
 }

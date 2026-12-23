@@ -28,6 +28,12 @@ public class ApiException extends RuntimeException {
         return new ApiException(errorCode, List.of(error));
     }
 
+    /** An error of the given code that points at one field and carries values the client shows or uses. */
+    public static ApiException atField(ErrorCode errorCode, String pointer, Map<String, Object> params) {
+        ApiFieldError error = new ApiFieldError(pointer, errorCode.getCode(), Map.copyOf(params));
+        return new ApiException(errorCode, List.of(error));
+    }
+
     private static ApiFieldError fieldError(ErrorCode errorCode, String pointer) {
         return new ApiFieldError(pointer, errorCode.getCode(), Map.of());
     }

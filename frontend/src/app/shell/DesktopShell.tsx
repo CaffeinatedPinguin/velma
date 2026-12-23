@@ -16,6 +16,7 @@ import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLogout } from '../../features/auth'
 import { NoteRoutePath, NotesNav } from '../../features/notes'
+import { isPaymentsPath, PaymentsNav } from '../../features/payments'
 import { TaskListsNav } from '../../features/tasks'
 import { RoutePath } from '../../shared/routing/paths'
 import { ModuleSwitcher } from './ModuleSwitcher'
@@ -152,6 +153,23 @@ function LogoutEntry(): ReactElement {
   )
 }
 
+function ModuleNavigation({
+  pathname,
+  notesActive,
+}: {
+  readonly pathname: string
+  readonly notesActive: boolean
+}): ReactElement {
+  if (notesActive) {
+    return <NotesNav pathname={pathname} />
+  }
+  return isPaymentsPath(pathname) ? (
+    <PaymentsNav pathname={pathname} />
+  ) : (
+    <TaskNavigation pathname={pathname} />
+  )
+}
+
 // The sidebar content; AppShellLayout owns the single AppShell so the routed
 // page keeps its state when the layout switches between desktop and phone.
 export function DesktopSidebar({ pathname }: { readonly pathname: string }): ReactElement {
@@ -159,7 +177,7 @@ export function DesktopSidebar({ pathname }: { readonly pathname: string }): Rea
   return (
     <Stack h="100%" gap="sm">
       <ModuleSwitcher pathname={pathname} />
-      {notesActive ? <NotesNav pathname={pathname} /> : <TaskNavigation pathname={pathname} />}
+      <ModuleNavigation pathname={pathname} notesActive={notesActive} />
       <GlobalNavigation pathname={pathname} />
     </Stack>
   )

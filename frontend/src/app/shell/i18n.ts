@@ -6,7 +6,7 @@ export const resources = {
       add: 'Dodaj',
       quickAdd: 'Szybkie dodawanie',
       section: { modules: 'Moduły', global: 'Globalne' },
-      modules: { tasks: 'Zadania', notes: 'Notatki' },
+      modules: { tasks: 'Zadania', notes: 'Notatki', payments: 'Płatności' },
       switchModule: '{{module}} — zmień moduł',
       state: {
         errorTitle: 'Nie udało się wczytać strony',
@@ -30,7 +30,7 @@ export const resources = {
       add: 'Add',
       quickAdd: 'Quick add',
       section: { modules: 'Modules', global: 'General' },
-      modules: { tasks: 'Tasks', notes: 'Notes' },
+      modules: { tasks: 'Tasks', notes: 'Notes', payments: 'Payments' },
       switchModule: '{{module}} — switch module',
       state: {
         errorTitle: 'Could not load the page',

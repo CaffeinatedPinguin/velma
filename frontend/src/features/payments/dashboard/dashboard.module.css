@@ -1,0 +1,163 @@
+.strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--app-color-border-soft);
+  border-radius: var(--app-radius-card);
+  background: var(--app-color-surface);
+}
+
+.strip.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.caption {
+  color: var(--app-color-text-muted);
+  font-size: 0.75rem;
+}
+
+.sums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--mantine-spacing-md);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.sums.small {
+  font-size: 1rem;
+}
+
+.warn {
+  color: var(--app-color-danger);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+@media (max-width: 47.99em) {
+  .strip,
+  .strip.two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+
+.monthNav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.monthName {
+  min-width: 9rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.monthName.wide {
+  min-width: 11rem;
+}
+
+.late {
+  color: var(--app-color-danger);
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--app-color-text-muted);
+  font-size: 0.75rem;
+}
+
+.tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.endCell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--mantine-spacing-xs);
+}
+
+.fill {
+  min-height: var(--app-size-hit-min);
+}
+
+.note {
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border: 1px solid var(--app-color-border-soft);
+  border-radius: var(--app-radius-card);
+  background: var(--app-color-subtle);
+  color: var(--app-color-text-body);
+  font-size: 0.8125rem;
+}
+
+.planned {
+  opacity: 0.85;
+}
+
+.plannedTitle {
+  display: block;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-md);
+}
+
+.historyHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--app-color-border-soft);
+  font-weight: 600;
+}
+
+.historyCard {
+  border: 1px solid var(--app-color-border-soft);
+  border-radius: var(--app-radius-card);
+  background: var(--app-color-surface);
+}
+
+@media (max-width: 47.99em) {
+  .history {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.settleLink {
+  text-decoration: none;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

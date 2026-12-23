@@ -1,0 +1,51 @@
+// Texts of the settings area. Add keys here; no other payments text file changes.
+export const settingsTexts = {
+  pl: {
+    heading: 'Przypomnienia płatności',
+    group: { terms: 'Terminy płatności', validity: 'Koniec ważności' },
+    rule: {
+      dueSoon: 'Zbliżający się termin',
+      missingInvoice: 'Brakująca faktura',
+      serviceEnd: 'Koniec usługi',
+      cardExpiry: 'Wygaśnięcie karty',
+    },
+    unit: { before: 'dni przed', after: 'dni po' },
+    daysLabel: 'Dni: {{rule}}',
+    daysError: 'Podaj liczbę od 0 do 365.',
+    pushoverMissing:
+      'Powiadomienia nie dotrą, dopóki nie ustawisz Pushovera w sekcji „Powiadomienia”.',
+    loading: 'Wczytywanie przypomnień',
+    loadError: 'Nie udało się wczytać przypomnień',
+    retry: 'Spróbuj ponownie',
+    cancel: 'Anuluj',
+    save: 'Zapisz zmiany',
+    saving: 'Zapisywanie…',
+    saved: 'Zapisano.',
+    saveError: 'Nie udało się zapisać',
+    saveErrorText: 'Zmiany zostały w formularzu.',
+  },
+  en: {
+    heading: 'Payment reminders',
+    group: { terms: 'Payment terms', validity: 'End of validity' },
+    rule: {
+      dueSoon: 'Upcoming due date',
+      missingInvoice: 'Missing invoice',
+      serviceEnd: 'End of service',
+      cardExpiry: 'Card expiry',
+    },
+    unit: { before: 'days before', after: 'days after' },
+    daysLabel: 'Days: {{rule}}',
+    daysError: 'Enter a number from 0 to 365.',
+    pushoverMissing:
+      'Notifications will not arrive until you set up Pushover in the "Notifications" section.',
+    loading: 'Loading reminders',
+    loadError: 'Could not load the reminders',
+    retry: 'Try again',
+    cancel: 'Cancel',
+    save: 'Save changes',
+    saving: 'Saving…',
+    saved: 'Saved.',
+    saveError: 'Could not save',
+    saveErrorText: 'Your changes stay in the form.',
+  },
+} as const

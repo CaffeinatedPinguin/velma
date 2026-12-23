@@ -138,6 +138,29 @@ velma:
     token-rate-limit:
       limit: 60
       window: 1m
+  payments:
+    # The largest number of periods one schedule may hold from its start to the last reached period.
+    # A larger schedule is rejected with 400 when a service is created, renewed or its rhythm changes,
+    # so a typo in the year of the anchor cannot generate hundreds of thousands of rows.
+    max-generated-periods: 1000
+    # The largest number of due occurrences of AUTO services that one automatic settling run of one
+    # person settles; the rest is settled by the next run (the next dashboard read or hourly task).
+    auto-settle-batch-size: 200
+    reminders:
+      # A reminder is planned when its send date (midnight in the zone of the person) is at most this many days ahead.
+      horizon-days: 30
+      # A reminder whose moment passed is still sent for this long; an older one is dropped, so enabling a kind
+      # or adding an old service never floods the person. It cannot exceed the notification retention.
+      past-window: 24h
+      notification-retention: ${velma.notifications.retention}
+    task:
+      # The background task "payments" runs once at start and then after every period; it materializes,
+      # settles automatically and plans reminders for every person with payment data.
+      period: 1h
+      # How many people one page of the task holds.
+      batch-size: 100
+      # The most automatic settling rounds per person and run; the rest waits for the next run.
+      max-settle-rounds: 10
   search:
     # The maximum number of notes and of tags returned in one search section.
     limit: 20

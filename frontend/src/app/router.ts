@@ -5,6 +5,16 @@ import { rootRoute } from '../routes/__root'
 import { RouteError, RouteNotFound, RoutePending } from './routeStates'
 import { appLayoutRoute } from '../routes/app'
 import { homeRoute } from '../routes/home'
+import { paymentsMonthRoute } from '../routes/payments'
+import { paymentsServicesRoute } from '../routes/payments-services'
+import { paymentsServiceNewRoute } from '../routes/payments-service-new'
+import { paymentsServiceDetailRoute } from '../routes/payments-service-detail'
+import { paymentsServiceEditRoute } from '../routes/payments-service-edit'
+import { paymentsMethodsRoute } from '../routes/payments-methods'
+import { paymentsStatisticsRoute } from '../routes/payments-statistics'
+import { paymentsSettleRoute } from '../routes/payments-settle'
+import { paymentsOccurrenceRoute } from '../routes/payments-occurrence'
+import { paymentsOccurrenceEditRoute } from '../routes/payments-occurrence-edit'
 import { loggedOutRoute } from '../routes/logged-out'
 import { listDetailRoute } from '../routes/list-detail'
 import { loginRoute } from '../routes/login'
@@ -38,6 +48,16 @@ const routeTree = rootRoute.addChildren([
     noteListsRoute,
     noteListDetailRoute,
     searchPageRoute,
+    paymentsMonthRoute,
+    paymentsServicesRoute,
+    paymentsServiceNewRoute,
+    paymentsServiceDetailRoute,
+    paymentsServiceEditRoute,
+    paymentsMethodsRoute,
+    paymentsStatisticsRoute,
+    paymentsSettleRoute,
+    paymentsOccurrenceRoute,
+    paymentsOccurrenceEditRoute,
   ]),
   loginRoute,
   loggedOutRoute,

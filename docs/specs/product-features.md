@@ -345,12 +345,20 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 
 - Rodzaje `CARD`, `BANK_ACCOUNT`, `PAYPAL`, `CASH`, `OTHER`. Nazwa 1–120 znaków; dla karty cztery
   ostatnie cyfry (dokładnie cztery cyfry) i data ważności; dla PayPala e-mail; dla konta nazwa banku.
-- Metoda użyta w historii rozliczeń nie pozwala zmienić czterech cyfr ani daty ważności (409).
-- Skasowanie metody użytej w historii albo ustawionej jako domyślna na usłudze oznacza wycofanie
-  (znika z wyboru, historia zostaje).
+- Metoda użyta w jakimkolwiek rozliczeniu (`PAID_MANUAL`, `AUTO_SETTLED`) nie pozwala zmienić ani
+  wyczyścić czterech cyfr i daty ważności, a także rodzaju (zmiana rodzaju je czyści) i flagi karty
+  jednorazowej (409 `PAYMENT_METHOD_IN_USE`); nazwa zostaje edytowalna. Odpowiedź metody mówi o tym
+  z góry polem `identityLocked`, a dla wycofanej karty jednorazowej podaje moment użycia (`usedAt`).
+  Po wznowieniu płatności historia znika i blokada razem z nią.
+- Skasowanie metody użytej w historii, wybranej na jakiejkolwiek płatności albo ustawionej jako
+  domyślna na usłudze oznacza wycofanie (znika z wyboru, historia zostaje); inaczej metoda jest
+  usuwana.
 - **Karta jednorazowa:** po pierwszym rozliczeniu nią sama trafia do wycofanych; nie może być
   metodą domyślną usługi; bez ostrzeżeń i przypomnień o wygaśnięciu; wznowienie płatności przywraca
-  ją do wyboru.
+  ją do wyboru. Wznowienie przywraca tylko kartę, którą wycofało jej użycie; kartę wycofaną albo
+  skasowaną przez osobę przywraca dopiero osoba (rozróżnia je kolumna `retired_by_use`). Druga płatność
+  rozliczana kartą już zużytą = 409 `PAYMENT_METHOD_SINGLE_USE_SPENT`, także w wyścigu dwóch
+  wystąpień (blokada wiersza metody przed wystąpieniem).
 - Lista metod ostrzega o ważności karty niezależnie od przypomnień: czerwona kreska, gdy karta
   wygasła albo wygasa w ciągu miesiąca, pomarańczowa w ciągu 3 miesięcy.
 
@@ -376,6 +384,16 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - Tryb rozliczenia: `MANUAL` albo `AUTO` (velma sama oznacza zapłatę w dniu terminu). To coś innego
   niż automatyczne odnowienie u dostawcy, które jest tylko informacją.
 - Dane dostawcy i przelewu (adres strony tylko `http`/`https`, numer konta, tytuł przelewu).
+- Metoda domyślna: własna, niewycofana i nie karta jednorazowa (400). Metoda, która jest domyślna
+  na usłudze, nie zamieni się w kartę jednorazową (400), a jej skasowanie ją wycofuje; usługa dalej
+  ją pokazuje. Lista metod podaje, w ilu usługach metoda jest domyślna.
+- Rytm zmienia tylko zmiana rytmu; edycja usługi (tytuł, tagi, metoda, kwota, dostawca,
+  przypomnienia, data końca) go nie rusza. Kotwicą nowego rytmu jest data jego początku.
+- Następny termin w liście i w szczegółach to pierwszy okres od dziś, liczony z rytmu bez zapisu;
+  wariant `UNTIL_INVOICE` i usługa po końcu nie mają terminu.
+- Limit okresów: rytm, który od początku do ostatniego osiągniętego okresu dałby więcej okresów niż
+  `velma.payments.max-generated-periods` (domyślnie 1000), jest odrzucany (400) przy tworzeniu usługi,
+  zmianie rytmu i odnowieniu, żeby literówka w roku kotwicy nie wygenerowała setek tysięcy wierszy.
 
 ### Materializacja wystąpień
 
@@ -395,9 +413,14 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 
 ### Koniec i odnowienie
 
-- Data końca ucina generowanie. Anulowanie odnowienia wymaga daty końca dostępu.
+- Data końca ucina generowanie. Anulowanie odnowienia u dostawcy (pole „odnawia się u dostawcy”
+  ustawione na nie) wymaga daty końca dostępu (400).
 - Odnowienie tworzy nową usługę; stara kończy się w dniu kotwicy nowej. Drugie odnowienie tej
   samej usługi = 409. Usługi, która ma nowsze odnowienie, nie można skasować (409).
+- Okres przypadający dokładnie w dniu kotwicy nowej usługi należy tylko do nowej; stara go nie
+  generuje, także przy uzupełnianiu historii, a już wygenerowane i nietknięte wystąpienia starej
+  usługi z tego dnia i późniejsze są usuwane. Rozliczone wystąpienie od tego dnia blokuje odnowienie
+  (409). Data końca odnowionej usługi jest początkiem odnowienia i nie zmienia się (409).
 
 ### Wystąpienia
 
@@ -414,15 +437,37 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - **Rozliczenie ręczne:** `PAID_MANUAL` z kwotą (≥ 0) i walutą (z wystąpienia albo usługi, inaczej
   wymagana) albo `SKIPPED`. Ręczne rozliczenie wystąpienia już rozliczonego (`PAID_MANUAL`,
   `AUTO_SETTLED` albo `SKIPPED`) = 409 `OCCURRENCE_ALREADY_SETTLED`; najpierw trzeba je wznowić.
-- **Auto-rozliczenie:** tylko zadanie w tle, tylko `EXPECTED` z terminem ≤ dziś w usługach `AUTO`.
-  Wyścig z ręcznym rozliczeniem zamyka blokada wiersza; wygrywa pierwszy zapis.
+  Data zapłaty domyślnie „teraz”. Metoda: podana w żądaniu (własna, niewycofana: 400), inaczej wybrana
+  na wystąpieniu, inaczej domyślna usługi; przy `SKIPPED` żadna. Karta jednorazowa wycofuje się w tej
+  samej transakcji.
+- **Auto-rozliczenie:** tylko operacja modułu (`OccurrenceService.autoSettle`, wołana przed odczytem
+  dashboardu i przez zadanie w tle, nigdy przez API), tylko `EXPECTED` z terminem ≤ dziś w usługach
+  `AUTO`. Wyścig z ręcznym rozliczeniem zamyka blokada wiersza; wygrywa pierwszy zapis, a po blokadzie
+  sprawdzane są ponownie stan, termin i tryb rozliczenia (korekta terminu na jutro, zatwierdzona
+  wcześniej, zostawia `EXPECTED`). Przebieg dotyczy jednej osoby, jest bezpieczny na kilku instancjach
+  (każdy wiersz we własnej transakcji) i ograniczony paczką `velma.payments.auto-settle-batch-size`
+  (domyślnie 200; reszta czeka na kolejny przebieg). Kwota zostaje, jaka była, także nieznana. Data
+  zapłaty to początek dnia terminu w strefie osoby; metoda to wybrana na wystąpieniu, a bez niej domyślna
+  usługi (wycofana metoda zostaje poprawną historią; zużyta karta jednorazowa jest pomijana, a
+  rozliczenie zostaje bez metody).
 - **Wznowienie:** z `PAID_MANUAL`, `AUTO_SETTLED` albo `SKIPPED` wraca do `EXPECTED` (gdy ma termin)
   albo `AWAITING_INVOICE` (bez terminu).
-- **Korekta:** zmiana kwoty, terminu i notatki. Ustawienie terminu przenosi `AWAITING_INVOICE` →
-  `EXPECTED`, usunięcie terminu odwrotnie. Termin wystąpienia nigdy nie zmienia rytmu usługi.
+- **Korekta:** zmiana kwoty, waluty, terminu i notatki (`PUT`, wszystkie pola zastępowane). Ustawienie
+  terminu przenosi `AWAITING_INVOICE` → `EXPECTED`, usunięcie terminu odwrotnie. Termin wystąpienia nigdy
+  nie zmienia rytmu usługi ani okresu wystąpienia. Te same pola poprawia się także na wystąpieniu
+  rozliczonym (`PAID_MANUAL`, `AUTO_SETTLED`, `SKIPPED`; makieta pokazuje „Edytuj” także na nich), z dwoma
+  ograniczeniami: zapłacone ręcznie zachowuje kwotę (400), a rozliczone zachowuje stan niezależnie od
+  terminu. Tytułu, stanu, daty zapłaty i metody korekta nie zmienia.
 - **Jednorazowe:** bez usługi; tytuł, kwota, waluta, termin (opcjonalny), metoda, notatka, tagi.
   **Dodatkowe:** w ramach usługi, poza rytmem; te same pola bez tagów (dziedziczy tagi usługi).
-  Wybrana metoda jest zapisywana od razu i podpowiadana przy rozliczeniu.
+  Wybrana metoda jest zapisywana od razu (musi być własna i niewycofana) i podpowiadana przy
+  rozliczeniu przed metodą usługi. Usunąć można tylko jednorazowe (409 `OCCURRENCE_NOT_ONE_OFF`
+  dla pozostałych).
+- **Szczegóły** (`GET /api/v1/payments/occurrences/{id}`) niosą wszystko, co pokazują makiety szczegółów
+  i rozliczania: usługę, dane dostawcy i przelewu, metodę podpowiadaną, wybraną i użytą, kubełek,
+  przeterminowanie, miesiąc dashboardu i tagi (własne jednorazowej, inaczej usługi). Każdy zapis
+  wystąpienia odpowiada tym samym ciałem. Licznik użyć tagu liczy tagi usług i płatności jednorazowych
+  jednym zapytaniem.
 
 ### Dashboard
 
@@ -437,11 +482,31 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
   miesięcy, razem z liczbą zaległych. Postęp miesiąca: rozliczone wśród wszystkich wystąpień miesiąca (z pominiętymi).
 - Średni koszt miesięczny: aktywne usługi z rytmem i znaną kwotą domyślną, przeliczone na miesiąc
   (dni i tygodnie przez średni rok 365,2425 dnia).
+- `GET /api/v1/payments/dashboard?month=YYYY-MM&tagId=…&methodId=…&settleMode=…` odpowiada jednym ciałem: kafle
+  miesiąca, „Do zapłaty teraz” (`owed`), postęp, średni koszt, trzy poprzednie miesiące, wiersze i projekcje.
+  Przed odczytem materializuje okresy wszystkich usług osoby (`PaymentServiceCatalog.materializeAll`) i auto-rozlicza
+  (najwyżej 50 przebiegów paczki na żądanie).
+- „Do zapłaty teraz” zależy od dziś i filtrów, nie od wybranego miesiąca: należne i przeterminowane do końca
+  miesiąca „dziś” (zaległości z wcześniejszych miesięcy też). Kolejka sesji rozliczania to wiersze `payNow` z dashboardu
+  miesiąca „dziś”, w kolejności terminu; `owed.queueCount` to jej długość.
+- Filtry: tagi łączone AND (wiersz usługi ma tagi usługi, jednorazowy własne); metoda wiersza to metoda rozliczenia
+  dla zapłaconego, inaczej wybrana na wystąpieniu, inaczej domyślna usługi; jednorazowe liczą się jako `MANUAL`.
+  Cudze albo nieznane id daje pusty wynik (jak filtr tagu zadań), nie 404.
+- Otwarta płatność bez terminu i bez okresu (jednorazowa albo dodatkowa bez daty) nie należy do żadnego miesiąca, ale
+  nie znika: dashboard miesiąca „dziś” podaje ją na końcu listy jako wiersz `undated` (kubełek `AWAITING_INVOICE`,
+  bez miesiąca i licznika dni), poza sumami miesiąca i postępem, za to w `owed.awaitingCount` i `owed.awaitingInvoice`
+  (niezależnie od wybranego miesiąca); nie trafia do kolejki. Filtry działają na nią jak na inne wiersze.
+- Projekcje: tylko okresy wybranego miesiąca jeszcze nieosiągnięte, bez wystąpienia (także gdy jego termin
+  przeniesiono do innego miesiąca), w granicach daty końca i cięcia odnowienia; bez id, poza sumami i postępem.
 
 ### Statystyki
 
 - Osobna strona: rozliczone kwoty według usług w 6 kolejnych miesiącach, z przesuwaniem okresu;
   płatności jednorazowe w osobnym wierszu; waluty osobno.
+- `GET /api/v1/payments/statistics?from=YYYY-MM` (te same filtry): okno 6 miesięcy; domyślnie kończy się na bieżącym
+  miesiącu. Tabela na walutę z wierszami usług (zakończone oznaczone), wierszem jednorazowych, sumami miesięcy,
+  sumą okna i średnią miesięczną; pominięte płatności tylko jako liczniki. Miesiąc przypisuje ten sam klasyfikator
+  co dashboard.
 
 ### Prognoza
 
@@ -471,6 +536,19 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
   ([0010](../decisions/0010-background-and-notifications.md)).
 - Zadanie w tle (przy starcie i co godzinę): materializacja, auto-rozliczenie, uzupełnienie horyzontu
   przypomnień. Wysyłka przypomnień co minutę.
+- Okno przeszłości: przypomnienie, którego moment minął nie dawniej niż `velma.payments.reminders.past-window`
+  (domyślnie 24 h), jest jeszcze wysyłane (przerwa zadania, „przypomnij później” na dziś); starsze jest
+  pomijane, więc włączenie rodzaju albo dodanie dawnej usługi nie zalewa osoby przypomnieniami.
+- „Przypomnij później”: data nie wcześniejsza niż dziś w strefie osoby (400 `REMINDER_DATE_IN_PAST`);
+  tylko dla otwartego wystąpienia (zapłata, pominięcie i usunięcie kasują datę i oczekującą dostawę).
+  Przypomnienie nie zależy od ustawień rodzajów. Ustawia się je, zmienia i anuluje w szczegółach płatności
+  i w menu wiersza miesiąca (wiersz dashboardu podaje `reminderDate`).
+- `MISSING_INVOICE` ma jeden klucz na usługę i miesiąc; zmiana, która go unieważnia (faktura, rozliczenie),
+  kasuje go dopiero, gdy żaden inny okres tego miesiąca nie czeka na fakturę. Dwa okresy usługi ze wspólnym
+  skorygowanym terminem mają osobne przypomnienia `DUE_SOON` (klucz zawiera datę okresu).
+- Usługa zakończona oraz karta wycofana albo jednorazowa nie dostają przypomnień automatycznych.
+- Załączniki płatności: tylko PDF, JPEG, PNG i WEBP (TXT jest odrzucany); dokument usługi nie odłącza się
+  przez identyfikator wystąpienia (404, plik zostaje).
 
 ## 12. Załączniki
 

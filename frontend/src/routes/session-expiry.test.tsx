@@ -12,6 +12,7 @@ const LOGIN_PATH = ['', 'api', 'v1', 'auth', 'login'].join('/')
 const LANGUAGE_PATH = ['', 'api', 'v1', 'profile', 'language'].join('/')
 const TIME_ZONE_PATH = ['', 'api', 'v1', 'profile', 'timezone'].join('/')
 const SESSIONS_PATH = ['', 'api', 'v1', 'me', 'sessions'].join('/')
+const PAYMENT_SETTINGS_PATH = ['', 'api', 'v1', 'payments', 'settings'].join('/')
 const OTHER_SESSION_PATH = `${SESSIONS_PATH}/other`
 
 const PERSON = {
@@ -47,7 +48,20 @@ const TIME_ZONE_REPLY: ApiReply = {
   data: { effectiveZone: 'Europe/Warsaw', zone: null },
 }
 
+// The payment reminders card of Settings loads its own settings; an empty reply
+// would show its retry button next to the profile one.
+const PAYMENT_SETTINGS_REPLY: ApiReply = {
+  status: 200,
+  data: {
+    dueSoon: { enabled: false, days: 3 },
+    missingInvoice: { enabled: false, days: 7 },
+    serviceEnd: { enabled: false, days: 14 },
+    cardExpiry: { enabled: false, days: 14 },
+  },
+}
+
 const COMMON_REPLIES: Readonly<Record<string, ApiReply>> = {
+  [apiKey('GET', PAYMENT_SETTINGS_PATH)]: PAYMENT_SETTINGS_REPLY,
   [apiKey('GET', LANGUAGE_PATH)]: LANGUAGE_REPLY,
   [apiKey('GET', TIME_ZONE_PATH)]: TIME_ZONE_REPLY,
 }

@@ -27,7 +27,7 @@ w grill-me 2026-11-30.
 - `domain/` powstaje tylko przy realnej, czystej logice (np. kalkulator powtarzania). CRUD zostaje
   płaski.
 - Czysta logika może zostać w pakiecie głównym modułu (np. `Recurrence` w `tasks`); ArchUnit traktuje
-  pakiety główne modułów z modelem — dziś `identity`, `tags`, `notes`, `tasks` — jak model: bez
+  pakiety główne modułów z modelem — dziś `identity`, `tags`, `notes`, `tasks`, `payments` — jak model: bez
   Springa i JPA. Wyjątki to bean Springa (`@Component` oraz metaanotowane nim `@Service`,
   `@RestController`, `@Repository`), klasa `@ConfigurationProperties` i enum `ErrorCode`. Nowy moduł
   dopisujemy do `MODULE_MAIN_PACKAGES` w `ArchitectureTest`.
@@ -46,7 +46,7 @@ w grill-me 2026-11-30.
 | `tags` | katalog tagów osoby, port `TagUsage` i suma liczników użycia | web, identity, persistence |
 | `notes` | notatki, dopisywanie, flagi, załączniki notatek, `TagUsage` dla notatek | web, tags, identity, persistence, files |
 | `tasks` | listy zadań osoby (Skrzynka jako lista wirtualna); zadania z harmonogramem i `TagUsage` dla zadań; powtarzanie, wystąpienia, kolumny kanban, przypomnienia i załączniki zadań | web, identity, persistence, tags, files, notifications, background |
-| `payments` | metody, usługi, wystąpienia, materializacja, auto-rozliczenie, dashboard, prognoza, przypomnienia, ustawienia, załączniki, `TagUsage` dla płatności | web, identity, tags, files, notifications, background |
+| `payments` | metody, usługi, wystąpienia, materializacja, auto-rozliczenie, dashboard, prognoza, przypomnienia, ustawienia, załączniki, `TagUsage` dla płatności | web, identity, persistence, tags, files, notifications, background |
 | `search` | wyszukiwanie złożone z publicznych operacji modułów | web, notes, tasks, tags |
 | `tokens` (etap 6) | tokeny API: wydawanie, lista, unieważnianie, sprawdzenie tokenu dla `security` | web, identity, audit, persistence |
 

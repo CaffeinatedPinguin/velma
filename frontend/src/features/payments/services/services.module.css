@@ -1,0 +1,116 @@
+.tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.ended {
+  color: var(--app-color-text-muted);
+}
+
+/* The details of one service: blocks of label and value rows. */
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--app-color-border-soft);
+}
+
+.blockTitle {
+  margin: 0;
+  color: var(--app-color-text-muted);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: minmax(7rem, 10rem) minmax(0, 1fr);
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--app-color-text-muted);
+}
+
+.facts dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.inlineLink {
+  color: var(--app-color-accent-text);
+}
+
+.history {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historyRow {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-height: var(--app-size-hit-min);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--app-color-border-soft);
+  color: var(--app-color-text-body);
+  text-decoration: none;
+}
+
+.historyRow:focus-visible {
+  outline: 2px solid var(--app-color-focus);
+  outline-offset: -2px;
+}
+
+.historyStatus[data-tone='danger'] {
+  color: var(--app-color-danger);
+}
+
+.sectionTitle {
+  margin: var(--mantine-spacing-xs) 0 0;
+  color: var(--app-color-text-muted);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.fieldGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--mantine-spacing-sm);
+}
+
+@media (max-width: 47.99em) {
+  .fieldGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.summary {
+  margin: 0;
+  color: var(--app-color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.formBody {
+  padding: var(--mantine-spacing-md);
+}
+
+.reminderRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}

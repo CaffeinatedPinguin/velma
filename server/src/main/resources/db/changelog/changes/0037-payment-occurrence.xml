@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="payment-occurrence" author="velma">
+    <createTable tableName="payment_occurrence">
+      <!-- postgres-only: identifiers use the native PostgreSQL UUID type. -->
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="payment_occurrence_pk" nullable="false"/>
+      </column>
+      <!-- postgres-only: the owner, service and method references use the native PostgreSQL UUID type. -->
+      <column name="person_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <!-- Empty for a one-off payment; deleting the service deletes its occurrences. -->
+      <column name="service_id" type="uuid"/>
+      <column name="origin" type="VARCHAR(20)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="status" type="VARCHAR(20)">
+        <constraints nullable="false"/>
+      </column>
+      <!-- Set for a one-off or an additional payment; a scheduled one shows the title of its service. -->
+      <column name="title" type="VARCHAR(255)"/>
+      <!-- An empty amount is unknown, never zero; a known zero is a real amount. -->
+      <column name="amount" type="DECIMAL(12,2)"/>
+      <column name="currency" type="VARCHAR(3)"/>
+      <!-- The schedule period of the occurrence. It never moves when the due date is corrected. -->
+      <column name="expected_date" type="DATE"/>
+      <column name="due_date" type="DATE"/>
+      <!-- postgres-only: the moment of payment uses the native PostgreSQL TIMESTAMPTZ type. -->
+      <column name="paid_at" type="TIMESTAMPTZ"/>
+      <!-- The method chosen while adding the payment, suggested at the settlement. -->
+      <column name="chosen_method_id" type="uuid"/>
+      <!-- The method the payment was settled with; a method in this column is part of the history. -->
+      <column name="settled_method_id" type="uuid"/>
+      <column name="note" type="VARCHAR(1000)"/>
+      <!-- postgres-only: the audit timestamps use the native PostgreSQL TIMESTAMPTZ type. -->
+      <column name="created_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+      <column name="updated_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+
+    <addUniqueConstraint tableName="payment_occurrence"
+                         columnNames="person_id, id"
+                         constraintName="payment_occurrence_person_id_id_uk"/>
+
+    <!-- One occurrence per period of a service; concurrent materializations cannot both insert it. -->
+    <addUniqueConstraint tableName="payment_occurrence"
+                         columnNames="service_id, expected_date"
+                         constraintName="payment_occurrence_service_period_uk"/>
+
+    <createIndex tableName="payment_occurrence" indexName="payment_occurrence_person_due_idx">
+      <column name="person_id"/>
+      <column name="due_date"/>
+    </createIndex>
+
+    <createIndex tableName="payment_occurrence" indexName="payment_occurrence_person_status_idx">
+      <column name="person_id"/>
+      <column name="status"/>
+    </createIndex>
+
+    <addForeignKeyConstraint baseTableName="payment_occurrence"
+                             baseColumnNames="person_id, service_id"
+                             referencedTableName="payment_service"
+                             referencedColumnNames="person_id, id"
+                             constraintName="payment_occurrence_service_fk"
+                             onDelete="CASCADE"/>
+
+    <addForeignKeyConstraint baseTableName="payment_occurrence"
+                             baseColumnNames="person_id, chosen_method_id"
+                             referencedTableName="payment_method"
+                             referencedColumnNames="person_id, id"
+                             constraintName="payment_occurrence_chosen_method_fk"
+                             onDelete="RESTRICT"/>
+
+    <addForeignKeyConstraint baseTableName="payment_occurrence"
+                             baseColumnNames="person_id, settled_method_id"
+                             referencedTableName="payment_method"
+                             referencedColumnNames="person_id, id"
+                             constraintName="payment_occurrence_settled_method_fk"
+                             onDelete="RESTRICT"/>
+
+    <!-- A scheduled occurrence belongs to a service and a period; a one-off belongs to no service and has a title. -->
+    <sql>
+      ALTER TABLE payment_occurrence ADD CONSTRAINT payment_occurrence_origin_ck CHECK (
+        (origin = 'SCHEDULE' AND service_id IS NOT NULL AND expected_date IS NOT NULL)
+        OR (origin = 'ADDITIONAL' AND service_id IS NOT NULL AND title IS NOT NULL)
+        OR (origin = 'ONE_OFF' AND service_id IS NULL AND title IS NOT NULL))
+    </sql>
+
+    <sql>
+      ALTER TABLE payment_occurrence ADD CONSTRAINT payment_occurrence_amount_ck CHECK (
+        amount IS NULL OR amount &gt;= 0)
+    </sql>
+
+    <sql>
+      ALTER TABLE payment_occurrence ADD CONSTRAINT payment_occurrence_currency_ck CHECK (
+        currency IS NULL OR (LENGTH(currency) = 3 AND currency = UPPER(currency)))
+    </sql>
+
+    <!-- Only a paid occurrence has a moment of payment. -->
+    <sql>
+      ALTER TABLE payment_occurrence ADD CONSTRAINT payment_occurrence_status_ck CHECK (
+        status IN ('EXPECTED', 'AWAITING_INVOICE', 'PAID_MANUAL', 'AUTO_SETTLED', 'SKIPPED')
+        AND (paid_at IS NULL OR status IN ('PAID_MANUAL', 'AUTO_SETTLED')))
+    </sql>
+
+    <createTable tableName="payment_occurrence_tag">
+      <!-- postgres-only: identifiers and the occurrence and tag references use the native PostgreSQL UUID type. -->
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="payment_occurrence_tag_pk" nullable="false"/>
+      </column>
+      <column name="person_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="occurrence_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="tag_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <!-- postgres-only: the audit timestamps use the native PostgreSQL TIMESTAMPTZ type. -->
+      <column name="created_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+      <column name="updated_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+
+    <addUniqueConstraint tableName="payment_occurrence_tag"
+                         columnNames="occurrence_id, tag_id"
+                         constraintName="payment_occurrence_tag_occurrence_tag_uk"/>
+
+    <!-- The payment counter of a tag filters by person first (GET /api/v1/tags). -->
+    <createIndex tableName="payment_occurrence_tag" indexName="payment_occurrence_tag_person_tag_idx">
+      <column name="person_id"/>
+      <column name="tag_id"/>
+    </createIndex>
+
+    <addForeignKeyConstraint baseTableName="payment_occurrence_tag"
+                             baseColumnNames="person_id, occurrence_id"
+                             referencedTableName="payment_occurrence"
+                             referencedColumnNames="person_id, id"
+                             constraintName="payment_occurrence_tag_occurrence_fk"
+                             onDelete="CASCADE"/>
+
+    <addForeignKeyConstraint baseTableName="payment_occurrence_tag"
+                             baseColumnNames="person_id, tag_id"
+                             referencedTableName="tag"
+                             referencedColumnNames="person_id, id"
+                             constraintName="payment_occurrence_tag_tag_fk"
+                             onDelete="CASCADE"/>
+  </changeSet>
+</databaseChangeLog>

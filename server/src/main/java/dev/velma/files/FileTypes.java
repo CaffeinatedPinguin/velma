@@ -16,7 +16,10 @@ public final class FileTypes {
 
     public static final String PLAIN_TEXT = MediaType.TEXT_PLAIN_VALUE;
 
-    private static final Set<String> ALLOWED = Set.of(PDF, JPEG, PNG, WEBP, PLAIN_TEXT);
+    /** Every type the workflow may store; a parent may accept a subset of it. */
+    public static final Set<String> ALL = Set.of(PDF, JPEG, PNG, WEBP, PLAIN_TEXT);
+
+    private static final Set<String> ALLOWED = ALL;
 
     private FileTypes() {}
 

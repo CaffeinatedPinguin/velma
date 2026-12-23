@@ -39,18 +39,55 @@ export const ErrorCode = {
   NOTE_TAGS_INVALID: 'note_tags_invalid',
   NOTE_TITLE_INVALID: 'note_title_invalid',
   NOTIFICATION_ENCRYPTION_UNAVAILABLE: 'notification_encryption_unavailable',
+  OCCURRENCE_ALREADY_SETTLED: 'occurrence_already_settled',
+  OCCURRENCE_AMOUNT_INVALID: 'occurrence_amount_invalid',
+  OCCURRENCE_AMOUNT_REQUIRED: 'occurrence_amount_required',
+  OCCURRENCE_CHANGED: 'occurrence_changed',
+  OCCURRENCE_CURRENCY_REQUIRED: 'occurrence_currency_required',
+  OCCURRENCE_MOMENT_OUT_OF_RANGE: 'occurrence_moment_out_of_range',
+  OCCURRENCE_NOT_FOUND: 'occurrence_not_found',
   OCCURRENCE_NOT_IN_SERIES: 'occurrence_not_in_series',
+  OCCURRENCE_NOT_ONE_OFF: 'occurrence_not_one_off',
+  OCCURRENCE_NOT_SETTLED: 'occurrence_not_settled',
   OCCURRENCE_STATUS_INVALID: 'occurrence_status_invalid',
+  OCCURRENCE_TARGET_NOT_ALLOWED: 'occurrence_target_not_allowed',
+  OCCURRENCE_TITLE_INVALID: 'occurrence_title_invalid',
   PASSWORD_CHANGE_REQUIRED: 'password_change_required',
   PASSWORD_MISMATCH: 'password_mismatch',
   PAYLOAD_TOO_LARGE: 'payload_too_large',
+  PAYMENT_DATE_OUT_OF_RANGE: 'payment_date_out_of_range',
+  PAYMENT_METHOD_EXPIRY_INCOMPLETE: 'payment_method_expiry_incomplete',
+  PAYMENT_METHOD_FIELD_NOT_ALLOWED: 'payment_method_field_not_allowed',
+  PAYMENT_METHOD_IN_USE: 'payment_method_in_use',
+  PAYMENT_METHOD_NAME_INVALID: 'payment_method_name_invalid',
+  PAYMENT_METHOD_NOT_FOUND: 'payment_method_not_found',
+  PAYMENT_METHOD_RETIRED: 'payment_method_retired',
+  PAYMENT_METHOD_SINGLE_USE_DEFAULT: 'payment_method_single_use_default',
+  PAYMENT_METHOD_SINGLE_USE_SPENT: 'payment_method_single_use_spent',
+  PAYMENT_PROVIDER_URL_INVALID: 'payment_provider_url_invalid',
+  PAYMENT_REMINDER_OVERRIDE_INVALID: 'payment_reminder_override_invalid',
+  PAYMENT_RENEWAL_ANCHOR_INVALID: 'payment_renewal_anchor_invalid',
+  PAYMENT_RENEWAL_CONFLICTS_WITH_HISTORY: 'payment_renewal_conflicts_with_history',
+  PAYMENT_SCHEDULE_TOO_LONG: 'payment_schedule_too_long',
+  PAYMENT_SERVICE_ALREADY_RENEWED: 'payment_service_already_renewed',
+  PAYMENT_SERVICE_CURRENCY_REQUIRED: 'payment_service_currency_required',
+  PAYMENT_SERVICE_END_BEFORE_START: 'payment_service_end_before_start',
+  PAYMENT_SERVICE_END_DATE_REQUIRED: 'payment_service_end_date_required',
+  PAYMENT_SERVICE_END_LOCKED: 'payment_service_end_locked',
+  PAYMENT_SERVICE_HAS_RENEWAL: 'payment_service_has_renewal',
+  PAYMENT_SERVICE_METHOD_RETIRED: 'payment_service_method_retired',
+  PAYMENT_SERVICE_METHOD_SINGLE_USE: 'payment_service_method_single_use',
+  PAYMENT_SERVICE_NOT_FOUND: 'payment_service_not_found',
+  PAYMENT_SERVICE_TITLE_INVALID: 'payment_service_title_invalid',
   PUSHOVER_NOT_CONFIGURED: 'pushover_not_configured',
   PUSHOVER_TEST_FAILED: 'pushover_test_failed',
   RECURRENCE_NOT_ALLOWED_FOR_MULTI_DAY_RANGE: 'recurrence_not_allowed_for_multi_day_range',
   RECURRENCE_REQUIRES_SCHEDULE: 'recurrence_requires_schedule',
   RECURRENCE_WEEKDAYS_ANCHOR_INVALID: 'recurrence_weekdays_anchor_invalid',
+  REMINDER_DATE_IN_PAST: 'reminder_date_in_past',
   REMINDER_NOT_ALLOWED_FOR_RANGE: 'reminder_not_allowed_for_range',
   REMINDER_REQUIRES_SCHEDULE: 'reminder_requires_schedule',
+  SCHEDULE_CHANGE_NOT_ALLOWED: 'schedule_change_not_allowed',
   SEARCH_QUERY_INVALID: 'search_query_invalid',
   TAG_NAME_INVALID: 'tag_name_invalid',
   TAG_NAME_TAKEN: 'tag_name_taken',
@@ -89,6 +126,24 @@ export const Language = {
 
 export type Language = (typeof Language)[keyof typeof Language]
 
+export const OccurrenceBucket = {
+  AWAITING_INVOICE: 'AWAITING_INVOICE',
+  DUE: 'DUE',
+  OVERDUE: 'OVERDUE',
+  SETTLED: 'SETTLED',
+  SKIPPED: 'SKIPPED',
+} as const
+
+export type OccurrenceBucket = (typeof OccurrenceBucket)[keyof typeof OccurrenceBucket]
+
+export const OccurrenceOrigin = {
+  ADDITIONAL: 'ADDITIONAL',
+  ONE_OFF: 'ONE_OFF',
+  SCHEDULE: 'SCHEDULE',
+} as const
+
+export type OccurrenceOrigin = (typeof OccurrenceOrigin)[keyof typeof OccurrenceOrigin]
+
 export const OccurrenceStatus = {
   COMPLETED: 'COMPLETED',
   OPEN: 'OPEN',
@@ -96,6 +151,26 @@ export const OccurrenceStatus = {
 } as const
 
 export type OccurrenceStatus = (typeof OccurrenceStatus)[keyof typeof OccurrenceStatus]
+
+export const PaymentMethodType = {
+  BANK_ACCOUNT: 'BANK_ACCOUNT',
+  CARD: 'CARD',
+  CASH: 'CASH',
+  OTHER: 'OTHER',
+  PAYPAL: 'PAYPAL',
+} as const
+
+export type PaymentMethodType = (typeof PaymentMethodType)[keyof typeof PaymentMethodType]
+
+export const PaymentStatus = {
+  AUTO_SETTLED: 'AUTO_SETTLED',
+  AWAITING_INVOICE: 'AWAITING_INVOICE',
+  EXPECTED: 'EXPECTED',
+  PAID_MANUAL: 'PAID_MANUAL',
+  SKIPPED: 'SKIPPED',
+} as const
+
+export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus]
 
 export const Recurrence = {
   DAILY: 'DAILY',
@@ -106,6 +181,51 @@ export const Recurrence = {
 } as const
 
 export type Recurrence = (typeof Recurrence)[keyof typeof Recurrence]
+
+export const ReminderMode = {
+  CUSTOM: 'CUSTOM',
+  INHERIT: 'INHERIT',
+  OFF: 'OFF',
+} as const
+
+export type ReminderMode = (typeof ReminderMode)[keyof typeof ReminderMode]
+
+export const ScheduleUnit = {
+  DAYS: 'DAYS',
+  MONTHS: 'MONTHS',
+  WEEKS: 'WEEKS',
+  YEARS: 'YEARS',
+} as const
+
+export type ScheduleUnit = (typeof ScheduleUnit)[keyof typeof ScheduleUnit]
+
+export const ScheduleVariant = {
+  FIXED_DAY: 'FIXED_DAY',
+  UNTIL_INVOICE: 'UNTIL_INVOICE',
+} as const
+
+export type ScheduleVariant = (typeof ScheduleVariant)[keyof typeof ScheduleVariant]
+
+export const ServiceState = {
+  ACTIVE: 'ACTIVE',
+  ENDED: 'ENDED',
+} as const
+
+export type ServiceState = (typeof ServiceState)[keyof typeof ServiceState]
+
+export const ServiceType = {
+  BILL: 'BILL',
+  SUBSCRIPTION: 'SUBSCRIPTION',
+} as const
+
+export type ServiceType = (typeof ServiceType)[keyof typeof ServiceType]
+
+export const SettleMode = {
+  AUTO: 'AUTO',
+  MANUAL: 'MANUAL',
+} as const
+
+export type SettleMode = (typeof SettleMode)[keyof typeof SettleMode]
 
 export const TagColor = {
   BLUE: 'BLUE',

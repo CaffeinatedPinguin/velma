@@ -134,6 +134,25 @@ bez zmian (D3, D20).
 | Indeks GIN trygramowy na `lower(title)` zadań | `server/src/main/resources/db/changelog/changes/0034-task-search-indexes.xml` | Zastąp indeksem odpowiednim dla wyrażenia lub usuń, jeśli plan zapytań nie z niego korzysta. |
 | Indeks GIN trygramowy na `lower(description)` zadań | `server/src/main/resources/db/changelog/changes/0034-task-search-indexes.xml` | Zastąp indeksem odpowiednim dla wyrażenia lub usuń, jeśli plan zapytań nie z niego korzysta. |
 | Indeks GIN trygramowy na `lower(name)` list zadań | `server/src/main/resources/db/changelog/changes/0034-task-search-indexes.xml` | Zastąp indeksem odpowiednim dla wyrażenia lub usuń, jeśli plan zapytań nie z niego korzysta. |
+| Natywny `UUID` w tabeli metod płatności | `server/src/main/resources/db/changelog/changes/0035-payment-method-settings.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `UUID` właściciela w tabeli metod płatności | `server/src/main/resources/db/changelog/changes/0035-payment-method-settings.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `TIMESTAMPTZ` kolumn audytu w tabeli metod płatności | `server/src/main/resources/db/changelog/changes/0035-payment-method-settings.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
+| Natywny `UUID` w tabeli ustawień płatności | `server/src/main/resources/db/changelog/changes/0035-payment-method-settings.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `UUID` właściciela w tabeli ustawień płatności | `server/src/main/resources/db/changelog/changes/0035-payment-method-settings.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `TIMESTAMPTZ` kolumn audytu w tabeli ustawień płatności | `server/src/main/resources/db/changelog/changes/0035-payment-method-settings.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
+| Natywny `UUID` w tabeli usług płatności | `server/src/main/resources/db/changelog/changes/0036-payment-service.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `UUID` właściciela i odwołań do metody i odnowienia w tabeli usług płatności | `server/src/main/resources/db/changelog/changes/0036-payment-service.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `TIMESTAMPTZ` kolumn audytu w tabeli usług płatności | `server/src/main/resources/db/changelog/changes/0036-payment-service.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
+| Natywny `UUID` w tabeli przypisań tagów usług płatności i jej odwołań do usługi i tagu | `server/src/main/resources/db/changelog/changes/0036-payment-service.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `TIMESTAMPTZ` kolumn audytu w tabeli przypisań tagów usług płatności | `server/src/main/resources/db/changelog/changes/0036-payment-service.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
+| Natywny `UUID` w tabeli wystąpień płatności | `server/src/main/resources/db/changelog/changes/0037-payment-occurrence.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `UUID` właściciela i odwołań do usługi i metod w tabeli wystąpień płatności | `server/src/main/resources/db/changelog/changes/0037-payment-occurrence.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `TIMESTAMPTZ` momentu zapłaty wystąpienia płatności | `server/src/main/resources/db/changelog/changes/0037-payment-occurrence.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
+| Natywny `TIMESTAMPTZ` kolumn audytu w tabeli wystąpień płatności | `server/src/main/resources/db/changelog/changes/0037-payment-occurrence.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
+| Natywny `UUID` w tabeli przypisań tagów wystąpień płatności i jej odwołań do wystąpienia i tagu | `server/src/main/resources/db/changelog/changes/0037-payment-occurrence.xml` | Użyj `CHAR(36)` albo typu UUID nowej bazy i zmień mapowanie Hibernate. |
+| Natywny `TIMESTAMPTZ` kolumn audytu w tabeli przypisań tagów wystąpień płatności | `server/src/main/resources/db/changelog/changes/0037-payment-occurrence.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
+| Natywne `UUID` i `TIMESTAMPTZ` tabeli załączników usług płatności | `server/src/main/resources/db/changelog/changes/0039-payment-attachment-reminder.xml` | Użyj typów UUID i znaczników czasu nowej bazy, zachowując klucze obce i unikalność pary usługa–plik. |
+| Natywne `UUID` i `TIMESTAMPTZ` tabeli załączników wystąpień płatności | `server/src/main/resources/db/changelog/changes/0039-payment-attachment-reminder.xml` | Użyj typów UUID i znaczników czasu nowej bazy, zachowując klucze obce i unikalność pary wystąpienie–plik. |
 
 ## Migracja na inną bazę
 

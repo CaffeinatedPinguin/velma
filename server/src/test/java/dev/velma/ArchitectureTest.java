@@ -50,7 +50,9 @@ class ArchitectureTest {
             dependencyEntry("search", "web", "notes", "tasks", "tags"),
             dependencyEntry("notes", "web", "identity", "persistence", "tags", "files"),
             dependencyEntry("tasks", "web", "identity", "persistence", "tags", "files", "notifications", "background"),
-            dependencyEntry("tokens", "web", "identity", "audit", "persistence"));
+            dependencyEntry("tokens", "web", "identity", "audit", "persistence"),
+            dependencyEntry(
+                    "payments", "web", "identity", "persistence", "tags", "files", "notifications", "background"));
 
     /**
      * A module is visible to the others through its main package and the subpackages listed here; a new public
@@ -72,6 +74,7 @@ class ArchitectureTest {
     private static final Set<String> MODULE_MAIN_PACKAGES = Set.of(
             ROOT_PACKAGE + ".identity",
             ROOT_PACKAGE + ".tags",
+            ROOT_PACKAGE + ".payments",
             ROOT_PACKAGE + ".notes",
             ROOT_PACKAGE + ".tasks",
             ROOT_PACKAGE + ".search",

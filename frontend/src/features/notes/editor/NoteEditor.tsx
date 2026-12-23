@@ -1,13 +1,13 @@
 import { Alert, Button, Stack, Text } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import type { ReactElement, SyntheticEvent } from 'react'
-import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { NoteResponse } from '../../../shared/api/generated/types'
 import {
   DiscardChangesDialog,
   inspectorStyles,
   MOBILE_QUERY,
+  useDirtyReport,
   useOpenFocus,
 } from '../../../shared/ui'
 import { NoteAttachments } from '../components/NoteAttachments'
@@ -28,25 +28,6 @@ interface NoteEditorProps {
   readonly actions?: NoteActions | undefined
   readonly onClose: () => void
   readonly onDirtyChange?: ((dirty: boolean) => void) | undefined
-}
-
-function useDirtyReport(
-  dirty: boolean,
-  onDirtyChange: ((dirty: boolean) => void) | undefined,
-): void {
-  const report = useRef(onDirtyChange)
-  useEffect(() => {
-    report.current = onDirtyChange
-  }, [onDirtyChange])
-  useEffect(() => {
-    report.current?.(dirty)
-  }, [dirty])
-  useEffect(
-    () => () => {
-      report.current?.(false)
-    },
-    [],
-  )
 }
 
 interface FooterProps {
