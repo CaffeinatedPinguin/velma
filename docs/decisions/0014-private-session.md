@@ -48,6 +48,24 @@ są tytuł i treść notatki, a „sesja” to klucz w pamięci karty z limitem 
 - „Usuń dane szyfrowane i hasło” nie wymaga hasła; usuwa klucz i wszystko, co zgłasza port
   `EncryptedData` ([0002](0002-server-architecture.md)).
 
+### Gwarancja zapisu (wspólna dla każdego szyfrowanego typu)
+
+Jawny tekst rekordu, który powinien być zaszyfrowany, zatrzymują trzy warstwy:
+
+1. **Kod:** encja dziedziczy po `dev.velma.persistence.SealableEntity` (`encrypted`, `cipher_text`)
+   i mówi w `holdsReadableText()`, które pola są jawną treścią. Sprawdzenie działa przed każdym
+   INSERT i UPDATE.
+2. **Baza:** tabela ma `encrypted` i `cipher_text`, `CHECK (encrypted = (cipher_text IS NOT NULL))`,
+   `CHECK` na puste pola jawne oraz klucz obcy `(person_id, <kontener>_id, encrypted)` do kontenera,
+   więc rekord nie może udawać innego rodzaju niż jego lista. Tabela dziecka z kopią treści
+   (`note_append`, `note_attachment`) ma w kluczu stałe `note_encrypted = false`.
+3. **Test strażnik:** `SealableSchemaIntegrationTest` przechodzi wszystkie tabele z `cipher_text`
+   i wymaga klasy bazowej, constraintów i kluczy. Nowa tabela dziecka musi albo odrzucać
+   zaszyfrowanego rodzica, albo trafić na listę jawnych metadanych w teście.
+
+Serwer nie umie sprawdzić, że `cipher_text` naprawdę jest szyfrogramem: gwarantuje brak jawnych pól
+i kopii, a format i szyfrowanie należą do przeglądarki.
+
 ### Audyt
 
 Przeglądarka zgłasza odblokowanie i blokadę (`PRIVATE_SESSION_UNLOCKED`,

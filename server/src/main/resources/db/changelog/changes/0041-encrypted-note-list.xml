@@ -21,15 +21,69 @@
                          deferrable="true"
                          initiallyDeferred="true"/>
 
+    <!-- The kind of the list is part of the key, so a note cannot claim another one than its list. -->
+    <addUniqueConstraint tableName="note_list"
+                         columnNames="person_id, id, encrypted"
+                         constraintName="note_list_person_id_kind_uk"/>
+
     <!-- The browser encrypts the title and content together; the server only stores the result. -->
     <addColumn tableName="note">
+      <column name="encrypted" type="BOOLEAN" defaultValueBoolean="false">
+        <constraints nullable="false"/>
+      </column>
       <column name="cipher_text" type="VARCHAR(90000)">
         <constraints nullable="true"/>
       </column>
     </addColumn>
 
-    <!-- A note is either readable or encrypted, never both. -->
+    <dropForeignKeyConstraint baseTableName="note" constraintName="note_note_list_fk"/>
+    <addForeignKeyConstraint baseTableName="note"
+                             baseColumnNames="person_id, list_id, encrypted"
+                             referencedTableName="note_list"
+                             referencedColumnNames="person_id, id, encrypted"
+                             constraintName="note_note_list_fk"
+                             onDelete="RESTRICT"/>
+
+    <!-- An encrypted note has a cipher text and no readable text; the Inbox is never encrypted. -->
     <sql>ALTER TABLE note ADD CONSTRAINT note_cipher_ck
-        CHECK (cipher_text IS NULL OR (content = '' AND title IS NULL))</sql>
+        CHECK (encrypted = (cipher_text IS NOT NULL))</sql>
+    <sql>ALTER TABLE note ADD CONSTRAINT note_sealed_ck
+        CHECK (NOT encrypted OR (content = '' AND title IS NULL))</sql>
+    <sql>ALTER TABLE note ADD CONSTRAINT note_inbox_ck
+        CHECK (list_id IS NOT NULL OR NOT encrypted)</sql>
+
+    <addUniqueConstraint tableName="note"
+                         columnNames="person_id, id, encrypted"
+                         constraintName="note_person_id_kind_uk"/>
+
+    <!-- Readable copies exist only for readable notes: the column is always false and part of the key. -->
+    <addColumn tableName="note_append">
+      <column name="note_encrypted" type="BOOLEAN" defaultValueBoolean="false">
+        <constraints nullable="false"/>
+      </column>
+    </addColumn>
+    <sql>ALTER TABLE note_append ADD CONSTRAINT note_append_readable_ck CHECK (NOT note_encrypted)</sql>
+    <dropForeignKeyConstraint baseTableName="note_append" constraintName="note_append_note_fk"/>
+    <addForeignKeyConstraint baseTableName="note_append"
+                             baseColumnNames="person_id, note_id, note_encrypted"
+                             referencedTableName="note"
+                             referencedColumnNames="person_id, id, encrypted"
+                             constraintName="note_append_note_fk"
+                             onDelete="CASCADE"/>
+
+    <!-- Readable copies exist only for readable notes: the column is always false and part of the key. -->
+    <addColumn tableName="note_attachment">
+      <column name="note_encrypted" type="BOOLEAN" defaultValueBoolean="false">
+        <constraints nullable="false"/>
+      </column>
+    </addColumn>
+    <sql>ALTER TABLE note_attachment ADD CONSTRAINT note_attachment_readable_ck CHECK (NOT note_encrypted)</sql>
+    <dropForeignKeyConstraint baseTableName="note_attachment" constraintName="note_attachment_note_fk"/>
+    <addForeignKeyConstraint baseTableName="note_attachment"
+                             baseColumnNames="person_id, note_id, note_encrypted"
+                             referencedTableName="note"
+                             referencedColumnNames="person_id, id, encrypted"
+                             constraintName="note_attachment_note_fk"
+                             onDelete="CASCADE"/>
   </changeSet>
 </databaseChangeLog>

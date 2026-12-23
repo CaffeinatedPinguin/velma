@@ -2,7 +2,7 @@ package dev.velma.notes.internal;
 
 import dev.velma.identity.PersonId;
 import dev.velma.notes.NoteDraft;
-import dev.velma.persistence.BaseEntity;
+import dev.velma.persistence.SealableEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -21,7 +21,7 @@ import org.jspecify.annotations.Nullable;
 @Entity
 @Table(name = "note")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-class NoteEntity extends BaseEntity {
+class NoteEntity extends SealableEntity {
 
     @Column(name = "person_id", nullable = false)
     private UUID personId;
@@ -41,27 +41,33 @@ class NoteEntity extends BaseEntity {
     @Column(name = "archived_at")
     private @Nullable Instant archivedAt;
 
-    @Column(name = "cipher_text", length = NoteDraft.CIPHER_MAX_LENGTH)
-    private @Nullable String cipherText;
-
-    NoteEntity(PersonId owner, NoteDraft draft) {
+    NoteEntity(PersonId owner, NoteDraft draft, boolean encrypted) {
         super(UUID.randomUUID());
         this.personId = owner.value();
         this.title = draft.title();
         this.content = draft.content();
         this.listId = draft.listId();
-        this.cipherText = draft.cipherText();
+        seal(encrypted, draft.cipherText());
     }
 
     /** Replaces the text of the note; the list, flags, tags and append history stay untouched. */
     void apply(NoteDraft draft) {
         this.title = draft.title();
         this.content = draft.content();
-        this.cipherText = draft.cipherText();
+        seal(isEncrypted(), draft.cipherText());
     }
 
-    boolean isEncrypted() {
-        return cipherText != null;
+    /** Moves the note into a container of the other kind with its text in the new form, in one step. */
+    void moveAcross(NoteDraft draft, boolean encrypted) {
+        this.title = draft.title();
+        this.content = draft.content();
+        this.listId = draft.listId();
+        seal(encrypted, draft.cipherText());
+    }
+
+    @Override
+    protected boolean holdsReadableText() {
+        return title != null || !content.isEmpty();
     }
 
     void moveToList(@Nullable UUID targetListId) {

@@ -1,6 +1,7 @@
 package dev.velma.notes;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -16,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
@@ -64,6 +66,37 @@ class EncryptedNoteListIntegrationTest extends NoteTestSupport {
         assertThat(tagsBody).contains("\"usageCount\":0");
         assertStatus(note, 404);
         assertStatus(list, 404);
+    }
+
+    @Test
+    void aLockedTabCannotWriteOrSearchHiddenRecords() throws Exception {
+        // given
+        Person owner = person(subject("locked"));
+        UUID listId = encryptedList(owner, "Prywatne");
+        UUID noteId = encryptedNote(owner, listId, NO_TAGS);
+        String listPath = LISTS_PATH + "/" + listId;
+        String body = "{\"content\":\"jawne\"}";
+        MockHttpServletRequestBuilder update = putNote(owner, noteId, body);
+        MockHttpServletRequestBuilder rename = put(listPath)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Inna\"}");
+
+        MockHttpServletRequestBuilder remove = delete(listPath).with(csrf());
+
+        // when
+        MvcResult updated = perform(update);
+        MvcResult deleted = callDelete(owner, noteId);
+        MvcResult renamed = fetch(owner, rename);
+        MvcResult removed = fetch(owner, remove);
+
+        // then
+        assertStatus(updated, 404);
+        assertStatus(deleted, 404);
+        assertStatus(renamed, 404);
+        assertStatus(removed, 404);
+        Long rows = countRows("note", "id", noteId);
+        assertThat(rows).isEqualTo(1L);
     }
 
     @Test
@@ -194,6 +227,31 @@ class EncryptedNoteListIntegrationTest extends NoteTestSupport {
     }
 
     @Test
+    void theDatabaseRefusesReadableTextForAnEncryptedNote() throws Exception {
+        // given
+        Person owner = person(subject("constraint"));
+        UUID listId = encryptedList(owner, "Prywatne");
+        UUID noteId = encryptedNote(owner, listId, NO_TAGS);
+        List<String> writes = List.of(
+                "update note set content = 'jawne' where id = ?",
+                "update note set title = 'jawne' where id = ?",
+                "update note set cipher_text = null, content = 'jawne' where id = ?",
+                "update note set encrypted = false, cipher_text = null, content = 'jawne' where id = ?",
+                "insert into note_append (id, person_id, note_id, request_id, content_hash,"
+                        + " appended_content_start, created_at, updated_at)"
+                        + " select gen_random_uuid(), person_id, id, gen_random_uuid(), 'x', 0, now(), now()"
+                        + " from note where id = ?");
+
+        // when
+        List<Throwable> refused =
+                writes.stream().map(sql -> failureOf(sql, noteId)).toList();
+
+        // then
+        assertThat(refused)
+                .allSatisfy(failure -> assertThat(failure).isInstanceOf(DataIntegrityViolationException.class));
+    }
+
+    @Test
     void encryptedListsAreNumberedApart() throws Exception {
         // given
         Person owner = person(subject("position"));
@@ -277,6 +335,10 @@ class EncryptedNoteListIntegrationTest extends NoteTestSupport {
                         "PRIVATE_SESSION_UNLOCKED USER_ACTION",
                         "PRIVATE_SESSION_LOCKED TIMEOUT",
                         "PRIVATE_SESSION_LOCKED USER_ACTION");
+    }
+
+    private Throwable failureOf(String sql, UUID noteId) {
+        return catchThrowable(() -> jdbc().sql(sql).param(noteId).update());
     }
 
     private static String subject(String prefix) {

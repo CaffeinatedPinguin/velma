@@ -58,13 +58,13 @@ public class NoteMoveStore {
     private void transfer(PersonId owner, NoteEntity entity, NoteMove move, boolean encrypted) {
         if (entity.isEncrypted() == encrypted) {
             requireNoText(move);
+            entity.moveToList(move.listId());
         } else if (encrypted) {
             encrypt(owner, entity, move);
         } else {
             decrypt(entity, move);
         }
 
-        entity.moveToList(move.listId());
         entity.touch(clock.instant());
         notes.flush();
     }
@@ -80,9 +80,11 @@ public class NoteMoveStore {
             throw NoteError.NOTE_HAS_ATTACHMENTS.exception();
         }
 
+        // The readable copies go first: the database refuses them for an encrypted note.
         appends.deleteAllByNoteIdAndPersonId(id, owner.value());
+        appends.flush();
         NoteDraft sealed = new NoteDraft(null, "", List.of(), move.listId(), move.cipherText());
-        entity.apply(sealed);
+        entity.moveAcross(sealed, true);
     }
 
     private static void decrypt(NoteEntity entity, NoteMove move) {
@@ -92,7 +94,7 @@ public class NoteMoveStore {
         }
 
         NoteDraft readable = new NoteDraft(move.title(), content, List.of(), move.listId());
-        entity.apply(readable);
+        entity.moveAcross(readable, false);
     }
 
     private static void requireNoText(NoteMove move) {

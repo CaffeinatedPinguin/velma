@@ -1,5 +1,6 @@
 package dev.velma.notes;
 
+import dev.velma.persistence.SealableEntity;
 import dev.velma.tags.TagError;
 import dev.velma.web.ApiException;
 import java.util.LinkedHashSet;
@@ -27,7 +28,7 @@ public record NoteDraft(
 
     public static final int TAG_MAX_COUNT = 20;
 
-    public static final int CIPHER_MAX_LENGTH = 90_000;
+    public static final int CIPHER_MAX_LENGTH = SealableEntity.CIPHER_MAX_LENGTH;
 
     /** The format version, then base64 of the IV and the encrypted title and content. */
     public static final String CIPHER_PATTERN = "v1\\.[A-Za-z0-9+/]+={0,2}";

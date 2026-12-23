@@ -50,7 +50,7 @@ public class NoteStore {
         requireForm(encrypted, draft.cipherText());
         List<UUID> tagIds = draft.tagIds();
         noteTags.requireOwned(owner, tagIds);
-        NoteEntity saved = notes.saveAndFlush(new NoteEntity(owner, draft));
+        NoteEntity saved = notes.saveAndFlush(new NoteEntity(owner, draft, encrypted));
         noteTags.replace(owner, saved.getId(), tagIds);
 
         return NoteMapper.toNote(saved, tagIds);
