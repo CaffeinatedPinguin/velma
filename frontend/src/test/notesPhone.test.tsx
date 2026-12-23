@@ -23,6 +23,7 @@ afterEach(() => {
 describe('note list filters', () => {
   it('has no tag filter and sends no tag query parameter', async () => {
     const requests = mockApi(createNotesApi().respond)
+
     renderApp('/notes')
 
     expect(await screen.findByText('Plan na kwartał')).toBeTruthy()
@@ -31,6 +32,7 @@ describe('note list filters', () => {
       (request) => request.method === 'GET' && request.url === NOTES_PATH,
     )
     const params = (listRequest?.params ?? {}) as Record<string, unknown>
+
     expect(Object.keys(params).some((key) => key.toLowerCase().includes('tag'))).toBe(false)
   })
 })
@@ -81,6 +83,7 @@ describe('active module navigation', () => {
     renderApp('/notes')
     await screen.findByRole('heading', { level: 1, name: 'Wszystkie notatki' })
     const footer = await screen.findByRole('contentinfo')
+
     fireEvent.click(within(footer).getByRole('button', { name: 'Listy' }))
     const sheet = await screen.findByRole('dialog', { name: 'Listy' })
 
@@ -95,6 +98,7 @@ describe('active module navigation', () => {
 describe('the desktop notes list request', () => {
   it('does not include tag parameters after changing filters', async () => {
     const requests = mockApi(createNotesApi().respond)
+
     renderApp('/notes')
     await screen.findByText('Plan na kwartał')
     fireEvent.click(screen.getByRole('button', { name: 'Przypięte' }))
@@ -110,8 +114,10 @@ describe('the desktop notes list request', () => {
     })
     const tagParameterRequests = requests.filter((request: ApiRequest) => {
       const params = (request.params ?? {}) as Record<string, unknown>
+
       return request.url === NOTES_PATH && Object.keys(params).some((key) => key.includes('tag'))
     })
+
     expect(tagParameterRequests).toHaveLength(0)
   })
 })

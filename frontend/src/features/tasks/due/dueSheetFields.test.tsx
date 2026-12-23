@@ -29,6 +29,7 @@ afterEach(() => {
 
 function openCustomReminder(): HTMLElement {
   fireEvent.click(screen.getByRole('button', { name: '+ Dodaj własne przypomnienie' }))
+
   return screen.getByLabelText('Minuty przed terminem')
 }
 

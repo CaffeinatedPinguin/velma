@@ -86,6 +86,29 @@
             <palantirJavaFormat>
               <version>${palantir-java-format.version}</version>
             </palantirJavaFormat>
+            <!--
+              Blank lines between the sections of a method. palantir keeps blank lines but never adds
+              them, so these steps run after it. Each regex first matches a whole text block (group 1)
+              and writes it back unchanged, so no line inside a text block is touched. Every rule only
+              inserts a line break between two lines and skips a place that already has a blank line,
+              so a second run changes nothing. The last group of each rule is the line break that is
+              written twice.
+            -->
+            <replaceRegex>
+              <name>blank line after a closing brace</name>
+              <searchRegex>("""[\s\S]*?""")|^( *)(\}(?:\);|;)?)(\n)(?=\2(?! |\}|\)|\.|case\b|default\b|else\b|catch\b|finally\b)\S)</searchRegex>
+              <replacement>$1$2$3$4$4</replacement>
+            </replaceRegex>
+            <replaceRegex>
+              <name>blank line before a return or throw after two statements</name>
+              <searchRegex>("""[\s\S]*?""")|^( *)(?![ }*/@]|case\b|default\b)(\S[^\n]*;)(\n)(\2(?![ }*/@]|case\b|default\b|return\b|throw\b)\S[^\n]*;)(\n)(?=\2(?:return|throw)\b)</searchRegex>
+              <replacement>$1$2$3$4$5$6$6</replacement>
+            </replaceRegex>
+            <replaceRegex>
+              <name>blank line after a multi-line statement</name>
+              <searchRegex>("""[\s\S]*?""")|^( *)(?![ }*/@)\]]|case\b|default\b|else\b)(\S[^\n]*[^;{}\n,:])(\n)((?:\2 +\S[^\n]*\n)*?\2 +\S[^\n]*;)(\n)(?=\2(?! |\}|\)|\.|case\b|default\b|else\b|catch\b|finally\b)\S)</searchRegex>
+              <replacement>$1$2$3$4$5$6$6</replacement>
+            </replaceRegex>
             <removeUnusedImports/>
             <importOrder/>
             <trimTrailingWhitespace/>

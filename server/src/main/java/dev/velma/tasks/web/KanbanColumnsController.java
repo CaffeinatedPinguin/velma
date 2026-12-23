@@ -30,6 +30,7 @@ final class KanbanColumnsController {
             @PathVariable UUID listId, @Valid PageQuery query, CurrentUser user) {
         var page = columns.list(personIdOf(user), listId, query);
         var items = page.items().stream().map(KanbanColumnResponse::from).toList();
+
         return new PageResponse<>(items, page.page(), page.size(), page.totalElements(), page.totalPages());
     }
 
@@ -42,6 +43,7 @@ final class KanbanColumnsController {
             @PathVariable UUID listId, @RequestBody KanbanColumnRequest request, CurrentUser user) {
         var column = columns.create(personIdOf(user), listId, request.toDraft());
         var location = KanbanColumnPaths.locationOf(listId, column.id());
+
         return ResponseEntity.created(location).body(KanbanColumnResponse.from(column));
     }
 

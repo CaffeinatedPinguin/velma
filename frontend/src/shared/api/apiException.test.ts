@@ -19,6 +19,7 @@ interface MockResponse {
 
 function clientFailingWith(response: MockResponse): AxiosInstance {
   const client = createApiClient({ baseURL: appConfig.apiOrigin })
+
   client.defaults.adapter = (config) =>
     Promise.reject(
       new AxiosError('Request failed', 'ERR_BAD_RESPONSE', config, undefined, {
@@ -29,6 +30,7 @@ function clientFailingWith(response: MockResponse): AxiosInstance {
         config,
       }),
     )
+
   return client
 }
 
@@ -38,6 +40,7 @@ async function failureOf(request: () => Promise<unknown>): Promise<unknown> {
   } catch (error) {
     return error
   }
+
   throw new Error('The request was expected to fail')
 }
 
@@ -45,6 +48,7 @@ function expectApiException(value: unknown): ApiException {
   if (!(value instanceof ApiException)) {
     throw new Error('Expected an ApiException')
   }
+
   return value
 }
 

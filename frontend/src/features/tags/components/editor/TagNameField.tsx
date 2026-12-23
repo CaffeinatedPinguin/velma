@@ -10,6 +10,7 @@ function fieldErrorText(t: TFunction, error: ReactNode): string | undefined {
   if (typeof error !== 'string') {
     return undefined
   }
+
   return t(`tags.error.${error}`, {
     defaultValue: t('tags.error.tag_name_invalid'),
     max: TAG_REQUEST_NAME_MAX_LENGTH,
@@ -22,6 +23,7 @@ interface TagNameFieldProps {
 
 export function TagNameField({ form }: TagNameFieldProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <TextInput
       {...form.getInputProps('name')}

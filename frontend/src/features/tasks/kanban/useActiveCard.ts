@@ -24,10 +24,12 @@ function findCard(columns: readonly BoardColumn[], id: string): TaskResponse | u
  */
 export function useActiveCard(columns: readonly BoardColumn[]): ActiveCardModel {
   const [active, setActive] = useState<ActiveCard | null>(null)
+
   return {
     active,
     start: (event) => {
       const task = findCard(columns, String(event.active.id))
+
       if (task !== undefined) {
         setActive({ task, width: event.active.rect.current.initial?.width })
       }

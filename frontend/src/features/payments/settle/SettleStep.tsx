@@ -15,6 +15,7 @@ interface SettleStepProps {
 
 function Loading(): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="sm" aria-busy="true" aria-label={t('payments.settle.stepLoading')}>
       <Skeleton height="1.5rem" width="40%" />
@@ -55,6 +56,7 @@ export function SettleStep({ item, timeZone, session }: SettleStepProps): ReactE
   const retry = (): void => {
     void query.refetch()
   }
+
   if (conflict && query.isRefetchError) {
     return (
       <Failure
@@ -65,6 +67,7 @@ export function SettleStep({ item, timeZone, session }: SettleStepProps): ReactE
       />
     )
   }
+
   if (query.data === undefined) {
     return query.isError ? (
       <Failure
@@ -76,6 +79,7 @@ export function SettleStep({ item, timeZone, session }: SettleStepProps): ReactE
       <Loading />
     )
   }
+
   return (
     <StepForm
       occurrence={query.data}

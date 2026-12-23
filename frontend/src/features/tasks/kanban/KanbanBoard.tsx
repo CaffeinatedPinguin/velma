@@ -60,6 +60,7 @@ function BoardStatus({
   handlers,
 }: BoardStatusProps): ReactElement {
   const { t } = useTranslation()
+
   if (data.status === TaskListsStatus.ERROR) {
     return (
       <Alert color="red" title={t('tasks.kanban.loadError')}>
@@ -69,9 +70,11 @@ function BoardStatus({
       </Alert>
     )
   }
+
   if (data.status === TaskListsStatus.LOADING) {
     return <KanbanSkeleton />
   }
+
   return (
     <KanbanBoardView
       listId={listId}
@@ -93,6 +96,7 @@ interface BoardAlertsProps {
 /** Every failed write keeps its retry above the board, like the list screen. */
 function BoardAlerts({ model, move }: BoardAlertsProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       {move.failure ? (
@@ -128,11 +132,14 @@ function useOrderedBoard(listId: string): { data: KanbanBoardData; move: KanbanM
     if (intent.columnId !== null && !order.includes(intent.taskId)) {
       return undefined
     }
+
     setOrder(looseOrderAfterMove(data.columns, intent))
+
     return () => {
       setOrder(order)
     }
   })
+
   return { data, move }
 }
 
@@ -148,6 +155,7 @@ export function KanbanBoard({
   const isPhone = useMediaQuery(MOBILE_QUERY)
   const precisePointer = useMediaQuery(PRECISE_POINTER_QUERY)
   const model = useKanbanHandlers({ listId, data, move })
+
   return (
     <Stack gap="md" className={styles.root}>
       <PageHeader

@@ -194,6 +194,7 @@ class ReminderPolicyTest {
         assertThat(catchThrowable(() -> new ReminderSetting(true, -1))).isInstanceOf(IllegalArgumentException.class);
         assertThat(catchThrowable(() -> new ReminderOverride(ReminderMode.CUSTOM, null)))
                 .isInstanceOf(IllegalArgumentException.class);
+
         ReminderOverride maximum = ReminderOverride.custom(365);
         assertThat(maximum.days()).isEqualTo(365);
     }
@@ -232,6 +233,7 @@ class ReminderPolicyTest {
         LocalDate due = TODAY.plusDays(100);
         ScheduleRule yearly =
                 ScheduleRule.fromAnchor(due.minusYears(3), ScheduleUnit.YEARS, 1, ScheduleVariant.FIXED_DAY);
+
         ReminderWindow window = new ReminderWindow(TODAY, 30, 90);
         // when
         List<PlannedReminder> planned = ReminderPolicy.dueSoonFromSchedule(yearly, SERVICE, null, window);
@@ -248,6 +250,7 @@ class ReminderPolicyTest {
         // given
         ScheduleRule monthly =
                 new ScheduleRule(d(2026, 1, 31), ScheduleUnit.MONTHS, 1, d(2026, 4, 1), ScheduleVariant.FIXED_DAY);
+
         ReminderWindow window = new ReminderWindow(TODAY, 60, 3);
         // when
         List<PlannedReminder> planned = ReminderPolicy.dueSoonFromSchedule(monthly, SERVICE, null, window);
@@ -256,8 +259,10 @@ class ReminderPolicyTest {
         LocalDate endBeforePeriod = d(2026, 4, 29);
         assertThat(ReminderPolicy.dueSoonFromSchedule(monthly, SERVICE, endBeforePeriod, window))
                 .isEmpty();
+
         ScheduleRule invoice =
                 ScheduleRule.fromAnchor(d(2026, 1, 31), ScheduleUnit.MONTHS, 1, ScheduleVariant.UNTIL_INVOICE);
+
         assertThat(ReminderPolicy.dueSoonFromSchedule(invoice, SERVICE, null, window))
                 .isEmpty();
     }

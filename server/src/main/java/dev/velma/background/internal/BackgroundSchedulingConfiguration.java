@@ -36,6 +36,7 @@ class BackgroundSchedulingConfiguration implements SchedulingConfigurer {
             log.info("The background module is disabled (velma.background.enabled=false); no task is registered.");
             return;
         }
+
         for (BackgroundTask task : tasks) {
             register(registrar, task);
         }
@@ -47,8 +48,10 @@ class BackgroundSchedulingConfiguration implements SchedulingConfigurer {
                     "Background task '{}' is disabled (velma.background.tasks.{}.enabled=false).",
                     task.name(),
                     task.name());
+
             return;
         }
+
         registrar.addFixedDelayTask(() -> run(task), task.period());
         log.info("Background task '{}' registered with period {}.", task.name(), task.period());
     }
@@ -63,7 +66,8 @@ class BackgroundSchedulingConfiguration implements SchedulingConfigurer {
             if (succeeded) {
                 log.debug("Background task '{}' finished.", task.name());
             } else {
-                log.error("Background task '{}' failed.", task.name());
+                // The scheduler logs the exception itself; logging it here would repeat the stack trace.
+                log.error("Background task '{}' failed; the scheduler logs the cause.", task.name());
             }
         }
     }

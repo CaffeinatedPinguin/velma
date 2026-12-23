@@ -56,27 +56,35 @@ const GENERIC_API_ERRORS: ReadonlySet<string> = new Set([
 
 function flatten(value: unknown, prefix = ''): Map<string, string> {
   const keys = new Map<string, string>()
+
   if (typeof value !== 'object' || value === null) {
     keys.set(prefix, String(value))
+
     return keys
   }
+
   for (const [name, child] of Object.entries(value as Record<string, unknown>)) {
     const path = prefix === '' ? name : `${prefix}.${name}`
+
     for (const [key, leaf] of flatten(child, path)) {
       keys.set(key, leaf)
     }
   }
+
   return keys
 }
 
 function errorKeys(translations: Map<string, string>): [string, string][] {
   const keys: [string, string][] = []
+
   for (const key of translations.keys()) {
     const code = ERROR_KEY.exec(key)?.[1]
+
     if (code !== undefined && API_ERROR_CODES.has(code)) {
       keys.push([key, code])
     }
   }
+
   return keys
 }
 
@@ -85,6 +93,7 @@ describe('translation resources', () => {
     for (const bundle of bundles) {
       const pl = flatten(bundle.resources.pl)
       const en = flatten(bundle.resources.en)
+
       expect({ bundle: bundle.name, keys: [...pl.keys()].sort() }).toEqual({
         bundle: bundle.name,
         keys: [...en.keys()].sort(),
@@ -96,6 +105,7 @@ describe('translation resources', () => {
     for (const bundle of bundles) {
       const values = [...flatten(bundle.resources.pl), ...flatten(bundle.resources.en)]
       const empty = values.filter(([, value]) => value.trim() === '')
+
       expect({ bundle: bundle.name, empty }).toEqual({ bundle: bundle.name, empty: [] })
     }
   })
@@ -104,12 +114,15 @@ describe('translation resources', () => {
 describe('API error translations', () => {
   it('covers every generated code with a screen text or the generic message', () => {
     const shown = new Set<string>()
+
     for (const bundle of bundles) {
       const pl = flatten(bundle.resources.pl)
+
       for (const [, code] of errorKeys(pl)) {
         shown.add(code)
       }
     }
+
     const unexplained = Object.values(ErrorCode).filter(
       (code) => !shown.has(code) && !GENERIC_API_ERRORS.has(code),
     )
@@ -119,6 +132,7 @@ describe('API error translations', () => {
 
   it('translates every generic error code', () => {
     const pl = new Set(bundles.flatMap((bundle) => [...flatten(bundle.resources.pl).keys()]))
+
     for (const code of GENERIC_API_ERRORS) {
       expect(pl.has(`error.${code}`), `pl error.${code}`).toBe(true)
     }

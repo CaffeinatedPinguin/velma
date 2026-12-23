@@ -17,6 +17,7 @@ afterEach(() => {
 describe('LoggedOutView', () => {
   it('says the session ended on this device', () => {
     const onLogin = vi.fn()
+
     renderWithProviders(<LoggedOutView reason={LoggedOutReason.THIS_DEVICE} onLogin={onLogin} />)
 
     expect(screen.getByRole('heading', { name: 'Wylogowano' })).toBeTruthy()
@@ -57,6 +58,7 @@ describe('LoggedOutView translation and touch targets', () => {
     renderWithProviders(<LoggedOutView reason={LoggedOutReason.THIS_DEVICE} onLogin={vi.fn()} />)
 
     const button = screen.getByRole('button', { name: 'Zaloguj ponownie' })
+
     expect(button.style.minHeight).toBe('2.75rem')
     expect(Number.parseFloat(button.style.minHeight) * 16).toBeGreaterThanOrEqual(44)
   })

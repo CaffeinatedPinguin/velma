@@ -43,6 +43,7 @@ class AppRoleMigrationTest {
                 .withEnv("VELMA_DB_USER", APP_USER)
                 .withEnv("VELMA_DB_PASSWORD", APP_PASSWORD)
                 .withCopyFileToContainer(initFile, INIT_SCRIPT_TARGET);
+
         postgres.start();
         try {
             // when
@@ -71,6 +72,7 @@ class AppRoleMigrationTest {
         PostgreSQLContainer postgres = new PostgreSQLContainer(IMAGE)
                 .withEnv("VELMA_DB_USER", APP_USER)
                 .withCopyFileToContainer(upgradeFile, UPGRADE_SCRIPT_TARGET);
+
         postgres.start();
         try {
             createPreviousGrants(postgres);
@@ -96,6 +98,7 @@ class AppRoleMigrationTest {
                 Statement statement = connection.createStatement()) {
             statement.execute("CREATE ROLE " + APP_USER + " LOGIN PASSWORD '" + APP_PASSWORD
                     + "' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS");
+
             statement.execute("GRANT CONNECT, CREATE ON DATABASE " + database + " TO " + APP_USER);
             statement.execute("REVOKE CONNECT ON DATABASE " + database + " FROM PUBLIC");
             statement.execute("GRANT USAGE, CREATE ON SCHEMA public TO " + APP_USER);
@@ -109,6 +112,7 @@ class AppRoleMigrationTest {
             statement.execute("CREATE TABLE migration_probe (title text)");
             statement.execute("CREATE INDEX migration_probe_trgm_idx"
                     + " ON migration_probe USING GIN (lower(title) gin_trgm_ops)");
+
             statement.execute("DROP TABLE migration_probe");
         }
     }
@@ -159,8 +163,10 @@ class AppRoleMigrationTest {
             if (Files.exists(current.resolve(INIT_SCRIPT))) {
                 return current;
             }
+
             current = current.getParent();
         }
+
         throw new IllegalStateException("Cannot find " + INIT_SCRIPT);
     }
 }

@@ -51,10 +51,12 @@ interface Sender {
 function useSender(options: Options, today: string, failure: FormFailure): Sender {
   const { occurrence, timeZone } = options
   const settle = useSettleOccurrence()
+
   return {
     pending: settle.isPending,
     send: (draft) => {
       const request = toSettleRequest(draft, { occurrence, today, timeZone })
+
       settle.mutate(
         { id: occurrence.id, request },
         {
@@ -83,6 +85,7 @@ export function useSettleForm(options: Options): SettleFormModel {
   const shown = useShownFields()
   const sender = useSender(options, today, failure)
   const errors = validateSettle(draft, today)
+
   return {
     draft,
     today,
@@ -99,8 +102,10 @@ export function useSettleForm(options: Options): SettleFormModel {
     submit: () => {
       if (!isSettleValid(errors)) {
         shown.showAll()
+
         return
       }
+
       failure.clear()
       sender.send(draft)
     },

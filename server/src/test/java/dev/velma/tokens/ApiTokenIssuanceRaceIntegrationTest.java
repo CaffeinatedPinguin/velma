@@ -66,8 +66,10 @@ class ApiTokenIssuanceRaceIntegrationTest extends SecurityIntegrationTest {
         PersonId person = Objects.requireNonNull(account.personId());
         LocalPersonUser principal = new LocalPersonUser(
                 person.value(), account.accountId(), account.version(), account.mustChangePassword());
+
         Authentication auth = UsernamePasswordAuthenticationToken.authenticated(
                 principal, null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
+
         String body = MAPPER.writeValueAsString(Map.of("name", "local", "scope", "READ"));
         MockHttpServletRequestBuilder createRequest = post(TOKENS)
                 .with(authentication(auth))
@@ -91,8 +93,10 @@ class ApiTokenIssuanceRaceIntegrationTest extends SecurityIntegrationTest {
         jdbc().sql("UPDATE local_account SET must_change_password = true WHERE id = ?")
                 .param(account.accountId())
                 .update();
+
         LocalSessionCredentials session =
                 new LocalSessionCredentials(account.accountId(), account.version(), account.mustChangePassword());
+
         TransactionTemplate transaction = new TransactionTemplate(bean(PlatformTransactionManager.class));
 
         // when
@@ -112,6 +116,7 @@ class ApiTokenIssuanceRaceIntegrationTest extends SecurityIntegrationTest {
         String newHash = bean(LocalPassword.class).encode("changed permanent password");
         LocalSessionCredentials session =
                 new LocalSessionCredentials(account.accountId(), account.version(), account.mustChangePassword());
+
         ApiTokenValues values = newValues();
         PlatformTransactionManager transactions = bean(PlatformTransactionManager.class);
         ExecutorService executor = Executors.newFixedThreadPool(2);
@@ -125,12 +130,15 @@ class ApiTokenIssuanceRaceIntegrationTest extends SecurityIntegrationTest {
                 new TransactionTemplate(transactions).executeWithoutResult(status -> {
                     boolean updated = bean(PersonService.class)
                             .updateLocalPassword(account.accountId(), account.version(), newHash, false);
+
                     assertThat(updated).isTrue();
                     passwordUpdated.countDown();
                     await(allowPasswordCommit);
                 });
+
                 return true;
             });
+
             assertThat(passwordUpdated.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
             Future<Boolean> issuance = executor.submit(() -> {
                 issuanceStarted.countDown();
@@ -138,6 +146,7 @@ class ApiTokenIssuanceRaceIntegrationTest extends SecurityIntegrationTest {
                     new TransactionTemplate(transactions)
                             .executeWithoutResult(
                                     status -> bean(ApiTokenStore.class).create(person.value(), values, session));
+
                     return true;
                 } catch (ApiException exception) {
                     return false;
@@ -145,11 +154,13 @@ class ApiTokenIssuanceRaceIntegrationTest extends SecurityIntegrationTest {
                     issuanceFinished.countDown();
                 }
             });
+
             assertThat(issuanceStarted.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
 
             // when
             assertThat(issuanceFinished.await(BLOCKED_MILLIS, TimeUnit.MILLISECONDS))
                     .isFalse();
+
             allowPasswordCommit.countDown();
             assertThat(passwordChange.get(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
             assertThat(issuance.get(WAIT_SECONDS, TimeUnit.SECONDS)).isFalse();
@@ -172,6 +183,7 @@ class ApiTokenIssuanceRaceIntegrationTest extends SecurityIntegrationTest {
         String newHash = bean(LocalPassword.class).encode("changed permanent password");
         LocalSessionCredentials session =
                 new LocalSessionCredentials(account.accountId(), account.version(), account.mustChangePassword());
+
         ApiTokenValues values = newValues();
         PlatformTransactionManager transactions = bean(PlatformTransactionManager.class);
         ExecutorService executor = Executors.newFixedThreadPool(2);
@@ -187,24 +199,30 @@ class ApiTokenIssuanceRaceIntegrationTest extends SecurityIntegrationTest {
                     tokenInserted.countDown();
                     await(allowIssueCommit);
                 });
+
                 return true;
             });
+
             assertThat(tokenInserted.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
             Future<Boolean> passwordChange = executor.submit(() -> {
                 new TransactionTemplate(transactions).executeWithoutResult(status -> {
                     passwordStarted.countDown();
                     boolean updated = bean(PersonService.class)
                             .updateLocalPassword(account.accountId(), account.version(), newHash, false);
+
                     assertThat(updated).isTrue();
                 });
+
                 passwordCommitted.countDown();
                 return true;
             });
+
             assertThat(passwordStarted.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
 
             // when
             assertThat(passwordCommitted.await(BLOCKED_MILLIS, TimeUnit.MILLISECONDS))
                     .isFalse();
+
             allowIssueCommit.countDown();
             assertThat(issuance.get(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
             assertThat(passwordChange.get(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
@@ -220,6 +238,7 @@ class ApiTokenIssuanceRaceIntegrationTest extends SecurityIntegrationTest {
                 .param(person.value())
                 .query(Long.class)
                 .single();
+
         assertThat(active).isZero();
         assertThat(tokenCount(person)).isEqualTo(1L);
     }
@@ -232,6 +251,7 @@ class ApiTokenIssuanceRaceIntegrationTest extends SecurityIntegrationTest {
         persons.signInLocalAccount(created.accountId(), null);
         boolean updated = persons.updateLocalPassword(
                 created.accountId(), created.version(), passwords.encode("initial temporary password"), false);
+
         assertThat(updated).isTrue();
         return persons.findLocalAccount(created.accountId()).orElseThrow();
     }
@@ -239,6 +259,7 @@ class ApiTokenIssuanceRaceIntegrationTest extends SecurityIntegrationTest {
     private ApiTokenValues newValues() {
         ApiTokenGenerator.GeneratedToken generated =
                 bean(ApiTokenGenerator.class).generate();
+
         return new ApiTokenValues("race", generated.prefix(), generated.hash(), TokenScope.READ, null);
     }
 

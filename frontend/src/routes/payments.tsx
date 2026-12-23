@@ -8,9 +8,11 @@ import { paymentsMonthSearchSchema } from './search'
 function PaymentsMonthPage(): ReactElement | null {
   const me = useMe()
   const search = paymentsMonthRoute.useSearch()
+
   if (me.data === undefined) {
     return null
   }
+
   return <DashboardScreen timeZone={me.data.timeZone} search={search} />
 }
 

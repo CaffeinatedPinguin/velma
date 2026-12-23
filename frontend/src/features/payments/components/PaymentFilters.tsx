@@ -44,6 +44,7 @@ function FilterSelect({ label, options, value, single, onChange }: FilterProps):
       />
     )
   }
+
   return (
     <MultiSelect
       className={styles.filter}
@@ -78,6 +79,7 @@ export function PaymentFilters({
   single = false,
 }: PaymentFiltersProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <div className={styles.filters} role="group" aria-label={t('payments.services.filters.label')}>
       <FilterSelect

@@ -70,12 +70,14 @@ class NotificationMessageTest {
         String parameterName = "n".repeat(NotificationLimits.PARAMETER_NAME_MAX_LENGTH);
         NotificationMessage maxParameterName =
                 new NotificationMessage(PERSON, "task.reminder", Map.of(parameterName, "value"), "/ok");
+
         Supplier<NotificationMessage> tooLongParameterName =
                 () -> new NotificationMessage(PERSON, "task.reminder", Map.of(parameterName + "n", "value"), "/ok");
 
         String parameterValue = "v".repeat(NotificationLimits.PARAMETER_VALUE_MAX_LENGTH);
         NotificationMessage maxParameterValue =
                 new NotificationMessage(PERSON, "task.reminder", Map.of("title", parameterValue), "/ok");
+
         Supplier<NotificationMessage> tooLongParameterValue =
                 () -> new NotificationMessage(PERSON, "task.reminder", Map.of("title", parameterValue + "v"), "/ok");
 

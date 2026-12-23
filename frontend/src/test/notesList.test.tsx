@@ -34,10 +34,12 @@ function paramsOf(request: ApiRequest | undefined): Record<string, unknown> {
 describe('the note scope in the address', () => {
   it('loads all notes without an inbox or list filter', async () => {
     const requests = mockApi(createNotesApi().respond)
+
     renderApp('/notes')
 
     expect(await screen.findByText('Plan na kwartał')).toBeTruthy()
     const params = paramsOf(listRequests(requests)[0])
+
     expect(params.archived).toBe(false)
     expect(params.sort).toBe('updatedAt,desc')
     expect(params.inbox).toBeUndefined()
@@ -46,6 +48,7 @@ describe('the note scope in the address', () => {
 
   it('filters the Inbox scope from the address', async () => {
     const requests = mockApi(createNotesApi().respond)
+
     renderApp('/notes/inbox')
 
     expect(await screen.findByText('Lista zakupów')).toBeTruthy()
@@ -55,6 +58,7 @@ describe('the note scope in the address', () => {
 
   it('shows one list by the address and sends its listId', async () => {
     const requests = mockApi(createNotesApi().respond)
+
     renderApp(`/notes/${NOTE_LIST_WORK_ID}`)
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Praca' })).toBeTruthy()
@@ -70,6 +74,7 @@ describe('note content safety', () => {
       title: '<script>alert(1)</script>',
       content: '<img src=x onerror=alert(1)>\nlinia druga',
     }
+
     mockApi(createNotesApi([dangerous]).respond)
     renderApp('/notes')
 
@@ -77,6 +82,7 @@ describe('note content safety', () => {
     expect(document.querySelector('script')).toBeNull()
     fireEvent.click(screen.getByText('<script>alert(1)</script>'))
     const content = await screen.findByTestId('note-content')
+
     expect(content.textContent).toBe(dangerous.content)
     expect(document.querySelector('script')).toBeNull()
     expect(document.querySelector('img')).toBeNull()
@@ -88,6 +94,7 @@ describe('the note editor draft', () => {
     mockApi(createNotesApi().respond)
     renderApp('/notes')
     const title = await openNote('Plan na kwartał')
+
     fireEvent.change(title, { target: { value: 'Szkic na telefon' } })
 
     act(() => {
@@ -112,9 +119,11 @@ describe('the note editor draft', () => {
     fireEvent.click(screen.getByText('Lista zakupów'))
     await startEditing()
     const again = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
+
     fireEvent.change(again, { target: { value: 'Nie zapisuj' } })
     fireEvent.click(screen.getByRole('button', { name: 'Anuluj' }))
     const dialog = await screen.findByRole('dialog', { name: 'Odrzucić zmiany?' })
+
     fireEvent.click(within(dialog).getByRole('button', { name: 'Odrzuć' }))
     await waitFor(() => {
       expect(screen.queryByRole('textbox', { name: 'Tytuł' })).toBeNull()
@@ -126,8 +135,10 @@ describe('saving a note', () => {
   it('saves exact content without trimming and refreshes the note', async () => {
     const api = createNotesApi()
     const requests = mockApi(api.respond)
+
     renderApp('/notes')
     const title = await openNote('Plan na kwartał')
+
     fireEvent.change(title, { target: { value: 'Nowy tytuł' } })
     fireEvent.change(screen.getByRole('textbox', { name: 'Treść' }), {
       target: { value: '  Nowa treść\nlinia  ' },
@@ -138,6 +149,7 @@ describe('saving a note', () => {
       expect(requests.some((request) => request.method === 'PUT')).toBe(true)
     })
     const put = requests.find((request) => request.method === 'PUT')
+
     expect(jsonBody(put)).toEqual({
       title: 'Nowy tytuł',
       content: '  Nowa treść\nlinia  ',
@@ -151,6 +163,7 @@ describe('saving a note', () => {
 
 async function answerDiscard(name: string): Promise<void> {
   const dialog = await screen.findByRole('dialog', { name: 'Odrzucić zmiany?' })
+
   fireEvent.click(within(dialog).getByRole('button', { name }))
 }
 
@@ -162,6 +175,7 @@ describe('switching a changed note edit to another note', () => {
     fireEvent.click(await screen.findByText('Plan na kwartał'))
     await startEditing()
     const title = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
+
     fireEvent.change(title, { target: { value: 'szkic notatki A' } })
 
     fireEvent.click(await screen.findByText('Lista zakupów'))

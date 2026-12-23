@@ -45,12 +45,16 @@ function applyDatePanel(
   setError: (error: DueError | null) => void,
 ): boolean {
   const selection = resolveDatePanel(panel)
+
   if (typeof selection === 'string') {
     setError(selection)
+
     return false
   }
+
   applyDates(selection.startDate, selection.endDate)
   setError(null)
+
   return true
 }
 
@@ -66,6 +70,7 @@ export function useDueDatePanel(
     setError(null)
     setPanel(next)
   }
+
   return {
     model: {
       ...panel,

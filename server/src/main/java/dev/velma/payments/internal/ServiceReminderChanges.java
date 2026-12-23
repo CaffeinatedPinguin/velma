@@ -21,18 +21,22 @@ final class ServiceReminderChanges {
                 || !Objects.equals(entity.getDefaultAmount(), draft.defaultAmount())
                 || !Objects.equals(entity.getCurrency(), draft.currency())
                 || !Objects.equals(entity.getEndDate(), draft.endDate());
+
         ServiceReminders before = entity.reminders();
         ServiceReminders after = draft.reminders();
         Set<ReminderKind> kinds = EnumSet.noneOf(ReminderKind.class);
         if (text || !before.dueSoon().equals(after.dueSoon())) {
             kinds.add(ReminderKind.DUE_SOON);
         }
+
         if (text || !before.missingInvoice().equals(after.missingInvoice())) {
             kinds.add(ReminderKind.MISSING_INVOICE);
         }
+
         if (text || !before.serviceEnd().equals(after.serviceEnd())) {
             kinds.add(ReminderKind.SERVICE_END);
         }
+
         return kinds;
     }
 }

@@ -107,6 +107,7 @@ record PaymentOccurrenceResponse(
         var suggested = Bodies.nullable(details.suggestedMethod(), ServiceMethodBody::from);
         var chosen = Bodies.nullable(details.chosenMethod(), ServiceMethodBody::from);
         var settled = Bodies.nullable(details.settledMethod(), ServiceMethodBody::from);
+
         return new PaymentOccurrenceResponse(
                 occurrence.id(),
                 occurrence.origin(),

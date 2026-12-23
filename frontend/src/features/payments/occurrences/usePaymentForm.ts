@@ -56,11 +56,13 @@ interface Sender {
 function useSender(fixedServiceId: string | undefined): Sender {
   const oneOff = useCreateOneOff()
   const additional = useCreateAdditional()
+
   return {
     pending: oneOff.isPending || additional.isPending,
     send: (draft, callbacks) => {
       const serviceId =
         fixedServiceId ?? (draft.kind === PaymentKind.SERVICE ? draft.serviceId : undefined)
+
       if (serviceId === undefined) {
         oneOff.mutate(toOneOffRequest(draft), callbacks)
       } else {
@@ -73,6 +75,7 @@ function useSender(fixedServiceId: string | undefined): Sender {
 function initialOf(options: Options): PaymentDraft {
   const fixed = options.serviceId !== undefined
   const currency = options.defaultCurrency ?? (fixed ? null : DEFAULT_CURRENCY)
+
   return { ...initialPaymentDraft(currency, fixed), currencyTyped: false }
 }
 
@@ -91,6 +94,7 @@ function useChanges(
     clearFailure()
     setDraft(next)
   }
+
   return {
     change: (patch) => {
       update((current) => ({
@@ -116,6 +120,7 @@ export function usePaymentForm(options: Options): PaymentFormModel {
   const sender = useSender(options.serviceId)
   const errors = validatePayment(draft, options.serviceId !== undefined)
   const changes = useChanges(setDraft, failure.clear)
+
   return {
     ...changes,
     draft,
@@ -128,8 +133,10 @@ export function usePaymentForm(options: Options): PaymentFormModel {
     submit: () => {
       if (!isPaymentValid(errors)) {
         shown.showAll()
+
         return
       }
+
       failure.clear()
       sender.send(draft, { onSuccess: options.onSaved, onError: failure.record })
     },

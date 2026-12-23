@@ -6,6 +6,7 @@ import styles from './brand.module.css'
 export function BrandMark({ large = false }: { readonly large?: boolean }): ReactElement {
   const { t } = useTranslation()
   const name = t('common.appName')
+
   return (
     <span className={styles.brand} data-large={large || undefined}>
       <span className={styles.logo} aria-hidden title={name}>

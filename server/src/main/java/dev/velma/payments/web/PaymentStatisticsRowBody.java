@@ -23,6 +23,7 @@ record PaymentStatisticsRowBody(
         var service = Bodies.nullable(line.service(), ServiceLinkBody::from);
         var months = Bodies.list(line.months(), PaymentAmountTotalBody::from);
         var total = PaymentAmountTotalBody.from(line.total());
+
         return new PaymentStatisticsRowBody(service, line.ended(), months, total);
     }
 }

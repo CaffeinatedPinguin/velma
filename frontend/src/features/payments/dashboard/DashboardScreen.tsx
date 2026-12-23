@@ -26,6 +26,7 @@ import type { MonthNavigation } from './useMonthNavigation'
 function useFilterOptions(): { tags: ChoiceOption[]; methods: ChoiceOption[] } {
   const tags = useTags().data ?? []
   const methods = usePaymentMethods(false).data ?? []
+
   return {
     tags: tags.map((tag) => ({ value: tag.id, label: tag.name })),
     methods: methods.map((method) => ({ value: method.id, label: method.name })),
@@ -46,6 +47,7 @@ function Content({ query, view, today, timeZone, nav }: ContentProps): ReactElem
       <DashboardBody data={query.data} view={view} today={today} timeZone={timeZone} nav={nav} />
     )
   }
+
   if (query.isError) {
     return (
       <DashboardFailure
@@ -55,6 +57,7 @@ function Content({ query, view, today, timeZone, nav }: ContentProps): ReactElem
       />
     )
   }
+
   return <DashboardLoading />
 }
 
@@ -64,6 +67,7 @@ function Main(props: ContentProps): ReactElement {
   const month = shownMonth(view, today)
   const firstRun =
     query.data !== undefined && isFirstRun(query.data, hasPaymentFilters(view.filters))
+
   return (
     <Stack gap="md">
       <DashboardHeader data={query.data} view={view} today={today} nav={nav} />
@@ -104,6 +108,7 @@ export function DashboardScreen({ timeZone, search }: DashboardScreenProps): Rea
     today,
   )
   const panelOpen = view.adding || view.open !== null
+
   return (
     <div className={inspectorStyles.layout} data-editor-open={panelOpen ? true : undefined}>
       <div className={inspectorStyles.content}>

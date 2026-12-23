@@ -91,6 +91,7 @@ function useServiceMutation<Input, Output>({
   mutationFn,
 }: ChangeOptions<Input, Output>): UseMutationResult<Output, Error, Input> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn,
     onSuccess: async () => {

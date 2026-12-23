@@ -92,6 +92,7 @@ class PageQueryTest {
         PageResponse<String> page(@Valid PageQuery query) {
             Pageable pageable = query.toPageable(SORTABLE_FIELDS);
             Page<String> page = new PageImpl<>(List.of(), pageable, 0);
+
             return PageResponse.from(page, item -> item);
         }
     }

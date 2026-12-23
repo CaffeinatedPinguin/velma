@@ -16,6 +16,7 @@ export function KanbanDialogs({ listId, state, onClose }: KanbanDialogsProps): R
   if (state === null) {
     return null
   }
+
   switch (state.kind) {
     case KanbanDialogKind.ADD_COLUMN:
       return <KanbanColumnDialog listId={listId} column={undefined} onClose={onClose} />
@@ -26,5 +27,6 @@ export function KanbanDialogs({ listId, state, onClose }: KanbanDialogsProps): R
     case KanbanDialogKind.DELETE_TASK:
       return <KanbanDeleteTaskDialog task={state.task} onClose={onClose} />
   }
+
   return null
 }

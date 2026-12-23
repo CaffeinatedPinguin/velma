@@ -27,6 +27,7 @@ export async function getOccurrence(id: string): Promise<PaymentOccurrence> {
   const response = await serverClient.get<PaymentOccurrenceResponse>(
     operationPath('getPaymentOccurrence', { id }),
   )
+
   return response.data
 }
 
@@ -37,6 +38,7 @@ export async function createOneOff(
     operationPath('createPaymentOccurrence', {}),
     request,
   )
+
   return response.data
 }
 
@@ -45,6 +47,7 @@ export async function createAdditional(input: AdditionalInput): Promise<PaymentO
     operationPath('createPaymentServiceOccurrence', { id: input.serviceId }),
     input.request,
   )
+
   return response.data
 }
 
@@ -53,6 +56,7 @@ export async function settleOccurrence(input: SettleInput): Promise<PaymentOccur
     operationPath('settlePaymentOccurrence', { id: input.id }),
     input.request,
   )
+
   return response.data
 }
 
@@ -60,6 +64,7 @@ export async function reopenOccurrence(id: string): Promise<PaymentOccurrence> {
   const response = await serverClient.post<PaymentOccurrenceResponse>(
     operationPath('reopenPaymentOccurrence', { id }),
   )
+
   return response.data
 }
 
@@ -68,6 +73,7 @@ export async function correctOccurrence(input: CorrectInput): Promise<PaymentOcc
     operationPath('correctPaymentOccurrence', { id: input.id }),
     input.request,
   )
+
   return response.data
 }
 
@@ -86,6 +92,7 @@ export async function setReminder(input: ReminderInput): Promise<PaymentOccurren
     operationPath('remindPaymentOccurrence', { id: input.id }),
     { date: input.date },
   )
+
   return response.data
 }
 
@@ -93,5 +100,6 @@ export async function cancelReminder(id: string): Promise<PaymentOccurrence> {
   const response = await serverClient.delete<PaymentOccurrenceResponse>(
     operationPath('cancelPaymentOccurrenceReminder', { id }),
   )
+
   return response.data
 }

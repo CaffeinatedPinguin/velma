@@ -26,6 +26,7 @@ final class TaskListArchiveController {
             @PathVariable UUID id, @Valid @RequestBody TaskListArchiveRequest request, CurrentUser user) {
         boolean archived = request.archived();
         var list = taskLists.setArchived(personIdOf(user), id, archived);
+
         return TaskListResponse.from(list);
     }
 

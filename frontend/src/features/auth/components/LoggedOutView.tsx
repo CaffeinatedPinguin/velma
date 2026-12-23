@@ -18,6 +18,7 @@ function OtherDeviceAlert(): ReactElement {
       <IconInfoCircle size={ICON_SIZE} />
     </FieldIcon>
   )
+
   return (
     <Alert role="status" className={styles.info} icon={icon}>
       {t('auth.loggedOut.otherDevice')}

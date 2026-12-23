@@ -42,10 +42,12 @@ class OpenApiConfiguration {
         if (openApi.getPaths() == null) {
             openApi.setPaths(new Paths());
         }
+
         Components components = openApi.getComponents();
         if (components == null) {
             components = new Components();
         }
+
         components.addSchemas(OpenApiSchemas.EXCEPTION_NAME, OpenApiSchemas.exceptionSchema(codes));
         components.addSchemas(OpenApiSchemas.FIELD_ERROR_NAME, OpenApiSchemas.fieldErrorSchema());
         openApi.setComponents(components);

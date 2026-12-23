@@ -54,6 +54,7 @@ class DownloadFileIntegrationTest extends SecurityIntegrationTest {
         assertThat(header(response, HttpHeaders.CONTENT_DISPOSITION))
                 .startsWith("attachment")
                 .contains("filename*=UTF-8''");
+
         assertThat(header(response, X_CONTENT_TYPE_OPTIONS)).isEqualTo("nosniff");
         assertThat(header(response, CONTENT_SECURITY_POLICY)).isEqualTo(SANDBOX_POLICY);
         assertThat(header(response, HttpHeaders.CONTENT_TYPE)).isEqualTo(MediaType.APPLICATION_PDF_VALUE);
@@ -81,6 +82,7 @@ class DownloadFileIntegrationTest extends SecurityIntegrationTest {
         assertThat(header(response, HttpHeaders.CONTENT_DISPOSITION))
                 .startsWith("attachment")
                 .contains("filename*=UTF-8''");
+
         assertThat(header(response, X_CONTENT_TYPE_OPTIONS)).isEqualTo("nosniff");
         assertThat(header(response, CONTENT_SECURITY_POLICY)).isEqualTo(SANDBOX_POLICY);
         assertThat(header(response, HttpHeaders.CONTENT_TYPE)).isEqualTo(expectedType);

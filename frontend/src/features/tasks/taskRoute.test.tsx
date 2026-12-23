@@ -22,11 +22,13 @@ const NOT_FOUND: ApiReply = {
 
 async function editorTitle(): Promise<HTMLInputElement> {
   await startEditing()
+
   return screen.findByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
 }
 
 function taskRead(reply: ApiReply | Promise<ApiReply> = { status: 200, data: TASK_TODAY }) {
   const base = tasksResponder()
+
   return (request: ApiRequest): ApiReply | Promise<ApiReply> =>
     request.method === 'GET' && request.url === TASK_PATH ? reply : base(request)
 }
@@ -48,6 +50,7 @@ describe('the addressed task route', () => {
 
     expect((await editorTitle()).value).toBe(TASK_TODAY.title)
     const phoneTitle = screen.getByText('Edytuj zadanie')
+
     expect(phoneTitle.closest('[data-editor-open="true"]')).not.toBeNull()
   })
 })
@@ -56,6 +59,7 @@ describe('a task the route cannot show', () => {
   it('shows the not-found notice with a way back to Today', async () => {
     mockApi(taskRead(NOT_FOUND))
     const app = renderApp(`/tasks/${TODAY_ID}`)
+
     expect(await screen.findByText('Nie znaleziono zadania.')).toBeTruthy()
     expect(screen.queryByText(/API request failed/)).toBeNull()
 
@@ -67,6 +71,7 @@ describe('a task the route cannot show', () => {
 
   it('treats a malformed id as not found without calling the API', async () => {
     const requests = mockApi(taskRead())
+
     renderApp('/tasks/not-a-task')
 
     expect(await screen.findByText('Nie znaleziono zadania.')).toBeTruthy()
@@ -78,6 +83,7 @@ describe('a failed task read', () => {
   it('shows a retry for any other failure and opens the task after it succeeds', async () => {
     let attempts = 0
     const base = taskRead()
+
     mockApi((request) => {
       if (request.method === 'GET' && request.url === TASK_PATH) {
         attempts += 1
@@ -85,6 +91,7 @@ describe('a failed task read', () => {
           return internalFailure()
         }
       }
+
       return base(request)
     })
     renderApp(`/tasks/${TODAY_ID}`)
@@ -103,18 +110,24 @@ describe('an unauthenticated visit to the addressed task', () => {
     const base = taskRead()
     const responder: ApiResponder = (request) => {
       const key = apiKey(request.method, request.url)
+
       if (key === apiKey('GET', ME_PATH)) {
         return signedIn ? { status: 200, data: PERSON } : { status: 401, data: { status: 401 } }
       }
+
       if (key === apiKey('GET', LOGIN_OPTIONS_PATH)) {
         return { status: 200, data: { local: true, oidc: false } }
       }
+
       if (key === apiKey('POST', LOGIN_PATH)) {
         signedIn = true
+
         return { status: 204 }
       }
+
       return base(request)
     }
+
     mockApi(responder)
     const app = renderApp(`/tasks/${TODAY_ID}`)
 

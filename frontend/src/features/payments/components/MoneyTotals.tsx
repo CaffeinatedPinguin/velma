@@ -15,9 +15,11 @@ interface MoneyTotalsProps {
  */
 export function MoneyTotals({ value }: MoneyTotalsProps): ReactElement {
   const { t, i18n } = useTranslation()
+
   if (value.totals.length === 0) {
     return <span className={styles.unknown}>{t('payments.shared.noAmounts')}</span>
   }
+
   return (
     <span className={styles.totals}>
       {value.totals.map((total) => (

@@ -13,8 +13,10 @@ export function pairOccurrences(
   tasks: readonly TaskResponse[],
 ): OccurrenceItem[] {
   const byId = new Map(tasks.map((task) => [task.id, task]))
+
   return occurrences.flatMap((occurrence) => {
     const task = byId.get(occurrence.taskId)
+
     return task === undefined ? [] : [{ occurrence, task }]
   })
 }

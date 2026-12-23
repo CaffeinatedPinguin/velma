@@ -7,6 +7,7 @@ import { noteListsSearchSchema } from './search'
 function NoteListsRouteComponent(): ReactElement {
   const search = noteListsRoute.useSearch()
   const navigate = noteListsRoute.useNavigate()
+
   return (
     <NoteListsScreen
       newListFromSearch={search.new === '1'}

@@ -25,18 +25,23 @@ const PERSON = {
 function respondWith(): ApiResponder {
   return (request) => {
     const key = apiKey(request.method, request.url)
+
     if (key === apiKey('GET', ME_PATH)) {
       return { status: 200, data: PERSON }
     }
+
     if (key === apiKey('GET', LANGUAGE_PATH)) {
       return { status: 200, data: { effectiveLanguage: 'PL', language: null } }
     }
+
     if (key === apiKey('GET', TIME_ZONE_PATH)) {
       return { status: 200, data: { effectiveZone: 'Europe/Warsaw', zone: null } }
     }
+
     if (key === apiKey('GET', SESSIONS_PATH)) {
       return { status: 200, data: [] }
     }
+
     return { status: 204 }
   }
 }
@@ -70,6 +75,7 @@ describe('layout switch', () => {
     renderApp('/settings')
 
     const zone = await screen.findByRole<HTMLInputElement>('combobox')
+
     fireEvent.change(zone, { target: { value: 'America/New_York' } })
     expect(zone.value).toBe('America/New_York')
 
@@ -91,12 +97,14 @@ describe('phone shell', () => {
 
     expect(await screen.findByRole('link', { name: 'Dziś' })).toBeTruthy()
     const more = screen.getByRole('button', { name: 'Więcej' })
+
     expect(screen.queryByRole('link', { name: 'Ustawienia' })).toBeNull()
 
     more.focus()
     fireEvent.click(more)
 
     const sheet = await screen.findByRole('dialog', { name: 'Więcej' })
+
     expect(sheet.getAttribute('aria-modal')).toBe('true')
     expect(within(sheet).getByRole('link', { name: 'Ustawienia' })).toBeTruthy()
     expect(within(sheet).getByRole('button', { name: 'Wyloguj' })).toBeTruthy()
@@ -123,17 +131,21 @@ describe('the phone quick-add sheet', () => {
     renderApp('/today')
     const footer = await screen.findByRole('contentinfo')
     const add = within(footer).getByRole('button', { name: 'Dodaj' })
+
     add.focus()
     fireEvent.click(add)
     const sheet = await screen.findByRole('dialog', { name: 'Szybkie dodawanie' })
+
     return { add, sheet, footer }
   }
 
   it('is a non-modal named dialog that keeps the bottom bar reachable by keyboard', async () => {
     const { add, sheet, footer } = await openQuickAdd()
+
     expect(sheet.getAttribute('aria-modal')).toBe('false')
 
     const more = within(footer).getByRole('button', { name: 'Więcej' })
+
     more.focus()
     expect(document.activeElement).toBe(more)
 
@@ -160,9 +172,11 @@ describe('phone bottom bar', () => {
     renderApp('/upcoming')
 
     const footer = await screen.findByRole('contentinfo')
+
     expect(within(footer).getByRole('link', { name: 'Dziś' })).toBeTruthy()
     expect(within(footer).getByRole('button', { name: 'Dodaj' })).toBeTruthy()
     const lists = within(footer).getByRole('button', { name: 'Listy' })
+
     expect(within(footer).getByRole('button', { name: 'Więcej' }).hasAttribute('data-active')).toBe(
       false,
     )
@@ -172,6 +186,7 @@ describe('phone bottom bar', () => {
     fireEvent.click(lists)
     const sheet = await screen.findByRole('dialog', { name: 'Listy' })
     const upcoming = within(sheet).getByRole('link', { name: 'Nadchodzące' })
+
     expect(upcoming.getAttribute('aria-current')).toBe('page')
     expect(within(sheet).getByRole('link', { name: 'Dziś' })).toBeTruthy()
   })
@@ -184,9 +199,11 @@ describe('the phone More sheet', () => {
     renderApp('/upcoming')
 
     const footer = await screen.findByRole('contentinfo')
+
     fireEvent.click(within(footer).getByRole('button', { name: 'Więcej' }))
     const sheet = await screen.findByRole('dialog', { name: 'Więcej' })
     const tasks = within(sheet).getByRole('link', { name: 'Zadania' })
+
     expect(tasks.getAttribute('data-active')).toBe('true')
     expect(within(sheet).getByRole('link', { name: 'Notatki' })).toBeTruthy()
   })
@@ -200,6 +217,7 @@ describe('the phone More button', () => {
 
     const footer = await screen.findByRole('contentinfo')
     const more = within(footer).getByRole('button', { name: 'Więcej' })
+
     await waitFor(() => {
       expect(more.hasAttribute('data-active')).toBe(true)
     })

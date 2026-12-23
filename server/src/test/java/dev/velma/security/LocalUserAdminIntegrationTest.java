@@ -2,6 +2,7 @@ package dev.velma.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.velma.security.local.LocalPassword;
 import dev.velma.testsupport.TestHttpClient;
 import dev.velma.web.ApiPaths;
 import java.net.http.HttpResponse;
@@ -68,6 +69,7 @@ class LocalUserAdminIntegrationTest extends LocalAccountsIntegrationTest {
         assertThat(created.body())
                 .contains(username, "\"mustChangePassword\":true")
                 .doesNotContain(TEMPORARY, "passwordHash");
+
         assertThat(duplicate.statusCode()).isEqualTo(409);
         assertThat(list.statusCode()).isEqualTo(200);
         assertThat(list.body()).contains(username).doesNotContain(TEMPORARY, "passwordHash");
@@ -97,6 +99,34 @@ class LocalUserAdminIntegrationTest extends LocalAccountsIntegrationTest {
     }
 
     @Test
+    void aWeakTemporaryPasswordIsRejectedOnCreateAndReset() throws Exception {
+        // given
+        grantAdmin();
+        TestHttpClient admin = signIn(LINKED_USERNAME, LOCAL_PASSWORD);
+        String weak = "a".repeat(LocalPassword.MIN_PASSWORD_LENGTH - 1);
+        HttpResponse<String> account = admin.post(ApiPaths.ADMIN_USERS, creationBody());
+        String id = MAPPER.readTree(account.body()).required("id").asString();
+        String other = "weak-" + UUID.randomUUID();
+        Map<String, String> creation = Map.of("username", other, "temporaryPassword", weak);
+        String creationJson = MAPPER.writeValueAsString(creation);
+        Map<String, String> resetFields = Map.of("temporaryPassword", weak);
+        String resetJson = MAPPER.writeValueAsString(resetFields);
+
+        // when
+        HttpResponse<String> created = admin.post(ApiPaths.ADMIN_USERS, creationJson);
+        HttpResponse<String> reset = admin.post(resetPath(id), resetJson);
+
+        // then
+        assertThat(created.statusCode()).isEqualTo(400);
+        assertThat(created.body()).contains("\"code\":\"invalid_password\"");
+        assertThat(reset.statusCode()).isEqualTo(400);
+        assertThat(reset.body()).contains("\"code\":\"invalid_password\"");
+        HttpResponse<String> list = admin.get(ApiPaths.ADMIN_USERS);
+        assertThat(list.body()).doesNotContain(other);
+        signIn(username, TEMPORARY);
+    }
+
+    @Test
     void failedSessionDeletionRollsBackThePasswordReset() throws Exception {
         // given
         grantAdmin();
@@ -106,10 +136,12 @@ class LocalUserAdminIntegrationTest extends LocalAccountsIntegrationTest {
                 .param(LOCAL_USERNAME)
                 .query(UUID.class)
                 .single();
+
         String path = resetPath(id.toString());
         long before = adminEvents();
         jdbc().sql("CREATE TABLE reset_blocker (session_id CHAR(36) REFERENCES spring_session(primary_id))")
                 .update();
+
         try {
             jdbc().sql("""
                     INSERT INTO reset_blocker SELECT primary_id FROM spring_session
@@ -151,6 +183,7 @@ class LocalUserAdminIntegrationTest extends LocalAccountsIntegrationTest {
         client.get(ApiPaths.AUTH_OPTIONS);
         HttpResponse<String> result = client.post(ApiPaths.AUTH_LOGIN, loginBody(login, password));
         assertThat(result.statusCode()).isEqualTo(204);
+
         return client;
     }
 

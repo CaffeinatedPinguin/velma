@@ -13,6 +13,7 @@ const SKELETON_ROWS = 4
 
 export function DashboardLoading(): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="xs" aria-busy="true" aria-label={t('payments.dashboard.loading')}>
       {Array.from({ length: SKELETON_ROWS }, (_, index) => (
@@ -24,6 +25,7 @@ export function DashboardLoading(): ReactElement {
 
 export function DashboardFailure({ onRetry }: { readonly onRetry: () => void }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Alert color="red" role="alert" title={t('payments.dashboard.loadError')}>
       {t('payments.dashboard.loadErrorHint')}{' '}
@@ -42,6 +44,7 @@ interface StateProps {
 /** A month with no payment: filters that match nothing, or a month that is empty. */
 export function DashboardEmpty({ view, nav }: StateProps): ReactElement {
   const { t } = useTranslation()
+
   if (hasPaymentFilters(view.filters)) {
     return (
       <EmptyState
@@ -60,6 +63,7 @@ export function DashboardEmpty({ view, nav }: StateProps): ReactElement {
       </EmptyState>
     )
   }
+
   return (
     <EmptyState
       title={t('payments.dashboard.empty.monthTitle')}
@@ -80,6 +84,7 @@ export function DashboardEmpty({ view, nav }: StateProps): ReactElement {
 /** Only settled or skipped payments are left and the scope is "to handle". */
 export function DashboardDone({ view, nav }: StateProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <EmptyState
       title={t('payments.dashboard.empty.doneTitle')}
@@ -101,6 +106,7 @@ export function DashboardDone({ view, nav }: StateProps): ReactElement {
 export function DashboardFirstRun({ nav }: { readonly nav: MonthNavigation }): ReactElement {
   const { t } = useTranslation()
   const navigate = useNavigate()
+
   return (
     <EmptyState
       title={t('payments.dashboard.firstRun.title')}

@@ -39,6 +39,7 @@ function IntervalField({
   onIntervalBlur,
 }: RhythmFieldsProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <TextInput
       label={t('payments.services.field.interval')}
@@ -61,6 +62,7 @@ function UnitField({
   onChange,
 }: Pick<RhythmFieldsProps, 'rhythm' | 'onChange'>): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Select
       label={t('payments.services.field.unit')}
@@ -80,6 +82,7 @@ function UnitField({
 /** "Co", the unit and the variant: the rhythm fields of a new service and of a schedule change. */
 export function RhythmFields(props: RhythmFieldsProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       <div className={styles.fieldGrid}>

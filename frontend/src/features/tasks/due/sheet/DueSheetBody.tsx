@@ -12,6 +12,7 @@ import styles from '../../due.module.css'
 
 function AllDayRow({ model }: { readonly model: DueDraftModel }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <div className={styles.row}>
       <span className={styles.rowLabel}>{t('tasks.due.allDay')}</span>
@@ -39,6 +40,7 @@ function DueSheetContent(props: DueSheetContentProps): ReactElement {
   const { model } = props
   const message =
     model.fieldError ?? (model.error === null ? null : t(`tasks.due.error.${model.error}`))
+
   return (
     <>
       <div className={styles.topSection}>
@@ -76,6 +78,7 @@ interface DueSheetBodyProps {
 /** The main window with the three rows and the footer; the panel stands beside it. */
 export function DueSheetBody(props: DueSheetBodyProps): ReactElement {
   const { model } = props
+
   return (
     <Group align="flex-start" wrap="nowrap" gap="lg" className={styles.columns}>
       <Stack gap={0} className={styles.mainColumn}>

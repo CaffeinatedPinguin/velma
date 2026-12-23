@@ -35,8 +35,12 @@ public class PushoverNotificationChannel implements NotificationChannel {
     public SendResult send(NotificationMessage message) {
         Optional<StoredPushoverSetting> stored = settings.find(message.person());
         if (stored.isEmpty() || !encryption.available()) {
+            UUID personId = message.person().value();
+            log.debug("No Pushover keys of person {}; the message goes to the log channel.", personId);
+
             return LOG.send(message);
         }
+
         return send(stored.get(), message);
     }
 
@@ -50,8 +54,10 @@ public class PushoverNotificationChannel implements NotificationChannel {
                     "Pushover keys of person {} cannot be decrypted; the delivery is permanent failure.",
                     personId,
                     unreadable);
+
             return SendResult.permanentFailure(FAILURE_UNREADABLE);
         }
+
         PushoverContent content = messages.content(message);
         return client.send(credentials, content);
     }
@@ -59,6 +65,7 @@ public class PushoverNotificationChannel implements NotificationChannel {
     private PushoverCredentials credentialsOf(StoredPushoverSetting stored) {
         String applicationToken = encryption.decrypt(stored.applicationToken());
         String userKey = encryption.decrypt(stored.userKey());
+
         return new PushoverCredentials(applicationToken, userKey);
     }
 }

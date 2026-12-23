@@ -9,9 +9,11 @@ import { appLayoutRoute } from './app'
 // source of the business "today", so the screen waits for that value.
 function TodayRouteComponent(): ReactElement | null {
   const me = useMe()
+
   if (me.data === undefined) {
     return null
   }
+
   return <TodayScreen timeZone={me.data.timeZone} />
 }
 

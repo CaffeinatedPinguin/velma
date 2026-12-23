@@ -43,13 +43,16 @@ interface SaveCallbacksOptions {
 /** A response for a task the editor no longer shows must not touch the new one. */
 export function useMountedRef(): RefObject<boolean> {
   const mounted = useRef(true)
+
   useEffect(() => {
     // StrictMode runs the cleanup once before the real mount, so set it back.
     mounted.current = true
+
     return () => {
       mounted.current = false
     }
   }, [])
+
   return mounted
 }
 
@@ -59,15 +62,19 @@ function handleSaveFailure(
   options: SaveCallbacksOptions,
 ): void {
   const exception = applyApiException(form, error)
+
   if (exception === null) {
     return
   }
+
   // A create has no stored task to lose: a missing list or tag is a save error,
   // so the form keeps the typed data instead of closing as an edited task does.
   if (isNotFoundException(exception) && !options.create) {
     options.onMissing()
+
     return
   }
+
   options.showError()
 }
 
@@ -92,7 +99,9 @@ function saveCallbacks(options: SaveCallbacksOptions): SaveCallbacks {
       if (!options.mounted.current) {
         return
       }
+
       const saved = taskEditorValues(response)
+
       replaceCachedTask(options.queryClient, response)
       options.form.setValues(saved)
       options.form.setInitialValues(saved)
@@ -153,16 +162,20 @@ export function useTaskEditorSave(
     if (submitting || !canSaveDraft(values, task, options.create)) {
       return
     }
+
     setSaveError(null)
     if (options.create) {
       creation.mutate(taskCreateRequest(values), createCallbacks(callbacks))
+
       return
     }
+
     update.mutate(
       { id: task.id, request: taskUpdateRequest(values, task) },
       saveCallbacks(callbacks),
     )
   })
   const canSubmit = isSubmitEnabled(form, task, options.create)
+
   return { saveError, submitting, canSubmit, submit, retry: submit }
 }

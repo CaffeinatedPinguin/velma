@@ -28,6 +28,7 @@ public final class PublicUrl {
         if (baseUri == null) {
             return Optional.empty();
         }
+
         String link = linkOf(baseUri, relativeUrl);
         return link.codePointCount(0, link.length()) > PushoverLimits.URL_MAX_LENGTH
                 ? Optional.empty()
@@ -42,21 +43,25 @@ public final class PublicUrl {
         if (publicUrl == null || publicUrl.isBlank()) {
             return null;
         }
+
         String value = publicUrl.trim();
         if (value.endsWith("/")) {
             value = value.substring(0, value.length() - 1);
         }
+
         URI uri;
         try {
             uri = URI.create(value);
         } catch (IllegalArgumentException invalid) {
             throw new IllegalStateException("velma.public-url must be an http or https URL with a host.", invalid);
         }
+
         String scheme = uri.getScheme();
         boolean http = HTTP.equalsIgnoreCase(scheme) || HTTPS.equalsIgnoreCase(scheme);
         if (!http || uri.getHost() == null) {
             throw new IllegalStateException("velma.public-url must be an http or https URL with a host.");
         }
+
         return uri;
     }
 }

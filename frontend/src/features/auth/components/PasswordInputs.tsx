@@ -38,6 +38,7 @@ function PasswordField(props: PasswordFieldProps): ReactElement {
       )}
     </>
   )
+
   return props.inRow ? <SettingRow label={props.label}>{content}</SettingRow> : content
 }
 
@@ -60,6 +61,7 @@ export interface PasswordFormProps {
 export function PasswordInputs(props: PasswordFormProps): ReactElement {
   const { t } = useTranslation()
   const shared = { disabled: props.busy, inRow: !props.forced }
+
   return (
     <>
       <PasswordField

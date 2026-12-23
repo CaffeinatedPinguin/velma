@@ -6,8 +6,10 @@ import { lastActiveNoteListId, rememberActiveNoteList } from './activeNoteList'
 export function useNoteListDeleteRedirect(): (listId: string) => void {
   const navigate = useNavigate()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
+
   return (listId) => {
     const active = lastActiveNoteListId()
+
     if (pathname === noteListPath(listId) || active === listId) {
       rememberActiveNoteList(null)
       void navigate({ to: NoteRoutePath.NOTES, replace: true })

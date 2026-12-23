@@ -28,6 +28,7 @@ class TaskReminderStatuses {
         Instant widenedTo = window.to().plus(Duration.ofMinutes(maxMinutesBefore));
         LocalDate firstDate = window.from().atZone(ZoneOffset.UTC).toLocalDate().minusDays(ZONE_SLACK_DAYS);
         LocalDate lastDate = widenedTo.atZone(ZoneOffset.UTC).toLocalDate().plusDays(ZONE_SLACK_DAYS);
+
         return statuses.findAllByTaskIdAndOccurrenceDateBetween(taskId, firstDate, lastDate).stream()
                 .collect(Collectors.toMap(
                         row -> occurrenceKey(row.getTaskId(), row.getOccurrenceDate()),

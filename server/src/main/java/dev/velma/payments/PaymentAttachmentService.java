@@ -47,6 +47,7 @@ public class PaymentAttachmentService {
                 upload,
                 PaymentAttachmentTypes.ACCEPTED,
                 file -> store.linkService(person, serviceId, file.id()));
+
         log.info("Attached file {} to payment service {} of person {}.", stored.id(), serviceId, person.value());
         return toAttachment(stored);
     }
@@ -59,6 +60,7 @@ public class PaymentAttachmentService {
                 upload,
                 PaymentAttachmentTypes.ACCEPTED,
                 file -> store.linkOccurrence(person, occurrenceId, file.id()));
+
         log.info("Attached file {} to payment {} of person {}.", stored.id(), occurrenceId, person.value());
         return toAttachment(stored);
     }
@@ -84,6 +86,7 @@ public class PaymentAttachmentService {
         for (UUID fileId : fileIds) {
             files.find(person, fileId).ifPresent(file -> result.add(toAttachment(file)));
         }
+
         return List.copyOf(result);
     }
 

@@ -183,6 +183,7 @@ class PaymentSettingsIntegrationTest extends SecurityIntegrationTest {
             start.await();
             Map<String, Object> body = settings(writer % 2 == 0, writer);
             MvcResult result = save(owner, body);
+
             return statusOf(result);
         };
     }
@@ -203,6 +204,7 @@ class PaymentSettingsIntegrationTest extends SecurityIntegrationTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(content);
+
         return perform(request);
     }
 
@@ -211,6 +213,7 @@ class PaymentSettingsIntegrationTest extends SecurityIntegrationTest {
         for (String kind : KINDS) {
             body.put(kind, rule(enabled, days));
         }
+
         return body;
     }
 
@@ -218,6 +221,7 @@ class PaymentSettingsIntegrationTest extends SecurityIntegrationTest {
         Map<String, Object> rule = new LinkedHashMap<>();
         rule.put("enabled", enabled);
         rule.put("days", days);
+
         return rule;
     }
 

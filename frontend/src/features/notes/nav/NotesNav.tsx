@@ -22,6 +22,7 @@ function AllNotesLink({
   readonly onNavigate?: (() => void) | undefined
 }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <NavLink
       component={Link}
@@ -36,6 +37,7 @@ function AllNotesLink({
 
 export function NotesNav({ pathname, touch = false, onNavigate }: NotesNavProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="0" component="nav" aria-label={t('notes.nav.lists')}>
       <AllNotesLink pathname={pathname} touch={touch} onNavigate={onNavigate} />

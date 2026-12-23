@@ -55,6 +55,7 @@ class LogMessageSanitizingTest extends PostgresIntegrationTest {
         layout.setContext(context);
         layout.setPattern(pattern);
         layout.start();
+
         return layout;
     }
 }

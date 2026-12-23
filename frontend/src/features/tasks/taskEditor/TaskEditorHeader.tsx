@@ -27,6 +27,7 @@ function PhoneHeader({
   onDelete,
 }: Omit<EditorHeaderProps, 'isPhone' | 'meta'>): ReactElement {
   const { t } = useTranslation()
+
   return (
     <div className={styles.phoneHeader}>
       <TooltipActionIcon
@@ -66,6 +67,7 @@ function DesktopHeader({
   const { t } = useTranslation()
   const editIcon = preview === true ? IconEye : IconPencil
   const KindIcon = create ? IconPlus : editIcon
+
   return (
     <div className={styles.header}>
       <span className={styles.headerIcon} title={title}>
@@ -99,5 +101,6 @@ export function EditorHeader({
   if (isPhone) {
     return <PhoneHeader title={title} create={create} onClose={onClose} onDelete={onDelete} />
   }
+
   return <DesktopHeader title={title} create={create} meta={meta} onClose={onClose} />
 }

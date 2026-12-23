@@ -20,6 +20,7 @@ interface CreatePanelProps {
 function CreatePanel({ listId, timeZone, onClose, onDirtyChange }: CreatePanelProps): ReactElement {
   const today = useBusinessDate(timeZone)
   const [draft] = useState(() => newTaskDraft(listId))
+
   return (
     <div className={styles.panel}>
       <TaskEditor

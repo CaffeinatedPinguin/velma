@@ -16,10 +16,12 @@ public record NotificationMessage(
         if (!StringUtils.hasText(messageKey)) {
             throw new IllegalArgumentException("A notification message needs a key.");
         }
+
         if (!ApplicationRelativeUrl.isSafe(relativeUrl)) {
             throw new IllegalArgumentException(
                     "A notification URL must be application-relative, start with one '/', and carry no scheme.");
         }
+
         requireMaxLength(messageKey, NotificationLimits.MESSAGE_KEY_MAX_LENGTH, "The notification message key");
         requireMaxLength(relativeUrl, NotificationLimits.RELATIVE_URL_MAX_LENGTH, "The notification URL");
         parameters = Map.copyOf(parameters);
@@ -36,6 +38,7 @@ public record NotificationMessage(
         for (Map.Entry<String, String> parameter : parameters.entrySet()) {
             requireMaxLength(
                     parameter.getKey(), NotificationLimits.PARAMETER_NAME_MAX_LENGTH, "A notification parameter name");
+
             requireMaxLength(
                     parameter.getValue(),
                     NotificationLimits.PARAMETER_VALUE_MAX_LENGTH,

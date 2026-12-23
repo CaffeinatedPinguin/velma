@@ -40,6 +40,7 @@ public class TaskListStore {
         lockPerson(owner);
         int position = (int) lists.countByPersonId(owner.value()) + CatalogPositions.FIRST_POSITION;
         TaskListEntity saved = lists.saveAndFlush(new TaskListEntity(owner, draft, position));
+
         return TaskListMapper.toTaskList(saved);
     }
 
@@ -49,6 +50,7 @@ public class TaskListStore {
         return lists.findByIdAndPersonId(id, owner.value()).map(entity -> {
             entity.rename(draft);
             lists.flush();
+
             return TaskListMapper.toTaskList(entity);
         });
     }
@@ -59,6 +61,7 @@ public class TaskListStore {
         return lists.findByIdAndPersonId(id, owner.value()).map(entity -> {
             entity.changeArchived(archived);
             lists.flush();
+
             return TaskListMapper.toTaskList(entity);
         });
     }
@@ -70,14 +73,17 @@ public class TaskListStore {
         if (found.isEmpty()) {
             return false;
         }
+
         if (tasks.countByPersonIdAndListId(owner.value(), id) > 0) {
             throw TaskError.TASK_LIST_NOT_EMPTY.exception();
         }
+
         lists.delete(found.orElseThrow());
         lists.flush();
         List<TaskListEntity> remaining = lists.findAllByPersonIdOrderByPositionAsc(owner.value());
         CatalogPositions.renumber(remaining, TaskListEntity::moveTo);
         lists.flush();
+
         return true;
     }
 
@@ -90,11 +96,13 @@ public class TaskListStore {
         if (current < 0) {
             throw TaskError.TASK_LIST_NOT_FOUND.exception();
         }
+
         TaskListEntity moving = ordered.remove(current);
         int target = CatalogPositions.insertIndex(targetPosition, ordered.size());
         ordered.add(target, moving);
         CatalogPositions.renumber(ordered, TaskListEntity::moveTo);
         lists.flush();
+
         return ordered.stream().map(TaskListMapper::toTaskList).toList();
     }
 
@@ -117,6 +125,7 @@ public class TaskListStore {
     private static Pageable pageableOf(PageQuery query) {
         Pageable pageable = query.toPageable(SORTABLE_FIELDS);
         Sort sort = pageable.getSort().isSorted() ? pageable.getSort() : DEFAULT_SORT;
+
         return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort);
     }
 }

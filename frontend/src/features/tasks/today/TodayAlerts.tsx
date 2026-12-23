@@ -11,6 +11,7 @@ interface TodayAlertsProps {
 /** The row and the "Przełóż na dziś" failures offer the same intent again. */
 export function TodayAlerts({ model }: TodayAlertsProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       <TaskToggleAlert toggles={model.toggles} />

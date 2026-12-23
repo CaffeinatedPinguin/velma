@@ -25,6 +25,7 @@ interface MoveItemsProps {
 /** The move targets other than the current column, then the divider. */
 function MoveItems({ taskId, targets, pending, onMove }: MoveItemsProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       <Menu.Label>{t('tasks.kanban.moveTo')}</Menu.Label>

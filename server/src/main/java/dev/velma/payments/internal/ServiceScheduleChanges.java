@@ -1,7 +1,6 @@
 package dev.velma.payments.internal;
 
 import dev.velma.identity.PersonId;
-import dev.velma.payments.PaymentError;
 import dev.velma.payments.PaymentService;
 import dev.velma.payments.ScheduleChange;
 import dev.velma.payments.domain.ScheduleChangePolicy;
@@ -11,15 +10,19 @@ import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Starts a new rhythm of a service at the first period that is not generated yet. */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 class ServiceScheduleChanges {
 
     private final PaymentServiceRepository services;
+
+    private final PaymentServiceLoader serviceLoader;
 
     private final ServiceRules rules;
 
@@ -38,25 +41,23 @@ class ServiceScheduleChanges {
      */
     @Transactional
     PaymentService change(PersonId owner, UUID id, ScheduleChange change, LocalDate today) {
-        PaymentServiceEntity entity = locked(owner, id);
+        PaymentServiceEntity entity = serviceLoader.locked(owner, id);
         materializer.materializeLocked(entity, today);
         boolean renewed = services.existsByRenewedFromIdAndPersonId(id, owner.value());
         LocalDate end = entity.generationEnd(renewed);
         Optional<LocalDate> allowed = ScheduleChangePolicy.nextChangeDate(entity.rule(), end, today);
         if (allowed.filter(change.startsOn()::equals).isEmpty()) {
+            log.debug("Rejected a rhythm change of service {}: the start date is not the first free period.", id);
             throw rules.scheduleChangeNotAllowed(allowed);
         }
+
         ScheduleRule rule = ScheduleChangePolicy.newRule(entity.rule(), change.rhythm());
         rules.requireWithinLimit(rule, end, today);
         entity.applyRule(rule);
         cleanup.afterScheduleChange(owner, id);
         entity.touch(clock.instant());
         services.flush();
-        return PaymentServiceMapper.toService(entity, tags.tagIdsOf(entity));
-    }
 
-    private PaymentServiceEntity locked(PersonId owner, UUID id) {
-        return services.findLockedByIdAndPersonId(id, owner.value())
-                .orElseThrow(PaymentError.PAYMENT_SERVICE_NOT_FOUND::exception);
+        return PaymentServiceMapper.toService(entity, tags.tagIdsOf(entity));
     }
 }

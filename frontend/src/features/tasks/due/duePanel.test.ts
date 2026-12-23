@@ -67,9 +67,11 @@ describe('the date panel draft', () => {
 describe('the date panel selection', () => {
   it('keeps a range when the mode changes to one day and back', () => {
     const single = changeDatePanelMode(datePanelDraft(RANGE), PanelMode.SINGLE)
+
     expect(resolveDatePanel(single)).toEqual({ startDate: '2026-12-08', endDate: null })
 
     const ranged = changeDatePanelMode(single, PanelMode.RANGE)
+
     expect(resolveDatePanel(ranged)).toEqual({ startDate: '2026-12-08', endDate: '2026-12-11' })
   })
 
@@ -82,6 +84,7 @@ describe('the date panel selection', () => {
 
   it('reports an incomplete range and a start without a choice', () => {
     const incomplete = selectDatePanelRange(datePanelDraft(EMPTY_DUE_DRAFT), ['2026-12-09', null])
+
     expect(resolveDatePanel(incomplete)).toBe(DueError.RANGE_INCOMPLETE)
     expect(resolveDatePanel(datePanelDraft(EMPTY_DUE_DRAFT))).toBe(DueError.START_REQUIRED)
   })
@@ -107,10 +110,12 @@ describe('the time panel mode', () => {
 
   it('keeps the end time when the mode switches to one hour and back', () => {
     const single = changeTimePanelMode(timePanelDraft(TIMED_RANGE), PanelMode.SINGLE)
+
     expect(single.endTime).toBe('11:00')
     expect(resolveTimePanel(single, false)).toEqual({ startTime: '09:00', endTime: null })
 
     const ranged = changeTimePanelMode(single, PanelMode.RANGE)
+
     expect(resolveTimePanel(ranged, false)).toEqual({ startTime: '09:00', endTime: '11:00' })
   })
 })
@@ -118,23 +123,27 @@ describe('the time panel mode', () => {
 describe('the time panel validation', () => {
   it('reports a missing start, a missing end and an end not after the start', () => {
     const empty = timePanelDraft(EMPTY_DUE_DRAFT)
+
     expect(resolveTimePanel(empty, true)).toBe(DueError.START_REQUIRED)
     expect(resolveTimePanel(changeTimePanelMode(empty, PanelMode.RANGE), true)).toBe(
       DueError.RANGE_INCOMPLETE,
     )
 
     const started = setTimePanelStart(empty, '09:00')
+
     expect(resolveTimePanel(changeTimePanelMode(started, PanelMode.RANGE), true)).toBe(
       DueError.RANGE_INCOMPLETE,
     )
 
     const ended = setTimePanelEnd(changeTimePanelMode(started, PanelMode.RANGE), '09:00')
+
     expect(resolveTimePanel(ended, true)).toBe(DueError.END_BEFORE_START)
     expect(resolveTimePanel(ended, false)).toEqual({ startTime: '09:00', endTime: '09:00' })
   })
 
   it('normalizes typed times to the wall-clock format', () => {
     const started = setTimePanelStart(timePanelDraft(EMPTY_DUE_DRAFT), '09:00:30')
+
     expect(started.startTime).toBe('09:00')
     expect(setTimePanelStart(started, '').startTime).toBeNull()
   })

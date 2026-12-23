@@ -13,6 +13,7 @@ import { renderApp } from './renderApp'
 import type { RenderedApp } from './renderApp'
 
 const API = ['', 'api', 'v1'].join('/')
+
 export const DASHBOARD_PATH = `${API}/payments/dashboard`
 export const STATISTICS_PATH = `${API}/payments/statistics`
 
@@ -107,6 +108,7 @@ function answer<Data>(
   request: ApiRequest,
 ): ApiReply {
   const chosen = value ?? fallback
+
   return typeof chosen === 'function'
     ? (chosen as (request: ApiRequest) => ApiReply)(request)
     : { status: 200, data: chosen }
@@ -114,24 +116,31 @@ function answer<Data>(
 
 export function dashboardServer(options: ServerOptions): ApiResponder {
   const base = occurrenceServer({ occurrence: occurrence(), language: options.language ?? 'PL' })
+
   return (request) => {
     const fixed = options.overrides?.[`${request.method} ${request.url}`]
+
     if (fixed !== undefined) {
       return fixed
     }
+
     if (request.method === 'GET' && request.url === DASHBOARD_PATH) {
       return answer(options.month, month(), request)
     }
+
     if (request.method === 'GET' && request.url === STATISTICS_PATH) {
       return answer(options.statistics, statistics(), request)
     }
+
     const opened = request.url.startsWith(`${OCCURRENCES_PATH}/`) && request.method === 'GET'
+
     if (opened) {
       return {
         status: 200,
         data: occurrence({ id: request.url.slice(OCCURRENCES_PATH.length + 1) }),
       }
     }
+
     return base.respond(request)
   }
 }
@@ -148,7 +157,9 @@ export async function openPayments(
 ): Promise<OpenedMonth> {
   const requests = mockApi(dashboardServer(options))
   const app = renderApp(path)
+
   await screen.findAllByText(ready)
+
   return { ...app, requests }
 }
 

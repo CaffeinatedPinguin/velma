@@ -24,9 +24,11 @@ function panelContent(panels: DuePanelModel, today: string, locale: string): Rea
       />
     )
   }
+
   if (panels.open === PanelKind.TIME) {
     return <DueTimePanel panel={panels.time} onCancel={panels.close} onApply={panels.applyTime} />
   }
+
   return null
 }
 
@@ -37,10 +39,13 @@ function panelContent(panels: DuePanelModel, today: string, locale: string): Rea
 export function DuePanel(props: DuePanelProps): ReactElement | null {
   const { panels } = props
   const content = panelContent(panels, props.today, props.locale)
+
   if (panels.open === null || content === null) {
     return null
   }
+
   const heading = panels.open === PanelKind.DATE ? panels.date.heading : panels.time.heading
+
   if (props.isPhone) {
     return (
       <DuePanelDrawer title={heading.title} subtitle={heading.subtitle} onClose={panels.close}>
@@ -48,6 +53,7 @@ export function DuePanel(props: DuePanelProps): ReactElement | null {
       </DuePanelDrawer>
     )
   }
+
   return (
     <DuePanelCard title={heading.title} subtitle={heading.subtitle}>
       {content}

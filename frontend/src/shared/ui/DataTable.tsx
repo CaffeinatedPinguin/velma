@@ -42,6 +42,7 @@ export function DataTable({ label, columns, children }: DataTableProps): ReactEl
     '--data-table-columns': tracks(columns),
     '--data-table-columns-narrow': tracks(columns.filter((column) => column.keep === true)),
   } as CSSProperties
+
   return (
     <div className={styles.container} style={style}>
       <section className={groupStyles.group} aria-label={label}>
@@ -93,6 +94,7 @@ interface DataCellProps {
 /** A cell of the named column; it follows the column's alignment and narrow rule. */
 export function DataCell({ column, children }: DataCellProps): ReactElement {
   const definition = useContext(ColumnsContext).get(column)
+
   return (
     <span
       className={styles.cell}
@@ -146,6 +148,7 @@ export function DataRowTitle(props: DataRowTitleButtonProps | DataRowTitleLinkPr
       </Link>
     )
   }
+
   return (
     <button type="button" className={styles.rowTitle} onClick={props.onClick}>
       {props.children}

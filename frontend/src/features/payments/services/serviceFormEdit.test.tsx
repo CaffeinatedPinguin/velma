@@ -36,7 +36,9 @@ afterEach(() => {
 
 async function openEdit(options = {}): Promise<Awaited<ReturnType<typeof openServices>>> {
   const opened = await openServices({ services: [POWER, WATER], ...options }, EDIT, 'Edytuj usługę')
+
   await screen.findByRole('region', { name: 'Edytuj usługę' })
+
   return opened
 }
 
@@ -52,11 +54,13 @@ describe('editing a service', () => {
 
   it('never sends the rhythm and shows it read only', async () => {
     const { requests } = await openEdit()
+
     expect(screen.getByText(/co miesiąc, 10\. dnia/)).toBeTruthy()
     expect(screen.queryByLabelText('Co')).toBeNull()
     change('Nazwa', 'Prąd domowy')
     click('Zapisz')
     const body = (await sent(requests, 'PUT', servicePath(POWER.id))) as Record<string, unknown>
+
     expect(body).not.toHaveProperty('schedule')
     expect(body).toMatchObject({
       title: 'Prąd domowy',
@@ -74,6 +78,7 @@ describe('the method of an edited service', () => {
       services: [service({ method: retired })],
       methods: [method({ id: 'transfer', name: 'Przelew', type: 'BANK_ACCOUNT' })],
     })
+
     expect(screen.getByRole('combobox', { name: 'Metoda domyślna' })).toBeTruthy()
     fireEvent.click(screen.getByRole('combobox', { name: 'Metoda domyślna' }))
     expect(await screen.findByRole('option', { name: 'Stary bank (wycofana)' })).toBeTruthy()
@@ -89,6 +94,7 @@ describe('the method of an edited service', () => {
   it('shows the retired method as it is when nothing about it changes', async () => {
     const retired = { id: 'old', name: 'Stary bank', retired: true, type: 'BANK_ACCOUNT' } as const
     const { requests } = await openEdit({ services: [service({ method: retired })] })
+
     change('Nazwa', 'Prąd 2')
     click('Zapisz')
     expect(await sent(requests, 'PUT', servicePath(POWER.id))).toMatchObject({
@@ -110,6 +116,7 @@ describe('protecting a changed draft', () => {
     change('Nazwa', 'Prąd domowy')
     fireEvent.click(screen.getByRole('button', { name: 'Woda' }))
     const dialog = await screen.findByRole('dialog', { name: 'Odrzucić zmiany?' })
+
     click('Anuluj', dialog)
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull()
@@ -161,6 +168,7 @@ describe('the form on a phone and in English', () => {
     for (const name of ['Dane', 'Dostawca i przelew', 'Więcej']) {
       expect(tab(name)).toBeTruthy()
     }
+
     expect(screen.getByRole('button', { name: 'Zapisz' })).toBeTruthy()
   })
 
@@ -175,6 +183,7 @@ describe('the form on a phone and in English', () => {
     for (const name of ['Details', 'Provider and transfer', 'More']) {
       expect(tab(name)).toBeTruthy()
     }
+
     change('Default amount', '1,234')
     fireEvent.blur(screen.getByLabelText('Default amount'))
     expect(await screen.findByText('The amount has at most two decimal places.')).toBeTruthy()

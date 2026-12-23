@@ -46,9 +46,11 @@ function RenewalLinks({
 }): ReactElement | null {
   const { t } = useTranslation()
   const { previous, next } = service
+
   if ((previous === null || previous === undefined) && (next === null || next === undefined)) {
     return null
   }
+
   return (
     <>
       {previous === null || previous === undefined ? null : (
@@ -87,6 +89,7 @@ function MainFacts({ service, today }: DataTabProps): ReactElement {
     i18n.language,
     today,
   )
+
   return (
     <>
       <Fact label={t('payments.services.details.amount')}>
@@ -110,6 +113,7 @@ function MainFacts({ service, today }: DataTabProps): ReactElement {
 
 function OtherFacts({ service }: Pick<DataTabProps, 'service'>): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       <Fact label={t('payments.services.details.autoRenew')}>{yesNo(t, service.autoRenew)}</Fact>
@@ -132,6 +136,7 @@ function OtherFacts({ service }: Pick<DataTabProps, 'service'>): ReactElement {
 
 function ServiceBlock({ service, today }: DataTabProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <section className={styles.block}>
       <h3 className={styles.blockTitle}>{t('payments.services.details.service')}</h3>
@@ -147,9 +152,11 @@ function ServiceBlock({ service, today }: DataTabProps): ReactElement {
 /** The provider site as a link: only an http or https address is ever a link. */
 function ProviderLink({ url }: { readonly url: string }): ReactElement {
   const { t } = useTranslation()
+
   if (!isWebAddress(url)) {
     return <span>{url}</span>
   }
+
   return (
     <a className={styles.inlineLink} href={url} target="_blank" rel="noopener noreferrer">
       {t('payments.services.details.openSite')}
@@ -160,9 +167,11 @@ function ProviderLink({ url }: { readonly url: string }): ReactElement {
 function ProviderBlock({ service }: Pick<DataTabProps, 'service'>): ReactElement | null {
   const { t } = useTranslation()
   const { url, login, customerNumber, phone } = service.provider
+
   if (![url, login, customerNumber, phone].some(present)) {
     return null
   }
+
   return (
     <section className={styles.block}>
       <h3 className={styles.blockTitle}>{t('payments.services.details.provider')}</h3>
@@ -191,6 +200,7 @@ function CopyFact({ label, value }: CopyFactProps): ReactElement | null {
   if (!present(value)) {
     return null
   }
+
   return (
     <Fact label={label}>
       {value}
@@ -202,9 +212,11 @@ function CopyFact({ label, value }: CopyFactProps): ReactElement | null {
 function TransferBlock({ service }: Pick<DataTabProps, 'service'>): ReactElement | null {
   const { t } = useTranslation()
   const { recipient, accountNumber, transferTitle } = service.provider
+
   if (![recipient, accountNumber, transferTitle].some(present)) {
     return null
   }
+
   return (
     <section className={styles.block}>
       <h3 className={styles.blockTitle}>{t('payments.services.details.transfer')}</h3>

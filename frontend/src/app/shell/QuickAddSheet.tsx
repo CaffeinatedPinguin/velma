@@ -28,6 +28,7 @@ function QuickAddTitle({ onClose }: QuickAddTitleProps): ReactElement {
     },
     { axis: 'y', threshold: SHEET_DRAG_THRESHOLD_PX },
   )
+
   return (
     <div ref={ref} className={styles.quickAddTitle} data-testid="quick-add-handle">
       <span className={styles.grabHandle} aria-hidden />
@@ -70,6 +71,7 @@ function QuickAddRows(props: QuickAddRowsProps): ReactElement {
     action()
     props.onClose()
   }
+
   return (
     <>
       <QuickAddRow
@@ -117,6 +119,7 @@ interface QuickAddSheetBodyProps {
 
 function QuickAddSheetBody(props: QuickAddSheetBodyProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       <div
@@ -175,12 +178,14 @@ function QuickAddPanel({
 /** Remembers the opener and gives the focus back when the sheet dismisses. */
 function useQuickAddFocus(opened: boolean): () => void {
   const returnFocus = useRef<HTMLElement | null>(null)
+
   useEffect(() => {
     if (opened) {
       returnFocus.current =
         document.activeElement instanceof HTMLElement ? document.activeElement : null
     }
   }, [opened])
+
   return () => {
     returnFocus.current?.focus()
   }
@@ -206,5 +211,6 @@ export function AddSheet({ opened, onClose, ...actions }: AddSheetProps): ReactE
     // Mantine returns focus only when the focus trap is on, so the sheet does it itself.
     focusBack()
   }
+
   return <QuickAddPanel opened={opened} onClose={dismiss} {...actions} />
 }

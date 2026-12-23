@@ -32,6 +32,7 @@ const INBOX_VALUE = ''
 /** The API drops the kanban column when the list changes; the same list keeps the chosen column. */
 function applyListId(form: UseFormReturnType<TaskEditorValues>, value: string): void {
   const change = listChoice(form.values, value === INBOX_VALUE ? null : value)
+
   if (change !== null) {
     form.setValues(change)
   }
@@ -39,6 +40,7 @@ function applyListId(form: UseFormReturnType<TaskEditorValues>, value: string): 
 
 function applyPriority(form: UseFormReturnType<TaskEditorValues>, value: string): void {
   const priority = PRIORITY_OPTIONS.find((option) => option === value)
+
   if (priority !== undefined) {
     form.setFieldValue('priority', priority)
   }
@@ -78,6 +80,7 @@ function ListSheet({ form, onClose, isPhone }: FormSheetProps): ReactElement {
     applyListId(form, chosen)
     onClose()
   }
+
   if (isPhone) {
     return (
       <AppDialog title={t('tasks.editor.list')} onClose={onClose} compact>
@@ -86,6 +89,7 @@ function ListSheet({ form, onClose, isPhone }: FormSheetProps): ReactElement {
       </AppDialog>
     )
   }
+
   return (
     <AppDialog title={t('tasks.editor.list')} onClose={onClose} compact>
       <Select
@@ -113,6 +117,7 @@ function PrioritySelect({
 }): ReactElement {
   const { t } = useTranslation()
   const nameOf = (priority: TaskPriority): string => t(`tasks.priority.${priority.toLowerCase()}`)
+
   return (
     <Select
       label={t('tasks.editor.priority')}
@@ -144,6 +149,7 @@ function PrioritySheet({ form, onClose, isPhone }: FormSheetProps): ReactElement
     applyPriority(form, chosen)
     onClose()
   }
+
   if (isPhone) {
     return (
       <AppDialog title={t('tasks.editor.priority')} onClose={onClose} compact>
@@ -152,6 +158,7 @@ function PrioritySheet({ form, onClose, isPhone }: FormSheetProps): ReactElement
       </AppDialog>
     )
   }
+
   return (
     <AppDialog title={t('tasks.editor.priority')} onClose={onClose} compact>
       <PrioritySelect form={form} error={error} />
@@ -167,6 +174,7 @@ function TagsSheet({ form, onClose, isPhone }: FormSheetProps): ReactElement {
   const choose = (tagIds: string[]): void => {
     form.setFieldValue('tagIds', tagIds)
   }
+
   if (isPhone) {
     return (
       <AppDialog title={t('tasks.editor.tags')} onClose={onClose} compact>
@@ -181,6 +189,7 @@ function TagsSheet({ form, onClose, isPhone }: FormSheetProps): ReactElement {
       </AppDialog>
     )
   }
+
   return (
     <AppDialog title={t('tasks.editor.tags')} onClose={onClose} compact>
       <MultiSelect
@@ -241,6 +250,7 @@ export function TaskEditorSheets({
 }: TaskEditorSheetsProps): ReactElement {
   const { t } = useTranslation()
   const isPhone = useMediaQuery(MOBILE_QUERY, false, { getInitialValueInEffect: false })
+
   return (
     <>
       {open === TaskEditorProperty.DUE ? (

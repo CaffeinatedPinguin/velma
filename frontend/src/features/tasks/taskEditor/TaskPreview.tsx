@@ -38,9 +38,11 @@ function PreviewProperties({
     today,
     columnVisible: true,
   }).filter((descriptor) => descriptor.set && descriptor.value !== null)
+
   if (descriptors.length === 0) {
     return null
   }
+
   return (
     <dl className={styles.previewProperties}>
       {descriptors.map((descriptor) => (
@@ -66,6 +68,7 @@ type PreviewBodyProps = Pick<TaskPreviewProps, 'task' | 'today' | 'onClose' | 'o
 
 function PreviewBody({ task, today, onDelete, onClose, onEdit }: PreviewBodyProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <div className={styles.body}>
       <div className={styles.scroll}>
@@ -96,6 +99,7 @@ export function TaskPreview(props: TaskPreviewProps): ReactElement {
   const askDelete = (): void => {
     setDeleting(true)
   }
+
   return (
     <section ref={section} tabIndex={-1} className={styles.editor} aria-label={title}>
       <EditorHeader

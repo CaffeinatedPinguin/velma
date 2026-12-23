@@ -18,14 +18,17 @@ function isSourceFile(name: string): boolean {
 
 function collectSourceFiles(directory: string): string[] {
   const files: string[] = []
+
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const path = `${directory}/${entry.name}`
+
     if (entry.isDirectory()) {
       files.push(...collectSourceFiles(path))
     } else if (isSourceFile(entry.name)) {
       files.push(path)
     }
   }
+
   return files
 }
 
@@ -39,11 +42,13 @@ function codeIdentifiers(source: string): string[] {
 
 function fileNameOf(path: string): string {
   const fileName = path.slice(path.lastIndexOf('/') + 1)
+
   return fileName.slice(0, fileName.lastIndexOf('.'))
 }
 
 function mentionsForbiddenWord(path: string): boolean {
   const identifiers = codeIdentifiers(readFileSync(path, 'utf8'))
+
   return [fileNameOf(path), ...identifiers].some((identifier) => FORBIDDEN_WORD.test(identifier))
 }
 

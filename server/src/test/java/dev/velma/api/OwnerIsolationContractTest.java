@@ -200,6 +200,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
             if (handler != null && handler.hasMethodAnnotation(PublicEndpoint.class)) {
                 continue;
             }
+
             MvcResult result = perform(requestFor(operation));
             int status = statusOf(result);
             assertThat(status).as(operation.operationId()).isEqualTo(401);
@@ -220,6 +221,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
             if (handler == null || !handler.hasMethodAnnotation(PublicEndpoint.class)) {
                 continue;
             }
+
             MvcResult result = perform(ContractRequests.anonymous(operation));
             assertThat(isUnauthenticatedRejection(result))
                     .as("%s is @PublicEndpoint but the chain rejects an anonymous call", operation.operationId())
@@ -240,6 +242,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
                     .as("operation %s needs an isolation fixture", operation.operationId())
                     .containsKey(operation.operationId());
         }
+
         for (ContractOperation operation : pathOperations) {
             String operationId = operation.operationId();
             IsolationFixture fixture = Objects.requireNonNull(fixtures.get(operationId));
@@ -317,6 +320,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
                 .param(tokenId)
                 .query(Long.class)
                 .single();
+
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(active).isEqualTo(1L);
     }
@@ -417,6 +421,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         // then
         boolean stillThere =
                 paymentMethodService().find(owner.id(), method.id()).isPresent();
+
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(stillThere).isTrue();
     }
@@ -441,6 +446,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         // then
         PaymentMethod unchanged =
                 paymentMethodService().find(owner.id(), method.id()).orElseThrow();
+
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(unchanged.name()).isEqualTo(method.name());
     }
@@ -551,6 +557,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         String path = servicePath(operation, service);
         String body = "{\"type\":\"BILL\",\"title\":\"renewal\",\"schedule\":{\"anchor\":\"2999-01-01\","
                 + "\"unit\":\"MONTHS\",\"interval\":1,\"variant\":\"FIXED_DAY\"}}";
+
         MockHttpServletRequestBuilder renewal = request(HttpMethod.POST, path)
                 .with(login(other))
                 .with(csrf())
@@ -583,6 +590,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
                 .param(serviceIdOf(service))
                 .query(Long.class)
                 .single();
+
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(generated).as("another person's read generates nothing").isZero();
     }
@@ -607,6 +615,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
                 .param(serviceIdOf(service))
                 .query(Long.class)
                 .single();
+
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(created).as("another person's write adds nothing").isZero();
     }
@@ -698,6 +707,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
                         occurrence.id(),
                         new SettleCommand(
                                 dev.velma.payments.domain.PaymentStatus.SKIPPED, null, null, null, null, null));
+
         String path = occurrencePath(operation, occurrence);
 
         // when
@@ -808,6 +818,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         UUID occurrenceId = oneOffPaymentOf(owner).id();
         PaymentAttachment attachment =
                 paymentAttachmentService().uploadToOccurrence(owner.id(), occurrenceId, pngUpload());
+
         String fileId = attachment.fileId().toString();
         String base = operation.path().replace("{id}", occurrenceId.toString());
         String path = base.replace("{fileId}", fileId);
@@ -894,12 +905,14 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
     private static String servicePath(ContractOperation operation, PaymentServiceView service) {
         UUID id = serviceIdOf(service);
         String template = operation.path();
+
         return template.replace("{id}", id.toString());
     }
 
     private static String occurrencePath(ContractOperation operation, PaymentOccurrence occurrence) {
         UUID id = occurrence.id();
         String template = operation.path();
+
         return template.replace("{id}", id.toString());
     }
 
@@ -1147,6 +1160,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
     private static String occurrencePath(ContractOperation operation, Task task) {
         String taskId = task.id().toString();
         String path = operation.path().replace("{id}", taskId);
+
         return path.replace("{date}", ANCHOR.toString());
     }
 
@@ -1171,6 +1185,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
                 null,
                 Recurrence.DAILY,
                 null);
+
         return taskService().create(owner.id(), draft);
     }
 
@@ -1271,6 +1286,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
                 .param(task.id())
                 .query(Long.class)
                 .single();
+
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(links).isZero();
     }
@@ -1293,6 +1309,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
                 .filter(item -> item.fileId().equals(attachment.fileId()))
                 .findFirst()
                 .orElseThrow();
+
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(unchanged.fileId()).isEqualTo(attachment.fileId());
     }
@@ -1315,6 +1332,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         // then
         boolean stored =
                 bean(FileService.class).find(owner.id(), attachment.fileId()).isPresent();
+
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(stored).isTrue();
         List<TaskAttachment> remaining = taskAttachmentService().list(owner.id(), task.id());
@@ -1415,6 +1433,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
                 .param(note.id())
                 .query(Long.class)
                 .single();
+
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(unchanged.content()).isEqualTo(note.content());
         assertThat(appendRows).isZero();
@@ -1482,6 +1501,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
                 .param(note.id())
                 .query(Long.class)
                 .single();
+
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(links).isZero();
     }
@@ -1504,6 +1524,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
                 .filter(item -> item.fileId().equals(attachment.fileId()))
                 .findFirst()
                 .orElseThrow();
+
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(unchanged.fileId()).isEqualTo(attachment.fileId());
     }
@@ -1526,6 +1547,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         // then
         boolean stored =
                 bean(FileService.class).find(owner.id(), attachment.fileId()).isPresent();
+
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(stored).isTrue();
         List<NoteAttachment> remaining = noteAttachmentService().list(owner.id(), note.id());
@@ -1648,6 +1670,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
     private Task taskOf(Person owner) {
         TaskDraft draft = new TaskDraft(
                 "Zadanie", null, TaskPriority.NONE, null, List.of(), null, null, null, null, null, null, null);
+
         return taskService().create(owner.id(), draft);
     }
 
@@ -1679,6 +1702,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
     private PaymentMethod paymentMethodOf(Person owner) {
         String name = "method-" + UUID.randomUUID();
         var draft = new PaymentMethodDraft(PaymentMethodType.CASH, name, false, null, null, null, null, null);
+
         return paymentMethodService().create(owner.id(), draft);
     }
 
@@ -1696,6 +1720,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
                 null,
                 ProviderDetails.EMPTY,
                 ServiceReminders.INHERIT);
+
         var rule = ScheduleRule.fromAnchor(ANCHOR, ScheduleUnit.MONTHS, 1, ScheduleVariant.FIXED_DAY);
         return paymentServiceCatalog().create(owner.id(), draft, rule);
     }
@@ -1716,6 +1741,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         if (WRITE_METHODS.contains(operation.method())) {
             builder = builder.contentType(MediaType.APPLICATION_JSON).content("{}");
         }
+
         return builder.with(csrf());
     }
 
@@ -1723,8 +1749,10 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         if (statusOf(result) != 401) {
             return false;
         }
+
         JsonNode body = MAPPER.readTree(bodyOf(result));
         String code = body.path("code").asString();
+
         return CommonError.UNAUTHENTICATED.getCode().equals(code);
     }
 
@@ -1740,6 +1768,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
     private static List<ContractOperation> operations() throws Exception {
         String contract = Files.readString(ContractFile.path());
         JsonNode paths = MAPPER.readTree(contract).path("paths");
+
         return ContractOperations.read(paths);
     }
 
@@ -1902,6 +1931,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
                 .param(second.id())
                 .query(Integer.class)
                 .single();
+
         Task unchanged = taskService().get(owner.id(), first.id());
         assertThat(statusOf(result)).isEqualTo(404);
         assertThat(position).isEqualTo(2);
@@ -1911,6 +1941,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
     private Task cardTaskOf(Person owner, UUID listId, UUID columnId) {
         TaskDraft draft = new TaskDraft(
                 "Karta", null, TaskPriority.NONE, listId, List.of(), null, null, null, null, null, null, null);
+
         return taskService().create(owner.id(), draft, columnId);
     }
 

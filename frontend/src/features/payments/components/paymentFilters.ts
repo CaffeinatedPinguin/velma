@@ -26,6 +26,7 @@ export function filterQuery(filters: PaymentFilterValue): {
 } {
   const method = filters.methodIds[0]
   const mode = filters.settleModes[0]
+
   return {
     ...(filters.tagIds.length === 0 ? {} : { tagId: [...filters.tagIds] }),
     ...(method === undefined ? {} : { methodId: method }),

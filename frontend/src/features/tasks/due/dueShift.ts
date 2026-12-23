@@ -31,11 +31,13 @@ function daysBetween(from: string, to: string): number {
 
 function datePart(value: string): string {
   const [date = ''] = value.split(DATE_TIME_SEPARATOR)
+
   return date
 }
 
 function timePart(value: string): string {
   const [, time = ''] = value.split(DATE_TIME_SEPARATOR)
+
   return time
 }
 
@@ -51,6 +53,7 @@ function shiftedAllDay(
   if (endDateExclusive === null) {
     return { ...NO_DUE, startDate: targetDate }
   }
+
   return {
     ...NO_DUE,
     startDate: targetDate,
@@ -64,6 +67,7 @@ function shiftedPoint(startAt: string, targetDate: string): ShiftedDue {
 
 function shiftedTimedRange(startAt: string, endAt: string, targetDate: string): ShiftedDue {
   const span = daysBetween(datePart(startAt), datePart(endAt))
+
   return {
     ...NO_DUE,
     startAt: at(targetDate, timePart(startAt)),
@@ -79,16 +83,21 @@ function shiftedTimedRange(startAt: string, endAt: string, targetDate: string): 
  */
 export function shiftDueToDate(task: TaskScheduleFields, targetDate: string): ShiftedDue {
   const startAt = task.startAt
+
   if (startAt !== undefined && startAt !== null) {
     const endAt = task.endAt
+
     return endAt === undefined || endAt === null
       ? shiftedPoint(startAt, targetDate)
       : shiftedTimedRange(startAt, endAt, targetDate)
   }
+
   const startDate = task.startDate
+
   if (startDate !== undefined && startDate !== null) {
     return shiftedAllDay(startDate, task.endDateExclusive ?? null, targetDate)
   }
+
   return NO_DUE
 }
 
@@ -99,6 +108,7 @@ export function shiftDueToDate(task: TaskScheduleFields, targetDate: string): Sh
  */
 export function dueDateWillChange(task: TaskResponse, targetDate: string): boolean {
   const shifted = shiftDueToDate(task, targetDate)
+
   return (
     (task.startDate ?? null) !== shifted.startDate ||
     (task.endDateExclusive ?? null) !== shifted.endDateExclusive ||

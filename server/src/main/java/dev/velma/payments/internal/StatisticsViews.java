@@ -54,22 +54,27 @@ public class StatisticsViews {
         YearMonth last = first.plusMonths(WINDOW_MONTHS - 1L);
         List<OccurrenceFacts> facts = occurrences.factsInMonths(
                 OccurrenceFilter.of(owner, filter), COUNTED, first.atDay(1), last.atEndOfMonth());
+
         List<PaymentStatistics.Table> tables = PaymentStatisticsCalculator.settledPerMonth(window, facts).stream()
                 .map(table -> table(table, context, today))
                 .toList();
+
         List<YearMonth> months = new ArrayList<>();
         for (int index = 0; index < WINDOW_MONTHS; index++) {
             months.add(first.plusMonths(index));
         }
+
         return new PaymentStatistics(first, months, tables, skipped(facts, first));
     }
 
     private static PaymentStatistics.Table table(StatisticsTable table, ReadContext context, LocalDate today) {
         List<PaymentStatistics.Line> rows =
                 table.rows().stream().map(row -> line(row, context, today)).toList();
+
         BigDecimal known = table.grandTotal().known();
         BigDecimal exact = known.divide(BigDecimal.valueOf(WINDOW_MONTHS), MathContext.DECIMAL128);
         BigDecimal average = PaymentAmounts.round(exact);
+
         return new PaymentStatistics.Table(table.currency(), rows, table.monthTotals(), table.grandTotal(), average);
     }
 
@@ -77,6 +82,7 @@ public class StatisticsViews {
         PaymentServiceEntity service = context.service(row.serviceId());
         ServiceLink link = service == null ? null : context.linkOf(service);
         boolean ended = service != null && ServiceStatePolicy.state(service.getEndDate(), today) == ServiceState.ENDED;
+
         return new PaymentStatistics.Line(link, ended, row.months(), row.total());
     }
 
@@ -88,10 +94,12 @@ public class StatisticsViews {
             if (fact.status() != PaymentStatus.SKIPPED || month == null) {
                 continue;
             }
+
             int index = (int) java.time.temporal.ChronoUnit.MONTHS.between(first, month);
             if (index < 0 || index >= WINDOW_MONTHS) {
                 continue;
             }
+
             if (fact.serviceId() == null) {
                 oneOff = oneOff == null ? new int[WINDOW_MONTHS] : oneOff;
                 oneOff[index]++;
@@ -99,11 +107,13 @@ public class StatisticsViews {
                 counts.computeIfAbsent(fact.serviceId(), id -> new int[WINDOW_MONTHS])[index]++;
             }
         }
+
         List<PaymentStatistics.SkippedMonths> result = new ArrayList<>();
         counts.forEach((id, cells) -> result.add(new PaymentStatistics.SkippedMonths(id, boxed(cells))));
         if (oneOff != null) {
             result.add(new PaymentStatistics.SkippedMonths(null, boxed(oneOff)));
         }
+
         return result;
     }
 

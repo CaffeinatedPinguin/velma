@@ -30,6 +30,7 @@ export interface StatisticsSearch {
 
 function Failure({ onRetry }: { readonly onRetry: () => void }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Alert color="red" role="alert" title={t('payments.statistics.loadError')}>
       <Button variant="default" onClick={onRetry}>
@@ -49,6 +50,7 @@ function Result({ query, filters, onClear }: ResultProps): ReactElement {
   if (query.data !== undefined) {
     return <StatisticsBody data={query.data} filters={filters} onClear={onClear} />
   }
+
   if (query.isError) {
     return (
       <Failure
@@ -58,12 +60,14 @@ function Result({ query, filters, onClear }: ResultProps): ReactElement {
       />
     )
   }
+
   return <StatisticsLoading />
 }
 
 function useFilterOptions(): { tags: ChoiceOption[]; methods: ChoiceOption[] } {
   const tags = useTags().data ?? []
   const methods = usePaymentMethods(false).data ?? []
+
   return {
     tags: tags.map((tag) => ({ value: tag.id, label: tag.name })),
     methods: methods.map((method) => ({ value: method.id, label: method.name })),
@@ -79,6 +83,7 @@ interface StatisticsScreenProps {
 /** Moves the window and the filters in the address; the default window leaves no trace. */
 function useGo(defaultFirst: string): (from: string, filters: PaymentFilterValue) => void {
   const navigate = useNavigate()
+
   return (from, filters) => {
     void navigate({
       to: PaymentsRoutePath.STATISTICS,
@@ -98,6 +103,7 @@ export function StatisticsScreen({ timeZone, search }: StatisticsScreenProps): R
   const options = useFilterOptions()
   const query = usePaymentStatistics({ from: search.from, filters }, today)
   const go = useGo(defaultFirst)
+
   return (
     <Stack gap="md">
       <PageHeader title={t('payments.statistics.title')} meta={t('payments.statistics.meta')} />

@@ -36,12 +36,15 @@ export function validateNoteListName(name: string): string | null {
   const normalized = normalizeNoteListName(name)
   // The server counts code points, not UTF-16 units.
   const length = Array.from(normalized).length
+
   if (length === 0) {
     return 'name_required'
   }
+
   if (length > NOTE_LIST_REQUEST_NAME_MAX_LENGTH) {
     return 'name_too_long'
   }
+
   return null
 }
 
@@ -61,10 +64,13 @@ export function moveTargetPosition(
 ): number | null {
   const sorted = sortedByPosition(lists)
   const index = sorted.findIndex((list) => list.id === listId)
+
   if (index < 0) {
     return null
   }
+
   const step = direction === MoveDirection.UP ? -1 : 1
+
   return targetPositionAt(sorted, index + step)
 }
 
@@ -84,7 +90,9 @@ export function resolveNoteListMoveIntent(
   if (intent.kind === 'direction') {
     return moveTargetPosition(lists, intent.id, intent.direction)
   }
+
   const over = sortedByPosition(lists).find((list) => list.id === intent.overId)
+
   return over?.position ?? null
 }
 
@@ -97,14 +105,18 @@ export function reorderNoteListsToPosition(
   const sorted = sortedByPosition(lists)
   const from = sorted.findIndex((list) => list.id === listId)
   const to = sorted.findIndex((list) => list.position === targetPosition)
+
   if (from < 0 || to < 0 || from === to) {
     return [...sorted]
   }
+
   const next = [...sorted]
   const [moved] = next.splice(from, 1)
+
   if (moved !== undefined) {
     next.splice(to, 0, moved)
   }
+
   return next.map((list, index) => ({ ...list, position: index + 1 }))
 }
 

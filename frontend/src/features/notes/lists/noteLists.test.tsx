@@ -41,6 +41,7 @@ function rowNames(): string[] {
 function listRequests(requests: readonly ApiRequest[], listId: string): ApiRequest[] {
   return requests.filter((request) => {
     const params = (request.params ?? {}) as Record<string, unknown>
+
     return request.method === 'GET' && request.url === NOTES_PATH && params.listId === listId
   })
 }
@@ -53,9 +54,11 @@ interface ManagerHandle {
 async function renderManager(): Promise<ManagerHandle> {
   const api = createNotesApi()
   const requests = mockApi(api.respond)
+
   renderApp('/notes/lists')
   await screen.findByRole('heading', { level: 1, name: 'Moje listy' })
   await within(card()).findByText('Praca')
+
   return { requests, api }
 }
 
@@ -68,6 +71,7 @@ describe('the note list manager', () => {
     await renderManager()
     expect(rowNames()).toEqual(['Skrzynka', 'Praca', 'Dom'])
     const inbox = within(card()).getByText('Skrzynka').closest('li')
+
     expect(inbox?.querySelector('button')).toBeNull()
     expect(screen.getByRole('button', { name: 'Akcje listy „Dom”' })).toBeTruthy()
   })
@@ -77,6 +81,7 @@ describe('the note list manager', () => {
     openListMenu('Praca')
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Usuń listę' }))
     const dialog = await screen.findByRole('dialog', { name: 'Usunąć listę „Praca”?' })
+
     fireEvent.click(within(dialog).getByRole('button', { name: 'Usuń listę' }))
     expect(
       await within(dialog).findByText('Nie można usunąć listy, która ma notatki.'),
@@ -88,6 +93,7 @@ describe('the note list manager', () => {
 describe('reordering a note list', () => {
   it('reorders a list with the menu and sends the neighbour position', async () => {
     const { requests } = await renderManager()
+
     openListMenu('Dom')
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Przenieś wyżej' }))
     await waitFor(() => {
@@ -100,6 +106,7 @@ describe('reordering a note list', () => {
       ).toBe(true)
     })
     const put = requests.find((request) => request.method === 'PUT')
+
     expect(jsonBody(put)).toEqual({ targetPosition: 1 })
     await waitFor(() => {
       expect(rowNames()).toEqual(['Skrzynka', 'Dom', 'Praca'])
@@ -110,8 +117,10 @@ describe('reordering a note list', () => {
 describe('editing note lists', () => {
   it('creates and renames a list from the dialogs', async () => {
     const { requests } = await renderManager()
+
     fireEvent.click(screen.getByRole('button', { name: 'Nowa lista' }))
     const createDialog = await screen.findByRole('dialog', { name: 'Nowa lista' })
+
     fireEvent.change(within(createDialog).getByRole('textbox'), {
       target: { value: '  Podróże  ' },
     })
@@ -122,6 +131,7 @@ describe('editing note lists', () => {
     openListMenu('Dom')
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Zmień nazwę' }))
     const renameDialog = await screen.findByRole('dialog', { name: 'Zmień nazwę listy' })
+
     fireEvent.change(within(renameDialog).getByRole('textbox'), { target: { value: 'Mieszkanie' } })
     fireEvent.click(within(renameDialog).getByRole('button', { name: 'Zapisz' }))
     await waitFor(() => {
@@ -142,6 +152,7 @@ describe('the phone note list menu', () => {
     openListMenu('Praca')
     const sheet = await screen.findByRole('dialog', { name: 'Praca' })
     const moveUp = within(sheet).getByRole<HTMLButtonElement>('button', { name: 'Przenieś wyżej' })
+
     expect(moveUp.disabled).toBe(true)
     expect(within(sheet).getByRole('button', { name: 'Przenieś niżej' })).toBeTruthy()
     expect(within(sheet).getByRole('button', { name: 'Zmień nazwę' })).toBeTruthy()
@@ -150,9 +161,11 @@ describe('the phone note list menu', () => {
 
 function sentBody(requests: readonly ApiRequest[], method: string): unknown {
   const request = requests.find((candidate) => candidate.method === method)
+
   if (request === undefined) {
     throw new Error(`Missing ${method} request`)
   }
+
   return jsonBody(request)
 }
 
@@ -161,10 +174,13 @@ async function openMoveDialog(title: string): Promise<HTMLElement> {
   await findNoteEditor(title)
   const menus = screen.getAllByRole('button', { name: `Akcje notatki „${title}”` })
   const menu = menus[menus.length - 1]
+
   if (menu !== undefined) {
     fireEvent.click(menu)
   }
+
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Przenieś do…' }))
+
   return screen.findByRole('dialog', { name: 'Przenieś notatkę' })
 }
 
@@ -177,6 +193,7 @@ function detailRequests(requests: readonly ApiRequest[]): ApiRequest[] {
 describe('moving a note', () => {
   it('moves a note to the Inbox and refreshes source, target, details and counts', async () => {
     const requests = mockApi(createNotesApi().respond)
+
     renderApp(`/notes/${NOTE_LIST_WORK_ID}`)
     await screen.findByRole('heading', { level: 1, name: 'Praca' })
     fireEvent.click(screen.getByRole('link', { name: 'Dom' }))
@@ -184,14 +201,17 @@ describe('moving a note', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Praca' }))
     await screen.findByRole('heading', { level: 1, name: 'Praca' })
     const dialog = await openMoveDialog('Plan na kwartał')
+
     fireEvent.click(within(dialog).getByRole('button', { name: 'Skrzynka' }))
     const moveUrl = `${NOTES_PATH}/${NOTE_1_ID}/list`
+
     await waitFor(() => {
       expect(requests.some((request) => request.method === 'PUT' && request.url === moveUrl)).toBe(
         true,
       )
     })
     const put = requests.find((request) => request.method === 'PUT' && request.url === moveUrl)
+
     expect(jsonBody(put)).toEqual({ listId: null })
     await waitFor(() => {
       expect(listRequests(requests, NOTE_LIST_WORK_ID).length).toBeGreaterThanOrEqual(2)
@@ -204,9 +224,11 @@ describe('moving a note', () => {
 describe('choosing a list for a new note', () => {
   it('selects another list in the create editor', async () => {
     const requests = mockApi(createNotesApi().respond)
+
     renderApp('/notes')
     await screen.findByRole('heading', { level: 1, name: 'Wszystkie notatki' })
     const header = await screen.findByRole('banner')
+
     fireEvent.click(within(header).getByRole('button', { name: 'Dodaj' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: /Nowa notatka/ }))
     fireEvent.change(await screen.findByRole('textbox', { name: 'Treść' }), {
@@ -221,6 +243,7 @@ describe('choosing a list for a new note', () => {
       ).toBe(true)
     })
     const post = requests.find((request) => request.method === 'POST' && request.url === NOTES_PATH)
+
     expect(jsonBody(post)).toEqual({
       title: null,
       content: 'Notatka z wyborem listy',

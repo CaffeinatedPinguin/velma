@@ -5,6 +5,7 @@ export async function listMySessions(): Promise<ListMySessionsResponse> {
   const response = await serverClient.get<ListMySessionsResponse>(
     operationPath('listMySessions', {}),
   )
+
   return response.data
 }
 

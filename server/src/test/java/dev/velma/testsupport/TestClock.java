@@ -46,12 +46,14 @@ public final class TestClock extends Clock {
         if (fixed != null) {
             return fixed;
         }
+
         return last.updateAndGet(TestClock::next);
     }
 
     private static Instant next(Instant previous) {
         Instant candidate = Instant.now().plusMillis(STEP_MILLIS);
         Instant stepped = previous.plusMillis(STEP_MILLIS);
+
         return candidate.isAfter(stepped) ? candidate : stepped;
     }
 }

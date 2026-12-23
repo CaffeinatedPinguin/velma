@@ -120,6 +120,7 @@ class PaymentAttachmentIntegrationTest extends SecurityIntegrationTest {
                 assertThat(code(rejected)).isEqualTo("file_type_not_allowed");
             }
         }
+
         assertThat(storedFiles(owner)).isZero();
     }
 
@@ -251,6 +252,7 @@ class PaymentAttachmentIntegrationTest extends SecurityIntegrationTest {
                 .createOneOff(owner.id(), draft, List.of())
                 .occurrence()
                 .id();
+
         StorageProbe storage = bean(StorageProbe.class);
         storage.reset();
         upload(OCCURRENCES + id, owner, "paragon.png", PNG);
@@ -267,6 +269,7 @@ class PaymentAttachmentIntegrationTest extends SecurityIntegrationTest {
     private UUID serviceOf(Person owner) {
         var draft = PaymentFixtures.draft(
                 "Internet " + UUID.randomUUID(), ServiceReminders.INHERIT, null, SettleMode.MANUAL);
+
         return PaymentFixtures.create(
                 bean(PaymentServiceCatalog.class),
                 owner,
@@ -283,6 +286,7 @@ class PaymentAttachmentIntegrationTest extends SecurityIntegrationTest {
         var file = new MockMultipartFile("file", name, MediaType.APPLICATION_OCTET_STREAM_VALUE, content);
         var request =
                 multipart(base + "/attachments").file(file).with(login(owner)).with(csrf());
+
         return mockMvc().perform(request).andReturn();
     }
 
@@ -295,6 +299,7 @@ class PaymentAttachmentIntegrationTest extends SecurityIntegrationTest {
         String path = base + "/attachments/" + fileId;
         var request = delete(path).with(login(owner)).with(csrf());
         MvcResult result = perform(request);
+
         return statusOf(result);
     }
 
@@ -311,6 +316,7 @@ class PaymentAttachmentIntegrationTest extends SecurityIntegrationTest {
     private UUID fileId(MvcResult result) throws Exception {
         JsonNode body = json(result);
         String id = body.path("fileId").asString();
+
         return UUID.fromString(id);
     }
 
@@ -321,6 +327,7 @@ class PaymentAttachmentIntegrationTest extends SecurityIntegrationTest {
     private Path contentPathOf(StorageProbe storage) {
         UUID key = storage.storedKeys().getLast();
         Path root = bean(FileProperties.class).root();
+
         return root.resolve(key.toString());
     }
 

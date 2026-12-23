@@ -62,6 +62,7 @@ class ErrorCodeWireFormatTest {
                 addConstants(codes, javaClass);
             }
         }
+
         return codes;
     }
 

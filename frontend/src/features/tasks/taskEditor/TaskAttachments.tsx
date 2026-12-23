@@ -17,6 +17,7 @@ function isArchived(task: TaskResponse): boolean {
 export function TaskAttachments({ task, readOnly }: TaskAttachmentsProps): ReactElement {
   const { t } = useTranslation()
   const operations = useTaskAttachmentOperations(task.id)
+
   return (
     <div className={inspectorStyles.attachments}>
       <Attachments

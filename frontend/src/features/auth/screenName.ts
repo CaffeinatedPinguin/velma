@@ -16,11 +16,14 @@ const SCREEN_KEYS: Readonly<Record<string, string>> = {
 export function screenNameKey(target: string): string | null {
   const [path = '', search = ''] = target.split('?')
   const known = SCREEN_KEYS[path]
+
   if (known !== undefined) {
     return known
   }
+
   if (!path.startsWith(`${RoutePath.LISTS}/`)) {
     return null
   }
+
   return search.includes('view=kanban') ? 'auth.screens.kanban' : 'auth.screens.list'
 }

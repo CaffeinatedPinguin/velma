@@ -34,6 +34,7 @@ public class TaskOrderService {
                     id,
                     person.value(),
                     targetPosition);
+
             throw ApiException.atField(TaskError.TASK_POSITION_INVALID, POSITION_POINTER);
         }
 
@@ -51,12 +52,14 @@ public class TaskOrderService {
             log.info("Rejected a day order of person {}: a task does not exist.", person.value());
             throw TaskError.TASK_NOT_FOUND.exception();
         }
+
         log.info("Ordered {} tasks of a day view of person {}.", ids.size(), person.value());
     }
 
     private static List<TaskPosition> moved(List<TaskPosition> ordered, UUID id, PersonId person) {
         int position =
                 CatalogPositions.indexOf(ordered, entry -> entry.id().equals(id)) + CatalogPositions.FIRST_POSITION;
+
         log.info("Moved task {} to position {} of person {}.", id, position, person.value());
         return ordered;
     }

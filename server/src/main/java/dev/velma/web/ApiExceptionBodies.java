@@ -32,6 +32,7 @@ final class ApiExceptionBodies {
         body.setDetail(error.getDetail());
         body.setProperty("code", error.getCode());
         body.setProperty("errors", entries(errors));
+
         return body;
     }
 
@@ -44,6 +45,7 @@ final class ApiExceptionBodies {
             entry.put("params", error.params());
             entries.add(entry);
         }
+
         return entries;
     }
 }

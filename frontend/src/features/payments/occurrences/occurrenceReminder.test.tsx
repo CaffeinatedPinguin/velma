@@ -26,9 +26,11 @@ async function openMenu(): Promise<void> {
 describe('the reminder of a payment', () => {
   it('is set from the menu and shown in the details', async () => {
     const { requests } = openOccurrence({ occurrence: occurrence() })
+
     await openMenu()
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Przypomnij później' }))
     const dialog = await screen.findByRole('dialog')
+
     fireEvent.change(within(dialog).getByLabelText('Data przypomnienia'), {
       target: { value: '2026-12-30' },
     })
@@ -42,6 +44,7 @@ describe('the reminder of a payment', () => {
     const { requests } = openOccurrence({
       occurrence: occurrence({ reminderDate: '2026-12-30' }),
     })
+
     await openMenu()
     expect(await screen.findByRole('menuitem', { name: 'Zmień przypomnienie' })).toBeTruthy()
     fireEvent.click(screen.getByRole('menuitem', { name: 'Anuluj przypomnienie' }))

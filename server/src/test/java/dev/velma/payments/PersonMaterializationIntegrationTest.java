@@ -67,12 +67,14 @@ class PersonMaterializationIntegrationTest extends SecurityIntegrationTest {
                 title,
                 "schedule",
                 Map.of("anchor", anchor, "unit", "MONTHS", "interval", 1, "variant", "FIXED_DAY"));
+
         String json = MAPPER.writeValueAsString(body);
         var request = post("/api/v1/payments/services")
                 .with(login(owner))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json);
+
         MvcResult result = perform(request);
         assertThat(statusOf(result)).as(bodyOf(result)).isEqualTo(201);
     }

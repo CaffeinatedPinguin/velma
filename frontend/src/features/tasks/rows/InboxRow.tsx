@@ -9,6 +9,7 @@ interface InboxRowProps {
 // The Inbox is virtual: no menu, no handle, always the first row (spec 3).
 export function InboxRow({ isPhone }: InboxRowProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <li className={styles.row} data-phone={isPhone || undefined} data-fixed>
       <span className={styles.name}>{t('tasks.inbox')}</span>

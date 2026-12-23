@@ -41,6 +41,7 @@ function NotesDialogs({ model, onDeleted }: NotesDialogsProps): ReactElement {
   const note = model.overlays.appendingNote
   const moving = model.overlays.movingNote
   const deleting = model.overlays.deletingNote
+
   return (
     <>
       {note === null ? null : (
@@ -76,6 +77,7 @@ function NotesDialogs({ model, onDeleted }: NotesDialogsProps): ReactElement {
 function NotesQuickAdd({ listId }: { readonly listId: string | null }): ReactElement {
   const { t } = useTranslation()
   const add = useQuickAddNote(listId)
+
   return (
     <QuickAddForm
       add={add}
@@ -98,6 +100,7 @@ function NotesMain({ model, scope, actions }: NotesMainProps): ReactElement {
   const { t } = useTranslation()
   const phone = useMediaQuery(MOBILE_QUERY, false, { getInitialValueInEffect: false })
   const listId = scope.kind === NoteScopeKind.LIST ? scope.listId : null
+
   return (
     <Stack gap="md" className={styles.page}>
       <NotesHeader
@@ -128,11 +131,13 @@ function NotesMain({ model, scope, actions }: NotesMainProps): ReactElement {
 export function NotesScreen({ scope, initialNoteId }: NotesScreenProps): ReactElement {
   const model = useNotesScreenModel(scope, initialNoteId ?? null)
   const activeListId = scope.kind === NoteScopeKind.LIST ? scope.listId : null
+
   useEffect(() => {
     rememberActiveNoteList(activeListId)
   }, [activeListId])
   const actions = useNotesScreenActions(model)
   const openId = model.editor.openId
+
   return (
     <div className={inspectorStyles.layout} data-editor-open={openId === null ? undefined : true}>
       <div className={inspectorStyles.content}>

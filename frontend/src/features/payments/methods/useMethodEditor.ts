@@ -65,23 +65,29 @@ interface EditorOptions {
 
 function serverErrorsOf(error: unknown): ServerFieldErrors {
   const result: ServerFieldErrors = {}
+
   for (const [pointer, code] of Object.entries(apiFieldErrors(error))) {
     const field = FIELD_OF_POINTER[pointer]
+
     if (field !== undefined) {
       result[field] = code
     }
   }
+
   return result
 }
 
 function failureOf(error: unknown): SaveFailure {
   const exception = toApiException(error)
+
   if (exception.code === ErrorCode.PAYMENT_METHOD_IN_USE) {
     return SaveFailure.IN_USE
   }
+
   if (exception.code === ErrorCode.PAYMENT_METHOD_NOT_FOUND) {
     return SaveFailure.MISSING
   }
+
   return SaveFailure.FAILED
 }
 
@@ -109,6 +115,7 @@ function useSaveState(): SaveState {
   const [failure, setFailure] = useState<SaveFailure>(SaveFailure.NONE)
   const [serverErrors, setServerErrors] = useState<ServerFieldErrors>({})
   const [locked, setLocked] = useState(false)
+
   return {
     failure,
     serverErrors,
@@ -119,6 +126,7 @@ function useSaveState(): SaveState {
     },
     fail: (error, onLocked) => {
       const next = failureOf(error)
+
       setFailure(next)
       setServerErrors(serverErrorsOf(error))
       if (next === SaveFailure.IN_USE) {
@@ -131,6 +139,7 @@ function useSaveState(): SaveState {
 
 function withOwnDays(next: MethodDraft, patch: Partial<MethodDraft>): MethodDraft {
   const needsDays = patch.reminderMode === ReminderMode.CUSTOM && next.reminderDays.trim() === ''
+
   return needsDays ? { ...next, reminderDays: DEFAULT_CUSTOM_REMINDER_DAYS } : next
 }
 
@@ -146,6 +155,7 @@ interface SaveCall {
 function useSaveCall(method: PaymentMethodResponse | null): SaveCall {
   const create = useCreatePaymentMethod()
   const update = useUpdatePaymentMethod()
+
   return {
     pending: create.isPending || update.isPending,
     run: (request, options) => {
@@ -169,6 +179,7 @@ export function useMethodEditor({ method, onSaved }: EditorOptions): MethodEdito
   const state = useSaveState()
   const save = useSaveCall(method)
   const errors = validateMethodDraft(draft)
+
   return {
     draft,
     errors,
@@ -187,8 +198,10 @@ export function useMethodEditor({ method, onSaved }: EditorOptions): MethodEdito
     submit: () => {
       if (!isMethodDraftValid(errors)) {
         fields.showAll()
+
         return
       }
+
       state.clear()
       save.run(toMethodRequest(draft), {
         onSuccess: onSaved,

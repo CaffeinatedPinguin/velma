@@ -23,6 +23,7 @@ public final class CatalogPositions {
         if (targetPosition <= FIRST_POSITION) {
             return 0;
         }
+
         return Math.min(targetPosition - FIRST_POSITION, catalogSize);
     }
 
@@ -33,6 +34,7 @@ public final class CatalogPositions {
                 return index;
             }
         }
+
         return -1;
     }
 

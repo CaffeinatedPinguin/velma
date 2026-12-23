@@ -30,6 +30,7 @@ function useEndSave({ service, kind, onClose }: Omit<EndDateDialogProps, 'today'
   const { t } = useTranslation()
   const update = useUpdatePaymentService()
   const [error, setError] = useState<string | null>(null)
+
   return {
     pending: update.isPending,
     error,
@@ -39,12 +40,15 @@ function useEndSave({ service, kind, onClose }: Omit<EndDateDialogProps, 'today'
     save: (date) => {
       if (!isSupportedDate(date)) {
         setError(t('payments.services.validation.endDateRequired'))
+
         return
       }
+
       const draft = { ...draftFromService(service), endDate: date }
       const request = toReplaceRequest(
         kind === EndDialogKind.CANCEL_RENEWAL ? { ...draft, autoRenew: false } : draft,
       )
+
       update.mutate(
         { id: service.id, request },
         {
@@ -63,6 +67,7 @@ export function EndDateDialog({ service, kind, today, onClose }: EndDateDialogPr
   const { t } = useTranslation()
   const end = useEndSave({ service, kind, onClose })
   const [date, setDate] = useState(service.endDate ?? today)
+
   return (
     <AppDialog title={t(`payments.services.${kind}.title`)} onClose={onClose}>
       <Stack gap="md">

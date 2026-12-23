@@ -13,6 +13,7 @@ export interface ServicesSearch {
 /** The status of the address; anything else is the default, the active services. */
 export function listStateOf(search: ServicesSearch): ServiceListState {
   const found = Object.values(ServiceListState).find((state) => state === search.state)
+
   return found ?? ServiceListState.ACTIVE
 }
 

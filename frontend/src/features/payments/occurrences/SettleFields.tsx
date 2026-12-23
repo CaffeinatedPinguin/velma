@@ -24,17 +24,20 @@ function useBind(
   const { t } = useTranslation()
   const draft = { ...model.draft, paidOn: model.draft.paidOn ?? model.today }
   const shown = eager === true ? ALL_SHOWN : model.shown
+
   return makeBinder<SettleTextKey>(t, FormArea.SETTLE, { ...model, draft, shown })
 }
 
 function useLabel(): (key: string) => string {
   const { t } = useTranslation()
+
   return (key) => t(`payments.occurrences.settle.${key}`)
 }
 
 function AmountRow({ model, eager }: SettleFieldsProps): ReactElement {
   const bind = useBind(model, eager)
   const label = useLabel()
+
   return (
     <div className={styles.fieldGrid}>
       <AmountField
@@ -54,6 +57,7 @@ function MethodDayRow({ model, eager }: SettleFieldsProps): ReactElement {
   const { t } = useTranslation()
   const bind = useBind(model, eager)
   const label = useLabel()
+
   return (
     <div className={styles.fieldGrid}>
       <MethodSelect
@@ -76,6 +80,7 @@ function MethodDayRow({ model, eager }: SettleFieldsProps): ReactElement {
 function NoteRow({ model, eager }: SettleFieldsProps): ReactElement {
   const bind = useBind(model, eager)
   const label = useLabel()
+
   return (
     <NoteField
       label={label('note')}

@@ -4,6 +4,7 @@ import type { ChangeMyPasswordRequest } from '../../shared/api/generated/types'
 
 const MIN_PASSWORD_CHARACTERS = 15
 const MAX_PASSWORD_UTF8_BYTES = 72
+
 export const PASSWORD_AUTOCOMPLETE = { CURRENT: 'current-password', NEW: 'new-password' } as const
 export const PASSWORD_FIELD_NAME = {
   CURRENT: 'currentPassword',
@@ -17,6 +18,7 @@ const VALIDATION_KEY = {
   NO_MATCH: 'noMatch',
   MUST_DIFFER: 'mustDiffer',
 } as const
+
 type ValidationKey = (typeof VALIDATION_KEY)[keyof typeof VALIDATION_KEY]
 
 function utf8Bytes(value: string): number {
@@ -31,29 +33,37 @@ export function validationKey(
   if (Array.from(next).length < MIN_PASSWORD_CHARACTERS) {
     return VALIDATION_KEY.TOO_SHORT
   }
+
   if (utf8Bytes(next) > MAX_PASSWORD_UTF8_BYTES) {
     return VALIDATION_KEY.TOO_LONG
   }
+
   if (next !== confirmation) {
     return VALIDATION_KEY.NO_MATCH
   }
+
   if (next === current) {
     return VALIDATION_KEY.MUST_DIFFER
   }
+
   return null
 }
 
 export function serverErrorKey(error: unknown): string {
   const code = error instanceof ApiException ? error.code : ErrorCode.INTERNAL_ERROR
+
   if (code === ErrorCode.PASSWORD_MISMATCH) {
     return 'auth.passwordChange.currentMismatch'
   }
+
   if (code === ErrorCode.INVALID_PASSWORD) {
     return 'auth.passwordChange.invalidPassword'
   }
+
   if (code === ErrorCode.INVALID_CREDENTIALS) {
     return 'error.invalid_credentials'
   }
+
   return 'auth.passwordChange.failure'
 }
 

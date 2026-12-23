@@ -76,6 +76,7 @@ class SecurityAuditIntegrationTest extends SecurityIntegrationTest {
         UUID personId = person.id().value();
         MockHttpServletRequestBuilder request =
                 post("/logout").secure(true).with(login(person)).with(csrf()).with(from(ADDRESS));
+
         long before = eventCount();
 
         // when
@@ -97,6 +98,7 @@ class SecurityAuditIntegrationTest extends SecurityIntegrationTest {
                 .with(login(person))
                 .with(csrf())
                 .with(from(ADDRESS));
+
         long before = eventCount();
 
         // when
@@ -121,6 +123,7 @@ class SecurityAuditIntegrationTest extends SecurityIntegrationTest {
                 .with(login(person))
                 .with(csrf())
                 .with(from(ADDRESS));
+
         long before = eventCount();
 
         // when
@@ -139,6 +142,7 @@ class SecurityAuditIntegrationTest extends SecurityIntegrationTest {
         UUID personId = person.id().value();
         MockHttpServletRequestBuilder request =
                 post("/logout").with(login(person)).with(from(ADDRESS));
+
         long before = eventCount();
 
         // when
@@ -150,6 +154,7 @@ class SecurityAuditIntegrationTest extends SecurityIntegrationTest {
         assertThat(contentType).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         assertSingleEvent(
                 SecurityEventKind.ACCESS_DENIED, SecurityEventReason.CSRF_REJECTED, personId, before, ADDRESS);
+
         assertThat(logEntries(
                         output,
                         "request rejected: reason=missing-csrf-token method=POST path=/logout client=" + ADDRESS))
@@ -184,6 +189,7 @@ class SecurityAuditIntegrationTest extends SecurityIntegrationTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         Authentication anonymous = new AnonymousAuthenticationToken(
                 "key", "anonymousUser", List.of(new SimpleGrantedAuthority("ROLE_ANONYMOUS")));
+
         SecurityContextHolder.getContext().setAuthentication(anonymous);
         long before = eventCount();
 
@@ -251,6 +257,7 @@ class SecurityAuditIntegrationTest extends SecurityIntegrationTest {
     private static MockHttpServletRequest request() {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setRemoteAddr(ADDRESS);
+
         return request;
     }
 

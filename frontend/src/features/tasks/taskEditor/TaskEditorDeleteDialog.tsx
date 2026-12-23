@@ -20,6 +20,7 @@ export function TaskEditorDeleteDialog({
   onConfirm,
 }: TaskEditorDeleteDialogProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <AppDialog title={title} onClose={onClose} icon={IconTrash}>
       <Stack gap="md">

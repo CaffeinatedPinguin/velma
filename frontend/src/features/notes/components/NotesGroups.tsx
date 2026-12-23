@@ -52,6 +52,7 @@ export function NotesGroups({
   const pinned = notes.filter((note) => note.pinned)
   const rest = notes.filter((note) => !note.pinned)
   const restTitle = pinned.length === 0 ? 'notes.list.groups.all' : 'notes.list.groups.others'
+
   return (
     <>
       {pinned.length === 0 ? null : (

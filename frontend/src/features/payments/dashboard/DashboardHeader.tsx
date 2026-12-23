@@ -23,9 +23,11 @@ function SettleButton({
 }: Pick<HeaderProps, 'view' | 'today'> & { readonly queue: number }): ReactElement | null {
   const { t } = useTranslation()
   const navigate = useNavigate()
+
   if (queue === 0) {
     return null
   }
+
   return (
     <Button
       variant="default"
@@ -47,6 +49,7 @@ export function DashboardHeader({ data, view, today, nav }: HeaderProps): ReactE
     data === undefined
       ? null
       : t('payments.dashboard.todoCount', { count: queue + data.owed.awaitingCount })
+
   return (
     <PageHeader
       title={t('payments.dashboard.title')}

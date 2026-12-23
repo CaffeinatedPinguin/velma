@@ -210,6 +210,7 @@ class NoteListApiIntegrationTest extends NoteTestSupport {
         for (int index = 0; index < 3; index++) {
             inList.add(createNoteInList(owner, listId, "W liście " + index));
         }
+
         UUID inbox = createNoteInList(owner, null, "Skrzynka");
         UUID archived = createNoteInList(owner, listId, "Archiwalna");
         UUID pinned = inList.get(0);
@@ -261,6 +262,7 @@ class NoteListApiIntegrationTest extends NoteTestSupport {
             String id = item.path("id").asString();
             ids.add(id);
         }
+
         return ids;
     }
 
@@ -270,6 +272,7 @@ class NoteListApiIntegrationTest extends NoteTestSupport {
             int position = item.path("position").asInt();
             positions.add(position);
         }
+
         return positions;
     }
 
@@ -278,12 +281,14 @@ class NoteListApiIntegrationTest extends NoteTestSupport {
         if (listId != null) {
             fields.put("listId", listId);
         }
+
         return fields.text();
     }
 
     private UUID createNoteInList(Person owner, @Nullable UUID listId, String content) throws Exception {
         String body = noteListBody(content, listId);
         JsonNode created = createNote(owner, body);
+
         return uuidOf(created);
     }
 
@@ -291,15 +296,18 @@ class NoteListApiIntegrationTest extends NoteTestSupport {
         String body = nameBody(name);
         MvcResult result = perform(postList(owner, body));
         assertStatus(result, 201);
+
         return bodyJson(result);
     }
 
     private JsonNode items(Person owner) throws Exception {
         MockHttpServletRequestBuilder request =
                 get(LISTS_PATH).param("size", "100").with(login(owner));
+
         MvcResult result = perform(request);
         assertStatus(result, 200);
         JsonNode page = bodyJson(result);
+
         return page.path("items");
     }
 
@@ -333,6 +341,7 @@ class NoteListApiIntegrationTest extends NoteTestSupport {
     private MockHttpServletRequestBuilder moveList(Person owner, UUID id, int targetPosition) throws Exception {
         String path = POSITION_PATH.replace("{id}", id.toString());
         String body = MAPPER.writeValueAsString(Map.of("targetPosition", targetPosition));
+
         return put(path)
                 .with(login(owner))
                 .with(csrf())

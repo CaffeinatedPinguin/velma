@@ -48,6 +48,7 @@ function deferredReply(): DeferredReply {
   const reply = new Promise<ApiReply>((resolve) => {
     release = resolve
   })
+
   return { reply, release }
 }
 
@@ -73,6 +74,7 @@ function renderBoard(
 ): RenderedBoard {
   const requests = mockApi(responder(overrides))
   const app = renderApp(path)
+
   return { requests, router: app.router }
 }
 
@@ -96,9 +98,11 @@ function cardTitles(region: HTMLElement, titles: readonly string[]): string[] {
 
 async function startCardDrag(region: HTMLElement, title: string): Promise<void> {
   const body = within(region).getByText(title).closest('[role="button"]')
+
   if (body === null) {
     throw new Error('The card body is not the drag activator')
   }
+
   fireEvent.keyDown(body, { code: DragKey.DROP })
   await settle()
 }
@@ -109,6 +113,7 @@ async function expectCardOrder(
 ): Promise<void> {
   await waitFor(() => {
     const column = screen.getByRole('region', { name: 'Kolumna Do zrobienia' })
+
     expect(cardTitles(column, titles)).toEqual(expected)
   })
 }
@@ -116,6 +121,7 @@ async function expectCardOrder(
 describe('the List/Kanban switch', () => {
   it('moves between both views through the address', async () => {
     const { requests, router } = renderBoard(`/lists/${LIST_WORK.id}`)
+
     expect(await screen.findByRole('heading', { name: 'Praca' })).toBeTruthy()
     expect(screen.queryByRole('region', { name: 'Kolumna Do zrobienia' })).toBeNull()
 
@@ -153,9 +159,11 @@ describe('the Inbox', () => {
 describe('adding and renaming a column', () => {
   it('adds a column with its name', async () => {
     const { requests } = renderBoard()
+
     await column('Do zrobienia')
     fireEvent.click(screen.getByRole('button', { name: '+ Dodaj kolumnę' }))
     const dialog = await screen.findByRole('dialog', { name: 'Dodaj kolumnę' })
+
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Zrobione' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Utwórz' }))
     await waitFor(() => {
@@ -168,12 +176,15 @@ describe('adding and renaming a column', () => {
   it('renames a column', async () => {
     const { requests } = renderBoard()
     const todo = await column('Do zrobienia')
+
     openColumnMenu(todo, 'Do zrobienia')
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Zmień nazwę' }))
     const dialog = await screen.findByRole('dialog', { name: 'Zmień nazwę kolumny „Do zrobienia”' })
+
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Następne' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Zapisz' }))
     const renamePath = kanbanColumnPath(LIST_WORK.id, COLUMN_TODO.id)
+
     await waitFor(() => {
       expect(hasRequest(requests, 'PUT', renamePath)).toBe(true)
     })
@@ -185,12 +196,15 @@ describe('adding and renaming a column', () => {
 describe('deleting a column', () => {
   it('deletes a column and moves its tasks to "Bez kolumny"', async () => {
     const { requests } = renderBoard()
+
     openColumnMenu(await column('Do zrobienia'), 'Do zrobienia')
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Usuń kolumnę' }))
     const dialog = await screen.findByRole('dialog', { name: 'Usunąć kolumnę „Do zrobienia”?' })
+
     expect(within(dialog).getByText('Zadania z tej kolumny trafią do „Bez kolumny”.')).toBeTruthy()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Usuń kolumnę' }))
     const deletePath = kanbanColumnPath(LIST_WORK.id, COLUMN_TODO.id)
+
     await waitFor(() => {
       expect(hasRequest(requests, 'DELETE', deletePath)).toBe(true)
     })
@@ -198,6 +212,7 @@ describe('deleting a column', () => {
       expect(screen.queryByRole('region', { name: 'Kolumna Do zrobienia' })).toBeNull()
     })
     const noColumn = await column('Bez kolumny')
+
     expect(within(noColumn).getByText('Wysłać fakturę')).toBeTruthy()
   })
 })
@@ -205,6 +220,7 @@ describe('deleting a column', () => {
 describe('a card move from the menu', () => {
   it('sends the chosen column and position', async () => {
     const { requests } = renderBoard()
+
     openCardMenu(await column('Do zrobienia'), 'Wysłać fakturę')
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Przenieś do „W toku”' }))
     await waitFor(() => {
@@ -213,11 +229,13 @@ describe('a card move from the menu', () => {
     const move = requests.find(
       (request) => request.method === 'PUT' && request.url === kanbanCardPath(BOARD_TASK.id),
     )
+
     expect(JSON.parse(move?.data as string)).toEqual({
       kanbanColumnId: COLUMN_DOING.id,
       targetPosition: 1,
     })
     const doing = await column('W toku')
+
     expect(within(doing).getByText('Wysłać fakturę')).toBeTruthy()
   })
 })
@@ -231,18 +249,22 @@ describe('a failed card move', () => {
     const { requests } = renderBoard(`/lists/${LIST_WORK.id}?view=kanban`, {
       [apiKey('PUT', kanbanCardPath(BOARD_TASK.id))]: failure,
     })
+
     openCardMenu(await column('Do zrobienia'), 'Wysłać fakturę')
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Przenieś do „W toku”' }))
     expect(await screen.findByText('Nie udało się przenieść zadania.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Ponów przeniesienie' })).toBeTruthy()
     await waitFor(() => {
       const source = screen.getByRole('region', { name: 'Kolumna Do zrobienia' })
+
       expect(within(source).getByText('Wysłać fakturę')).toBeTruthy()
     })
     const doing = screen.getByRole('region', { name: 'Kolumna W toku' })
+
     expect(within(doing).queryByText('Wysłać fakturę')).toBeNull()
     const movePath = kanbanCardPath(BOARD_TASK.id)
     const moveRequests = requests.filter((request) => request.url === movePath)
+
     expect(moveRequests).toHaveLength(1)
   })
 })
@@ -261,8 +283,10 @@ describe('a failed card drag', () => {
         ? gate.reply
         : base(request),
     )
+
     renderApp(`/lists/${LIST_WORK.id}?view=kanban`)
     const todo = await column('Do zrobienia')
+
     stubRowRects()
     await startCardDrag(todo, BOARD_TASK.title)
     await pressDragKey(DragKey.DOWN)

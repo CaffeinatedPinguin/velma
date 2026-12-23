@@ -53,11 +53,13 @@ public record PageQuery(
         if (sort == null || sort.isBlank()) {
             return request;
         }
+
         String[] segments = sort.split(",", -1);
         String field = segments[0];
         if (!sortableFields.contains(field)) {
             throw new ApiException(CommonError.INVALID_SORT);
         }
+
         Sort.Direction direction = directionOf(segments);
         return request.withSort(Sort.by(direction, field));
     }
@@ -67,9 +69,11 @@ public record PageQuery(
         if (!validShape) {
             throw new ApiException(CommonError.INVALID_SORT);
         }
+
         if (segments.length == 1) {
             return Sort.Direction.ASC;
         }
+
         return direction(segments[1]);
     }
 
@@ -77,9 +81,11 @@ public record PageQuery(
         if ("asc".equals(value)) {
             return Sort.Direction.ASC;
         }
+
         if ("desc".equals(value)) {
             return Sort.Direction.DESC;
         }
+
         throw new ApiException(CommonError.INVALID_SORT);
     }
 }

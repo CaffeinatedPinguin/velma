@@ -128,6 +128,8 @@ Job `smoke` buduje oba obrazy i sprawdza przez nginx stronę, trasę klienta, `/
 i odpowiedzi serwera, cache `index.html` i `/assets/` (w tym brak `immutable` na 404), format
 i nagłówki własnych błędów nginx (413, 502), odtworzenie kontenera serwera i powrót `/healthz`,
 start nginx przed serwerem oraz brak frontendu w JAR. Sprawdza też użytkownika nie-root obu kontenerów.
+Job `smoke` działa równolegle z testami; przy tagu te same kroki robi job `package`, dopiero po wszystkich
+testach, bo publikuje obrazy.
 Job `tooling` sprawdza zgodność zaufanego adresu proxy dla dwóch podsieci.
 Grupa zmian `server` obejmuje `ops/app/*`, a Dependabot śledzi
 również `ops/app/nginx/Dockerfile`.

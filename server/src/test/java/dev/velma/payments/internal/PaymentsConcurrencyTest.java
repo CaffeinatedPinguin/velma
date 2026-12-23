@@ -98,15 +98,18 @@ class PaymentsConcurrencyTest extends SecurityIntegrationTest {
                         var entity = bean(PaymentServiceRepository.class)
                                 .findLockedByIdAndPersonId(id, personId)
                                 .orElseThrow();
+
                         entity.endAt(LocalDate.of(2026, 2, 10));
                         locked.countDown();
                         await(release);
                     }));
+
             assertThat(locked.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
 
             // when
             Future<Integer> stale =
                     executor.submit(() -> bean(Materializer.class).materialize(owner.id(), id, MARCH_TENTH));
+
             Thread.sleep(LOCK_WAIT_MILLIS);
             boolean waiting = !stale.isDone();
             release.countDown();
@@ -133,6 +136,7 @@ class PaymentsConcurrencyTest extends SecurityIntegrationTest {
             UUID serviceId = createService(owner, anchor, null);
             ids.add(serviceId);
         }
+
         ExecutorService executor = Executors.newFixedThreadPool(2 * ROUNDS);
         try {
             CountDownLatch start = new CountDownLatch(1);
@@ -146,6 +150,7 @@ class PaymentsConcurrencyTest extends SecurityIntegrationTest {
                     start.await();
                     var change = new ScheduleChange(
                             LocalDate.of(2026, 4, 30), ScheduleUnit.WEEKS, 2, ScheduleVariant.FIXED_DAY);
+
                     return bean(PaymentServiceStore.class).changeSchedule(owner.id(), id, change, MARCH_TENTH);
                 }));
             }
@@ -176,6 +181,7 @@ class PaymentsConcurrencyTest extends SecurityIntegrationTest {
         List<ScheduleRule> rules = List.of(
                 ScheduleRule.fromAnchor(may, ScheduleUnit.MONTHS, 1, ScheduleVariant.FIXED_DAY),
                 ScheduleRule.fromAnchor(june, ScheduleUnit.MONTHS, 1, ScheduleVariant.FIXED_DAY));
+
         CountDownLatch start = new CountDownLatch(1);
         ExecutorService executor = Executors.newFixedThreadPool(rules.size());
         try {
@@ -202,10 +208,12 @@ class PaymentsConcurrencyTest extends SecurityIntegrationTest {
             // then
             assertThat(outcomes)
                     .containsExactlyInAnyOrder("renewed", PaymentError.PAYMENT_SERVICE_ALREADY_RENEWED.getCode());
+
             Long storedRenewals = jdbc().sql("select count(*) from payment_service where renewed_from_id = ?")
                     .param(id)
                     .query(Long.class)
                     .single();
+
             assertThat(storedRenewals).isEqualTo(1);
         } finally {
             executor.shutdownNow();
@@ -226,6 +234,7 @@ class PaymentsConcurrencyTest extends SecurityIntegrationTest {
                                 new PaymentMethodDraft(
                                         PaymentMethodType.CASH, "Cash", false, null, null, null, null, null))
                         .id();
+
                 CountDownLatch start = new CountDownLatch(1);
                 Future<String> creation = executor.submit(() -> {
                     start.await();
@@ -233,14 +242,17 @@ class PaymentsConcurrencyTest extends SecurityIntegrationTest {
                         LocalDate anchor = LocalDate.of(2026, 1, 10);
                         PaymentServiceView view =
                                 bean(PaymentServiceCatalog.class).create(person, draft(method), anchoredAt(anchor));
+
                         return view.service().id().toString();
                     } catch (ApiException exception) {
                         return exception.getErrorCode().getCode();
                     }
                 });
+
                 Future<Boolean> removal = executor.submit(() -> {
                     start.await();
                     bean(PaymentMethodService.class).delete(person, method);
+
                     return true;
                 });
 
@@ -255,14 +267,17 @@ class PaymentsConcurrencyTest extends SecurityIntegrationTest {
                         .param(method)
                         .query(Long.class)
                         .single();
+
                 assertThat(stored)
                         .as("a method that a service chose is retired, never removed; otherwise it is gone")
                         .isEqualTo(createdService ? 1L : 0L);
+
                 if (createdService) {
                     Boolean retired = jdbc().sql("select retired from payment_method where id = ?")
                             .param(method)
                             .query(Boolean.class)
                             .single();
+
                     assertThat(retired).isTrue();
                 }
             }
@@ -278,6 +293,7 @@ class PaymentsConcurrencyTest extends SecurityIntegrationTest {
     private UUID createService(Person owner, LocalDate anchor, @Nullable UUID method) {
         PaymentServiceView view =
                 bean(PaymentServiceCatalog.class).create(owner.id(), draft(method), anchoredAt(anchor));
+
         return view.service().id();
     }
 
@@ -311,15 +327,18 @@ class PaymentsConcurrencyTest extends SecurityIntegrationTest {
                 futures.add(executor.submit(() -> {
                     ready.countDown();
                     start.await();
+
                     return task.call();
                 }));
             }
+
             assertThat(ready.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
             start.countDown();
             List<T> results = new ArrayList<>();
             for (Future<T> future : futures) {
                 results.add(future.get(WAIT_SECONDS, TimeUnit.SECONDS));
             }
+
             return results;
         } finally {
             executor.shutdownNow();

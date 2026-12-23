@@ -8,9 +8,11 @@ import { searchPageSearchSchema } from './search'
 function SearchPage(): ReactElement | null {
   const search = searchPageRoute.useSearch()
   const me = useMe()
+
   if (me.data === undefined) {
     return null
   }
+
   return (
     <SearchScreen
       query={search.q ?? ''}

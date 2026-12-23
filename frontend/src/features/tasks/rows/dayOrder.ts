@@ -19,6 +19,7 @@ export function droppedIds(
   const ids = tasks.map((task) => task.id)
   const from = ids.indexOf(activeId)
   const to = ids.indexOf(overId)
+
   return from < 0 || to < 0 || from === to ? null : arrayMove(ids, from, to)
 }
 
@@ -29,6 +30,7 @@ export function withDayPositions(
 ): TaskResponse[] {
   return tasks.map((task) => {
     const index = ids.indexOf(task.id)
+
     return index < 0 ? task : { ...task, dayPosition: index + 1 }
   })
 }

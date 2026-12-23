@@ -14,6 +14,7 @@ interface TagRowProps {
 
 export function TagRow({ tag, isPhone, actions }: TagRowProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <li className={styles.row} data-phone={isPhone || undefined}>
       {tag.color === null || tag.color === undefined ? null : (

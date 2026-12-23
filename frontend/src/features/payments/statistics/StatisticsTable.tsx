@@ -24,16 +24,19 @@ function skippedOf(
   row: PaymentStatisticsRowBody,
 ): readonly number[] {
   const serviceId = row.service?.id ?? null
+
   return skipped.find((entry) => (entry.serviceId ?? null) === serviceId)?.counts ?? []
 }
 
 function useCurrencyLabel(currency: string | null | undefined): string {
   const { t } = useTranslation()
+
   return currency ?? t('payments.statistics.noCurrency')
 }
 
 function Head({ months }: { readonly months: readonly string[] }): ReactElement {
   const { t, i18n } = useTranslation()
+
   return (
     <thead>
       <tr>
@@ -77,6 +80,7 @@ function Line({
 
 function Foot({ table }: { readonly table: PaymentStatisticsTableBody }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <tfoot>
       <tr>
@@ -98,6 +102,7 @@ function Foot({ table }: { readonly table: PaymentStatisticsTableBody }): ReactE
 export function StatisticsTable({ table, months, skipped }: TableProps): ReactElement {
   const { t } = useTranslation()
   const currency = useCurrencyLabel(table.currency)
+
   return (
     <div className={styles.scroll}>
       <table className={styles.table}>
@@ -128,11 +133,13 @@ interface AccordionProps {
 
 function MonthLines({ row, months, counts, currency }: AccordionProps): ReactElement {
   const { t, i18n } = useTranslation()
+
   return (
     <div className={styles.accBody}>
       {[...row.months.keys()].reverse().map((index) => {
         const total = row.months[index] ?? row.total
         const skipped = counts[index] ?? 0
+
         return (
           <div key={months[index] ?? index} className={styles.accLine}>
             <span>{monthName(months[index] ?? '', i18n.language)}</span>
@@ -153,6 +160,7 @@ function MonthLines({ row, months, counts, currency }: AccordionProps): ReactEle
 function AccordionRow(props: AccordionProps): ReactElement {
   const [open, setOpen] = useState(false)
   const Chevron = open ? IconChevronDown : IconChevronRight
+
   return (
     <li>
       <UnstyledButton
@@ -177,6 +185,7 @@ function AccordionRow(props: AccordionProps): ReactElement {
 export function StatisticsAccordion({ table, months, skipped }: TableProps): ReactElement {
   const { t } = useTranslation()
   const currency = useCurrencyLabel(table.currency)
+
   return (
     <section className={styles.card} aria-label={t('payments.statistics.tableLabel', { currency })}>
       <div className={styles.cardHead}>{t('payments.statistics.servicesIn', { currency })}</div>

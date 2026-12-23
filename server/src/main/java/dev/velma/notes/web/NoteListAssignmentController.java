@@ -36,6 +36,7 @@ final class NoteListAssignmentController {
             CurrentUser user) {
         var request = NoteListAssignmentRequest.parse(body);
         var note = notes.moveToList(personIdOf(user), id, request.listId());
+
         return NoteResponse.from(note);
     }
 

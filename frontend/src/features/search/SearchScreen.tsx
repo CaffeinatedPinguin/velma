@@ -31,6 +31,7 @@ interface SearchHeaderProps {
 
 function CloseButton({ onClose }: { readonly onClose: () => void }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <button
       type="button"
@@ -47,10 +48,13 @@ function SearchHeader({ value, onChange, onCommit, onClose }: SearchHeaderProps)
   const escape = (): void => {
     if (value === '') {
       onClose()
+
       return
     }
+
     onCommit('')
   }
+
   return (
     <div className={styles.phoneHeader}>
       <form
@@ -89,6 +93,7 @@ export function SearchScreen({ query, scope, timeZone }: SearchScreenProps): Rea
   const changeScope = (next: SearchScope): void => {
     void navigate({ to: SEARCH_ROUTE_PATH, search: pageSearchFor(query, next), replace: false })
   }
+
   return (
     <div className={styles.page}>
       {phone ? (

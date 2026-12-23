@@ -80,6 +80,7 @@ class PaymentStatisticsCalculatorTest {
                 paid(NETFLIX, "10.00", "PLN", 2),
                 paid(RENT, "1000.00", "PLN", 2),
                 paid(NETFLIX, "5.00", "EUR", 3));
+
         // when
         List<StatisticsTable> tables = PaymentStatisticsCalculator.settledPerMonth(WINDOW, items);
         // then
@@ -119,6 +120,7 @@ class PaymentStatisticsCalculatorTest {
                 awaitingInvoiceOfJanuary(),
                 dated(PaymentStatus.AUTO_SETTLED, null, 1, 7),
                 dated(PaymentStatus.PAID_MANUAL, "0.00", 1, 8));
+
         // when
         List<StatisticsTable> tables = PaymentStatisticsCalculator.settledPerMonth(WINDOW, items);
         // then
@@ -135,6 +137,7 @@ class PaymentStatisticsCalculatorTest {
         LocalDate period = LocalDate.of(2026, 1, 31);
         OccurrenceFacts movedDue =
                 item(NETFLIX, PaymentStatus.PAID_MANUAL, "10.00", "PLN", LocalDate.of(2026, 2, 3), period);
+
         OccurrenceFacts noDue = item(RENT, PaymentStatus.PAID_MANUAL, "20.00", "PLN", null, period);
         // when
         List<StatisticsTable> tables = PaymentStatisticsCalculator.settledPerMonth(WINDOW, List.of(movedDue, noDue));

@@ -56,6 +56,7 @@ describe('validation', () => {
 
   it('checks the e-mail of a PayPal method only', () => {
     const paypal = draft({ type: PaymentMethodType.PAYPAL, paypalEmail: 'nobody' })
+
     expect(validateMethodDraft(paypal).paypalEmail).toBe('email')
     expect(validateMethodDraft({ ...paypal, paypalEmail: 'a@example.com' }).paypalEmail).toBeNull()
     expect(validateMethodDraft({ ...paypal, type: PaymentMethodType.CASH }).paypalEmail).toBeNull()
@@ -63,11 +64,13 @@ describe('validation', () => {
 
   it('checks the own reminder days from 0 to 365, 0 included', () => {
     const own = draft({ reminderMode: ReminderMode.CUSTOM })
+
     expect(validateMethodDraft({ ...own, reminderDays: '0' }).reminderDays).toBeNull()
     expect(validateMethodDraft({ ...own, reminderDays: '365' }).reminderDays).toBeNull()
     expect(validateMethodDraft({ ...own, reminderDays: '366' }).reminderDays).toBe('days')
     expect(validateMethodDraft({ ...own, reminderDays: '' }).reminderDays).toBe('days')
     const inherit = { ...own, reminderMode: ReminderMode.INHERIT, reminderDays: '999' }
+
     expect(isMethodDraftValid(validateMethodDraft(inherit))).toBe(true)
   })
 })
@@ -83,6 +86,7 @@ describe('the request', () => {
         reminderDays: '0',
       }),
     )
+
     expect(request).toEqual({
       type: 'CARD',
       name: 'Main',
@@ -113,6 +117,7 @@ describe('the request of a single-use card and of the other kinds', () => {
 
   it('sends only the field of the chosen kind, even when others were typed before', () => {
     const typed = draft({ lastFour: '4242', bankName: 'Bank', paypalEmail: 'a@example.com' })
+
     expect(toMethodRequest({ ...typed, type: PaymentMethodType.BANK_ACCOUNT })).toEqual({
       type: 'BANK_ACCOUNT',
       name: 'Main',
@@ -146,6 +151,7 @@ describe('the draft of a stored method', () => {
       expiryReminderMode: 'CUSTOM',
       expiryReminderDays: 14,
     })
+
     expect(stored.expiry).toBe('03/2027')
     expect(stored.reminderDays).toBe('14')
     expect(isMethodDraftDirty(stored, stored)).toBe(false)

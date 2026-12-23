@@ -39,6 +39,7 @@ export function useCorrectionForm(
   const shown = useShownFields()
   const correct = useCorrectOccurrence()
   const errors = validateCorrection(draft, occurrence)
+
   return {
     draft,
     errors,
@@ -54,8 +55,10 @@ export function useCorrectionForm(
     submit: () => {
       if (!isCorrectionValid(errors)) {
         shown.showAll()
+
         return
       }
+
       failure.clear()
       correct.mutate(
         { id: occurrence.id, request: toCorrectRequest(draft) },

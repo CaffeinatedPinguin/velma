@@ -35,6 +35,7 @@ record ReminderOverrideBody(
         if (mode == ReminderMode.CUSTOM && days == null) {
             throw ApiException.atField(PaymentError.PAYMENT_REMINDER_OVERRIDE_INVALID, pointer);
         }
+
         return new ReminderOverride(mode, days);
     }
 }

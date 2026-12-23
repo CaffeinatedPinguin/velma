@@ -26,6 +26,7 @@ function allowedDateOf(error: unknown): string | null {
   const exception = toApiException(error)
   const date = exception.params.allowedDate
   const isRefusal = exception.code === ErrorCode.SCHEDULE_CHANGE_NOT_ALLOWED
+
   return isRefusal && typeof date === 'string' && isSupportedDate(date) ? date : null
 }
 
@@ -37,6 +38,7 @@ interface AllowedDateProps {
 
 function AllowedDate({ date, today, onUse }: AllowedDateProps): ReactElement {
   const { t, i18n } = useTranslation()
+
   return (
     <Alert
       color="orange"
@@ -79,6 +81,7 @@ function useScheduleChange(
   })
   const [startsOn, setStartsOn] = useState(service.nextDueDate ?? today)
   const [error, setError] = useState<unknown>(null)
+
   return {
     rhythm,
     startsOn,
@@ -110,13 +113,17 @@ function Refusal({
   readonly today: string
 }): ReactElement | null {
   const { t } = useTranslation()
+
   if (state.error === null) {
     return null
   }
+
   const allowed = allowedDateOf(state.error)
+
   if (allowed === null) {
     return <FieldError message={errorText(t, state.error)} />
   }
+
   return (
     <AllowedDate
       date={allowed}
@@ -140,6 +147,7 @@ export function ScheduleChangeDialog({
 }: ScheduleChangeDialogProps): ReactElement {
   const { t } = useTranslation()
   const state = useScheduleChange(service, today, onClose)
+
   return (
     <AppDialog title={t('payments.services.schedule.title')} onClose={onClose}>
       <Stack gap="md">

@@ -23,9 +23,11 @@ function resolveView(value: string | undefined, fallback: ListViewMode): ListVie
   if (value === ListViewMode.KANBAN) {
     return ListViewMode.KANBAN
   }
+
   if (value === ListViewMode.LIST) {
     return ListViewMode.LIST
   }
+
   return fallback
 }
 
@@ -35,9 +37,11 @@ function ListDetailPage(): ReactElement | null {
   const navigate = listDetailRoute.useNavigate()
   const me = useMe()
   const preference = useListViewMode(listId)
+
   if (me.data === undefined) {
     return null
   }
+
   return (
     <TaskListView
       listId={listId}

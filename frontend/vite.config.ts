@@ -8,6 +8,7 @@ const defaultApiBasePath = '/api'
 
 function apiProxyPrefix(url: string): string {
   const segment = url.split('/').find((part) => part !== '') ?? 'api'
+
   return `/${segment}`
 }
 
@@ -33,6 +34,8 @@ export default defineConfig(({ mode }) => {
     test: {
       // Leave CPU time for the concurrent Maven build and browser-like DOM timers.
       maxWorkers: 4,
+      // One VM context per file keeps the isolation of a fresh worker, without starting one per file.
+      pool: 'vmThreads',
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
       env: {

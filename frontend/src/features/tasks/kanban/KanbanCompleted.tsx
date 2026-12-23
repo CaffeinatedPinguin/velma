@@ -49,6 +49,7 @@ function CompletedBody({ tasks }: Pick<KanbanCompletedProps, 'tasks'>): ReactEle
  */
 export function KanbanCompleted({ tasks, status, onRetry }: KanbanCompletedProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <div className={styles.completed}>
       {status === TaskListsStatus.ERROR ? (

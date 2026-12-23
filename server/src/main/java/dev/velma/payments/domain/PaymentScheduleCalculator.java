@@ -36,6 +36,7 @@ public final class PaymentScheduleCalculator {
             index++;
             date = periodDate(rule, index);
         }
+
         return periods;
     }
 
@@ -52,13 +53,16 @@ public final class PaymentScheduleCalculator {
         if (date.isBefore(rule.anchor())) {
             return 0;
         }
+
         long index = rule.unit().between(rule.anchor(), date) / rule.interval();
         while (periodDate(rule, index + 1).compareTo(date) <= 0) {
             index++;
         }
+
         while (periodDate(rule, index).isAfter(date)) {
             index--;
         }
+
         return index + 1;
     }
 
@@ -66,11 +70,13 @@ public final class PaymentScheduleCalculator {
         if (!date.isAfter(rule.anchor())) {
             return 0;
         }
+
         // whole units up to the date, divided by the interval, never overshoots: that period is on or before the date
         long index = rule.unit().between(rule.anchor(), date) / rule.interval();
         while (periodDate(rule, index).isBefore(date)) {
             index++;
         }
+
         return index;
     }
 }

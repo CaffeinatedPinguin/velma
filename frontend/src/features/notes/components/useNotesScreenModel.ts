@@ -44,10 +44,13 @@ function screenTitle(
   if (scope.kind === NoteScopeKind.ALL) {
     return { title: t('notes.nav.all'), listTitle: null }
   }
+
   if (scope.kind === NoteScopeKind.INBOX) {
     return { title: t('notes.nav.inbox'), listTitle: null }
   }
+
   const found = lists?.find((list) => list.id === scope.listId)
+
   return { title: found?.name ?? t('notes.list.listFallback'), listTitle: found?.name ?? null }
 }
 
@@ -68,6 +71,7 @@ function useNotesSource(scope: NoteScope, filters: NoteListFilters): NotesSource
   const raw = notesQuery.data?.pages.flatMap((page) => page.items) ?? []
   const notes = visibleNotes(raw, scope, filters, recentCutoff())
   const lastPage = notesQuery.data?.pages.at(-1)
+
   return {
     notes,
     total: lastPage?.totalElements ?? notes.length,
@@ -89,6 +93,7 @@ function usePatchNoteAction(
 ): NotesScreenModel['patchNote'] {
   const { t } = useTranslation()
   const patch = usePatchNoteFlags()
+
   return (note, flag, value) => {
     setActionError(null)
     patch.mutate(
@@ -116,6 +121,7 @@ export function useNotesScreenModel(
   const heading = screenTitle(scope, lists.data, t)
   const tagNames = new Map((tags.data ?? []).map((tag) => [tag.id, tag.name]))
   const patchNote = usePatchNoteAction(overlays.setActionError)
+
   return {
     ...source,
     ...heading,

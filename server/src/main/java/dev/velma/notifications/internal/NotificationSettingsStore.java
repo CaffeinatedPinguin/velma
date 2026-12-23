@@ -25,6 +25,7 @@ public class NotificationSettingsStore {
     private static StoredPushoverSetting stored(NotificationSettingEntity setting) {
         String applicationToken = setting.getApplicationToken();
         String userKey = setting.getUserKey();
+
         return new StoredPushoverSetting(applicationToken, userKey);
     }
 

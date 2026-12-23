@@ -20,11 +20,13 @@ export function useDayDrag(tasks: readonly TaskResponse[], precisePointer: boole
     precisePointer,
     (activeId, overId) => {
       const ids = droppedIds(tasks, activeId, overId)
+
       if (ids !== null && !order.isPending) {
         order.mutate(ids)
       }
     },
     DragKind.DAY,
   )
+
   return { drag, pending: order.isPending, failed: order.isError }
 }

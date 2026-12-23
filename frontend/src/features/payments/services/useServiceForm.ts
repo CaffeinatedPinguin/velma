@@ -46,6 +46,7 @@ interface SaveCall {
 function useSaveCall(service: PaymentServiceResponse | null): SaveCall {
   const create = useCreatePaymentService()
   const update = useUpdatePaymentService()
+
   return {
     pending: create.isPending || update.isPending,
     run: (draft, callbacks) => {
@@ -72,17 +73,22 @@ function useSubmit(context: SubmitContext): () => void {
   const { draft, rules, save, feedback, openTab, onSaved } = context
   const openFirstError = (fields: readonly ServiceField[]): void => {
     const first = firstTabWithError(fields)
+
     if (first !== null) {
       openTab(first)
     }
   }
+
   return () => {
     const failing = Object.keys(rules) as ServiceField[]
+
     if (failing.length > 0) {
       feedback.showAll(failing)
       openFirstError(failing)
+
       return
     }
+
     feedback.clearFailure()
     save.run(draft, {
       onSuccess: onSaved,
@@ -103,6 +109,7 @@ export function useServiceForm({ service, today, onSaved }: FormOptions): Servic
   const rules = validateDraft(draft, service === null)
   const feedback = useServiceFeedback(rules)
   const submit = useSubmit({ draft, rules, save, feedback, openTab: setTab, onSaved })
+
   return {
     draft,
     rhythmWritten: service === null,

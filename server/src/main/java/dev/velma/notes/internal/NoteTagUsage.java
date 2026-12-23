@@ -24,11 +24,13 @@ class NoteTagUsage implements TagUsage {
         if (tagIds.isEmpty()) {
             return Map.of();
         }
+
         List<NoteUsageCount> rows = assignments.usageCounts(person.value(), tagIds);
         Map<UUID, Long> counts = new HashMap<>();
         for (NoteUsageCount row : rows) {
             counts.put(row.tagId(), row.count());
         }
+
         return counts;
     }
 }

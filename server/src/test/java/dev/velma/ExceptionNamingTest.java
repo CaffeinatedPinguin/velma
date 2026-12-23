@@ -38,6 +38,7 @@ class ExceptionNamingTest {
             for (JavaField field : javaClass.getFields()) {
                 collectIdentifier(offenders, owner + "#" + field.getName());
             }
+
             for (JavaMethod method : javaClass.getMethods()) {
                 collectIdentifier(offenders, owner + "#" + method.getName());
             }

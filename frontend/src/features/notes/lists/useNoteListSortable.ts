@@ -27,6 +27,7 @@ export function useNoteListSortable(id: string, disabled: boolean): NoteListSort
     transform: CSS.Transform.toString(transform),
     transition,
   }
+
   return {
     rowRef: setNodeRef,
     activatorRef: setActivatorNodeRef,

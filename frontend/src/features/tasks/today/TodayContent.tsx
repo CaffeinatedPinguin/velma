@@ -22,6 +22,7 @@ interface TodayGroupProps {
 
 function OverdueGroup({ model, today, onOpen, onDelete }: TodayGroupProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <DayTaskCard
       title={t('tasks.today.overdue')}
@@ -50,6 +51,7 @@ function OverdueGroup({ model, today, onOpen, onDelete }: TodayGroupProps): Reac
 function CurrentDayGroup({ model, today, onOpen, onDelete }: TodayGroupProps): ReactElement {
   const { t } = useTranslation()
   const undated = new Set(model.undated.map((task) => task.id))
+
   return (
     <DayTaskCard
       title={t('tasks.today.dueToday')}
@@ -74,12 +76,15 @@ function CurrentDayGroup({ model, today, onOpen, onDelete }: TodayGroupProps): R
 
 function CompletedTodayBody({ model, today, onOpen, onDelete }: TodayGroupProps): ReactElement {
   const { t } = useTranslation()
+
   if (model.completed.status === TaskListsStatus.ERROR) {
     return <TaskLoadError message={t('tasks.taskLoadError')} onRetry={model.completed.retry} />
   }
+
   if (model.completed.status === TaskListsStatus.LOADING) {
     return <TaskLoadingRows />
   }
+
   if (model.completed.rows.length === 0) {
     return (
       <Text size="sm" c="dimmed" p="md">
@@ -87,6 +92,7 @@ function CompletedTodayBody({ model, today, onOpen, onDelete }: TodayGroupProps)
       </Text>
     )
   }
+
   return (
     <>
       {model.completed.rows.map((task) => (
@@ -107,6 +113,7 @@ function CompletedTodayBody({ model, today, onOpen, onDelete }: TodayGroupProps)
 function CompletedTodayGroup({ model, today, onOpen, onDelete }: TodayGroupProps): ReactElement {
   const { t } = useTranslation()
   const title = t('tasks.today.completedToday')
+
   return (
     <section className={styles.group} aria-label={title}>
       <CollapsibleHeader
@@ -133,18 +140,23 @@ export interface TodayContentProps {
 
 export function TodayContent({ model, today, onOpen, onDelete }: TodayContentProps): ReactElement {
   const { t } = useTranslation()
+
   if (model.status === TaskListsStatus.ERROR) {
     return <TaskLoadError message={t('tasks.taskLoadError')} onRetry={model.retry} />
   }
+
   if (model.status === TaskListsStatus.LOADING) {
     return <TaskLoadingRows />
   }
+
   const todayCount = model.dueToday.length + model.undated.length + model.occurrences.length
   const dayCount = model.overdue.length + todayCount
   const completedCount = model.completed.total ?? 0
+
   if (dayCount + completedCount === 0) {
     return <EmptyState title={t('tasks.today.emptyTitle')} message={t('tasks.today.emptyText')} />
   }
+
   return (
     <>
       {model.overdue.length === 0 ? null : (

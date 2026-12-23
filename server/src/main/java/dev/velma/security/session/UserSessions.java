@@ -50,16 +50,20 @@ public class UserSessions {
         for (Session session : sessionsOf(user)) {
             views.add(SessionView.of(session, currentSessionId));
         }
+
         views.sort(NEWEST_FIRST);
         log.debug("Listed {} sessions of person {}", views.size(), user.personId());
+
         return List.copyOf(views);
     }
 
     public void revoke(CurrentUser user, String opaqueId, String clientAddress) {
         int ended = deleteWhere(user, session -> opaqueId(session.getId()).equals(opaqueId));
         if (ended == 0) {
+            log.debug("Rejected a session revoke of person {}: no such session.", user.personId());
             throw new ApiException(CommonError.NOT_FOUND);
         }
+
         recordRevocation(user, SecurityEventReason.ONE_SESSION, clientAddress);
         log.info("Ended one session of person {}", user.personId());
     }
@@ -69,12 +73,14 @@ public class UserSessions {
         if (ended > 0) {
             recordRevocation(user, SecurityEventReason.OTHER_SESSIONS, clientAddress);
         }
+
         log.info("Ended {} other sessions of person {}", ended, user.personId());
     }
 
     private void recordRevocation(CurrentUser user, SecurityEventReason reason, String clientAddress) {
         SecurityEvent event =
                 new SecurityEvent(SecurityEventKind.SESSION_REVOKED, reason, user.personId(), clientAddress);
+
         events.record(event);
     }
 
@@ -86,12 +92,14 @@ public class UserSessions {
                 ended++;
             }
         }
+
         return ended;
     }
 
     private List<Session> sessionsOf(CurrentUser user) {
         String personId = user.personId().toString();
         Map<String, ? extends Session> candidates = sessions.findByPrincipalName(personId);
+
         return List.copyOf(candidates.values());
     }
 
@@ -100,6 +108,7 @@ public class UserSessions {
         try {
             byte[] digest =
                     MessageDigest.getInstance(HASH_ALGORITHM).digest(sessionId.getBytes(StandardCharsets.UTF_8));
+
             String encoded = Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
             return encoded.substring(0, OPAQUE_ID_LENGTH);
         } catch (NoSuchAlgorithmException exception) {

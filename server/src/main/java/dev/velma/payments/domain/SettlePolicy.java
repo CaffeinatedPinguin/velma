@@ -26,6 +26,7 @@ public final class SettlePolicy {
         if (request.isPresent()) {
             return request;
         }
+
         return current.isSettled() ? Optional.of(SettleViolation.ALREADY_SETTLED) : Optional.empty();
     }
 
@@ -51,6 +52,7 @@ public final class SettlePolicy {
         if (payment == null || payment.amount() == null) {
             return Optional.of(SettleViolation.AMOUNT_REQUIRED);
         }
+
         return PaymentAmounts.isValid(payment.amount())
                 ? checkCurrency(payment.resolvedCurrency())
                 : Optional.of(SettleViolation.AMOUNT_INVALID);

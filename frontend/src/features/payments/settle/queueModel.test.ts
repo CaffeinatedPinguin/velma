@@ -46,6 +46,7 @@ function three(): QueueState {
 describe('starting', () => {
   it('shows the first item and keeps the order', () => {
     const state = three()
+
     expect(state.current).toBe('a')
     expect(state.remaining).toEqual(['a', 'b', 'c'])
     expect(positionOf(state)).toBe(1)
@@ -59,6 +60,7 @@ describe('starting', () => {
 describe('finishing a step', () => {
   it('moves on to the next one and counts it', () => {
     const state = run(three(), finish('a'))
+
     expect(state.current).toBe('b')
     expect(state.remaining).toEqual(['b', 'c'])
     expect(positionOf(state)).toBe(2)
@@ -66,17 +68,20 @@ describe('finishing a step', () => {
 
   it('ignores an item that is not open: no repeated step, no second count', () => {
     const once = run(three(), finish('a'))
+
     expect(run(once, finish('a'))).toBe(once)
     expect(once.done).toHaveLength(1)
   })
 
   it('keeps the step shown when another item finishes in the background', () => {
     const jumped = run(three(), { type: QueueActionType.JUMP, id: 'c' }, finish('a'))
+
     expect(jumped.current).toBe('c')
   })
 
   it('wraps to the first item after the last one, and ends when none is left', () => {
     const last = run(three(), { type: QueueActionType.JUMP, id: 'c' }, finish('c'))
+
     expect(last.current).toBe('a')
     expect(isComplete(run(last, finish('a'), finish('b')))).toBe(true)
   })
@@ -88,6 +93,7 @@ describe('finishing a step', () => {
       kind: OutcomeKind.SETTLED,
       paid: { amount: 0, currency: 'EUR' },
     })
+
     expect(state.done[0]).toMatchObject({ amount: 0, currency: 'EUR' })
   })
 })
@@ -95,6 +101,7 @@ describe('finishing a step', () => {
 describe('postponing and jumping', () => {
   it('moves the item to the end and shows the next one', () => {
     const state = run(three(), { type: QueueActionType.POSTPONE, id: 'a' })
+
     expect(state.remaining).toEqual(['b', 'c', 'a'])
     expect(state.current).toBe('b')
     expect(state.done).toHaveLength(0)
@@ -102,6 +109,7 @@ describe('postponing and jumping', () => {
 
   it('keeps the only item as the step', () => {
     const state = run(startQueue([item('a')]), { type: QueueActionType.POSTPONE, id: 'a' })
+
     expect(state.current).toBe('a')
     expect(state.remaining).toEqual(['a'])
   })
@@ -113,17 +121,20 @@ describe('postponing and jumping', () => {
       finish('b'),
       finish('c'),
     )
+
     expect(state.current).toBe('a')
   })
 
   it('opens any open item and ignores a finished one', () => {
     const state = run(three(), finish('a'), { type: QueueActionType.JUMP, id: 'c' })
+
     expect(state.current).toBe('c')
     expect(run(state, { type: QueueActionType.JUMP, id: 'a' })).toBe(state)
   })
 
   it('finds the neighbours in the queue order', () => {
     const state = run(three(), { type: QueueActionType.JUMP, id: 'b' })
+
     expect(neighbourOf(state, -1)).toBe('a')
     expect(neighbourOf(state, 1)).toBe('c')
     expect(neighbourOf(run(state, { type: QueueActionType.JUMP, id: 'a' }), -1)).toBeNull()
@@ -135,6 +146,7 @@ describe('an item that no longer qualifies', () => {
 
   it('leaves the queue once, is shown as a notice, and counts as done', () => {
     const state = run(three(), gone)
+
     expect(state.remaining).toEqual(['b', 'c'])
     expect(state.notice).toMatchObject({ id: 'a', next: 'b' })
     expect(state.current).toBe('a')
@@ -144,11 +156,13 @@ describe('an item that no longer qualifies', () => {
 
   it('does nothing the second time', () => {
     const once = run(three(), gone)
+
     expect(run(once, gone)).toBe(once)
   })
 
   it('shows the next step exactly once after the notice is read', () => {
     const state = run(three(), gone, { type: QueueActionType.ADVANCE })
+
     expect(state.current).toBe('b')
     expect(state.notice).toBeNull()
     expect(run(state, { type: QueueActionType.ADVANCE })).toBe(state)
@@ -156,12 +170,14 @@ describe('an item that no longer qualifies', () => {
 
   it('ends with the notice read when it was the last item', () => {
     const state = run(startQueue([item('a')]), gone)
+
     expect(isComplete(state)).toBe(false)
     expect(isComplete(run(state, { type: QueueActionType.ADVANCE }))).toBe(true)
   })
 
   it('shows no notice when it was not the step shown', () => {
     const state = run(three(), { type: QueueActionType.JUMP, id: 'c' }, gone)
+
     expect(state.notice).toBeNull()
     expect(state.current).toBe('c')
   })
@@ -170,6 +186,7 @@ describe('an item that no longer qualifies', () => {
 describe('the progress and the summary', () => {
   it('draws one segment per item the session started with', () => {
     const state = run(three(), finish('a'))
+
     expect(segmentsOf(state)).toEqual([SegmentState.DONE, SegmentState.NOW, SegmentState.PENDING])
   })
 
@@ -186,6 +203,7 @@ describe('the progress and the summary', () => {
       { type: QueueActionType.FINISH, id: 'c', kind: OutcomeKind.REMINDED },
     )
     const summary = summaryOf(state)
+
     expect(summary.settled.count).toBe(1)
     expect(summary.settled.totals.totals).toEqual([
       { currency: 'PLN', amount: '7.00', incomplete: false, unknownCount: 0 },
@@ -215,6 +233,7 @@ describe('qualifying for the queue', () => {
       amount: 9,
       settledMethod: { id: 'm', name: 'Przelew', type: 'CASH', retired: false },
     })
+
     expect(goneDetailsOf(paid)).toMatchObject({ reason: GoneReason.PAID, methodName: 'Przelew' })
     expect(goneDetailsOf(occurrence({ dueDate: '2027-02-01' })).reason).toBe(GoneReason.MOVED)
   })

@@ -26,6 +26,7 @@ class OneOffReminderPlanner {
     int plan(UUID occurrenceId, ReminderContext context) {
         UUID person = context.person().value();
         Optional<PaymentOccurrenceEntity> locked = occurrences.findLockedByIdAndPersonId(occurrenceId, person);
+
         return locked.filter(row -> row.getServiceId() == null)
                 .map(row -> planOpen(row, context))
                 .orElse(0);
@@ -41,6 +42,7 @@ class OneOffReminderPlanner {
             ReminderText text = OccurrenceReminders.textOf(occurrence, null, ReminderKind.DUE_SOON);
             planned += deliveries.schedule(context, reminder, text);
         }
+
         return planned;
     }
 }

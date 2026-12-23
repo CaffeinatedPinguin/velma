@@ -49,9 +49,11 @@ export function tagColorToken(color: TagColor): string {
  */
 export function normalizeTagName(name: string): string {
   let value = name.trim()
+
   while (value.startsWith('#')) {
     value = value.slice(1).trim()
   }
+
   return value
 }
 
@@ -65,18 +67,22 @@ export function validateTagName(
   // The server counts code points, not UTF-16 units (TagNames.isValid), so an
   // astral character at the limit is one character, as it is there.
   const length = Array.from(normalized).length
+
   if (length === 0) {
     return 'name_required'
   }
+
   if (length > TAG_REQUEST_NAME_MAX_LENGTH) {
     return 'name_too_long'
   }
+
   // Catalog names are stored already normalised; compare them as they are so a
   // stored `#abc` does not block creating `abc`.
   const key = normalized.toLowerCase()
   const duplicate = tags.some(
     (tag) => tag.id !== excludeId && tag.name.trim().toLowerCase() === key,
   )
+
   return duplicate ? 'tag_name_taken' : null
 }
 

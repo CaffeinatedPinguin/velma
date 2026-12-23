@@ -17,11 +17,13 @@ final class NoteTags {
         if (noteIds.isEmpty()) {
             return new TagIds(Map.of());
         }
+
         Map<UUID, List<UUID>> byNote = new HashMap<>();
         for (NoteTagEntity assignment : assignments.findAllByNoteIdInAndPersonId(noteIds, owner.value())) {
             byNote.computeIfAbsent(assignment.getNoteId(), ignored -> new ArrayList<>())
                     .add(assignment.getTagId());
         }
+
         return new TagIds(byNote);
     }
 

@@ -55,11 +55,14 @@ const HUNDRED = 100
 export function taskCountForm(count: number): TaskCountForm {
   const mod10 = count % DECIMAL_BASE
   const mod100 = count % HUNDRED
+
   if (count === 1) {
     return TaskCountForm.ONE
   }
+
   const isFew = mod10 >= FEW_MIN && mod10 <= FEW_MAX
   const isTeen = mod100 >= TEEN_MIN && mod100 <= TEEN_MAX
+
   return isFew && !isTeen ? TaskCountForm.FEW : TaskCountForm.MANY
 }
 
@@ -113,12 +116,15 @@ export function validateTaskListName(name: string): string | null {
   const normalized = normalizeTaskListName(name)
   // The server counts code points, not UTF-16 units (CatalogNames.isValid).
   const length = Array.from(normalized).length
+
   if (length === 0) {
     return 'name_required'
   }
+
   if (length > TASK_LIST_REQUEST_NAME_MAX_LENGTH) {
     return 'name_too_long'
   }
+
   return null
 }
 
@@ -138,10 +144,13 @@ export function moveTargetPosition(
   direction: MoveDirection,
 ): number | null {
   const index = lists.findIndex((list) => list.id === listId)
+
   if (index < 0) {
     return null
   }
+
   const step = direction === MoveDirection.UP ? -1 : 1
+
   return targetPositionAt(lists, index + step)
 }
 
@@ -161,10 +170,13 @@ export function resolveMoveIntent(
   if (intent.kind === 'direction') {
     return moveTargetPosition(lists, intent.id, intent.direction)
   }
+
   const overIndex = lists.findIndex((list) => list.id === intent.overId)
+
   if (overIndex < 0) {
     return null
   }
+
   return targetPositionAt(lists, overIndex)
 }
 
@@ -176,14 +188,18 @@ export function reorderToPosition(
 ): TaskListResponse[] {
   const from = lists.findIndex((list) => list.id === listId)
   const to = lists.findIndex((list) => list.position === targetPosition)
+
   if (from < 0 || to < 0 || from === to) {
     return [...lists]
   }
+
   const next = [...lists]
   const [moved] = next.splice(from, 1)
+
   if (moved !== undefined) {
     next.splice(to, 0, moved)
   }
+
   return next
 }
 

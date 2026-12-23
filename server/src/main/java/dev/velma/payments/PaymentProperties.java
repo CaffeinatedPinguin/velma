@@ -17,6 +17,7 @@ public record PaymentProperties(int maxGeneratedPeriods, int autoSettleBatchSize
         if (maxGeneratedPeriods < 1) {
             throw new IllegalArgumentException("velma.payments.max-generated-periods must be at least one.");
         }
+
         if (autoSettleBatchSize < 1) {
             throw new IllegalArgumentException("velma.payments.auto-settle-batch-size must be at least one.");
         }

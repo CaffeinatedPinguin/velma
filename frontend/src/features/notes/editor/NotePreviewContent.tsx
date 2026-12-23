@@ -16,11 +16,13 @@ interface NotePreviewContentProps {
 /** The text as stored; a freshly appended fragment is marked and scrolled to. */
 function Content({ note, highlight }: NotePreviewContentProps): ReactElement {
   const mark = useRef<HTMLElement | null>(null)
+
   useEffect(() => {
     // Focusing also scrolls the fragment into view.
     mark.current?.focus()
   }, [highlight])
   const text = note.content
+
   if (highlight === null || highlight.start < 0) {
     return (
       <p className={inspectorStyles.previewText} data-testid="note-content">
@@ -28,8 +30,10 @@ function Content({ note, highlight }: NotePreviewContentProps): ReactElement {
       </p>
     )
   }
+
   const start = utf16Offset(text, highlight.start)
   const end = utf16Offset(text, highlight.start + highlight.fragmentLength)
+
   return (
     <p className={inspectorStyles.previewText} data-testid="note-content">
       {text.slice(0, start)}
@@ -53,6 +57,7 @@ function Labels({ note }: { readonly note: NoteResponse }): ReactElement {
   const tags = useNoteTags()
   const list = lists.data?.find((item) => item.id === note.listId)
   const names = (tags.data ?? []).filter((tag) => note.tagIds.includes(tag.id))
+
   return (
     <p className={styles.previewLabels}>
       <span className={styles.tag}>{list?.name ?? t('notes.detail.inboxName')}</span>

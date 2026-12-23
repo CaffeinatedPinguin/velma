@@ -37,6 +37,34 @@ class NoteArchiveIntegrationTest extends NoteTestSupport {
     }
 
     @Test
+    void anotherPersonsNoteIsNotFoundForEveryWriteAndStaysUntouched() throws Exception {
+        // given
+        Person owner = person("note-load-" + UUID.randomUUID());
+        Person other = person("note-load-other-" + UUID.randomUUID());
+        UUID id = uuidOf(createNote(owner, "Moja", "Treść"));
+        String requestId = UUID.randomUUID().toString();
+        String appendRequestBody = appendBody("Dopisek", requestId);
+        String updateBody = noteBody(null, "Cudza", List.of());
+
+        // when
+        MvcResult update = callUpdate(other, id, updateBody);
+        MvcResult pin = callPatch(other, id, "{\"pinned\":true}");
+        MvcResult append = callAppend(other, id, appendRequestBody);
+        MvcResult delete = callDelete(other, id);
+
+        // then
+        assertStatus(update, 404);
+        assertStatus(pin, 404);
+        assertStatus(append, 404);
+        assertStatus(delete, 404);
+        JsonNode updateJson = bodyJson(update);
+        JsonNode stored = readNote(owner, id);
+        assertText(updateJson, "code", NoteError.NOTE_NOT_FOUND.getCode());
+        assertText(stored, "title", "Moja");
+        assertText(stored, "content", "Treść");
+    }
+
+    @Test
     void anArchivedNoteCanBePinnedAndRestoredAndThenEdited() throws Exception {
         // given
         Person owner = person("note-archive-" + UUID.randomUUID());

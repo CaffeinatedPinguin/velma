@@ -41,6 +41,7 @@ final class PaymentServiceAttachmentsController {
             CurrentUser user) {
         PaymentAttachment attachment =
                 attachments.uploadToService(personIdOf(user), id, PaymentAttachmentUpload.from(file));
+
         var location = URI.create(PaymentPaths.SERVICES + "/" + id + "/attachments/" + attachment.fileId());
         return ResponseEntity.created(location).body(PaymentAttachmentResponse.from(attachment));
     }

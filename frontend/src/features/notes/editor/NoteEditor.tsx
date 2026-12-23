@@ -39,12 +39,14 @@ function saveLabelOf(pending: boolean, create: boolean): string {
   if (pending) {
     return 'notes.editor.saving'
   }
+
   return create ? 'notes.editor.create' : 'notes.editor.save'
 }
 
 function FooterActions({ model, note }: FooterProps): ReactElement {
   const { t } = useTranslation()
   const archived = note?.archived === true
+
   return (
     <div className={inspectorStyles.footerActions}>
       <Button variant="default" onClick={model.requestClose}>
@@ -61,6 +63,7 @@ function FooterActions({ model, note }: FooterProps): ReactElement {
 
 function EditorFooter({ model, note }: FooterProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <div className={inspectorStyles.footer}>
       {note === null ? null : (
@@ -102,6 +105,7 @@ function EditorDialogs({ model, note, onClose }: EditorDialogsProps): ReactEleme
 
 function SaveError({ onRetry }: { readonly onRetry: () => void }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <div className={inspectorStyles.errors}>
       <Alert color="red" title={t('notes.editor.saveError')}>
@@ -120,6 +124,7 @@ function EditorForm({ model, note }: FooterProps): ReactElement {
     event.preventDefault()
     model.submit()
   }
+
   return (
     <form className={inspectorStyles.body} onSubmit={submit} noValidate>
       <div className={inspectorStyles.scroll}>
@@ -158,10 +163,12 @@ export function NoteEditor({
   const isPhone = useMediaQuery(MOBILE_QUERY, false, { getInitialValueInEffect: false })
   const initial = note === null ? EMPTY_NOTE_DRAFT : draftFromNote(note)
   const model = useNoteEditorModel({ note, initial, listId, onClose, onSaved: onClose })
+
   useDirtyReport(model.dirty, onDirtyChange)
   const title = t(note === null ? 'notes.editor.createTitle' : 'notes.editor.editTitle')
   const section = useOpenFocus()
   const Header = isPhone ? PhoneHeader : DesktopHeader
+
   return (
     <section ref={section} tabIndex={-1} className={inspectorStyles.editor} aria-label={title}>
       <Header title={title} note={note} actions={actions} onClose={model.requestClose} />

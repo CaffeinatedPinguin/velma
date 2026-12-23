@@ -22,6 +22,7 @@ export function UpcomingScreen({ timeZone }: UpcomingScreenProps): ReactElement 
   const today = useBusinessDate(timeZone)
   const model = useUpcomingScreen(today)
   const deletion = useTaskDeletion()
+
   return (
     <TaskEditorHost timeZone={timeZone} today={today}>
       {(openTask) => (

@@ -165,6 +165,7 @@ class PaymentServiceApiIntegrationTest extends SecurityIntegrationTest {
         Map<String, Object> plain = urlService("http://provider.example.com");
         Map<String, Object> secure =
                 urlService("HTTPS://provider.example.com/pay?x=1", "recipient", "  Example Energy  ");
+
         JsonNode http = json(create(owner, plain));
         JsonNode https = json(create(owner, secure));
 
@@ -307,6 +308,7 @@ class PaymentServiceApiIntegrationTest extends SecurityIntegrationTest {
                 89,
                 "currency",
                 "PLN");
+
         create(owner, "Ended", "endDate", "2026-01-31");
 
         // when
@@ -345,6 +347,7 @@ class PaymentServiceApiIntegrationTest extends SecurityIntegrationTest {
             create(owner, "renewal-" + index, "schedule", schedule("2026-05-01", "MONTHS", 1));
             assertThat(id).isNotBlank();
         }
+
         counting.reset();
 
         // when
@@ -365,6 +368,7 @@ class PaymentServiceApiIntegrationTest extends SecurityIntegrationTest {
         history(owner, id);
         Map<String, Object> replacement =
                 service("New", "tagIds", List.of(work), "description", "  Meter in the flat  ");
+
         replacement.remove("schedule");
 
         // when
@@ -489,11 +493,13 @@ class PaymentServiceApiIntegrationTest extends SecurityIntegrationTest {
             assertThat(firstPointer(body)).isEqualTo("/startsOn");
             assertThat(textAt(body, "errors", 0, "params", "allowedDate")).isEqualTo("2026-04-30");
         }
+
         assertThat(statusOf(unreadChanged)).isEqualTo(200);
         assertThat(statusOf(readChanged)).isEqualTo(200);
         assertThat(periodsOf(owner, unread))
                 .isEqualTo(periodsOf(owner, read))
                 .containsExactly("2026-03-31", "2026-02-28", "2026-01-31");
+
         JsonNode changed = json(readChanged);
         assertThat(textAt(changed, "schedule", "unit")).isEqualTo("WEEKS");
         assertThat(textAt(changed, "schedule", "anchor")).isEqualTo("2026-04-30");
@@ -596,6 +602,7 @@ class PaymentServiceApiIntegrationTest extends SecurityIntegrationTest {
                         "2026-03-31",
                         "2026-02-28",
                         "2026-01-31");
+
         assertThat(quarterlyPeriods)
                 .containsExactly("2026-07-31", "2026-04-30", "2026-03-31", "2026-02-28", "2026-01-31");
     }
@@ -775,9 +782,11 @@ class PaymentServiceApiIntegrationTest extends SecurityIntegrationTest {
         assertThat(textAt(keptBody, "next", "id"))
                 .as("the link to the renewal survives an edit")
                 .isEqualTo(newId);
+
         assertThat(textAt(editedBody, "previous", "id"))
                 .as("the link to the renewed service survives an edit")
                 .isEqualTo(oldId);
+
         assertThat(statusOf(deleteOld)).isEqualTo(CONFLICT);
         assertThat(fieldOf(deleteOld, "code")).isEqualTo(PaymentError.PAYMENT_SERVICE_HAS_RENEWAL.getCode());
         assertThat(statusOf(deleteNew)).isEqualTo(204);
@@ -802,6 +811,7 @@ class PaymentServiceApiIntegrationTest extends SecurityIntegrationTest {
                 .param(UUID.fromString(id))
                 .query(Long.class)
                 .single();
+
         assertThat(assignments).isZero();
         assertThat(rowCount("tag", tag)).isEqualTo(1);
         assertThat(fetchedStatus(owner, id)).isEqualTo(NOT_FOUND);
@@ -881,6 +891,7 @@ class PaymentServiceApiIntegrationTest extends SecurityIntegrationTest {
             assertThat(statusOf(result)).isEqualTo(NOT_FOUND);
             assertThat(fieldOf(result, "code")).isEqualTo(PaymentError.PAYMENT_SERVICE_NOT_FOUND.getCode());
         }
+
         assertThat(fetchedField(owner, id, "title")).isEqualTo("Private");
         JsonNode otherServices = json(list(other, "ALL"));
         assertThat(names(otherServices)).isEmpty();
@@ -919,6 +930,7 @@ class PaymentServiceApiIntegrationTest extends SecurityIntegrationTest {
         for (int index = 0; index < fields.length; index += 2) {
             body.put((String) fields[index], fields[index + 1]);
         }
+
         return body;
     }
 
@@ -928,6 +940,7 @@ class PaymentServiceApiIntegrationTest extends SecurityIntegrationTest {
         schedule.put("unit", unit);
         schedule.put("interval", interval);
         schedule.put("variant", "FIXED_DAY");
+
         return schedule;
     }
 
@@ -943,6 +956,7 @@ class PaymentServiceApiIntegrationTest extends SecurityIntegrationTest {
     private String createdId(Person owner, Map<String, Object> body) throws Exception {
         MvcResult result = create(owner, body);
         assertThat(statusOf(result)).as(bodyOf(result)).isEqualTo(201);
+
         return fieldOf(result, "id");
     }
 
@@ -1017,6 +1031,7 @@ class PaymentServiceApiIntegrationTest extends SecurityIntegrationTest {
         body.put("unit", unit);
         body.put("interval", interval);
         body.put("variant", variant);
+
         return postJson(owner, SERVICE_PATH.replace("{id}", id) + "/schedule-change", body);
     }
 
@@ -1027,6 +1042,7 @@ class PaymentServiceApiIntegrationTest extends SecurityIntegrationTest {
     private JsonNode listTags(Person owner) throws Exception {
         var request = get(TAGS_PATH).with(login(owner));
         MvcResult result = perform(request);
+
         return json(result);
     }
 
@@ -1036,6 +1052,7 @@ class PaymentServiceApiIntegrationTest extends SecurityIntegrationTest {
         for (int index = 0; index < providerFields.length; index += 2) {
             provider.put((String) providerFields[index], providerFields[index + 1]);
         }
+
         return service("Url", "provider", provider);
     }
 
@@ -1049,8 +1066,10 @@ class PaymentServiceApiIntegrationTest extends SecurityIntegrationTest {
         if (days.length > 0) {
             dueSoon.put("days", days[0]);
         }
+
         Map<String, Object> reminders = new LinkedHashMap<>();
         reminders.put("dueSoon", dueSoon);
+
         return service(title, "reminders", reminders);
     }
 
@@ -1061,6 +1080,7 @@ class PaymentServiceApiIntegrationTest extends SecurityIntegrationTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json);
+
         return perform(request);
     }
 
@@ -1074,12 +1094,14 @@ class PaymentServiceApiIntegrationTest extends SecurityIntegrationTest {
         var draft = singleUse
                 ? new PaymentMethodDraft(PaymentMethodType.CARD, name, true, "9999", null, null, null, null)
                 : new PaymentMethodDraft(PaymentMethodType.CASH, name, false, null, null, null, null, null);
+
         UUID id = bean(PaymentMethodService.class).create(owner.id(), draft).id();
         if (retired) {
             jdbc().sql("update payment_method set retired = true where id = ?")
                     .param(id)
                     .update();
         }
+
         return id;
     }
 
@@ -1110,6 +1132,7 @@ class PaymentServiceApiIntegrationTest extends SecurityIntegrationTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json);
+
         return perform(request);
     }
 
@@ -1148,6 +1171,7 @@ class PaymentServiceApiIntegrationTest extends SecurityIntegrationTest {
     private static List<String> datesOf(JsonNode page, String field) {
         List<String> dates = new ArrayList<>();
         page.path("items").forEach(item -> dates.add(text(item, field)));
+
         return dates;
     }
 
@@ -1164,6 +1188,7 @@ class PaymentServiceApiIntegrationTest extends SecurityIntegrationTest {
         for (Object step : path) {
             node = step instanceof Integer index ? node.path(index) : node.path((String) step);
         }
+
         return node;
     }
 

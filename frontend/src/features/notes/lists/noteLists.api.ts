@@ -28,6 +28,7 @@ export interface MoveNoteInput {
 
 export async function getNoteList(id: string): Promise<GetNoteListResponse> {
   const response = await serverClient.get<GetNoteListResponse>(operationPath('getNoteList', { id }))
+
   return response.data
 }
 
@@ -36,6 +37,7 @@ export async function createNoteList(request: NoteListRequest): Promise<CreateNo
     operationPath('createNoteList', {}),
     request,
   )
+
   return response.data
 }
 
@@ -44,6 +46,7 @@ export async function updateNoteList(input: UpdateNoteListInput): Promise<Update
     operationPath('updateNoteList', { id: input.id }),
     input.request,
   )
+
   return response.data
 }
 
@@ -57,6 +60,7 @@ export async function moveNoteList(input: MoveNoteListInput): Promise<MoveNoteLi
     operationPath('moveNoteList', { id: input.id }),
     request,
   )
+
   return response.data
 }
 
@@ -66,5 +70,6 @@ export async function moveNoteToList(input: MoveNoteInput): Promise<NoteResponse
     operationPath('moveNoteToList', { id: input.id }),
     request,
   )
+
   return response.data
 }

@@ -43,6 +43,7 @@ class RateLimitIntegrationTest extends SecurityIntegrationTest {
             MvcResult allowed = performWithToken(firstToken);
             assertThat(statusOf(allowed)).as("request %d", request + 1).isEqualTo(200);
         }
+
         MvcResult limited = performWithToken(firstToken);
         MvcResult otherToken = performWithToken(secondToken);
 
@@ -71,6 +72,7 @@ class RateLimitIntegrationTest extends SecurityIntegrationTest {
             MvcResult allowed = performWithToken(rawToken);
             assertThat(statusOf(allowed)).isEqualTo(200);
         }
+
         QueryCountingDataSource counting = (QueryCountingDataSource) bean(DataSource.class);
         counting.reset();
 
@@ -83,19 +85,19 @@ class RateLimitIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
-    void failedTokenAttemptsAreLimitedPerClientBeforeDatabaseLookup() throws Exception {
+    void differentUnknownTokensAreLimitedPerClientBeforeDatabaseLookup() throws Exception {
         // given
         String clientAddress = "203.0.113.10";
-        String unknownToken = "vl_" + "b".repeat(43);
         QueryCountingDataSource counting = (QueryCountingDataSource) bean(DataSource.class);
         for (int request = 0; request < LIMIT; request++) {
-            MvcResult rejected = performWithToken(unknownToken, clientAddress);
+            MvcResult rejected = performWithToken(unknownToken(request), clientAddress);
             assertThat(statusOf(rejected)).isEqualTo(401);
         }
+
         counting.reset();
 
         // when
-        MvcResult limited = performWithToken(unknownToken, clientAddress);
+        MvcResult limited = performWithToken(unknownToken(LIMIT), clientAddress);
 
         // then
         assertThat(statusOf(limited)).isEqualTo(429);
@@ -138,6 +140,11 @@ class RateLimitIntegrationTest extends SecurityIntegrationTest {
         }
     }
 
+    /** A guesser never repeats a token, so only the limit per client address can stop it. */
+    private static String unknownToken(int number) {
+        return "vl_%043d".formatted(number);
+    }
+
     private Instant lastUsedAt(UUID tokenId) {
         return jdbc().sql("SELECT last_used_at FROM api_token WHERE id = ?")
                 .param(tokenId)
@@ -153,6 +160,7 @@ class RateLimitIntegrationTest extends SecurityIntegrationTest {
     private MvcResult performWithToken(String token, String clientAddress) throws Exception {
         MockHttpServletRequestBuilder request =
                 get(NOTES).header(HttpHeaders.AUTHORIZATION, bearer(token)).with(remoteAddress(clientAddress));
+
         return perform(request);
     }
 

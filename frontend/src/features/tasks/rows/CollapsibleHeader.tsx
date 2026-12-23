@@ -22,6 +22,7 @@ export function CollapsibleHeader({
 }: CollapsibleHeaderProps): ReactElement {
   const { t } = useTranslation()
   const Chevron = expanded ? IconChevronDown : IconChevronRight
+
   return (
     <h2 className={styles.collapsibleHeading}>
       <UnstyledButton

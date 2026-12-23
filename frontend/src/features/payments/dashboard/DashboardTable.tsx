@@ -52,16 +52,19 @@ function whenOf(
   if (row.undated) {
     return t('payments.dashboard.row.undated')
   }
+
   const showsDate =
     row.bucket === OccurrenceBucket.OVERDUE ||
     row.bucket === OccurrenceBucket.SETTLED ||
     row.bucket === OccurrenceBucket.SKIPPED
   const date = row.dueDate ?? row.paidAt?.slice(0, DATE_LENGTH) ?? null
+
   return showsDate && date !== null ? shortDate(date, language, today) : null
 }
 
 function leftOf(t: TFunction, row: PaymentMonthRowBody): string | null {
   const late = row.bucket === OccurrenceBucket.OVERDUE
+
   return late && row.dueInDays !== null && row.dueInDays !== undefined
     ? formatDayCount(t, row.dueInDays)
     : null
@@ -92,9 +95,11 @@ interface RowProps {
 
 function Carried({ row }: { readonly row: PaymentMonthRowBody }): ReactElement | null {
   const { t, i18n } = useTranslation()
+
   if (!row.carried || row.month === null || row.month === undefined) {
     return null
   }
+
   return (
     <span className={styles.muted}>
       {t('payments.dashboard.row.carried', { month: monthTitle(row.month, i18n.language) })}
@@ -145,6 +150,7 @@ function MethodCell({
   readonly text: string | null
 }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       {text}
@@ -157,6 +163,7 @@ function MethodCell({
 
 function AmountCell({ row, onFill }: Pick<RowProps, 'row' | 'onFill'>): ReactElement {
   const { t } = useTranslation()
+
   return (
     <span className={styles.endCell}>
       {row.bucket === OccurrenceBucket.AWAITING_INVOICE ? (
@@ -182,6 +189,7 @@ function PaymentRow(props: RowProps): ReactElement {
   const { t, i18n } = useTranslation()
   const texts = textsOf(t, i18n.language, today, row)
   const late = row.bucket === OccurrenceBucket.OVERDUE
+
   return (
     <DataRow mark={late ? RowMarkTone.DANGER : undefined} selected={selected}>
       <DataCell column={KEY_NAME}>
@@ -211,10 +219,13 @@ interface HeaderTexts {
 
 function titleOf(t: TFunction, texts: HeaderTexts, group: RowGroup): string {
   const count = t('payments.dashboard.group.count', { count: group.rows.length })
+
   if (group.kind !== GroupKind.DATE || group.date === null) {
     return `${t(`payments.dashboard.group.${group.kind}`)} · ${count}`
   }
+
   const days = group.rows[0]?.dueInDays
+
   return [
     shortDate(group.date, texts.language, texts.today),
     days === null || days === undefined ? null : formatDayCount(t, days),
@@ -226,13 +237,17 @@ function titleOf(t: TFunction, texts: HeaderTexts, group: RowGroup): string {
 
 function GroupSums({ group }: { readonly group: RowGroup }): ReactElement | null {
   const { t } = useTranslation()
+
   if (group.kind === GroupKind.SKIPPED) {
     return null
   }
+
   const sums = groupSums(group.rows)
+
   if (sums.totals.length === 0) {
     return <span>{t('payments.dashboard.group.noAmount')}</span>
   }
+
   return <MoneyTotals value={sums} />
 }
 
@@ -258,6 +273,7 @@ export function DashboardTable({
 }: TableProps): ReactElement {
   const { t, i18n } = useTranslation()
   const texts = { language: i18n.language, today }
+
   return (
     <DataTable label={t('payments.dashboard.table.label')} columns={columnsOf(t)}>
       {groups.map((group) => [

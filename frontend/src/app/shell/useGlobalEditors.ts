@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import type { Dispatch, RefObject, SetStateAction } from 'react'
 
 const EditorTarget = { TASK: 'task', NOTE: 'note' } as const
+
 type EditorTarget = (typeof EditorTarget)[keyof typeof EditorTarget]
 
 interface DirtyFlags {
@@ -75,19 +76,25 @@ function useEditorState(): EditorState {
   }
   const requestEditor = (target: EditorTarget): void => {
     const active = target === EditorTarget.TASK ? creatingTask : noteCreating
+
     if (active) {
       return
     }
+
     const blocked =
       target === EditorTarget.TASK
         ? noteCreating && dirty.current.note
         : creatingTask && dirty.current.task
+
     if (blocked) {
       setPendingSwitch(target)
+
       return
     }
+
     openEditor(target)
   }
+
   return {
     creatingTask,
     noteCreating,
@@ -147,6 +154,7 @@ export function useGlobalEditors(): GlobalEditors {
   const task = useTaskActions(state)
   const note = useNoteActions(state)
   const switching = useSwitchActions(state)
+
   return {
     creatingTask: state.creatingTask,
     noteCreating: state.noteCreating,

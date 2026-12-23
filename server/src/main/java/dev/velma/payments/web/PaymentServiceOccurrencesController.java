@@ -29,6 +29,7 @@ final class PaymentServiceOccurrencesController {
         var items = page.items().stream()
                 .map(PaymentServiceOccurrenceResponse::from)
                 .toList();
+
         return new PageResponse<>(items, page.page(), page.size(), page.totalElements(), page.totalPages());
     }
 

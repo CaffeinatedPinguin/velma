@@ -8,6 +8,10 @@ import { person } from '../../test/personSession'
 import { renderApp } from '../../test/renderApp'
 import { DESKTOP_WIDTH, PHONE_WIDTH, viewport } from '../../test/viewport'
 import { resources as authTexts } from './i18n'
+import { leaveApp } from './leaveApp'
+
+// jsdom cannot replace window.location, so the test watches the only exit from the application.
+vi.mock('./leaveApp', () => ({ leaveApp: vi.fn() }))
 
 const OPTIONS_PATH = ['', 'api', 'v1', 'auth', 'options'].join('/')
 const ME_PATH = ['', 'api', 'v1', 'me'].join('/')
@@ -19,15 +23,19 @@ function respondWith(replies: Readonly<Record<string, ApiReply>> = {}): ApiRespo
   return (request) => {
     const key = apiKey(request.method, request.url)
     const reply = replies[key]
+
     if (reply !== undefined) {
       return reply
     }
+
     if (key === apiKey('GET', OPTIONS_PATH)) {
       return { status: 200, data: { local: true, oidc: true } }
     }
+
     if (key === apiKey('GET', ME_PATH)) {
       return { status: 200, data: person() }
     }
+
     return { status: 204 }
   }
 }
@@ -75,6 +83,7 @@ describe('local sign-in redirect', () => {
       expect(router.state.location.pathname).toBe('/notes')
     })
     const login = requests.find((request) => request.url === LOGIN_PATH)
+
     expect(login?.method).toBe('POST')
     expect(login?.data).toBe(JSON.stringify({ username: 'anna', password: 'tajne-haslo' }))
   })
@@ -93,6 +102,7 @@ describe('local sign-in failure', () => {
     const failure: Record<string, ApiReply> = {
       [apiKey('POST', LOGIN_PATH)]: { status: 401, data: { status: 401 } },
     }
+
     mockApi(respondWith(failure))
     const { router } = renderApp('/login')
 
@@ -106,6 +116,7 @@ describe('local sign-in failure', () => {
     const failure: Record<string, ApiReply> = {
       [apiKey('POST', LOGIN_PATH)]: { status: 500, data: { status: 500 } },
     }
+
     mockApi(respondWith(failure))
     const { router } = renderApp('/login')
 
@@ -138,6 +149,7 @@ describe('too many sign-in attempts', () => {
     expect(await screen.findAllByText(/Spróbuj ponownie za 2 s/)).toBeTruthy()
     const submit = screen.getByRole<HTMLButtonElement>('button', { name: 'Zaloguj' })
     const sso = screen.getByRole<HTMLButtonElement>('button', { name: 'Zaloguj przez SSO' })
+
     expect([submit.disabled, sso.disabled]).toEqual([true, true])
     await waitFor(
       () => {
@@ -157,8 +169,10 @@ describe('the announcement of the wait', () => {
     const ticking = within(alert).getByText(/Spróbuj ponownie/, {
       selector: '[aria-hidden="true"]',
     })
+
     expect(ticking.textContent).toMatch(/Spróbuj ponownie za 2 s/)
     const announced = ticking.nextElementSibling
+
     expect(announced?.textContent).toMatch(/Spróbuj ponownie za 2 s/)
     await waitFor(
       () => {
@@ -172,14 +186,12 @@ describe('the announcement of the wait', () => {
 
 describe('SSO entry point', () => {
   it('sets the OIDC address with the encoded sanitized redirect', async () => {
-    const assign = vi.fn()
-    vi.stubGlobal('location', { assign })
     mockApi(respondWith())
     renderApp('/login?redirectTo=%2Fnotes')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Zaloguj przez SSO' }))
 
-    expect(assign).toHaveBeenCalledWith(OIDC_URL)
+    expect(leaveApp).toHaveBeenCalledWith(OIDC_URL)
   })
 })
 
@@ -188,6 +200,7 @@ describe('session guard', () => {
     const unauthenticated: Record<string, ApiReply> = {
       [apiKey('GET', ME_PATH)]: { status: 401, data: { status: 401 } },
     }
+
     mockApi(respondWith(unauthenticated))
     const { router } = renderApp('/')
 
@@ -201,6 +214,7 @@ describe('session guard', () => {
 describe('sign-out', () => {
   it('sends the CSRF header and lands on the logged-out screen', async () => {
     const requests = mockApi(respondWith())
+
     setXsrfCookie('token-123')
     const { router } = renderApp('/')
 
@@ -212,6 +226,7 @@ describe('sign-out', () => {
     const logoutRequest = requests.find(
       (request) => request.method === 'POST' && request.url === LOGOUT_PATH,
     )
+
     expect(logoutRequest?.xsrf).toBe('token-123')
   })
 })
@@ -249,11 +264,13 @@ describe('sign-in and sign-out on the phone', () => {
   it('signs out from the More sheet with the CSRF header', async () => {
     viewport(PHONE_WIDTH)
     const requests = mockApi(respondWith())
+
     setXsrfCookie('token-123')
     const { router } = renderApp('/')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Więcej' }))
     const sheet = await screen.findByRole('dialog', { name: 'Więcej' })
+
     fireEvent.click(within(sheet).getByRole('button', { name: 'Wyloguj' }))
 
     await waitFor(() => {
@@ -262,6 +279,7 @@ describe('sign-in and sign-out on the phone', () => {
     const logoutRequest = requests.find(
       (request) => request.method === 'POST' && request.url === LOGOUT_PATH,
     )
+
     expect(logoutRequest?.xsrf).toBe('token-123')
   })
 })
@@ -271,6 +289,7 @@ describe('login options', () => {
     const oidcOnly: Record<string, ApiReply> = {
       [apiKey('GET', OPTIONS_PATH)]: { status: 200, data: { local: false, oidc: true } },
     }
+
     mockApi(respondWith(oidcOnly))
     renderApp('/login')
 

@@ -32,15 +32,19 @@ interface OpenSectionProps {
  */
 function OpenSection({ model, screen, emptyTitle }: OpenSectionProps): ReactElement | null {
   const { t } = useTranslation()
+
   if (model.open.length > 0) {
     return <TaskOpenCard model={model} screen={screen} />
   }
+
   if (model.completed.total === null) {
     return null
   }
+
   if (model.completed.total === 0) {
     return <EmptyState title={emptyTitle} message={t('tasks.list.emptyText')} />
   }
+
   return (
     <Text size="sm" c="dimmed">
       {t('tasks.list.noOpen')}
@@ -58,12 +62,15 @@ export function TaskScreenContent({
   onOpen,
 }: TaskScreenContentProps): ReactElement {
   const { t } = useTranslation()
+
   if (model.status === TaskListsStatus.ERROR) {
     return <TaskLoadError message={t('tasks.taskLoadError')} onRetry={model.retryOpen} />
   }
+
   if (model.status === TaskListsStatus.LOADING) {
     return <TaskLoadingRows />
   }
+
   const screen: TaskRowScreen = {
     today,
     precisePointer,
@@ -75,6 +82,7 @@ export function TaskScreenContent({
   }
   const emptyTitle =
     'inbox' in filter ? t('tasks.list.inboxEmptyTitle') : t('tasks.list.emptyTitle')
+
   return (
     <>
       <OpenSection model={model} screen={screen} emptyTitle={emptyTitle} />

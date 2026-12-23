@@ -74,6 +74,7 @@ abstract class SearchTestSupport extends SecurityIntegrationTest {
         for (Tag tag : tags) {
             ids.add(tag.id());
         }
+
         return ids;
     }
 
@@ -94,12 +95,14 @@ abstract class SearchTestSupport extends SecurityIntegrationTest {
         for (int index = 0; index + 1 < parameters.length; index += 2) {
             request = request.param(parameters[index], parameters[index + 1]);
         }
+
         return perform(request);
     }
 
     JsonNode search(Person owner, String... parameters) throws Exception {
         MvcResult result = callSearch(owner, parameters);
         assertThat(statusOf(result)).as(bodyOf(result)).isEqualTo(200);
+
         return MAPPER.readTree(bodyOf(result));
     }
 
@@ -113,6 +116,7 @@ abstract class SearchTestSupport extends SecurityIntegrationTest {
             String id = note.path("id").asString();
             ids.add(id);
         }
+
         return ids;
     }
 
@@ -122,6 +126,7 @@ abstract class SearchTestSupport extends SecurityIntegrationTest {
             String id = tag.path("id").asString();
             ids.add(id);
         }
+
         return ids;
     }
 

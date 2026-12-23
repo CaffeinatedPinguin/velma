@@ -28,6 +28,7 @@ describe('the states', () => {
 
   it('says an empty month is empty', async () => {
     const quiet = month({ averageMonthlyCost: [{ currency: 'PLN', amount: 10 }] })
+
     await openPayments('/payments?month=2026-03', { month: quiet }, 'Brak płatności w tym miesiącu')
   })
 
@@ -37,6 +38,7 @@ describe('the states', () => {
       { month: month() },
       'Nic nie pasuje do filtrów',
     )
+
     fireEvent.click(screen.getByRole('button', { name: 'Wyczyść filtry' }))
     await waitFor(() => {
       expect(router.state.location.search).toEqual({})
@@ -47,11 +49,13 @@ describe('the states', () => {
 describe('the failure and the closed month', () => {
   it('shows a failure and loads again on retry', async () => {
     let calls = 0
+
     await openPayments(
       '/payments',
       {
         month: () => {
           calls += 1
+
           return calls === 1 ? { status: 500 } : { status: 200, data: month({ rows: [RENT] }) }
         },
       },

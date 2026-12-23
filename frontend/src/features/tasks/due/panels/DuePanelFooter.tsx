@@ -10,6 +10,7 @@ interface DuePanelFooterProps {
 
 export function DuePanelFooter({ onCancel, onApply }: DuePanelFooterProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <div className={styles.panelFooter}>
       <Button variant="default" onClick={onCancel}>

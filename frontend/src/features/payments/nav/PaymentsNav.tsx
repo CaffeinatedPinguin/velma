@@ -58,6 +58,7 @@ export function PaymentsNav({
   onNavigate,
 }: PaymentsNavProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="0" component="nav" aria-label={t('payments.nav.module')}>
       {ENTRIES.map((entry) => (

@@ -50,6 +50,7 @@ final class ReadContext {
                 renewed.add(service.getRenewedFromId());
             }
         }
+
         for (PaymentServiceTagEntity assignment : assignments) {
             serviceTagIds
                     .computeIfAbsent(assignment.getServiceId(), id -> new HashSet<>())
@@ -75,6 +76,7 @@ final class ReadContext {
         boolean tags = tagIdsOf(service.getId()).containsAll(filter.tagIds());
         boolean method = filter.methodId() == null || filter.methodId().equals(service.getDefaultMethodId());
         boolean mode = filter.settleMode() == null || filter.settleMode() == service.getSettleMode();
+
         return tags && method && mode;
     }
 
@@ -98,6 +100,7 @@ final class ReadContext {
                 byId.put(tag.id(), tag);
             }
         }
+
         return byId;
     }
 
@@ -109,6 +112,7 @@ final class ReadContext {
                 byId.put(method.getId(), PaymentMethodMapper.toServiceMethod(method));
             }
         }
+
         return byId;
     }
 
@@ -120,6 +124,7 @@ final class ReadContext {
                 picked.add(tag);
             }
         }
+
         picked.sort(TAG_ORDER);
         return picked;
     }

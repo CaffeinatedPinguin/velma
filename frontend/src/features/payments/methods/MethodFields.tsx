@@ -51,6 +51,7 @@ function fieldError(
 
 function KindField({ model }: FieldsProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <ChoiceSegmentedControl<PaymentMethodType>
       label={t('payments.methods.field.kind')}
@@ -70,6 +71,7 @@ function KindField({ model }: FieldsProps): ReactElement {
 
 function LastFourField({ model }: FieldsProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <TextInput
       label={t('payments.methods.field.lastFour')}
@@ -93,6 +95,7 @@ function LastFourField({ model }: FieldsProps): ReactElement {
 
 function ExpiryField({ model }: FieldsProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <TextInput
       label={t('payments.methods.field.expiry')}
@@ -115,6 +118,7 @@ function ExpiryField({ model }: FieldsProps): ReactElement {
 
 function CardFields({ model }: FieldsProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       <div className={styles.fieldGrid}>
@@ -142,6 +146,7 @@ function CardFields({ model }: FieldsProps): ReactElement {
 function ReminderFields({ model }: FieldsProps): ReactElement {
   const { t } = useTranslation()
   const { draft } = model
+
   return (
     <>
       <h3 className={styles.sectionTitle}>{t('payments.methods.reminder.heading')}</h3>
@@ -180,6 +185,7 @@ function ReminderFields({ model }: FieldsProps): ReactElement {
 
 function BankField({ model }: FieldsProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <TextInput
       label={t('payments.methods.field.bank')}
@@ -200,6 +206,7 @@ function BankField({ model }: FieldsProps): ReactElement {
 
 function PaypalField({ model }: FieldsProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <TextInput
       label={t('payments.methods.field.email')}
@@ -235,6 +242,7 @@ function KindSpecificFields({ model }: FieldsProps): ReactElement | null {
 /** The kind, the name and the fields of the kind; the form of both a new and an existing method. */
 export function MethodFields({ model }: FieldsProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="sm">
       <KindField model={model} />

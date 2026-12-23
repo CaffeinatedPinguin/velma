@@ -22,6 +22,7 @@ export function PreviewFooter({
   onEdit,
 }: PreviewFooterProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <div className={inspectorStyles.footer}>
       <Button variant="subtle" color="red" visibleFrom="sm" onClick={onDelete}>

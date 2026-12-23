@@ -121,6 +121,7 @@ class PushoverSettingsIntegrationTest extends SecurityIntegrationTest {
         Person person = person("pushover-encryption-" + UUID.randomUUID());
         NotificationEncryption unavailable =
                 new NotificationEncryption(new NotificationEncryptionProperties(null, null));
+
         NotificationSettingsStore store = bean(NotificationSettingsStore.class);
         PushoverNotificationChannel channel = bean(PushoverNotificationChannel.class);
         NotificationSettingsService service = new NotificationSettingsService(store, unavailable, channel);
@@ -132,6 +133,7 @@ class PushoverSettingsIntegrationTest extends SecurityIntegrationTest {
                         ApiException.class,
                         exception -> assertThat(exception.getErrorCode())
                                 .isEqualTo(NotificationError.NOTIFICATION_ENCRYPTION_UNAVAILABLE));
+
         assertThat(rowsOf(person)).isZero();
     }
 
@@ -217,6 +219,7 @@ class PushoverSettingsIntegrationTest extends SecurityIntegrationTest {
                 CountDownLatch start = new CountDownLatch(1);
                 Future<Void> first =
                         executor.submit(saveConcurrently(service, person, "app-a-" + index, "user-a-" + index, start));
+
                 Future<Void> second =
                         executor.submit(saveConcurrently(service, person, "app-b-" + index, "user-b-" + index, start));
 
@@ -238,6 +241,7 @@ class PushoverSettingsIntegrationTest extends SecurityIntegrationTest {
         return () -> {
             start.await();
             service.savePushover(person.id(), token, key);
+
             return null;
         };
     }
@@ -250,6 +254,7 @@ class PushoverSettingsIntegrationTest extends SecurityIntegrationTest {
     private MvcResult deleteKeys(Person person) throws Exception {
         MockHttpServletRequestBuilder request =
                 delete(PUSHOVER).with(login(person)).with(csrf());
+
         return perform(request);
     }
 
@@ -260,6 +265,7 @@ class PushoverSettingsIntegrationTest extends SecurityIntegrationTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body);
+
         return perform(request);
     }
 

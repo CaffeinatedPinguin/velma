@@ -42,6 +42,7 @@ class TaskOrderStoreTest {
     private static TaskEntity task(PersonId owner) {
         TaskDraft draft = new TaskDraft(
                 "Zadanie", null, TaskPriority.NONE, null, List.of(), null, null, null, null, null, null, null);
+
         TaskSchedule schedule = TaskSchedule.create(draft.scheduleFields(), ZoneId.of("UTC"));
         return new TaskEntity(owner, draft, schedule, 1);
     }

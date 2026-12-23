@@ -11,6 +11,7 @@ export async function getLoginOptions(): Promise<GetLoginOptionsResponse> {
   const response = await serverClient.get<GetLoginOptionsResponse>(
     operationPath('getLoginOptions', {}),
   )
+
   return response.data
 }
 
@@ -20,6 +21,7 @@ export async function logInLocally(request: LogInLocallyRequest): Promise<void> 
 
 export async function getMe(): Promise<GetMeResponse> {
   const response = await serverClient.get<GetMeResponse>(operationPath('getMe', {}))
+
   return response.data
 }
 

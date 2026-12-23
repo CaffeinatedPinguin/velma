@@ -18,6 +18,7 @@ interface DeleteFailureProps {
 
 function DeleteFailure({ onRetry }: DeleteFailureProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Alert color="red" title={t('notes.editor.deleteError')}>
       <Button variant="default" onClick={onRetry}>

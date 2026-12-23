@@ -28,6 +28,7 @@ interface KanbanCardProps {
 type SortableCard = ReturnType<typeof useSortable>
 
 const DropSide = { BEFORE: 'before', AFTER: 'after' } as const
+
 type DropSide = (typeof DropSide)[keyof typeof DropSide]
 
 /** A card from above lands after the hovered one, any other card before it. */
@@ -35,6 +36,7 @@ function dropSide({ isOver, isDragging, index, activeIndex }: SortableCard): Dro
   if (!isOver || isDragging) {
     return undefined
   }
+
   return activeIndex !== -1 && activeIndex < index ? DropSide.AFTER : DropSide.BEFORE
 }
 
@@ -58,6 +60,7 @@ interface CardCompleteProps {
 /** The completion box of a row; a repeating series has no box. */
 function CardComplete({ task, pending, actions }: CardCompleteProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Checkbox
       className={styles.cardCheck}
@@ -84,6 +87,7 @@ function CardTop({
   attributes,
 }: CardTopProps): ReactElement {
   const series = task.recurrence !== undefined && task.recurrence !== null
+
   return (
     <div className={styles.cardTop}>
       {series ? null : <CardComplete task={task} pending={pending} actions={actions} />}

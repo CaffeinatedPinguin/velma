@@ -36,6 +36,7 @@ function PhoneMenuButton({ label, onOpen }: PhoneMenuButtonProps): ReactElement 
 export function TaskListPhoneSheet({ list, label, items }: TaskListPhoneSheetProps): ReactElement {
   const { t } = useTranslation()
   const menu = useTaskListMenu()
+
   return (
     <>
       <PhoneMenuButton label={label} onOpen={menu.open} />

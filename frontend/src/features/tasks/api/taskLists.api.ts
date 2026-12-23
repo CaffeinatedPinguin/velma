@@ -33,6 +33,7 @@ async function listTaskListPage(
 ): Promise<PageResponseTaskListResponse> {
   const params = { page, size: TASK_LIST_PAGE_SIZE, archived }
   const response = await serverClient.get<PageResponseTaskListResponse>(TASK_LISTS_PATH, { params })
+
   return response.data
 }
 
@@ -40,20 +41,25 @@ async function listTaskListPage(
 export async function listTaskLists(archived: boolean): Promise<TaskListResponse[]> {
   const first = await listTaskListPage(archived, 0)
   const lists = [...first.items]
+
   for (let page = 1; page < first.totalPages; page += 1) {
     const next = await listTaskListPage(archived, page)
+
     lists.push(...next.items)
   }
+
   return lists
 }
 
 export async function getTaskList(id: string): Promise<TaskListResponse> {
   const response = await serverClient.get<TaskListResponse>(operationPath('getTaskList', { id }))
+
   return response.data
 }
 
 export async function createTaskList(request: TaskListRequest): Promise<CreateTaskListResponse> {
   const response = await serverClient.post<CreateTaskListResponse>(TASK_LISTS_PATH, request)
+
   return response.data
 }
 
@@ -62,6 +68,7 @@ export async function updateTaskList(input: UpdateTaskListInput): Promise<Update
     operationPath('updateTaskList', { id: input.id }),
     input.request,
   )
+
   return response.data
 }
 
@@ -75,6 +82,7 @@ export async function archiveTaskList(input: ArchiveTaskListInput): Promise<Task
     operationPath('archiveTaskList', { id: input.id }),
     request,
   )
+
   return response.data
 }
 
@@ -84,5 +92,6 @@ export async function moveTaskList(input: MoveTaskListInput): Promise<TaskListRe
     operationPath('moveTaskList', { id: input.id }),
     request,
   )
+
   return response.data
 }

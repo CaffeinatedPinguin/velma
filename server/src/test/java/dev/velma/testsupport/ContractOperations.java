@@ -33,6 +33,7 @@ public final class ContractOperations {
                 }
             }
         }
+
         return operations;
     }
 
@@ -40,11 +41,13 @@ public final class ContractOperations {
     public static Map<String, HandlerMethod> handlerMethods(ApplicationContext applicationContext) {
         RequestMappingHandlerMapping mapping =
                 applicationContext.getBean("requestMappingHandlerMapping", RequestMappingHandlerMapping.class);
+
         Map<String, HandlerMethod> handlers = new HashMap<>();
         for (Map.Entry<RequestMappingInfo, HandlerMethod> entry :
                 mapping.getHandlerMethods().entrySet()) {
             addHandlers(entry.getKey(), entry.getValue(), handlers);
         }
+
         return handlers;
     }
 
@@ -58,6 +61,7 @@ public final class ContractOperations {
         if (info.getPathPatternsCondition() == null) {
             return;
         }
+
         Set<String> patterns = info.getPathPatternsCondition().getPatternValues();
         for (String pattern : patterns) {
             for (RequestMethod method : info.getMethodsCondition().getMethods()) {

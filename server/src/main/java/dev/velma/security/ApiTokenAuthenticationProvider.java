@@ -24,13 +24,16 @@ final class ApiTokenAuthenticationProvider implements AuthenticationProvider {
         if (!(authentication instanceof ApiTokenAuthenticationToken presented)) {
             throw new IllegalArgumentException("Unsupported authentication token.");
         }
+
         @Nullable String rawToken = presented.rawToken();
         if (rawToken == null || rawToken.isBlank()) {
             throw new BadCredentialsException(INVALID_MESSAGE);
         }
+
         @Nullable String clientAddress = presented.getDetails() instanceof String address ? address : null;
         VerifiedApiToken verified =
                 tokens.verify(rawToken, clientAddress).orElseThrow(() -> new BadCredentialsException(INVALID_MESSAGE));
+
         ApiTokenPrincipal principal = new ApiTokenPrincipal(verified.id(), verified.personId(), verified.scope());
         return ApiTokenAuthenticationToken.authenticated(principal, presented.getDetails());
     }

@@ -44,6 +44,7 @@ function listResponder(
 ): ApiResponder {
   const tasks = tasksResponder(DATASET, overrides)
   const lists = taskListsResponder()
+
   return (request) => (request.url.startsWith(TASKS_PATH) ? tasks(request) : lists(request))
 }
 
@@ -68,6 +69,7 @@ function positionRequests(requests: ReturnType<typeof mockApi>) {
 describe('the row menu order', () => {
   it('moves a row to the neighbouring position with the exact body', async () => {
     const requests = mockApi(listResponder())
+
     renderApp(`/lists/${LIST_WORK.id}`)
     await screen.findByRole('region', { name: 'Otwarte' })
 
@@ -88,8 +90,10 @@ describe('the row menu order', () => {
 
     await openRowMenu('Pierwsze')
     const up = await screen.findByRole('menuitem', { name: 'Przenieś wyżej' })
+
     expect(up.getAttribute('aria-disabled')).toBe('true')
     const down = screen.getByRole('menuitem', { name: 'Przenieś niżej' })
+
     expect(down.getAttribute('aria-disabled')).not.toBe('true')
   })
 })
@@ -101,6 +105,7 @@ describe('a move in flight', () => {
       release = resolve
     })
     const requests = mockApi(listResponder({ [`PUT ${TASKS_PATH}/${FIRST.id}/position`]: pending }))
+
     renderApp(`/lists/${LIST_WORK.id}`)
     await screen.findByRole('region', { name: 'Otwarte' })
 
@@ -116,6 +121,7 @@ describe('a move in flight', () => {
     })
     await openRowMenu('Drugie')
     const blocked = await screen.findByRole('menuitem', { name: 'Przenieś wyżej' })
+
     expect(blocked.getAttribute('aria-disabled')).toBe('true')
     fireEvent.click(blocked)
     expect(positionRequests(requests)).toHaveLength(1)
@@ -123,6 +129,7 @@ describe('a move in flight', () => {
     release({ status: 200, data: [] })
     await waitFor(() => {
       const up = screen.getByRole('menuitem', { name: 'Przenieś wyżej' })
+
       expect(up.getAttribute('aria-disabled')).not.toBe('true')
     })
   })
@@ -135,6 +142,7 @@ describe('a failed move', () => {
       release = resolve
     })
     const requests = mockApi(listResponder({ [`PUT ${TASKS_PATH}/${FIRST.id}/position`]: pending }))
+
     renderApp(`/lists/${LIST_WORK.id}`)
     await screen.findByRole('region', { name: 'Otwarte' })
 
@@ -164,6 +172,7 @@ describe('dragging an open row', () => {
   it('moves it by the handle on a precise pointer', async () => {
     setPrecisePointer(true)
     const requests = mockApi(listResponder())
+
     renderApp(`/lists/${LIST_WORK.id}`)
     await screen.findByRole('region', { name: 'Otwarte' })
     stubRowRects()
@@ -195,6 +204,7 @@ describe('a failed move of one row', () => {
   it('keeps its alert when another row moves', async () => {
     let attempts = 0
     const base = listResponder()
+
     mockApi((request) => {
       if (request.method === 'PUT' && request.url === `${TASKS_PATH}/${FIRST.id}/position`) {
         attempts += 1
@@ -202,6 +212,7 @@ describe('a failed move of one row', () => {
           return internalFailure()
         }
       }
+
       return base(request)
     })
     renderApp(`/lists/${LIST_WORK.id}`)
@@ -235,6 +246,7 @@ describe('a move and the deadline screens', () => {
     })
     const requests = mockApi(listResponder({ [`PUT ${TASKS_PATH}/${FIRST.id}/position`]: pending }))
     const { queryClient } = renderApp(`/lists/${LIST_WORK.id}`)
+
     await screen.findByRole('region', { name: 'Otwarte' })
     const todayKey = tasksByFilterQueryKey({ state: 'OPEN', dueFrom: TODAY, dueTo: TODAY })
     const listKey = tasksByFilterQueryKey({
@@ -242,6 +254,7 @@ describe('a move and the deadline screens', () => {
       sort: TASK_LIST_ORDER,
       listId: LIST_WORK.id,
     })
+
     queryClient.setQueryData(todayKey, [SECOND, FIRST, THIRD])
 
     await openRowMenu('Pierwsze')
@@ -252,6 +265,7 @@ describe('a move and the deadline screens', () => {
 
     const ids = (key: ReturnType<typeof tasksByFilterQueryKey>): (string | undefined)[] =>
       queryClient.getQueryData<TaskResponse[]>(key)?.map((task) => task.id) ?? []
+
     expect(ids(listKey)).toEqual([SECOND.id, FIRST.id, THIRD.id])
     expect(ids(todayKey)).toEqual([SECOND.id, FIRST.id, THIRD.id])
     release({ status: 200, data: [] })
@@ -267,6 +281,7 @@ describe('dragging an open row on touch', () => {
 
     expect(screen.queryByRole('button', { name: 'Przeciągnij zadanie „Pierwsze”' })).toBeNull()
     const activator = screen.getByText('Pierwsze').closest('[aria-roledescription="sortable"]')
+
     expect(activator).not.toBeNull()
     expect(activator?.getAttribute('role')).toBe('button')
     expect(activator?.getAttribute('tabindex')).toBe('0')
@@ -275,12 +290,14 @@ describe('dragging an open row on touch', () => {
   it('keeps the order on the menu instead of the title keys on the touch path', async () => {
     setPrecisePointer(false)
     const requests = mockApi(listResponder())
+
     renderApp(`/lists/${LIST_WORK.id}`)
     await screen.findByRole('region', { name: 'Otwarte' })
     stubRowRects()
     const title = screen
       .getByText('Pierwsze')
       .closest<HTMLElement>('[aria-roledescription="sortable"]')
+
     if (title === null) {
       throw new Error('The row body is not the touch drag activator')
     }

@@ -22,6 +22,7 @@ interface DeleteState {
 function useDelete(methodId: string, onDeleted: () => void): DeleteState {
   const remove = useDeletePaymentMethod()
   const [failed, setFailed] = useState(false)
+
   return {
     failed,
     pending: remove.isPending,
@@ -46,6 +47,7 @@ export function MethodDeleteDialog(props: MethodDeleteDialogProps): ReactElement
   const { t } = useTranslation()
   const state = useDelete(props.methodId, props.onDeleted)
   const title = t('payments.methods.delete.title', { name: props.name })
+
   return (
     <AppDialog title={title} onClose={props.onClose} icon={IconTrash}>
       <Stack gap="md">

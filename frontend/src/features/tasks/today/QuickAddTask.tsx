@@ -15,6 +15,7 @@ interface QuickAddTaskProps {
 export function QuickAddTask({ today }: QuickAddTaskProps): ReactElement {
   const { t } = useTranslation()
   const add = useQuickAdd({ startDate: today })
+
   return (
     <QuickAddForm
       add={add}

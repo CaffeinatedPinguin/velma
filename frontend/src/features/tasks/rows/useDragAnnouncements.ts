@@ -29,9 +29,11 @@ function taskInstructionsKey(kind: DragKind, precisePointer: boolean): string {
   if (kind === DragKind.DAY && !precisePointer) {
     return 'tasks.taskDrag.dayTouchInstructions'
   }
+
   if (kind === DragKind.TASK && !precisePointer) {
     return 'tasks.taskDrag.touchInstructions'
   }
+
   return `${keysOf(kind)}.instructions`
 }
 

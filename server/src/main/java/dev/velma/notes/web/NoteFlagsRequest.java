@@ -19,9 +19,11 @@ record NoteFlagsRequest(@Nullable JsonNode pinned, @Nullable JsonNode archived) 
         if (pinned != null && archived == null) {
             return new NoteFlagChange(booleanValue(pinned), null);
         }
+
         if (archived != null && pinned == null) {
             return new NoteFlagChange(null, booleanValue(archived));
         }
+
         throw new ApiException(NoteError.NOTE_FLAGS_INVALID);
     }
 
@@ -29,6 +31,7 @@ record NoteFlagsRequest(@Nullable JsonNode pinned, @Nullable JsonNode archived) 
         if (!value.isBoolean()) {
             throw new ApiException(NoteError.NOTE_FLAGS_INVALID);
         }
+
         return value.asBoolean();
     }
 

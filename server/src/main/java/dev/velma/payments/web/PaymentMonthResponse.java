@@ -61,6 +61,7 @@ record PaymentMonthResponse(
         var history = Bodies.list(dashboard.history(), PaymentMonthHistoryBody::from);
         var rows = Bodies.list(dashboard.rows(), PaymentMonthRowBody::from);
         var projections = Bodies.list(dashboard.projections(), PaymentMonthProjectionBody::from);
+
         return new PaymentMonthResponse(
                 dashboard.today(), month, currencies, progress, owed, average, history, rows, projections);
     }

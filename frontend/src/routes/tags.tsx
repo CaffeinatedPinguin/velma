@@ -7,13 +7,16 @@ import { appLayoutRoute } from './app'
 
 function TagsPage(): ReactElement {
   const hostRef = useRef<HTMLDivElement>(null)
+
   useEffect(() => {
     const heading = hostRef.current?.querySelector('h1')
+
     if (heading !== null && heading !== undefined) {
       heading.setAttribute('tabindex', '-1')
       heading.focus()
     }
   }, [])
+
   return (
     <div ref={hostRef}>
       <TagsScreen />

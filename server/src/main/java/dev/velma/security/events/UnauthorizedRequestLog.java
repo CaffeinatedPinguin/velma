@@ -25,6 +25,7 @@ public final class UnauthorizedRequestLog implements AuthenticationEntryPoint {
             HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
         events.recordRejection(
                 RejectReason.STALE_CREDENTIALS, SecurityEventReason.STALE_CREDENTIALS, authentication, request);
+
         responder.render(request, response, new InsufficientAuthenticationException("The credentials changed."));
     }
 
@@ -35,6 +36,7 @@ public final class UnauthorizedRequestLog implements AuthenticationEntryPoint {
                 RejectReason.MISSING_AUTHENTICATION.getWireName(),
                 request.getMethod(),
                 request.getRequestURI());
+
         responder.render(request, response, exception);
     }
 
@@ -47,6 +49,7 @@ public final class UnauthorizedRequestLog implements AuthenticationEntryPoint {
                 request.getMethod(),
                 request.getRequestURI(),
                 request.getRemoteAddr());
+
         responder.render(request, response, exception);
     }
 }

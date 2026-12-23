@@ -28,6 +28,7 @@ function dueHintKey(status: PaymentStatus): string {
   if (status === PaymentStatus.EXPECTED) {
     return 'dueHintExpected'
   }
+
   return status === PaymentStatus.AWAITING_INVOICE ? 'dueHintAwaiting' : 'dueHintClosed'
 }
 
@@ -39,6 +40,7 @@ function CorrectionFields(props: {
   const { model } = props
   const bind = makeBinder<CorrectTextKey>(t, FormArea.CORRECT, model)
   const label = (key: string): string => t(`payments.occurrences.correct.${key}`)
+
   return (
     <Stack gap="sm">
       <div className={styles.fieldGrid}>
@@ -78,9 +80,11 @@ export function CorrectionForm(props: CorrectionFormProps): ReactElement {
   const { t } = useTranslation()
   const model = useCorrectionForm(props.occurrence, props.onSaved)
   const guard = useDiscardGuard(model.dirty, props.onClose)
+
   useDirtyReport(model.dirty, props.onDirtyChange)
   const missing = model.failure?.kind === FailureKind.MISSING
   const saving = model.pending ? 'saving' : 'save'
+
   return (
     <>
       <PanelShell

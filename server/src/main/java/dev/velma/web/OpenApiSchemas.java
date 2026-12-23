@@ -33,6 +33,7 @@ final class OpenApiSchemas {
         schema.addProperty("code", code);
         schema.addProperty("errors", errors);
         schema.setRequired(List.of("type", "title", "status", "detail", "code", "errors"));
+
         return schema;
     }
 
@@ -42,6 +43,7 @@ final class OpenApiSchemas {
         schema.addProperty("code", new StringSchema());
         schema.addProperty(PARAMS, paramsSchema());
         schema.setRequired(List.of("pointer", "code", PARAMS));
+
         return schema;
     }
 

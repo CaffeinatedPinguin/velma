@@ -40,6 +40,7 @@ final class PaymentOccurrencesController {
             @PathVariable UUID id, @Valid @RequestBody CorrectPaymentRequest request, CurrentUser user) {
         var correction = request.toCorrection();
         var details = occurrences.correct(personIdOf(user), id, correction);
+
         return PaymentOccurrenceResponse.from(details);
     }
 
@@ -56,6 +57,7 @@ final class PaymentOccurrencesController {
             @PathVariable UUID id, @Valid @RequestBody RemindPaymentRequest request, CurrentUser user) {
         PersonId person = personIdOf(user);
         var reminded = occurrences.remindLater(person, id, request.date());
+
         return PaymentOccurrenceResponse.from(reminded);
     }
 

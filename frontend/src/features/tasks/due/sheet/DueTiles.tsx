@@ -36,28 +36,35 @@ function DueTile({ title, value, detail, set, onClick }: DueTileProps): ReactEle
 
 function dateValue(model: DueDraftModel, locale: string): string {
   const { startDate, endDate } = model.draft
+
   if (startDate === null) {
     return ''
   }
+
   if (endDate !== null && endDate !== startDate) {
     return formatDueDateRange(startDate, endDate, locale)
   }
+
   return formatDueDate(startDate, locale)
 }
 
 function timeValue(model: DueDraftModel, allDay: string): string {
   const { startTime, endTime } = model.draft
+
   if (startTime === null) {
     return allDay
   }
+
   return endTime === null ? startTime : `${startTime}–${endTime}`
 }
 
 function timeDetail(model: DueDraftModel, labels: readonly [string, string, string]): string {
   const { startTime, endTime } = model.draft
+
   if (startTime === null) {
     return labels[0]
   }
+
   return endTime === null ? labels[1] : labels[2]
 }
 
@@ -72,6 +79,7 @@ export function DueTiles({ model, locale, onOpenDate, onOpenTime }: DueTilesProp
   const { t } = useTranslation()
   const { startDate, endDate, startTime } = model.draft
   const dateRange = endDate !== null && endDate !== startDate
+
   return (
     <Group grow align="stretch" gap="sm" className={styles.tiles}>
       <DueTile

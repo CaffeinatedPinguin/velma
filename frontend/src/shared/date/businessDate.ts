@@ -22,5 +22,6 @@ export function businessDateIn(timeZone: string, now: number = Date.now()): stri
 export function refetchIntervalForBusinessDate(timeZone: string, now = Date.now()): number {
   const nextDate = dayjs(now).tz(timeZone).add(1, 'day').format(BUSINESS_DATE_FORMAT)
   const nextMidnight = dayjs.tz(`${nextDate} ${MIDNIGHT}`, timeZone)
+
   return Math.max(nextMidnight.valueOf() - now, MINIMUM_REFETCH_INTERVAL_MS)
 }

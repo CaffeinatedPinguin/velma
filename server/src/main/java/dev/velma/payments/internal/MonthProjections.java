@@ -46,6 +46,7 @@ class MonthProjections {
         if (month.isBefore(query.todayMonth())) {
             return List.of();
         }
+
         LocalDate monthStart = month.atDay(1);
         LocalDate monthEnd = month.atEndOfMonth();
         UUID person = query.owner().value();
@@ -56,6 +57,7 @@ class MonthProjections {
                 plans.addAll(periodsOf(service, context, query, existing));
             }
         }
+
         plans.sort(ORDER);
         return plans;
     }
@@ -74,6 +76,7 @@ class MonthProjections {
                 plans.add(new Plan(service, period));
             }
         }
+
         return plans;
     }
 
@@ -82,6 +85,7 @@ class MonthProjections {
         boolean fixed = service.getVariant().hasDueDate();
         LocalDate due = service.getVariant().dueDate(plan.getPeriod());
         ServiceMethod method = display.method(service.getDefaultMethodId());
+
         return new Dashboard.Projection(
                 context.linkOf(service),
                 service.getSettleMode(),

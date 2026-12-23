@@ -52,11 +52,13 @@ function visibleFields(rules: ServiceErrors, feedback: Feedback): ServiceField[]
   const failing = (Object.keys(rules) as ServiceField[]).filter((field) =>
     feedback.shown.has(field),
   )
+
   return [...failing, ...(Object.keys(feedback.serverErrors) as ServiceField[])]
 }
 
 function withoutKeys(errors: ServerFieldErrors, keys: readonly string[]): ServerFieldErrors {
   const dropped = new Set(keys.map((key) => FIELD_OF_KEY[key] ?? key))
+
   return Object.fromEntries(Object.entries(errors).filter(([field]) => !dropped.has(field)))
 }
 
@@ -69,14 +71,18 @@ export function useServiceFeedback(rules: ServiceErrors): ServiceFeedback {
   }
   const message = (field: ServiceField): string | undefined => {
     const code = feedback.serverErrors[field]
+
     if (code !== undefined) {
       return t(`payments.error.${code}`, { defaultValue: t('payments.services.validation.server') })
     }
+
     const rule = rules[field]
+
     return rule !== undefined && feedback.shown.has(field)
       ? t(`payments.services.validation.${rule}`)
       : undefined
   }
+
   return {
     failure: feedback.failure,
     tabErrors: errorCounts(visibleFields(rules, feedback)),
@@ -93,7 +99,9 @@ export function useServiceFeedback(rules: ServiceErrors): ServiceFeedback {
     rejected: (error) => {
       const serverErrors = serverFieldErrors(error)
       const fields = Object.keys(serverErrors) as ServiceField[]
+
       patch({ serverErrors, failure: fields.length === 0 ? failureOf(error) : SaveFailure.NONE })
+
       return fields
     },
     clearFailure: () => {

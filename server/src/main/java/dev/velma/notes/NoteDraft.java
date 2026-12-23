@@ -49,6 +49,7 @@ public record NoteDraft(
         if (value == null) {
             return null;
         }
+
         String stripped = value.strip();
         return stripped.isEmpty() ? null : stripped;
     }
@@ -57,11 +58,13 @@ public record NoteDraft(
         if (ids == null) {
             return List.of();
         }
+
         for (UUID id : ids) {
             if (id == null) {
                 throw ApiException.atField(TagError.TAG_NOT_FOUND, TAG_POINTER);
             }
         }
+
         return List.copyOf(new LinkedHashSet<>(ids));
     }
 }

@@ -22,6 +22,7 @@ if (typeof window !== 'undefined') {
       removeEventListener: () => undefined,
       dispatchEvent: () => false,
     }
+
     return mediaQueryList as unknown as MediaQueryList
   }
 }

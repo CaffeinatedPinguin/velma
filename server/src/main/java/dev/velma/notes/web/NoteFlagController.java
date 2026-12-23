@@ -41,6 +41,7 @@ final class NoteFlagController {
         PersonId person = personIdOf(user);
         var change = request == null ? null : request.toChange();
         var note = notes.changeFlags(person, id, change);
+
         return NoteResponse.from(note);
     }
 

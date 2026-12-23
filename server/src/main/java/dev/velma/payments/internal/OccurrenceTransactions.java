@@ -4,6 +4,7 @@ import dev.velma.payments.PaymentError;
 import java.util.Optional;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -13,6 +14,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * and the service of an occurrence are read before that, so a concurrent change of the default method of
  * the service between the read and the lock is found out after the lock and the step starts again.
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 class OccurrenceTransactions {
@@ -31,7 +33,11 @@ class OccurrenceTransactions {
             if (result != null && result.isPresent()) {
                 return result.get();
             }
+
+            log.debug("The occurrence step found stale reads; attempt {} of {}.", attempt + 1, ATTEMPTS);
         }
+
+        log.warn("The occurrence step still found stale reads after {} attempts; answering a conflict.", ATTEMPTS);
         throw PaymentError.OCCURRENCE_CHANGED.exception();
     }
 }

@@ -93,12 +93,15 @@ record PaymentMethodRequest(
         if (expiryMonth == null && expiryYear == null) {
             return null;
         }
+
         if (expiryMonth == null) {
             throw ApiException.atField(PaymentError.PAYMENT_METHOD_EXPIRY_INCOMPLETE, "/expiryMonth");
         }
+
         if (expiryYear == null) {
             throw ApiException.atField(PaymentError.PAYMENT_METHOD_EXPIRY_INCOMPLETE, "/expiryYear");
         }
+
         return YearMonth.of(expiryYear, expiryMonth);
     }
 
@@ -106,10 +109,12 @@ record PaymentMethodRequest(
         if (expiryReminderMode == null && expiryReminderDays == null) {
             return null;
         }
+
         ReminderMode mode = expiryReminderMode == null ? ReminderMode.INHERIT : expiryReminderMode;
         if (mode == ReminderMode.CUSTOM && expiryReminderDays == null) {
             throw ApiException.atField(PaymentError.PAYMENT_REMINDER_OVERRIDE_INVALID, "/expiryReminderDays");
         }
+
         return new ReminderOverride(mode, expiryReminderDays);
     }
 }

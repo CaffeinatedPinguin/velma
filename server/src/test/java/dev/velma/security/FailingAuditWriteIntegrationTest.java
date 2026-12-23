@@ -36,6 +36,7 @@ class FailingAuditWriteIntegrationTest extends SecurityIntegrationTest {
         doThrow(new DataAccessResourceFailureException("audit is down"))
                 .when(auditLog)
                 .record(any(SecurityEvent.class));
+
         Person person = person("failing-audit-" + UUID.randomUUID());
         MockHttpServletRequestBuilder request = post("/logout").with(login(person));
 
@@ -55,6 +56,7 @@ class FailingAuditWriteIntegrationTest extends SecurityIntegrationTest {
         doThrow(new DataAccessResourceFailureException("audit is down"))
                 .when(auditLog)
                 .record(any(SecurityEvent.class));
+
         Person person = person("failing-logout-" + UUID.randomUUID());
         MockHttpServletRequestBuilder request =
                 post("/logout").secure(true).with(login(person)).with(csrf());
@@ -70,6 +72,7 @@ class FailingAuditWriteIntegrationTest extends SecurityIntegrationTest {
     private static String codeOf(MvcResult result) throws Exception {
         String content = bodyOf(result);
         JsonNode body = MAPPER.readTree(content);
+
         return body.path("code").asString();
     }
 }

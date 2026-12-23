@@ -12,6 +12,7 @@ export function TaskListDesktopRow(props: TaskListRowProps): ReactElement {
   const { t } = useTranslation()
   const { rowRef, activatorRef, activatorAttributes, activatorListeners, style, dragging } =
     useSortableRow(list, movePending)
+
   return (
     <li
       ref={rowRef}

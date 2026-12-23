@@ -7,6 +7,11 @@ import dev.velma.notes.Note;
 import dev.velma.notes.NoteError;
 import dev.velma.notes.NoteList;
 import dev.velma.tags.Tag;
+import dev.velma.tasks.TaskDraft;
+import dev.velma.tasks.TaskListDraft;
+import dev.velma.tasks.TaskListService;
+import dev.velma.tasks.TaskPriority;
+import dev.velma.tasks.TaskService;
 import dev.velma.testsupport.TestClock;
 import java.time.Instant;
 import java.util.Comparator;
@@ -62,6 +67,31 @@ class SearchApiIntegrationTest extends SearchTestSupport {
         String pointer = body.path("errors").get(0).path("pointer").asString();
         assertThat(code).isEqualTo(SearchError.SEARCH_QUERY_INVALID.getCode());
         assertThat(pointer).isEqualTo("/q");
+    }
+
+    @Test
+    void everySectionReturnsAtMostTheConfiguredNumberOfHits() throws Exception {
+        // given
+        Person owner = person("search-limit-" + UUID.randomUUID());
+        int limit = bean(SearchProperties.class).limit();
+        TaskService tasks = bean(TaskService.class);
+        TaskListService lists = bean(TaskListService.class);
+        for (int index = 0; index <= limit; index++) {
+            String name = "wspólne " + index;
+            note(owner, name, "treść");
+            tag(owner, name);
+            lists.create(owner.id(), new TaskListDraft(name));
+            tasks.create(owner.id(), taskDraft(name));
+        }
+
+        // when
+        JsonNode result = search(owner, "q", "wspólne");
+
+        // then
+        for (String section : List.of("notes", "tags", "tasks", "taskLists")) {
+            int hits = result.path(section).size();
+            assertThat(hits).as(section).isEqualTo(limit);
+        }
     }
 
     @Test
@@ -186,6 +216,7 @@ class SearchApiIntegrationTest extends SearchTestSupport {
                 .sorted(Comparator.comparing(UUID::toString))
                 .map(UUID::toString)
                 .toList();
+
         assertThat(noteIds(result)).isEqualTo(expectedIds);
         List<String> foundTags = tagIds(tagResult);
         String alphaId = idOf(alpha);
@@ -202,6 +233,12 @@ class SearchApiIntegrationTest extends SearchTestSupport {
                 return note;
             }
         }
+
         throw new AssertionError("The note " + id + " is missing from the search response.");
+    }
+
+    private static TaskDraft taskDraft(String title) {
+        return new TaskDraft(
+                title, null, TaskPriority.NONE, null, List.of(), null, null, null, null, null, null, List.of());
     }
 }

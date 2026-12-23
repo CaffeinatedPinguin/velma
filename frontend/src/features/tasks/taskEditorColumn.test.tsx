@@ -24,6 +24,7 @@ function kanbanResponder() {
 
 async function openCreateFromHeader(): Promise<void> {
   const header = await screen.findByRole('banner')
+
   fireEvent.click(within(header).getByRole('button', { name: 'Dodaj' }))
   fireEvent.click(await screen.findByRole('menuitem', { name: /Zadanie/ }))
   await screen.findByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
@@ -36,6 +37,7 @@ function findPost(requests: readonly ApiRequest[]): ApiRequest | undefined {
 describe('the column property of a kanban list', () => {
   it('starts on the open list and sends the chosen column with the new task', async () => {
     const requests = mockApi(kanbanResponder())
+
     renderApp(`/lists/${LIST_WORK.id}`)
     await screen.findByRole('heading', { level: 1, name: LIST_WORK.name })
     await openCreateFromHeader()
@@ -43,6 +45,7 @@ describe('the column property of a kanban list', () => {
     expect(screen.getByRole('button', { name: `Lista: ${LIST_WORK.name}` })).toBeTruthy()
     fireEvent.click(await screen.findByRole('button', { name: 'Kolumna: brak' }))
     const dialog = await screen.findByRole('dialog', { name: 'Kolumna' })
+
     fireEvent.click(within(dialog).getByRole('combobox'))
     fireEvent.click(await screen.findByText(COLUMN_DOING.name))
     fireEvent.click(within(dialog).getByRole('button', { name: 'Zamknij' }))
@@ -65,6 +68,7 @@ describe('the column property of a kanban list', () => {
 describe('the stored kanban column', () => {
   it('shows the stored column of an existing task', async () => {
     const task = { ...EDIT_TASK, kanbanColumnId: COLUMN_DOING.id }
+
     mockApi(
       kanbanBoardResponder({ listId: LIST_WORK.id, tasks: { tasks: [task], occurrences: [] } }),
     )
@@ -87,10 +91,12 @@ describe('the column of an edited task', () => {
       listId: LIST_WORK.id,
       tasks: { tasks: [task], occurrences: [] },
     })
+
     mockApi((request) => {
       if (request.method === 'GET' && request.url === kanbanColumnsPath(LIST_HOME.id)) {
         return { status: 200, data: page }
       }
+
       return base(request)
     })
     renderApp(`/lists/${LIST_WORK.id}`)
@@ -101,6 +107,7 @@ describe('the column of an edited task', () => {
 
     fireEvent.click(screen.getByRole('button', { name: `Lista: ${LIST_WORK.name}` }))
     const dialog = await screen.findByRole('dialog', { name: 'Lista' })
+
     fireEvent.click(within(dialog).getByRole('combobox'))
     fireEvent.click(await screen.findByRole('option', { name: LIST_HOME.name }))
     fireEvent.click(within(dialog).getByRole('button', { name: 'Zamknij' }))
@@ -133,6 +140,7 @@ describe('the phone column sheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Wszystkie właściwości' }))
     fireEvent.click(await screen.findByRole('button', { name: `Kolumna: ${COLUMN_TODO.name}` }))
     const sheet = await screen.findByRole('dialog', { name: 'Kolumna' })
+
     expect(within(sheet).queryByRole('combobox')).toBeNull()
     fireEvent.click(within(sheet).getByRole('radio', { name: COLUMN_DOING.name }))
     await waitFor(() => {

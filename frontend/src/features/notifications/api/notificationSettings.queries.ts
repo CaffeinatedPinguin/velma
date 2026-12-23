@@ -27,6 +27,7 @@ export function useNotificationSettings(): UseQueryResult<GetNotificationSetting
 // the block re-reads the status instead of guessing it from the submitted keys.
 function useRefreshSettings(): () => void {
   const queryClient = useQueryClient()
+
   return () => {
     void queryClient.invalidateQueries({ queryKey: notificationSettingsQueryKey })
   }
@@ -38,11 +39,13 @@ export function useSavePushoverSettings(): UseMutationResult<
   PushoverSettingsRequest
 > {
   const refresh = useRefreshSettings()
+
   return useMutation({ mutationFn: savePushoverSettings, onSuccess: refresh })
 }
 
 export function useDeletePushoverSettings(): UseMutationResult<void, Error, void> {
   const refresh = useRefreshSettings()
+
   return useMutation({ mutationFn: deletePushoverSettings, onSuccess: refresh })
 }
 

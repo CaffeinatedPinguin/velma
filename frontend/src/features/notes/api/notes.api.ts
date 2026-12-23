@@ -41,20 +41,25 @@ function scopeParams(scope: NoteScope): Pick<NoteQueryParams, 'inbox' | 'listId'
   if (scope.kind === NoteScopeKind.INBOX) {
     return { inbox: true }
   }
+
   if (scope.kind === NoteScopeKind.LIST) {
     return { listId: scope.listId }
   }
+
   return {}
 }
 
 function filterParams(filters: NoteListFilters): Partial<NoteQueryParams> {
   const params: Partial<NoteQueryParams> = {}
+
   if (filters.filter === NoteFilter.PINNED) {
     params.pinned = true
   }
+
   if (filters.filter === NoteFilter.RECENT) {
     params.updatedAfter = recentCutoff()
   }
+
   return params
 }
 
@@ -73,6 +78,7 @@ export async function fetchNotesPage(
     ...filterParams(filters),
   }
   const response = await serverClient.get<PageResponseNoteResponse | null>(NOTES_PATH, { params })
+
   return response.data ?? { items: [], page, size, totalElements: 0, totalPages: 0 }
 }
 
@@ -83,20 +89,25 @@ export async function listAllNotes(
 ): Promise<NoteResponse[]> {
   const first = await fetchNotesPage(scope, filters, 0, NOTE_LIST_PAGE_SIZE)
   const notes = [...first.items]
+
   for (let page = 1; page < first.totalPages; page += 1) {
     const next = await fetchNotesPage(scope, filters, page, NOTE_LIST_PAGE_SIZE)
+
     notes.push(...next.items)
   }
+
   return notes
 }
 
 export async function getNote(id: string): Promise<NoteResponse> {
   const response = await serverClient.get<NoteResponse>(operationPath('getNote', { id }))
+
   return response.data
 }
 
 export async function createNote(request: NoteRequest): Promise<NoteResponse> {
   const response = await serverClient.post<NoteResponse>(operationPath('createNote', {}), request)
+
   return response.data
 }
 
@@ -110,6 +121,7 @@ export async function updateNote(input: UpdateNoteInput): Promise<NoteResponse> 
     operationPath('updateNote', { id: input.id }),
     input.request,
   )
+
   return response.data
 }
 
@@ -126,6 +138,7 @@ export async function patchNoteFlags(input: NoteFlagInput): Promise<NoteResponse
     operationPath('patchNoteFlags', { id: input.id }),
     body,
   )
+
   return response.data
 }
 
@@ -141,6 +154,7 @@ export async function appendNote(input: AppendNoteInput): Promise<NoteAppendResp
     operationPath('appendNote', { id: input.id }),
     body,
   )
+
   return response.data
 }
 
@@ -152,6 +166,7 @@ function listPageFrom(value: unknown): PageResponseNoteListResponse | undefined 
   if (typeof value !== 'object' || value === null) {
     return undefined
   }
+
   return value as PageResponseNoteListResponse
 }
 
@@ -159,6 +174,7 @@ async function fetchNoteListPage(page: number): Promise<PageResponseNoteListResp
   const response = await serverClient.get<PageResponseNoteListResponse | null>(NOTE_LISTS_PATH, {
     params: { page, size: NOTE_LIST_PAGE_SIZE },
   })
+
   return (
     listPageFrom(response.data) ?? {
       items: [],
@@ -173,10 +189,13 @@ async function fetchNoteListPage(page: number): Promise<PageResponseNoteListResp
 export async function listNoteLists(): Promise<NoteListResponse[]> {
   const first = await fetchNoteListPage(0)
   const lists = [...first.items]
+
   for (let page = 1; page < first.totalPages; page += 1) {
     const next = await fetchNoteListPage(page)
+
     lists.push(...next.items)
   }
+
   return lists
 }
 
@@ -185,24 +204,31 @@ async function fetchTagPage(page: number): Promise<PageResponseTagResponse | und
     params: { page, size: NOTE_LIST_PAGE_SIZE },
   })
   const data = response.data
+
   if (data === null || !Array.isArray(data.items)) {
     return undefined
   }
+
   return data
 }
 
 /** Tag names for note rows and the filter, without reaching into the tags feature. */
 export async function listNoteTags(): Promise<TagResponse[]> {
   const first = await fetchTagPage(0)
+
   if (first === undefined) {
     return []
   }
+
   const tags = [...first.items]
+
   for (let page = 1; page < first.totalPages; page += 1) {
     const next = await fetchTagPage(page)
+
     if (next !== undefined) {
       tags.push(...next.items)
     }
   }
+
   return tags
 }

@@ -33,12 +33,15 @@ public final class NotificationChannelProbe implements NotificationChannel {
         if (throwingUrls.contains(url)) {
             throw new IllegalStateException("The test channel failed for " + url);
         }
+
         if (permanentFailureUrls.contains(url)) {
             return SendResult.permanentFailure("the test channel rejected the message permanently");
         }
+
         if (failingUrls.contains(url)) {
             return SendResult.failure("the test channel rejected the message");
         }
+
         return SendResult.success();
     }
 

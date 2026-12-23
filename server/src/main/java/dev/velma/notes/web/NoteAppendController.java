@@ -30,6 +30,7 @@ final class NoteAppendController {
         var result = notes.append(person, id, append);
         var note = NoteResponse.from(result.note());
         var response = new AppendNoteResponse(note, result.appendedContentStart());
+
         return ResponseEntity.ok(response);
     }
 

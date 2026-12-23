@@ -40,6 +40,7 @@ function renderSessions(overrides: Partial<Parameters<typeof SessionsView>[0]> =
       {...overrides}
     />,
   )
+
   return { ...result, onEndSession, onEndOtherSessions }
 }
 
@@ -94,6 +95,7 @@ describe('SessionsView loading, single and error states', () => {
 
   it('shows the error state and retries', () => {
     const onRetry = vi.fn()
+
     renderSessions({ status: SessionsStatus.ERROR, sessions: [], onRetry })
 
     expect(screen.getByText('Nie udało się wczytać sesji.')).toBeTruthy()

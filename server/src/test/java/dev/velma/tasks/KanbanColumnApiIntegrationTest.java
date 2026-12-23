@@ -275,6 +275,7 @@ class KanbanColumnApiIntegrationTest extends SecurityIntegrationTest {
                 .param("listId", listId)
                 .query(Long.class)
                 .single();
+
         assertThat(statusOf(deleted)).isEqualTo(204);
         assertThat(statusOf(readColumns)).isEqualTo(404);
         assertThat(stored).isZero();
@@ -320,6 +321,7 @@ class KanbanColumnApiIntegrationTest extends SecurityIntegrationTest {
     private int createStatus(Person owner, UUID listId, String body) throws Exception {
         MockHttpServletRequestBuilder request = postColumn(owner, listId, body);
         MvcResult result = perform(request);
+
         return statusOf(result);
     }
 
@@ -338,6 +340,7 @@ class KanbanColumnApiIntegrationTest extends SecurityIntegrationTest {
                 LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(LOCK_POLL_MILLIS));
             }
         }
+
         assertThat(waiting).as("requests blocked behind the task_list row").isEqualTo(expected);
     }
 
@@ -356,6 +359,7 @@ class KanbanColumnApiIntegrationTest extends SecurityIntegrationTest {
                 select count(*)
                 from blocked
                 """).param(holderPid).query(Long.class).single();
+
         return (int) waiting;
     }
 
@@ -383,6 +387,7 @@ class KanbanColumnApiIntegrationTest extends SecurityIntegrationTest {
     private JsonNode columnsOf(Person owner, UUID listId) throws Exception {
         MvcResult result = perform(getColumns(owner, listId));
         assertThat(statusOf(result)).isEqualTo(200);
+
         return bodyJson(result).path("items");
     }
 
@@ -414,6 +419,7 @@ class KanbanColumnApiIntegrationTest extends SecurityIntegrationTest {
             String name = item.path("name").asString();
             names.add(name);
         });
+
         return names;
     }
 
@@ -423,6 +429,7 @@ class KanbanColumnApiIntegrationTest extends SecurityIntegrationTest {
             int position = item.path("position").asInt();
             positions.add(position);
         });
+
         return positions;
     }
 
@@ -430,6 +437,7 @@ class KanbanColumnApiIntegrationTest extends SecurityIntegrationTest {
         return () -> {
             ready.countDown();
             start.await();
+
             return action.call();
         };
     }

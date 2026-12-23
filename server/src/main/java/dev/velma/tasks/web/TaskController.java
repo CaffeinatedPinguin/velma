@@ -31,6 +31,7 @@ final class TaskController {
     TaskResponse getTask(@PathVariable UUID id, CurrentUser user) {
         PersonId person = personIdOf(user);
         var task = tasks.get(person, id);
+
         return TaskResponse.from(task, profiles.effectiveZone(person));
     }
 
@@ -39,6 +40,7 @@ final class TaskController {
     TaskResponse updateTask(@PathVariable UUID id, @RequestBody UpdateTaskRequest request, CurrentUser user) {
         PersonId person = personIdOf(user);
         var task = tasks.update(person, id, request.toDraft(), request.kanbanColumnId());
+
         return TaskResponse.from(task, profiles.effectiveZone(person));
     }
 

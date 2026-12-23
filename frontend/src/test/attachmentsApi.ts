@@ -47,11 +47,14 @@ function parseAttachments(
   if (!request.url.startsWith(`${ownersPath}/`)) {
     return null
   }
+
   const rest = request.url.slice(ownersPath.length + 1)
   const [ownerId = '', section = '', fileId = ''] = rest.split('/')
+
   if (section !== 'attachments') {
     return null
   }
+
   return { ownerId, fileId }
 }
 
@@ -59,7 +62,9 @@ function parseFile(data: unknown): File | null {
   if (typeof FormData === 'undefined' || !(data instanceof FormData)) {
     return null
   }
+
   const file = data.get('file')
+
   return file instanceof File ? file : null
 }
 
@@ -67,6 +72,7 @@ function createdAttachment(file: File | null): AttachmentItem {
   if (file === null) {
     return UPLOADED_ATTACHMENT
   }
+
   return {
     ...UPLOADED_ATTACHMENT,
     name: file.name,
@@ -81,25 +87,34 @@ function handleAttachment(
   ownersPath: string,
 ): ApiReply | null {
   const target = parseAttachments(request, ownersPath)
+
   if (target === null) {
     return null
   }
+
   const current = attachmentsOf(state, target.ownerId)
+
   if (request.method === 'GET' && target.fileId === '') {
     return { status: 200, data: current }
   }
+
   if (request.method === 'POST' && target.fileId === '') {
     const created = createdAttachment(parseFile(request.data))
+
     state.byOwner.set(target.ownerId, [...current, created])
+
     return { status: 201, data: created }
   }
+
   if (request.method === 'DELETE' && target.fileId !== '') {
     state.byOwner.set(
       target.ownerId,
       current.filter((item) => item.fileId !== target.fileId),
     )
+
     return { status: 204 }
   }
+
   return null
 }
 
@@ -119,7 +134,9 @@ export function createOwnerAttachmentApi(
     if (request.method === 'GET' && request.url.startsWith(`${FILES_PATH}/`)) {
       return { status: 200, data: 'file-body', headers: { 'content-type': 'application/pdf' } }
     }
+
     return handleAttachment(request, state, ownersPath) ?? base(request)
   }
+
   return { state, respond }
 }

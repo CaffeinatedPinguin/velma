@@ -21,14 +21,17 @@ export function useOrderTaskDay(): UseMutationResult<
   DayOrderContext
 > {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: orderTaskDay,
     onMutate: async (ids) => {
       await queryClient.cancelQueries({ queryKey: taskListsQueryKey })
       const previous = queryClient.getQueriesData<TaskResponse[]>({ queryKey: taskListsQueryKey })
+
       queryClient.setQueriesData<TaskResponse[]>({ queryKey: taskListsQueryKey }, (tasks) =>
         tasks === undefined ? tasks : withDayPositions(tasks, ids),
       )
+
       return { previous }
     },
     onError: (_error, _ids, context) => {

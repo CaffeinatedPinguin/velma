@@ -71,6 +71,7 @@ class RecurrenceTest {
         // then
         assertThat(dates)
                 .containsExactly(LocalDate.of(2023, 1, 31), LocalDate.of(2023, 2, 28), LocalDate.of(2023, 3, 31));
+
         assertThat(leapDates)
                 .containsExactly(LocalDate.of(2024, 1, 31), LocalDate.of(2024, 2, 29), LocalDate.of(2024, 3, 31));
     }
@@ -198,6 +199,7 @@ class RecurrenceTest {
         // when
         Throwable occurrencesFailure =
                 catchThrowable(() -> Recurrence.WEEKDAYS.occurrences(saturday, saturday, saturday));
+
         Throwable membershipFailure = catchThrowable(() -> Recurrence.WEEKDAYS.occursOn(saturday, saturday));
         // then
         assertThat(occurrencesFailure).isInstanceOf(IllegalArgumentException.class);

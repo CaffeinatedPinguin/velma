@@ -48,6 +48,7 @@ public class NoteListService {
     public NoteList create(PersonId person, NoteListDraft draft) {
         NoteList created = store.create(person, requireValid(draft));
         log.info("Created note list {} of person {}.", created.id(), person.value());
+
         return created;
     }
 
@@ -57,6 +58,7 @@ public class NoteListService {
             log.info("Rejected a note-list rename: list {} of person {} does not exist.", id, person.value());
             return NoteError.NOTE_LIST_NOT_FOUND.exception();
         });
+
         log.info("Renamed note list {} of person {}.", id, person.value());
         return renamed;
     }
@@ -67,6 +69,7 @@ public class NoteListService {
             log.info("Rejected a note-list delete: list {} of person {} does not exist.", id, person.value());
             throw NoteError.NOTE_LIST_NOT_FOUND.exception();
         }
+
         log.info("Deleted note list {} of person {}.", id, person.value());
     }
 
@@ -81,8 +84,10 @@ public class NoteListService {
                     id,
                     person.value(),
                     targetPosition);
+
             throw ApiException.atField(NoteError.NOTE_LIST_POSITION_INVALID, POSITION_POINTER);
         }
+
         return store.move(person, id, targetPosition);
     }
 
@@ -90,6 +95,7 @@ public class NoteListService {
         if (!NoteListNames.isValid(draft.name())) {
             throw ApiException.atField(NoteError.NOTE_LIST_NAME_INVALID, NAME_POINTER);
         }
+
         return draft;
     }
 }

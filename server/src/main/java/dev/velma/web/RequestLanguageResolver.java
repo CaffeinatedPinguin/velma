@@ -22,6 +22,7 @@ public final class RequestLanguageResolver {
             HttpServletRequest request = attributes.getRequest();
             return of(new ServletWebRequest(request));
         }
+
         return new RequestLanguage(null);
     }
 }

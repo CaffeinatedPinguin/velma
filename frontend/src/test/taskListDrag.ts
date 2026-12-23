@@ -16,6 +16,7 @@ export type DragKey = (typeof DragKey)[keyof typeof DragKey]
 
 function rectAt(index: number): DOMRect {
   const top = index * ROW_HEIGHT
+
   return {
     x: 0,
     y: top,

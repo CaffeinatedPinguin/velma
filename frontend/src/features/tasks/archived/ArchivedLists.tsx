@@ -32,6 +32,7 @@ interface ArchivedSectionProps {
 
 function SectionChevron({ opened }: { readonly opened: boolean }): ReactElement {
   const Chevron = opened ? IconChevronDown : IconChevronRight
+
   return <Chevron size="1rem" aria-hidden />
 }
 
@@ -46,6 +47,7 @@ function ArchivedSection({
 }: ArchivedSectionProps): ReactElement {
   const { t } = useTranslation()
   const contentId = useId()
+
   return (
     <section
       className={`${styles.card ?? ''} ${styles.archived ?? ''}`}
@@ -77,6 +79,7 @@ function ArchivedSection({
 /** A failed load with its retry, in the place the section would take. */
 function ArchivedLoadError({ onRetry }: { readonly onRetry: () => void }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Alert color="red" title={t('tasks.archivedLoadError')}>
       <Button variant="default" onClick={onRetry} style={{ minHeight: TOUCH_TARGET_REM }}>
@@ -102,9 +105,11 @@ export function ArchivedLists({
   if (status === TaskListsStatus.ERROR) {
     return <ArchivedLoadError onRetry={onRetry} />
   }
+
   if (lists.length === 0) {
     return null
   }
+
   return (
     <ArchivedSection
       lists={lists}

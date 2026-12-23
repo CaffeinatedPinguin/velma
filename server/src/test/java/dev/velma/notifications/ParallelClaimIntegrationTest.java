@@ -65,6 +65,7 @@ class ParallelClaimIntegrationTest extends PostgresIntegrationTest {
         } finally {
             executor.shutdownNow();
         }
+
         // then
         NotificationChannelProbe channel = probe();
         assertThat(channel.totalSends()).isEqualTo(DELIVERY_COUNT);
@@ -73,6 +74,7 @@ class ParallelClaimIntegrationTest extends PostgresIntegrationTest {
                     .as("delivery %d", index)
                     .isEqualTo(1);
         }
+
         assertThat(sentRows()).isEqualTo(DELIVERY_COUNT);
     }
 
@@ -91,11 +93,14 @@ class ParallelClaimIntegrationTest extends PostgresIntegrationTest {
         for (int index = 0; index < count; index++) {
             NotificationMessage message = new NotificationMessage(
                     PERSON, "task.reminder", Map.of("title", "Task"), "/count/" + count + "/" + index);
+
             service.schedule(message, BASE, "count-" + count + "-" + index);
         }
+
         QueryCountingDataSource counting = countingDataSource();
         counting.reset();
         bean(NotificationDeliveryStore.class).claim(BASE);
+
         return counting.selectCount();
     }
 
@@ -109,6 +114,7 @@ class ParallelClaimIntegrationTest extends PostgresIntegrationTest {
             ready.countDown();
             start.await();
             task.run();
+
             return null;
         };
     }
@@ -120,6 +126,7 @@ class ParallelClaimIntegrationTest extends PostgresIntegrationTest {
             messages.add(
                     new NotificationMessage(PERSON, "task.reminder", Map.of("title", "Task"), "/parallel/" + index));
         }
+
         for (int index = 0; index < DELIVERY_COUNT; index++) {
             service.schedule(messages.get(index), BASE, "parallel-" + index);
         }

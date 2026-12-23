@@ -35,6 +35,7 @@ public final class RunRateCalculator {
         for (RunRateItem item : items) {
             sums.merge(item.currency(), exactMonthlyCost(item), BigDecimal::add);
         }
+
         sums.replaceAll((currency, sum) -> PaymentAmounts.round(sum));
         return sums;
     }

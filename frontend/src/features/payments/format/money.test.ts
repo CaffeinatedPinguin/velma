@@ -37,6 +37,7 @@ describe('sumByCurrency', () => {
       { amount: 0.2, currency: 'PLN' },
       { amount: '9.99', currency: 'EUR' },
     ])
+
     expect(totals).toEqual([
       { currency: 'PLN', amount: '0.30', incomplete: false, unknownCount: 0 },
       { currency: 'EUR', amount: '9.99', incomplete: false, unknownCount: 0 },
@@ -49,6 +50,7 @@ describe('sumByCurrency', () => {
       { amount: null, currency: 'PLN' },
       { amount: null, currency: 'EUR' },
     ])
+
     expect(totals).toEqual([
       { currency: 'PLN', amount: '100.00', incomplete: true, unknownCount: 1 },
       { currency: 'EUR', amount: '0.00', incomplete: true, unknownCount: 1 },

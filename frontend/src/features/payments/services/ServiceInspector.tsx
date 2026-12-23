@@ -32,6 +32,7 @@ function LoadFailure({
   readonly onClose: () => void
 }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="sm" p="md">
       {isNotFoundException(error) ? (
@@ -53,9 +54,11 @@ function LoadFailure({
 /** Loads the addressed service: loading, not found and error states, then its screen. */
 function LoadedService({ id, nav, children }: LoadedProps): ReactElement {
   const service = usePaymentService(id)
+
   if (service.data !== undefined) {
     return children(service.data)
   }
+
   if (service.isError) {
     return (
       <LoadFailure
@@ -69,6 +72,7 @@ function LoadedService({ id, nav, children }: LoadedProps): ReactElement {
       />
     )
   }
+
   return (
     <Stack gap="sm" p="md" aria-busy="true">
       <Skeleton height="1.5rem" width="60%" />

@@ -25,6 +25,7 @@ describe('opening and saving a task', () => {
   it('saves every field when only the title changes', async () => {
     const requests = await openEditor()
     const title = screen.getByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
+
     expect(title.value).toBe(EDIT_TASK.title)
     fireEvent.change(title, { target: { value: 'Nowy tytuł' } })
     fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }))
@@ -59,10 +60,13 @@ describe('the merged task row', () => {
 
     const title = await screen.findByRole('button', { name: TASK_TODAY.title })
     const row = title.closest('li')
+
     if (row === null) {
       throw new Error('The task title is outside a row')
     }
+
     const mark = within(row).getByRole('img', { name: 'Priorytet wysoki' })
+
     fireEvent.focusIn(mark)
     expect((await screen.findByRole('tooltip')).textContent).toBe('Priorytet wysoki')
 
@@ -75,6 +79,7 @@ describe('the merged task row', () => {
 describe('the normalized draft', () => {
   it('sends the trimmed text it compares with the stored task', async () => {
     const requests = await openEditor()
+
     fireEvent.change(screen.getByRole<HTMLInputElement>('textbox', { name: 'Tytuł' }), {
       target: { value: '  Nowy tytuł  ' },
     })
@@ -109,6 +114,7 @@ describe('a task with a zone and a due date', () => {
   it('saves with a null zone after the due date is cleared', async () => {
     viewport(PHONE_WIDTH)
     const requests = await openEditor(tasksResponder(ZONE_DATASET), ZONE_TASK.title, '/lists/inbox')
+
     fireEvent.click(screen.getByRole('button', { name: 'Wszystkie właściwości' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Termin Dziś' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Jutro' }))
@@ -135,6 +141,7 @@ describe('a server error at the zone pointer', () => {
     const base = tasksResponder(EDIT_DATASET)
     const responder: ApiResponder = (request) =>
       request.method === 'PUT' ? ZONE_POINTER_FAILURE : base(request)
+
     await openEditor(responder)
     fireEvent.change(screen.getByRole<HTMLInputElement>('textbox', { name: 'Tytuł' }), {
       target: { value: 'Inny tytuł' },
@@ -142,11 +149,13 @@ describe('a server error at the zone pointer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }))
 
     const dueButton = await screen.findByRole('button', { name: 'Termin: Dziś 18:00' })
+
     await waitFor(() => {
       expect(dueButton.getAttribute('data-invalid')).toBe('true')
     })
     fireEvent.click(dueButton)
     const dialog = await screen.findByRole('dialog')
+
     expect(within(dialog).getByText('Strefa czasowa zadania jest nieprawidłowa.')).toBeTruthy()
   })
 })
@@ -156,8 +165,10 @@ describe('a failed save', () => {
     const base = tasksResponder(EDIT_DATASET)
     const responder: ApiResponder = (request) =>
       request.method === 'PUT' ? internalFailure() : base(request)
+
     await openEditor(responder)
     const title = screen.getByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
+
     fireEvent.change(title, { target: { value: 'Niedokończony' } })
     fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }))
 
@@ -170,8 +181,10 @@ describe('a failed save', () => {
 describe('deleting a task', () => {
   it('deletes it after the confirmation in the dialog', async () => {
     const requests = await openEditor()
+
     fireEvent.click(screen.getByRole('button', { name: 'Usuń' }))
     const dialog = await screen.findByRole('dialog')
+
     expect(within(dialog).getByText('Usunąć zadanie „Zamówić materiały”?')).toBeTruthy()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Usuń' }))
 
@@ -204,15 +217,20 @@ describe('the property values', () => {
       }),
     )
     const due = await screen.findByRole('button', { name: 'Termin: Dziś 18:00' })
+
     expect(due.textContent).toBe('Dziś 18:00')
     const priority = screen.getByRole('button', { name: 'Priorytet: Niski' })
+
     expect(priority.textContent).toBe('Niski')
     expect(priority.getAttribute('data-priority')).toBe('LOW')
     const reminders = screen.getByRole('button', { name: 'Przypomnienia: 15 min, 1 godz.' })
+
     expect(reminders.textContent).toBe('15 min, 1 godz.')
     const tags = await screen.findByRole('button', { name: 'Tagi: Dom' })
+
     expect(tags.textContent).toBe('Dom')
     const recurrence = screen.getByRole('button', { name: 'Powtarzanie: brak' })
+
     expect(recurrence.textContent).toBe('')
   })
 
@@ -220,6 +238,7 @@ describe('the property values', () => {
     await openEditor(tasksResponder({ tasks: [TASK_TODAY], occurrences: [] }))
     for (const text of ['Powtarzanie: brak', 'Przypomnienia: brak', 'Tagi: brak']) {
       const button = await screen.findByRole('button', { name: text })
+
       expect(button.textContent).toBe('')
       fireEvent.focusIn(button)
       expect((await screen.findByRole('tooltip')).textContent).toBe(text)
@@ -228,6 +247,7 @@ describe('the property values', () => {
         expect(screen.queryByRole('tooltip')).toBeNull()
       })
     }
+
     expect(screen.getByRole('button', { name: 'Lista: Skrzynka' }).textContent).toBe('Skrzynka')
   })
 })
@@ -243,8 +263,10 @@ describe('the property tooltips', () => {
       'Przypomnienia: 15 min',
       'Tagi: Dom',
     ]
+
     for (const text of tooltips) {
       const button = await screen.findByRole('button', { name: text })
+
       fireEvent.focusIn(button)
       expect((await screen.findByRole('tooltip')).textContent).toBe(text)
       fireEvent.focusOut(button)
@@ -260,12 +282,14 @@ describe('the property tooltips', () => {
       request.method === 'GET' && request.url === ME_PATH
         ? { status: 200, data: { ...PERSON, language: 'EN' } }
         : base(request)
+
     renderTaskScreen('/today', responder)
     await screen.findByRole('heading', { level: 1, name: 'Today' })
     fireEvent.click(await screen.findByRole('button', { name: EDIT_TASK.title }))
     fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
     await screen.findByRole<HTMLInputElement>('textbox', { name: 'Title' })
     const button = await screen.findByRole('button', { name: 'Due: Today 18:00' })
+
     fireEvent.focusIn(button)
     expect((await screen.findByRole('tooltip')).textContent).toBe('Due: Today 18:00')
   })
@@ -276,12 +300,14 @@ describe('the phone all properties', () => {
     viewport(PHONE_WIDTH)
     await openEditor()
     const toggle = screen.getByRole('button', { name: 'Wszystkie właściwości' })
+
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(toggle)
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
     expect(screen.queryByRole('dialog')).toBeNull()
 
     const dueRow = await screen.findByRole('button', { name: 'Termin Dziś 18:00' })
+
     expect(within(dueRow).getByText('Termin')).toBeTruthy()
     expect(within(dueRow).getByText('Dziś 18:00')).toBeTruthy()
     fireEvent.click(dueRow)

@@ -65,6 +65,7 @@ public final class ReminderPolicy {
         YearMonth month = YearMonth.from(periodDate);
         String key = servicePrefix(ReminderKind.MISSING_INVOICE, serviceId) + month;
         LocalDate sendDate = month.atDay(1).plusDays(days);
+
         return new PlannedReminder(ReminderKind.MISSING_INVOICE, key, sendDate);
     }
 
@@ -103,11 +104,13 @@ public final class ReminderPolicy {
         if (!rule.variant().hasDueDate()) {
             return List.of();
         }
+
         LocalDate from = rule.effectiveFrom().isAfter(window.today()) ? rule.effectiveFrom() : window.today();
         LocalDate to = window.lastSendDate().plusDays(window.days());
         if (endDate != null && endDate.isBefore(to)) {
             to = endDate;
         }
+
         return PaymentScheduleCalculator.periodsBetween(rule, from, to).stream()
                 .map(period -> dueSoon(serviceId, period, period, window.days()))
                 .toList();
@@ -143,6 +146,7 @@ public final class ReminderPolicy {
         if (days == null) {
             throw new IllegalStateException("CUSTOM without days");
         }
+
         return days;
     }
 }

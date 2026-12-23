@@ -16,9 +16,11 @@ function statusOf(query: UseQueryResult<ListMySessionsResponse>): SessionsStatus
   if (query.isPending) {
     return SessionsStatus.LOADING
   }
+
   if (query.isError) {
     return SessionsStatus.ERROR
   }
+
   return SessionsStatus.READY
 }
 

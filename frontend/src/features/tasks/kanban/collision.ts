@@ -12,10 +12,13 @@ type Args = Parameters<CollisionDetection>[0]
  */
 function cardAtGap(args: Args, cardIds: readonly string[], y: number): string | undefined {
   const below = cardIds.findIndex((id) => (args.droppableRects.get(id)?.bottom ?? 0) > y)
+
   if (below < 0) {
     return undefined
   }
+
   const from = cardIds.indexOf(String(args.active.id))
+
   return cardIds[from >= 0 && from < below ? below - 1 : below]
 }
 
@@ -24,14 +27,17 @@ function inColumn(args: Args, column: Collision, columns: readonly BoardColumn[]
     (candidate) => droppableId(candidate.system ? null : candidate.id) === column.id,
   )?.cards
   const y = args.pointerCoordinates?.y
+
   if (cards === undefined || y === undefined) {
     return column
   }
+
   const id = cardAtGap(
     args,
     cards.map((card) => card.id),
     y,
   )
+
   return id === undefined ? column : { id }
 }
 
@@ -44,10 +50,13 @@ export function boardCollisionFor(columns: readonly BoardColumn[]): CollisionDet
   return (args) => {
     const hits = pointerWithin(args)
     const card = hits.find((hit) => !isColumnDroppable(String(hit.id)))
+
     if (card !== undefined) {
       return [card]
     }
+
     const column = hits[0]
+
     return column === undefined ? closestCorners(args) : [inColumn(args, column, columns)]
   }
 }

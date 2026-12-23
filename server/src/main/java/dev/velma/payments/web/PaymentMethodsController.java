@@ -30,6 +30,7 @@ final class PaymentMethodsController {
             @RequestParam(defaultValue = "false") boolean retired, @Valid PageQuery query, CurrentUser user) {
         var page = methods.list(personIdOf(user), retired, query);
         var items = page.items().stream().map(PaymentMethodResponse::from).toList();
+
         return new PageResponse<>(items, page.page(), page.size(), page.totalElements(), page.totalPages());
     }
 
@@ -40,6 +41,7 @@ final class PaymentMethodsController {
         var method = methods.create(personIdOf(user), request.toDraft());
         UUID id = method.id();
         var location = PaymentPaths.locationOf(id);
+
         return ResponseEntity.created(location).body(PaymentMethodResponse.from(method));
     }
 

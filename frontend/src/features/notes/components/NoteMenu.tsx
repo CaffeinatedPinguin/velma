@@ -43,6 +43,7 @@ const Trigger = forwardRef<HTMLButtonElement, TriggerProps>(function Trigger(
 
 function PhoneNoteMenu({ label, items }: NoteMenuProps): ReactElement {
   const [opened, { open, close }] = useDisclosure(false)
+
   return (
     <>
       <Trigger label={label} aria-haspopup="dialog" aria-expanded={opened} onClick={open} />
@@ -74,9 +75,11 @@ function PhoneNoteMenu({ label, items }: NoteMenuProps): ReactElement {
 /** The note row and detail menu: desktop dropdown and phone bottom sheet. */
 export function NoteMenu({ label, items }: NoteMenuProps): ReactElement {
   const isPhone = useMediaQuery(MOBILE_QUERY)
+
   if (isPhone) {
     return <PhoneNoteMenu label={label} items={items} />
   }
+
   return (
     <Menu withinPortal position="bottom-end">
       <Tooltip label={label} events={TOOLTIP_EVENTS} withArrow hideDetached={false}>

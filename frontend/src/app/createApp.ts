@@ -13,9 +13,11 @@ export interface App {
 
 function navigateToLogin(router: AppRouter): void {
   const { pathname } = router.state.location
+
   if (pathname === RoutePath.LOGIN || pathname === RoutePath.LOGGED_OUT) {
     return
   }
+
   void router.navigate({
     to: RoutePath.LOGIN,
     search: expiredLoginSearch(router.state.location.href),
@@ -33,12 +35,16 @@ export function createApp(history?: RouterHistory): App {
     if (reason === SessionEndReason.REPLACED) {
       queryClient.clear()
     }
+
     const router = holder.router
+
     if (router !== undefined) {
       navigateToLogin(router)
     }
   })
   const router = createAppRouter(queryClient, history)
+
   holder.router = router
+
   return { queryClient, router }
 }

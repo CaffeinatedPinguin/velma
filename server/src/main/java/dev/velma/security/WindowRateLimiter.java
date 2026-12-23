@@ -42,6 +42,7 @@ final class WindowRateLimiter implements RateLimiter {
             } else {
                 result = Optional.of(Duration.between(now, window.resetAt));
             }
+
             return result;
         }
     }
@@ -56,6 +57,7 @@ final class WindowRateLimiter implements RateLimiter {
             if (window != null && window.count >= properties.limit()) {
                 result = Optional.of(Duration.between(now, window.resetAt));
             }
+
             return result;
         }
     }
@@ -66,6 +68,7 @@ final class WindowRateLimiter implements RateLimiter {
             windows.remove(key);
             window = null;
         }
+
         return window;
     }
 

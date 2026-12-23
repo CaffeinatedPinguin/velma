@@ -7,6 +7,7 @@ import { PushoverSection } from './PushoverSection'
 // the section never needs a registry.
 export function NotificationsSettings(): ReactElement {
   const { t } = useTranslation()
+
   return (
     <SectionCard heading={t('notifications.heading')}>
       <PushoverSection />

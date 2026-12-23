@@ -42,6 +42,7 @@ interface Pending {
 function useLeaveGuard(): LeaveGuard {
   const [dirty, setDirty] = useState(false)
   const [pending, setPending] = useState<Pending | null>(null)
+
   return {
     asking: pending !== null,
     setDirty,
@@ -79,8 +80,10 @@ export function useSettleSession(items: readonly QueueItem[]): SettleSession {
     if (leavesStep) {
       guard.setDirty(false)
     }
+
     dispatch(action)
   }
+
   return {
     ...guard,
     state,
@@ -97,6 +100,7 @@ export function useSettleSession(items: readonly QueueItem[]): SettleSession {
         kind,
         ...(paid === undefined ? {} : { paid }),
       }
+
       act(done, true)
     },
     gone: (id, details) => {

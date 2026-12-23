@@ -33,6 +33,7 @@ public class TaskCardService {
             case COLUMN_NOT_IN_LIST -> throw rejectedColumn(id, columnId, person);
             case NOT_ACTIVE -> throw rejectedInactive(id, person);
         };
+
         log.info(
                 "Moved kanban card of task {} of person {} from column {} to column {} at position {}.",
                 moved.id(),
@@ -40,6 +41,7 @@ public class TaskCardService {
                 move.sourceColumnId(),
                 moved.kanbanColumnId(),
                 moved.kanbanPosition());
+
         return moved;
     }
 
@@ -54,6 +56,7 @@ public class TaskCardService {
                 columnId,
                 id,
                 person.value());
+
         return ApiException.atField(TaskError.KANBAN_COLUMN_NOT_IN_LIST, COLUMN_POINTER);
     }
 

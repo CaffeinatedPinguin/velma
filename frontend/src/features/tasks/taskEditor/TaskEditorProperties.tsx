@@ -19,6 +19,7 @@ interface TaskEditorPropertiesProps {
 
 function propertyLabel(descriptor: PropertyDescriptor, noneLabel: string): string {
   const value = descriptor.value ?? noneLabel
+
   return `${descriptor.label}${PROPERTY_LABEL_SEPARATOR}${value}`
 }
 
@@ -30,6 +31,7 @@ function PropertyValue({ descriptor }: PropertyValueProps): ReactElement | null 
   if (!descriptor.set || descriptor.value === null) {
     return null
   }
+
   return <span className={styles.propertyText}>{descriptor.value}</span>
 }
 
@@ -41,6 +43,7 @@ interface PropertyButtonProps {
 function PropertyButton({ descriptor, onClick }: PropertyButtonProps): ReactElement {
   const { t } = useTranslation()
   const label = propertyLabel(descriptor, t('tasks.editor.none'))
+
   return (
     <Tooltip label={label} events={TOOLTIP_EVENTS} withArrow>
       <button
@@ -66,6 +69,7 @@ export function TaskEditorProperties({
   ...options
 }: TaskEditorPropertiesProps): ReactElement {
   const descriptors = usePropertyDescriptors(options)
+
   return (
     <div className={styles.propertyBar}>
       {descriptors.map((descriptor) => (

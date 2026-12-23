@@ -31,6 +31,7 @@ export function newTaskDraft(listId: string | null): TaskResponse {
  */
 export function taskCreateRequest(values: TaskEditorValues): CreateTaskRequest {
   const normalized = normalizedTaskEditorValues(values)
+
   return {
     title: normalized.title,
     description: normalized.description === '' ? null : normalized.description,
@@ -56,8 +57,10 @@ export function isDraftDirty(
   if (!create) {
     return isTaskDraftChanged(values, task)
   }
+
   const draft = taskCreateRequest(values)
   const stored = taskCreateRequest(taskEditorValues(task))
+
   return JSON.stringify(draft) !== JSON.stringify(stored)
 }
 

@@ -16,6 +16,7 @@ interface NoteChoicesProps {
 
 function NoteChoices({ notes, onSelect }: NoteChoicesProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Stack gap="sm">
       <Text size="sm">{t('notes.append.chooseNote')}</Text>
@@ -50,9 +51,11 @@ function AppendChoicesState({
 }): ReactElement {
   const { t } = useTranslation()
   const choices = useAppendChoices()
+
   if (choices.isPending) {
     return <Skeleton height="3rem" />
   }
+
   if (choices.isError) {
     return (
       <Alert color="red" title={t('notes.append.loadNotesError')}>
@@ -67,9 +70,11 @@ function AppendChoicesState({
       </Alert>
     )
   }
+
   if (choices.data.length === 0) {
     return <Text size="sm">{t('notes.append.noNotes')}</Text>
   }
+
   return <NoteChoices notes={choices.data} onSelect={onSelect} />
 }
 
@@ -81,6 +86,7 @@ export function GlobalAppendDialog({ onClose, onAppended }: GlobalAppendDialogPr
     onAppended?.(result, fragment)
     onClose()
   }
+
   return (
     <AppDialog title={t('notes.append.title')} onClose={onClose}>
       {selected === null ? (

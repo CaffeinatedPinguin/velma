@@ -33,6 +33,7 @@ export function MethodSelect({
     excludeSingleUse: excludeSingleUse === true,
     current: current ?? null,
   })
+
   return (
     <Select
       label={label}

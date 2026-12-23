@@ -14,8 +14,10 @@ interface MoneyTextProps {
 export function MoneyText({ amount, currency }: MoneyTextProps): ReactElement {
   const { t, i18n } = useTranslation()
   const text = currency === null ? null : formatMoney(amount, currency, i18n.language)
+
   if (text === null) {
     return <span className={styles.unknown}>{t('payments.shared.amountUnknown')}</span>
   }
+
   return <span className={styles.amount}>{text}</span>
 }

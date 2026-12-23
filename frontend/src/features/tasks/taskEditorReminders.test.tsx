@@ -41,12 +41,15 @@ async function openReminderDialog(task: TaskResponse): Promise<HTMLElement> {
   await startEditing()
   fireEvent.click(await screen.findByRole('button', { name: 'Przypomnienia: brak' }))
   const dialog = await screen.findByRole('dialog')
+
   return dialog
 }
 
 async function openReminders(task: TaskResponse): Promise<HTMLElement> {
   const dialog = await openReminderDialog(task)
+
   fireEvent.click(within(dialog).getByRole('button', { name: '+ Dodaj własne przypomnienie' }))
+
   return dialog
 }
 
@@ -72,12 +75,14 @@ const REMINDER_SCHEDULE_RULE = 'Przypomnienia wymagają pojedynczego dnia lub go
 describe('the reminder schedule rules', () => {
   it('blocks reminders when the task has no schedule', async () => {
     const dialog = await openReminderDialog(NO_DUE_TASK)
+
     expect(within(dialog).getByText(REMINDER_SCHEDULE_RULE)).toBeTruthy()
     expect(within(dialog).queryByLabelText('Minuty przed terminem')).toBeNull()
   })
 
   it('blocks reminders for a range', async () => {
     const dialog = await openReminderDialog(RANGE_TASK)
+
     expect(within(dialog).getByText(REMINDER_SCHEDULE_RULE)).toBeTruthy()
     expect(within(dialog).queryByLabelText('Minuty przed terminem')).toBeNull()
   })
@@ -87,9 +92,11 @@ describe('a duplicate reminder', () => {
   it('adds one unique value and rejects the same value again', async () => {
     const dialog = await openReminders(POINT_TASK)
     const { input, add } = reminderControls(dialog)
+
     addReminder(input, add, 15)
     expect(within(dialog).getByRole('button', { name: 'Usuń przypomnienie: 15 min' })).toBeTruthy()
     const preset = within(dialog).getByRole<HTMLButtonElement>('button', { name: '15 min' })
+
     expect(preset.disabled).toBe(true)
 
     addReminder(input, add, 15)
@@ -102,17 +109,22 @@ describe('the reminder limit', () => {
   it('stops at ten reminders and removes one again', async () => {
     const dialog = await openReminders(POINT_TASK)
     const { input, add } = reminderControls(dialog)
+
     for (let minutes = 1; minutes <= 10; minutes += 1) {
       addReminder(input, add, minutes)
     }
+
     const rows = within(dialog).getAllByRole('button', { name: /Usuń przypomnienie/ })
+
     expect(rows).toHaveLength(10)
     expect(add.disabled).toBe(true)
 
     const [first] = rows
+
     if (first === undefined) {
       throw new Error('The reminder list has no remove button')
     }
+
     fireEvent.click(first)
     expect(within(dialog).getAllByRole('button', { name: /Usuń przypomnienie/ })).toHaveLength(9)
     expect(add.disabled).toBe(false)

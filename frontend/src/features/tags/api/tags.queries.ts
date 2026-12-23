@@ -31,6 +31,7 @@ function refreshWhenMissing(queryClient: QueryClient, error: Error): void {
 
 export function useCreateTag(): UseMutationResult<CreateTagResponse, Error, TagRequest> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: createTag,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: tagsQueryKey }),
@@ -42,6 +43,7 @@ export function useCreateTag(): UseMutationResult<CreateTagResponse, Error, TagR
 
 export function useUpdateTag(): UseMutationResult<UpdateTagResponse, Error, UpdateTagInput> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: updateTag,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: tagsQueryKey }),
@@ -53,6 +55,7 @@ export function useUpdateTag(): UseMutationResult<UpdateTagResponse, Error, Upda
 
 export function useDeleteTag(): UseMutationResult<void, Error, string> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: deleteTag,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: tagsQueryKey }),

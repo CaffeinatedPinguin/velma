@@ -28,6 +28,7 @@ final class NoteController {
     NoteResponse getNote(@PathVariable UUID id, CurrentUser user) {
         PersonId person = personIdOf(user);
         var note = notes.get(person, id);
+
         return NoteResponse.from(note);
     }
 
@@ -37,6 +38,7 @@ final class NoteController {
         PersonId person = personIdOf(user);
         var draft = request.toDraft();
         var note = notes.update(person, id, draft);
+
         return NoteResponse.from(note);
     }
 

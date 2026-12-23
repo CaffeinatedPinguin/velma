@@ -37,6 +37,7 @@ function hasFieldError(error: unknown, field: string): boolean {
   if (error === null || error === undefined) {
     return false
   }
+
   return field in apiFieldErrors(error)
 }
 

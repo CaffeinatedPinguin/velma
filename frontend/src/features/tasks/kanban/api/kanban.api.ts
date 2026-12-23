@@ -36,6 +36,7 @@ async function fetchColumnPage(
   const params = { page, size: KANBAN_COLUMN_PAGE_SIZE }
   const path = operationPath('getKanbanColumns', { listId })
   const response = await serverClient.get<PageResponseKanbanColumnResponse>(path, { params })
+
   return response.data
 }
 
@@ -43,10 +44,13 @@ async function fetchColumnPage(
 export async function listKanbanColumns(listId: string): Promise<KanbanColumnResponse[]> {
   const first = await fetchColumnPage(listId, 0)
   const columns = [...first.items]
+
   for (let page = 1; page < first.totalPages; page += 1) {
     const next = await fetchColumnPage(listId, page)
+
     columns.push(...next.items)
   }
+
   return columns
 }
 
@@ -56,6 +60,7 @@ async function fetchTagPage(page: number): Promise<PageResponseTagResponse> {
     operationPath('getTags', {}),
     { params },
   )
+
   return (
     response.data ?? {
       items: [],
@@ -71,10 +76,13 @@ async function fetchTagPage(page: number): Promise<PageResponseTagResponse> {
 export async function listKanbanTags(): Promise<TagResponse[]> {
   const first = await fetchTagPage(0)
   const tags = [...first.items]
+
   for (let page = 1; page < first.totalPages; page += 1) {
     const next = await fetchTagPage(page)
+
     tags.push(...next.items)
   }
+
   return tags
 }
 
@@ -84,6 +92,7 @@ export async function createKanbanColumn(
 ): Promise<KanbanColumnResponse> {
   const path = operationPath('createKanbanColumn', { listId })
   const response = await serverClient.post<KanbanColumnResponse>(path, request)
+
   return response.data
 }
 
@@ -95,6 +104,7 @@ export async function renameKanbanColumn(
     columnId: input.columnId,
   })
   const response = await serverClient.put<KanbanColumnResponse>(path, input.request)
+
   return response.data
 }
 
@@ -111,12 +121,14 @@ export async function moveKanbanColumn(
   })
   const request: KanbanColumnPositionRequest = { targetPosition: input.targetPosition }
   const response = await serverClient.put<MoveKanbanColumnResponse>(path, request)
+
   return response.data
 }
 
 export async function moveKanbanCard(input: MoveKanbanCardInput): Promise<MoveKanbanCardResponse> {
   const path = operationPath('moveKanbanCard', { id: input.taskId })
   const response = await serverClient.put<MoveKanbanCardResponse>(path, input.request)
+
   return response.data
 }
 

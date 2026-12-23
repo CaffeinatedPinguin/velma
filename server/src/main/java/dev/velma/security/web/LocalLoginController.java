@@ -54,6 +54,7 @@ final class LocalLoginController {
             @RequestBody LoginRequest request, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
         Authentication authentication =
                 localLogin.authenticate(request.username(), request.password(), httpRequest.getRemoteAddr());
+
         localLoginSession.establish(authentication, httpRequest, httpResponse);
     }
 

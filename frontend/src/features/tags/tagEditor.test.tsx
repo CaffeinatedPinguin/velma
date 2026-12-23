@@ -90,12 +90,15 @@ describe('a save in flight', () => {
     const requests = await renderTags({ [apiKey('POST', TAGS_PATH)]: pending })
     const dialog = await openNewTag()
     const input = within(dialog).getByRole('textbox')
+
     fireEvent.change(input, { target: { value: 'Podróże' } })
 
     const form = dialog.querySelector('form')
+
     if (form === null) {
       throw new Error('Missing tag editor form')
     }
+
     fireEvent.submit(form)
     fireEvent.submit(form)
 
@@ -110,6 +113,7 @@ describe('a draft across viewports', () => {
   it('keeps the draft when the desktop dialog becomes the phone sheet', async () => {
     await renderTags()
     const dialog = await openNewTag()
+
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Szkic' } })
 
     act(() => {
@@ -117,6 +121,7 @@ describe('a draft across viewports', () => {
     })
 
     const sheet = await screen.findByRole('dialog', { name: 'Nowy tag' })
+
     expect(within(sheet).getByRole<HTMLInputElement>('textbox').value).toBe('Szkic')
   })
 })
@@ -142,6 +147,7 @@ describe('a failed save', () => {
     const bodies = requests
       .filter((request) => request.method === 'POST')
       .map((request) => JSON.parse(request.data as string) as unknown)
+
     expect(bodies[0]).toEqual(bodies[1])
   })
 })
@@ -149,10 +155,12 @@ describe('a failed save', () => {
 describe('deleting a tag', () => {
   it('asks with the task count and sends the delete request', async () => {
     const requests = await renderTags()
+
     fireEvent.click(screen.getByRole('button', { name: 'Akcje tagu „Dom”' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Usuń' }))
 
     const dialog = await screen.findByRole('dialog', { name: 'Usunąć tag „Dom”?' })
+
     expect(
       within(dialog).getByText(
         'Tag zostanie odłączony od 4 zadań. Same zadania nie zostaną usunięte.',
@@ -171,6 +179,7 @@ describe('deleting a tag', () => {
 
     fireEvent.click(within(editor).getByRole('button', { name: 'Usuń tag' }))
     const dialog = await screen.findByRole('dialog', { name: 'Usunąć tag „Dom”?' })
+
     fireEvent.click(within(dialog).getByRole('button', { name: 'Usuń tag' }))
 
     await waitFor(() => {
@@ -231,6 +240,7 @@ describe('a tag removed elsewhere', () => {
     const loads = requests.filter(
       (request) => request.method === 'GET' && request.url === TAGS_PATH,
     )
+
     expect(loads.length).toBeGreaterThanOrEqual(2)
   })
 })
@@ -253,6 +263,7 @@ describe('dropping a changed draft', () => {
   it('asks and can keep it', async () => {
     await renderTags()
     const dialog = await openNewTag()
+
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Szkic' } })
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Anuluj' }))
@@ -268,10 +279,12 @@ describe('dropping a changed draft', () => {
   it('drops a changed draft after confirmation', async () => {
     const requests = await renderTags()
     const dialog = await openNewTag()
+
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Szkic' } })
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Anuluj' }))
     const confirm = await screen.findByRole('dialog', { name: 'Odrzucić zmiany?' })
+
     fireEvent.click(within(confirm).getByRole('button', { name: 'Odrzuć' }))
 
     await waitFor(() => {

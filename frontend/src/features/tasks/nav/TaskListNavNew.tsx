@@ -19,6 +19,7 @@ interface TaskListNavNewProps {
 // wrapping a second navigation element inside a plain anchor.
 export function TaskListNavNew({ touch, onNavigate }: TaskListNavNewProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <NavLink
       label={t('tasks.newList')}

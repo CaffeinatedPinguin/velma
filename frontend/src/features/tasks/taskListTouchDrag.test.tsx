@@ -19,8 +19,10 @@ describe('the touch drag activator', () => {
       within(card()).getByText('Praca').closest('[aria-roledescription="sortable"]'),
     ).not.toBeNull()
     const menuButton = screen.getByRole('button', { name: 'Akcje listy „Praca”' })
+
     expect(menuButton.closest('[aria-roledescription="sortable"]')).toBeNull()
     const inbox = within(card()).getByText('Skrzynka').closest('li')
+
     expect(inbox?.querySelector('[aria-roledescription="sortable"]')).toBeNull()
   })
 })
@@ -31,6 +33,7 @@ describe('the touch keyboard activator', () => {
     await renderListsPage()
 
     const activator = within(card()).getByText('Praca').closest('[aria-roledescription="sortable"]')
+
     expect(activator).not.toBeNull()
     expect(activator?.getAttribute('role')).toBe('button')
     expect(activator?.getAttribute('tabindex')).toBe('0')
@@ -54,6 +57,7 @@ describe('the touch menu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Akcje listy „Praca”' }))
     const sheet = await screen.findByRole('dialog', { name: 'Praca' })
     const moveUp = within(sheet).getByRole<HTMLButtonElement>('button', { name: 'Przenieś wyżej' })
+
     expect(moveUp.disabled).toBe(true)
     expect(within(sheet).getByRole('button', { name: 'Przenieś niżej' })).toBeTruthy()
   })

@@ -26,13 +26,17 @@ function useTagSaveError(
     saveError,
     handleError: (error) => {
       const exception = applyApiException(form, error)
+
       if (exception === null) {
         return
       }
+
       if (isNotFoundException(exception)) {
         onMissing()
+
         return
       }
+
       setSaveError(t('tags.saveError'))
     },
     clearError: () => {
@@ -66,12 +70,16 @@ function useSaveTag(
     if (submitting) {
       return
     }
+
     clearError()
     const request: TagRequest = { name: normalizeTagName(values.name), color: values.color }
+
     if (tag === null) {
       createTag.mutate(request, { onSuccess: onClose, onError: handleError })
+
       return
     }
+
     updateTag.mutate({ id: tag.id, request }, { onSuccess: onClose, onError: handleError })
   })
 
@@ -99,8 +107,10 @@ function useDiscardConfirmation(
     requestClose: () => {
       if (form.isDirty()) {
         setDiscardOpened(true)
+
         return
       }
+
       onClose()
     },
     dismissDiscard: () => {

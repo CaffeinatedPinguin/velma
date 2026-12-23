@@ -26,9 +26,11 @@ interface NoteTagsProps {
 
 function NoteTags({ tagIds, names }: NoteTagsProps): ReactElement | null {
   const visible = tagIds.filter((id) => names.has(id))
+
   if (visible.length === 0) {
     return null
   }
+
   return (
     <>
       {visible.map((id) => (
@@ -46,6 +48,7 @@ export function NoteRow({ note, selected, tagNames, actions }: NoteRowProps): Re
   const title = noteTitleText(note, t('notes.list.noTitle'))
   const preview = note.title?.trim() ? notePreview(note) : ''
   const items = useNoteMenuItems(note, actions)
+
   return (
     <li className={styles.row} data-selected={selected || undefined}>
       <button

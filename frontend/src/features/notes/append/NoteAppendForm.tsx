@@ -24,6 +24,7 @@ interface AppendFooterProps {
 
 function AppendFooter(props: AppendFooterProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       {props.errorText === null ? null : (
@@ -63,16 +64,20 @@ function FragmentField({ action, onCancel }: FragmentFieldProps): ReactElement {
     if (event.nativeEvent.isComposing) {
       return
     }
+
     if (event.key === 'Escape') {
       event.preventDefault()
       onCancel()
+
       return
     }
+
     if (isSubmitShortcut(event)) {
       event.preventDefault()
       action.submit()
     }
   }
+
   return (
     <Textarea
       label={t('notes.append.fragmentLabel')}
@@ -89,6 +94,7 @@ function FragmentField({ action, onCancel }: FragmentFieldProps): ReactElement {
 
 export function NoteAppendForm({ note, onCancel, onAppended }: NoteAppendFormProps): ReactElement {
   const action = useAppendAction({ note, onAppended })
+
   return (
     <Stack gap="sm">
       <FragmentField action={action} onCancel={onCancel} />

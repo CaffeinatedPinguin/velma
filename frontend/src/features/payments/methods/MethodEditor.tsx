@@ -38,6 +38,7 @@ interface HeaderProps {
 
 function PhoneHeader({ title, onClose }: HeaderProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <div className={inspectorStyles.phoneHeader}>
       <TooltipActionIcon
@@ -58,6 +59,7 @@ function PhoneHeader({ title, onClose }: HeaderProps): ReactElement {
 function DesktopHeader({ title, create, onClose }: HeaderProps): ReactElement {
   const { t } = useTranslation()
   const KindIcon = create ? IconPlus : IconPencil
+
   return (
     <div className={inspectorStyles.header}>
       <span className={inspectorStyles.headerIcon} title={title}>
@@ -89,9 +91,11 @@ const FAILURE_TEXTS: Readonly<Record<SaveFailure, readonly [string, string] | nu
 function SaveFailureAlert({ failure }: { readonly failure: SaveFailure }): ReactElement | null {
   const { t } = useTranslation()
   const keys = FAILURE_TEXTS[failure]
+
   if (keys === null) {
     return null
   }
+
   return (
     <div className={inspectorStyles.errors}>
       <Alert color="red" role="alert" title={t(`payments.methods.saveError.${keys[0]}`)}>
@@ -115,6 +119,7 @@ function canDelete(method: PaymentMethodResponse | null): method is PaymentMetho
 function EditorFooter({ model, method, onCancel, onDelete }: FooterProps): ReactElement {
   const { t } = useTranslation()
   const clean = method !== null && !model.dirty
+
   return (
     <div className={inspectorStyles.footer}>
       {canDelete(method) ? (
@@ -147,14 +152,17 @@ interface DialogState {
 function useEditorDialogs(dirty: boolean, onClose: () => void): DialogState {
   const [discarding, setDiscarding] = useState(false)
   const [deleting, setDeleting] = useState(false)
+
   return {
     discarding,
     deleting,
     requestClose: () => {
       if (dirty) {
         setDiscarding(true)
+
         return
       }
+
       onClose()
     },
     stopDiscarding: () => {
@@ -181,6 +189,7 @@ function EditorBody({ model, method, dialogs }: BodyProps): ReactElement {
     event.preventDefault()
     model.submit()
   }
+
   return (
     <form className={inspectorStyles.body} onSubmit={submit} noValidate>
       <div className={inspectorStyles.scroll}>
@@ -218,10 +227,12 @@ export function MethodEditor({ method, onClose, onDirtyChange }: MethodEditorPro
   const model = useMethodEditor({ method, onSaved: onClose })
   const dialogs = useEditorDialogs(model.dirty, onClose)
   const section = useOpenFocus()
+
   useDirtyReport(model.dirty, onDirtyChange)
   const create = method === null
   const title = t(create ? 'payments.methods.editor.newTitle' : 'payments.methods.editor.editTitle')
   const Header = isPhone ? PhoneHeader : DesktopHeader
+
   return (
     <section ref={section} tabIndex={-1} className={inspectorStyles.editor} aria-label={title}>
       <Header title={title} create={create} onClose={dialogs.requestClose} />

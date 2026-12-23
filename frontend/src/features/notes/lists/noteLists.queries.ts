@@ -49,6 +49,7 @@ export function useCreateNoteList(): UseMutationResult<
   NoteListRequest
 > {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: createNoteList,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: noteListsQueryKey }),
@@ -64,6 +65,7 @@ export function useUpdateNoteList(): UseMutationResult<
   UpdateNoteListInput
 > {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: updateNoteList,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: noteListsQueryKey }),
@@ -75,6 +77,7 @@ export function useUpdateNoteList(): UseMutationResult<
 
 export function useDeleteNoteList(): UseMutationResult<void, Error, string> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: deleteNoteList,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: noteListsQueryKey }),
@@ -97,17 +100,20 @@ export function useMoveNoteList(): UseMutationResult<
   MoveNoteListContext
 > {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: moveNoteList,
     onMutate: async (input) => {
       await queryClient.cancelQueries({ queryKey: noteListsQueryKey })
       const previous = queryClient.getQueryData<NoteListResponse[]>(noteListsQueryKey)
+
       if (previous !== undefined) {
         queryClient.setQueryData(
           noteListsQueryKey,
           reorderNoteListsToPosition(previous, input.id, input.targetPosition),
         )
       }
+
       return { previous }
     },
     onSuccess: (data) => {
@@ -117,6 +123,7 @@ export function useMoveNoteList(): UseMutationResult<
       if (context?.previous !== undefined) {
         queryClient.setQueryData(noteListsQueryKey, context.previous)
       }
+
       refreshWhenMissing(queryClient, error)
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: noteListsQueryKey }),
@@ -127,7 +134,9 @@ function storeMovedNote(queryClient: QueryClient, note: NoteResponse | undefined
   if (note === undefined) {
     return
   }
+
   const key = noteDetailQueryKey(note.id)
+
   void queryClient.cancelQueries({ queryKey: key })
   queryClient.setQueryData(key, note)
 }
@@ -138,12 +147,15 @@ function codeOf(error: Error): ErrorCode | null {
 
 function refreshAfterMoveError(queryClient: QueryClient, error: Error): Promise<void> | undefined {
   const code = codeOf(error)
+
   if (code === ErrorCode.NOTE_LIST_NOT_FOUND) {
     return queryClient.invalidateQueries({ queryKey: noteListsQueryKey })
   }
+
   if (code === ErrorCode.NOTE_ARCHIVED) {
     return queryClient.invalidateQueries({ queryKey: notesQueryKey, refetchType: 'all' })
   }
+
   return undefined
 }
 
@@ -154,10 +166,12 @@ function refreshAfterMoveError(queryClient: QueryClient, error: Error): Promise<
  */
 export function useMoveNote(): UseMutationResult<NoteResponse, Error, MoveNoteInput> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: moveNoteToList,
     onSuccess: (note) => {
       storeMovedNote(queryClient, note)
+
       return queryClient.invalidateQueries({ queryKey: notesQueryKey, refetchType: 'all' })
     },
     onError: (error) => refreshAfterMoveError(queryClient, error),

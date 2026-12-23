@@ -73,6 +73,7 @@ class ProfileLanguageIntegrationTest extends ProfileIntegrationBase {
             assertThat(statusOf(rejected)).as(body).isEqualTo(400);
             assertThat(textOf(rejected, "code")).as(body).isEqualTo("invalid_body");
         }
+
         MvcResult missing = setLanguage(cookie, "{}");
         assertThat(statusOf(missing)).isEqualTo(400);
         assertValidationError(jsonOf(missing), "/language", Set.of("not_null"));
@@ -157,6 +158,7 @@ class ProfileLanguageIntegrationTest extends ProfileIntegrationBase {
     private MvcResult getLanguage(String cookie) throws Exception {
         Cookie session = sessionCookie(cookie);
         MockHttpServletRequestBuilder request = get(LANGUAGE).cookie(session);
+
         return perform(request);
     }
 
@@ -164,6 +166,7 @@ class ProfileLanguageIntegrationTest extends ProfileIntegrationBase {
         Cookie session = sessionCookie(cookie);
         MockHttpServletRequestBuilder request =
                 get(LANGUAGE).cookie(session).header(HttpHeaders.ACCEPT_LANGUAGE, acceptLanguage);
+
         return perform(request);
     }
 
@@ -171,6 +174,7 @@ class ProfileLanguageIntegrationTest extends ProfileIntegrationBase {
         Cookie session = sessionCookie(cookie);
         MockHttpServletRequestBuilder request =
                 get(ME).cookie(session).header(HttpHeaders.ACCEPT_LANGUAGE, acceptLanguage);
+
         return perform(request);
     }
 
@@ -180,12 +184,14 @@ class ProfileLanguageIntegrationTest extends ProfileIntegrationBase {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body)
                 .with(csrf());
+
         return perform(request);
     }
 
     private MvcResult resetLanguage(String cookie) throws Exception {
         Cookie session = sessionCookie(cookie);
         MockHttpServletRequestBuilder request = delete(LANGUAGE).cookie(session).with(csrf());
+
         return perform(request);
     }
 

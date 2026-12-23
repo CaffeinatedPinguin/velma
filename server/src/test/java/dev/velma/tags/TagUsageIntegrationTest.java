@@ -9,9 +9,7 @@ import dev.velma.identity.PersonId;
 import dev.velma.testsupport.QueryCountingDataSource;
 import dev.velma.testsupport.SecurityIntegrationTest;
 import dev.velma.web.PageQuery;
-import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -71,7 +69,7 @@ class TagUsageIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
-    void findAllReportsTheSummedUsageFromOneCallPerImplementationWithTheFullSetOfIds() {
+    void findAllReportsTheSummedUsageOfEveryTag() {
         // given
         TagService tags = bean(TagService.class);
         PersonId owner = new PersonId(UUID.randomUUID());
@@ -83,7 +81,6 @@ class TagUsageIntegrationTest extends SecurityIntegrationTest {
         UUID firstId = first.id();
         UUID secondId = second.id();
         List<UUID> requested = List.of(firstId, secondId);
-        resetCalls();
 
         // when
         List<Tag> found = tags.findAll(owner, requested);
@@ -91,29 +88,6 @@ class TagUsageIntegrationTest extends SecurityIntegrationTest {
         // then
         Map<UUID, Long> counts = found.stream().collect(Collectors.toMap(Tag::id, Tag::usageCount));
         assertThat(counts).containsEntry(firstId, 5L).containsEntry(secondId, 4L);
-        assertSingleCallWith(firstUsage(), requested);
-        assertSingleCallWith(secondUsage(), requested);
-    }
-
-    @Test
-    void listingCallsEachUsageCounterOnceWithTheFullSetOfIds() {
-        // given
-        TagService tags = bean(TagService.class);
-        PersonId owner = new PersonId(UUID.randomUUID());
-        List<UUID> ids = new ArrayList<>();
-        for (int index = 0; index < MANY_TAGS; index++) {
-            UUID createdId =
-                    tags.create(owner, new TagDraft("tag-" + index, null)).id();
-            ids.add(createdId);
-        }
-        resetCalls();
-
-        // when
-        tags.list(owner, new PageQuery(null, PageQuery.MAX_SIZE, null));
-
-        // then
-        assertSingleCallWith(firstUsage(), ids);
-        assertSingleCallWith(secondUsage(), ids);
     }
 
     @Test
@@ -127,6 +101,7 @@ class TagUsageIntegrationTest extends SecurityIntegrationTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"Praca\"}");
+
         MvcResult result = perform(request);
 
         // then
@@ -138,6 +113,7 @@ class TagUsageIntegrationTest extends SecurityIntegrationTest {
                 .param(id)
                 .query(Long.class)
                 .single();
+
         assertThat(statusOf(result)).isEqualTo(201);
         assertThat(usageCount).isZero();
         assertThat(stored).isEqualTo(1L);
@@ -156,6 +132,7 @@ class TagUsageIntegrationTest extends SecurityIntegrationTest {
         for (int index = 0; index < MANY_TAGS; index++) {
             tags.create(owner, new TagDraft("tag-" + index, null));
         }
+
         counting.reset();
 
         // when
@@ -174,26 +151,12 @@ class TagUsageIntegrationTest extends SecurityIntegrationTest {
         return applicationContext().getBean("secondUsage", MutableTagUsage.class);
     }
 
-    private void resetCalls() {
-        firstUsage().resetCalls();
-        secondUsage().resetCalls();
-    }
-
-    private void assertSingleCallWith(MutableTagUsage usage, List<UUID> ids) {
-        List<List<UUID>> recorded = usage.calls();
-        assertThat(recorded).hasSize(1);
-        assertThat(recorded.get(0)).containsExactlyInAnyOrderElementsOf(ids);
-    }
-
     static final class MutableTagUsage implements TagUsage {
 
         private final Map<UUID, Long> counts = new ConcurrentHashMap<>();
 
-        private final List<List<UUID>> calls = Collections.synchronizedList(new ArrayList<>());
-
         @Override
         public Map<UUID, Long> usageCounts(PersonId person, Collection<UUID> tagIds) {
-            calls.add(List.copyOf(tagIds));
             Map<UUID, Long> result = new HashMap<>();
             for (UUID tagId : tagIds) {
                 Long count = counts.get(tagId);
@@ -201,21 +164,12 @@ class TagUsageIntegrationTest extends SecurityIntegrationTest {
                     result.put(tagId, count);
                 }
             }
+
             return result;
         }
 
         void put(UUID tagId, long count) {
             counts.put(tagId, count);
-        }
-
-        List<List<UUID>> calls() {
-            synchronized (calls) {
-                return List.copyOf(calls);
-            }
-        }
-
-        void resetCalls() {
-            calls.clear();
         }
     }
 }

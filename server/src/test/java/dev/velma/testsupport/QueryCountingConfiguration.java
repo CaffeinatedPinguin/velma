@@ -17,6 +17,7 @@ public class QueryCountingConfiguration {
                 if (bean instanceof DataSource dataSource && !(bean instanceof QueryCountingDataSource)) {
                     return new QueryCountingDataSource(dataSource);
                 }
+
                 return bean;
             }
         };

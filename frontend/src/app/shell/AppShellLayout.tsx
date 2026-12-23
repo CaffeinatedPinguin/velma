@@ -39,6 +39,7 @@ function edgeLayout(isMobile: boolean) {
       navbar: { width: 'var(--shell-navbar-width)', breakpoint: 'sm' as const },
     }
   }
+
   return { footer: { height: 'var(--shell-footer-height)' } }
 }
 
@@ -47,10 +48,13 @@ function openListId(pathname: string): string | null {
   if (!pathname.startsWith(LIST_PREFIX)) {
     return null
   }
+
   const [segment = ''] = pathname.slice(LIST_PREFIX.length).split('/')
+
   if (segment === '' || segment === INBOX_SEGMENT) {
     return null
   }
+
   return decodeURIComponent(segment)
 }
 
@@ -58,11 +62,15 @@ function openNoteListId(pathname: string): string | null {
   if (!pathname.startsWith(NOTE_PREFIX)) {
     return null
   }
+
   const [segment = ''] = pathname.slice(NOTE_PREFIX.length).split('/')
+
   if (segment === '' || segment === INBOX_SEGMENT || segment === NOTE_LISTS_SEGMENT) {
     return null
   }
+
   const listId = decodeURIComponent(segment)
+
   return isNoteListId(listId) ? listId : null
 }
 
@@ -102,6 +110,7 @@ function PhoneChrome({
 }: PhoneChromeProps): ReactElement {
   const [addOpened, { open: openAdd, close: closeAdd }] = useDisclosure(false)
   const [listsOpened, { open: openLists, close: closeLists }] = useDisclosure(false)
+
   return (
     <>
       <AppShell.Footer className={styles.footer}>
@@ -142,6 +151,7 @@ interface ShellMainProps {
 function ShellMain({ chrome }: ShellMainProps): ReactElement {
   const me = useMe()
   const creatingTask = chrome.creatingTask && me.data !== undefined
+
   return (
     <AppShell.Main>
       <NoteCreateHost
@@ -187,6 +197,7 @@ function useShellChrome(): ShellChrome {
   const editors = useGlobalEditors()
   const logout = useLogout()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
+
   return {
     ...editors,
     isMobile,
@@ -208,6 +219,7 @@ function DesktopChrome({ chrome }: { readonly chrome: ShellChrome }): ReactEleme
   if (chrome.isMobile) {
     return null
   }
+
   return (
     <>
       <ShellHeader
@@ -226,6 +238,7 @@ function PhoneShellChrome({ chrome }: { readonly chrome: ShellChrome }): ReactEl
   if (!chrome.isMobile) {
     return null
   }
+
   return (
     <PhoneChrome
       opened={chrome.moreOpened}
@@ -251,11 +264,13 @@ export function AppShellLayout(): ReactElement {
   useSessionIdentityGuard()
   useState(() => {
     resetActiveNoteList()
+
     return null
   })
   // This is a SPA without SSR: read the media query in the first render instead
   // of rendering the desktop variant until an effect flips the layout.
   const chrome = useShellChrome()
+
   return (
     <>
       <AppShell

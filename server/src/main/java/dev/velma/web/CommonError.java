@@ -36,6 +36,7 @@ public enum CommonError implements ErrorCode {
                 return error;
             }
         }
+
         return status.is4xxClientError() ? BAD_REQUEST : INTERNAL_ERROR;
     }
 }

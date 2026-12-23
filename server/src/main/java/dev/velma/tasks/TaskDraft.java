@@ -89,6 +89,7 @@ public record TaskDraft(
         if (value == null) {
             return null;
         }
+
         String stripped = value.strip();
         return stripped.isEmpty() ? null : stripped;
     }
@@ -97,15 +98,18 @@ public record TaskDraft(
         if (ids == null) {
             return List.of();
         }
+
         for (UUID id : ids) {
             if (id == null) {
                 throw ApiException.atField(TagError.TAG_NOT_FOUND, "/tags");
             }
         }
+
         List<UUID> unique = List.copyOf(new LinkedHashSet<>(ids));
         if (unique.size() > TAG_LIMIT) {
             throw ApiException.atField(TaskError.TASK_TAGS_TOO_MANY, "/tags");
         }
+
         return unique;
     }
 }

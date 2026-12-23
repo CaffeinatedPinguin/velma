@@ -70,6 +70,7 @@ function useDueSheetState(props: DueSheetProps): DueSheetState {
   const isPhone = useMediaQuery(MOBILE_QUERY, false, { getInitialValueInEffect: false })
   const discard = useDiscardPrompt(draft.dirty || panels.dirty, props.onClose)
   const locale = languageFromTag(i18n.language)
+
   return { draft, panels, isPhone, discard, locale }
 }
 
@@ -77,6 +78,7 @@ function DueSheet(props: DueSheetProps): ReactElement {
   const { t } = useTranslation()
   const state = useDueSheetState(props)
   const { draft, panels, isPhone, discard, locale } = state
+
   return (
     <>
       <AppDialog
@@ -120,5 +122,6 @@ function valueKey(props: TaskDueSheetProps): string {
  */
 export function TaskDueSheet(props: TaskDueSheetProps): ReactElement {
   const today = useBusinessDate(props.timeZone)
+
   return <DueSheet key={valueKey(props)} {...props} today={today} />
 }

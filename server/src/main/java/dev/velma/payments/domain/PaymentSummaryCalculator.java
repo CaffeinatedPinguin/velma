@@ -75,9 +75,11 @@ public final class PaymentSummaryCalculator {
                 accumulate(tally, item, comparison, today);
             }
         }
+
         List<CurrencyTotal> currencies = tally.byCurrency.entrySet().stream()
                 .map(entry -> currencyTotal(entry.getKey(), entry.getValue()))
                 .toList();
+
         MonthProgress progress = new MonthProgress(tally.settled, tally.total);
         return new PaymentSummary(month, currencies, tally.overdueCount, progress);
     }
@@ -88,6 +90,7 @@ public final class PaymentSummaryCalculator {
             tally.total++;
             tally.settled += bucket == OccurrenceBucket.SETTLED ? 1 : 0;
         }
+
         Optional<Slot> slot = slotOf(bucket, monthComparison);
         slot.ifPresent(s -> tally.add(item, s));
         tally.overdueCount += slot.isPresent() && bucket == OccurrenceBucket.OVERDUE ? 1 : 0;
@@ -97,6 +100,7 @@ public final class PaymentSummaryCalculator {
         if (monthComparison > 0) {
             return Optional.empty();
         }
+
         return monthComparison == 0 ? currentSlot(bucket) : carriedSlot(bucket);
     }
 

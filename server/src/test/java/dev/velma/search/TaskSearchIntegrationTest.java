@@ -63,6 +63,7 @@ class TaskSearchIntegrationTest extends SearchTestSupport {
         Task deadline = task(owner, "Terminowa sprawa", null, list.id(), List.of(), LocalDateTime.of(2025, 7, 1, 9, 0));
         Task completed =
                 task(owner, "Ukończona sprawa", null, list.id(), List.of(), LocalDateTime.of(2025, 7, 1, 9, 0));
+
         taskService().complete(owner.id(), completed.id());
 
         // when
@@ -280,6 +281,7 @@ class TaskSearchIntegrationTest extends SearchTestSupport {
             @Nullable LocalDateTime startAt) {
         TaskDraft draft =
                 new TaskDraft(title, description, null, listId, tagIds, null, null, startAt, null, null, null, null);
+
         return taskService().create(owner.id(), draft);
     }
 
@@ -297,6 +299,7 @@ class TaskSearchIntegrationTest extends SearchTestSupport {
             String id = task.path("id").asString();
             ids.add(id);
         }
+
         return ids;
     }
 
@@ -306,6 +309,7 @@ class TaskSearchIntegrationTest extends SearchTestSupport {
             String id = list.path("id").asString();
             ids.add(id);
         }
+
         return ids;
     }
 
@@ -316,6 +320,7 @@ class TaskSearchIntegrationTest extends SearchTestSupport {
                 return task;
             }
         }
+
         throw new AssertionError("The task " + id + " is missing from the search response.");
     }
 
@@ -326,6 +331,7 @@ class TaskSearchIntegrationTest extends SearchTestSupport {
                 return list;
             }
         }
+
         throw new AssertionError("The task list " + id + " is missing from the search response.");
     }
 }

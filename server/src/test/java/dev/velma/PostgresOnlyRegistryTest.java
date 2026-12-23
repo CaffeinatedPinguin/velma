@@ -48,6 +48,7 @@ class PostgresOnlyRegistryTest {
         while (matcher.find()) {
             rows.merge(matcher.group(1), 1L, Long::sum);
         }
+
         return rows;
     }
 
@@ -62,6 +63,7 @@ class PostgresOnlyRegistryTest {
                 }
             }
         }
+
         return markers;
     }
 
@@ -85,10 +87,12 @@ class PostgresOnlyRegistryTest {
         if (Files.exists(marker)) {
             return current;
         }
+
         Path parent = current.getParent();
         if (parent != null && Files.exists(parent.resolve(REGISTRY))) {
             return parent;
         }
+
         throw new IllegalStateException("Cannot find " + REGISTRY + " from " + current);
     }
 }

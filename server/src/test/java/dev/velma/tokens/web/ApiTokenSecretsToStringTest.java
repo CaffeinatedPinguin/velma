@@ -34,6 +34,7 @@ class ApiTokenSecretsToStringTest {
         // given
         ApiToken apiToken = new ApiToken(
                 UUID.randomUUID(), "name", "vl_secret-t", TokenScope.READ, Instant.EPOCH, null, null, null);
+
         CreatedApiToken created = new CreatedApiToken(apiToken, SECRET);
 
         // when

@@ -20,13 +20,16 @@ export function useSearchResults(
   const queryClient = useQueryClient()
   const trimmed = query.trim()
   const scopeKey = searchScopeKey(scope)
+
   useEffect(() => {
     const key = [...searchQueryPrefix, trimmed, scopeKey] as const
+
     return () => {
       void queryClient.cancelQueries({ queryKey: key, exact: true })
     }
   }, [queryClient, trimmed, scopeKey])
   const enabled = !isEmptySearchQuery(query) && !isSearchQueryTooLong(query)
+
   return useQuery({
     queryKey: searchResultsQueryKey(query, scope),
     queryFn: ({ signal }) => searchAll(query, scope, signal),

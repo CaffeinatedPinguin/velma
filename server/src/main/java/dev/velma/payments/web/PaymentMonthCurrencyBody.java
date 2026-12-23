@@ -38,6 +38,7 @@ record PaymentMonthCurrencyBody(
         var carriedOverdue = PaymentAmountTotalBody.from(total.carriedOverdue());
         var awaiting = PaymentAmountTotalBody.from(total.awaitingInvoice());
         var carriedAwaiting = PaymentAmountTotalBody.from(total.carriedAwaitingInvoice());
+
         return new PaymentMonthCurrencyBody(
                 total.currency(), settled, remaining, overdue, carriedOverdue, awaiting, carriedAwaiting);
     }

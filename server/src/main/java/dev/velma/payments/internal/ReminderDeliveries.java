@@ -29,6 +29,7 @@ class ReminderDeliveries {
         Instant oldest = context.now().minus(context.pastWindow());
         var window = new ReminderWindow(context.today(), context.horizonDays(), 0);
         boolean inWindow = ReminderPolicy.isWithinHorizon(reminder, window) && !sendAt.isBefore(oldest);
+
         return inWindow ? hand(context, reminder, text, sendAt) : 0;
     }
 
@@ -41,6 +42,7 @@ class ReminderDeliveries {
         } catch (IllegalArgumentException | DataAccessException failure) {
             log.warn("Could not schedule the payment reminder {}.", reminder.dedupKey(), failure);
         }
+
         return handed;
     }
 }

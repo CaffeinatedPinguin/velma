@@ -30,6 +30,7 @@ export function OccurrenceScreen({
   const toMonth = (): void => {
     void navigate({ to: PaymentsRoutePath.MONTH, search: returnSearch })
   }
+
   return (
     <div className={styles.screen}>
       <Link to={PaymentsRoutePath.MONTH} search={returnSearch} className={styles.backLink}>

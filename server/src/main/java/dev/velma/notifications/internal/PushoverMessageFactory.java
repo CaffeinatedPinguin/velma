@@ -57,6 +57,7 @@ class PushoverMessageFactory {
         String localizedTitle = resolve(key + TITLE_SUFFIX, List.of(title), locale, message.messageKey());
         String localizedMessage = resolve(key + MESSAGE_SUFFIX, arguments, locale, message.messageKey());
         String link = publicUrl.link(message.relativeUrl()).orElse(null);
+
         return new PushoverContent(
                 PushoverLimits.truncate(localizedTitle, PushoverLimits.TITLE_MAX_LENGTH),
                 PushoverLimits.truncate(localizedMessage, PushoverLimits.MESSAGE_MAX_LENGTH),
@@ -74,6 +75,7 @@ class PushoverMessageFactory {
         if (amount.isBlank() && parameters.containsKey(AMOUNT_PARAMETER)) {
             return resolve(UNKNOWN_AMOUNT_CODE, List.of(), locale, "unknown");
         }
+
         return amount;
     }
 

@@ -49,19 +49,24 @@ beforeEach(() => {
 describe('adding a task from a column', () => {
   it('reveals the title field only after the "+ Dodaj zadanie" button', async () => {
     const requests = mockApi(board())
+
     renderApp(`/lists/${LIST_WORK.id}?view=kanban`)
     const todo = await column('Do zrobienia')
+
     expect(within(todo).queryByRole('textbox')).toBeNull()
 
     fireEvent.click(within(todo).getByRole('button', { name: '+ Dodaj zadanie' }))
     const input = await within(todo).findByRole('textbox', {
       name: 'Tytuł nowego zadania w kolumnie „Do zrobienia”',
     })
+
     fireEvent.change(input, { target: { value: 'Nowe zadanie' } })
     const form = input.closest('form')
+
     if (form === null) {
       throw new Error('The add field is not in a form')
     }
+
     fireEvent.submit(form)
 
     await waitFor(() => {

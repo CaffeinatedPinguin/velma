@@ -17,6 +17,7 @@ function TagsLine({ names }: { readonly names: readonly string[] }): ReactElemen
   if (names.length === 0) {
     return null
   }
+
   return (
     <span className={styles.tags}>
       {names.map((name) => (
@@ -39,6 +40,7 @@ export function KanbanCardContent({ task, tagNames, today }: KanbanCardContentPr
   const recurrence = task.recurrence ?? null
   const rule = recurrence === null ? null : t(`tasks.recurrence.${recurrence.toLowerCase()}`)
   const repeating = rule === null ? null : t('tasks.row.repeating', { rule })
+
   return (
     <div>
       <span className={styles.cardTitle}>{task.title}</span>

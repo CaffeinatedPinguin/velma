@@ -34,6 +34,7 @@ class ControllersUseSpringHttpStatusTest {
                 public boolean test(JavaMethodCall call) {
                     AccessTarget.MethodCallTarget target = call.getTarget();
                     boolean responseEntity = target.getOwner().getName().equals(ResponseEntity.class.getName());
+
                     return responseEntity
                             && target.getName().equals("status")
                             && target.getRawParameterTypes().size() == 1
@@ -61,6 +62,7 @@ class ControllersUseSpringHttpStatusTest {
                 .callMethodWhere(CALLS_STATUS_WITH_AN_INT)
                 .allowEmptyShould(true)
                 .check(CLASSES);
+
         classes()
                 .that()
                 .areAnnotatedWith(RestController.class)
@@ -76,6 +78,7 @@ class ControllersUseSpringHttpStatusTest {
         if (isHttpStatusConstant(field)) {
             String message = field.getFullName()
                     + " is a static HTTP status constant; use a Spring HttpStatus constant instead.";
+
             events.add(SimpleConditionEvent.violated(field, message));
         }
     }
@@ -84,14 +87,17 @@ class ControllersUseSpringHttpStatusTest {
         boolean isStatic = field.getModifiers().contains(JavaModifier.STATIC);
         boolean isInt =
                 field.getRawType().isPrimitive() && field.getRawType().getName().equals("int");
+
         if (!isStatic || !isInt) {
             return false;
         }
+
         try {
             java.lang.reflect.Field reflected = field.reflect();
             if (!reflected.trySetAccessible()) {
                 return false;
             }
+
             int value = reflected.getInt(null);
             return value >= 100 && value <= 599;
         } catch (IllegalAccessException exception) {

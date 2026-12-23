@@ -9,6 +9,7 @@ export interface ClipboardPaste {
 /** Reading needs a secure context and browser support; neither is a given. */
 export function canReadClipboard(): boolean {
   const clipboard = navigator.clipboard as Partial<Clipboard> | undefined
+
   return typeof clipboard?.readText === 'function'
 }
 
@@ -19,16 +20,20 @@ export function useClipboardPaste(onText: (text: string) => void): ClipboardPast
     setError(null)
     try {
       const text = await navigator.clipboard.readText()
+
       if (text.trim() === '') {
         setError('notes.append.pasteEmpty')
+
         return
       }
+
       onText(text)
     } catch {
       // The person or the browser refused the access.
       setError('notes.append.pasteBlocked')
     }
   }
+
   return {
     error,
     paste: () => {

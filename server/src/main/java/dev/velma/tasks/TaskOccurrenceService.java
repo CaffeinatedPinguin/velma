@@ -30,6 +30,7 @@ public class TaskOccurrenceService {
             log.debug("Rejected the occurrence window {}..{} of person {}.", from, to, person.value());
             throw TaskError.INVALID_OCCURRENCE_WINDOW.exception();
         }
+
         return store.occurrences(person, from, to);
     }
 
@@ -38,6 +39,7 @@ public class TaskOccurrenceService {
         requireSettled(person, taskId, status);
         TaskOccurrence occurrence = store.setStatus(person, taskId, date, status);
         log.info("Set occurrence {} of task {} of person {} to {}.", date, taskId, person.value(), status);
+
         return occurrence;
     }
 

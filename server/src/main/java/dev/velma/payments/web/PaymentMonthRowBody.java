@@ -116,6 +116,7 @@ record PaymentMonthRowBody(
         var provider = Bodies.nullable(row.provider(), ProviderBody::from);
         var tags = Bodies.list(row.tags(), ServiceTagBody::from);
         var method = Bodies.nullable(row.method(), ServiceMethodBody::from);
+
         return new PaymentMonthRowBody(
                 occurrence.id(),
                 occurrence.origin(),

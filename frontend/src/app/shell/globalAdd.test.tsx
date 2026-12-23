@@ -17,11 +17,14 @@ function findPost(requests: readonly ApiRequest[]): ApiRequest | undefined {
 
 async function openDesktopCreateWith(responder: ApiResponder): Promise<ApiRequest[]> {
   const requests = mockApi(responder)
+
   renderApp('/today')
   const header = await screen.findByRole('banner')
+
   fireEvent.click(within(header).getByRole('button', { name: 'Dodaj' }))
   fireEvent.click(await screen.findByRole('menuitem', { name: /Zadanie/ }))
   await screen.findByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
+
   return requests
 }
 
@@ -36,6 +39,7 @@ describe('the global Add on desktop', () => {
     await openDesktopCreate()
 
     const title = screen.getByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
+
     expect(title.value).toBe('')
     expect(document.activeElement).toBe(title)
     expect(screen.getByRole('heading', { name: 'Nowe zadanie' })).toBeTruthy()
@@ -49,6 +53,7 @@ describe('the global Add on desktop', () => {
     const layout = screen
       .getByRole('heading', { name: 'Nowe zadanie' })
       .closest('[data-editor-open="true"]')
+
     expect(layout).not.toBeNull()
     // The routed page sits in the same flex row, like the editor of an existing task.
     expect(layout?.contains(screen.getByRole('heading', { level: 1, name: 'Dziś' }))).toBe(true)
@@ -58,6 +63,7 @@ describe('the global Add on desktop', () => {
 describe('saving a globally added task', () => {
   it('sends the exact create body and closes the editor', async () => {
     const requests = await openDesktopCreate()
+
     fireEvent.change(screen.getByRole<HTMLInputElement>('textbox', { name: 'Tytuł' }), {
       target: { value: NEW_TITLE },
     })
@@ -67,6 +73,7 @@ describe('saving a globally added task', () => {
       expect(findPost(requests)).toBeDefined()
     })
     const body = JSON.parse(String(findPost(requests)?.data)) as Record<string, unknown>
+
     expect(body).toEqual({
       title: NEW_TITLE,
       description: null,
@@ -91,15 +98,18 @@ describe('the unsaved create draft', () => {
   it('asks before it drops the draft and keeps it on cancel', async () => {
     await openDesktopCreate()
     const title = screen.getByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
+
     fireEvent.change(title, { target: { value: 'Szkic' } })
     fireEvent.click(screen.getByRole('button', { name: 'Zamknij' }))
 
     const dialog = await screen.findByRole('dialog', { name: 'Odrzucić zmiany?' })
+
     fireEvent.click(within(dialog).getByRole('button', { name: 'Anuluj' }))
     expect(title.value).toBe('Szkic')
 
     fireEvent.click(screen.getByRole('button', { name: 'Zamknij' }))
     const again = await screen.findByRole('dialog', { name: 'Odrzucić zmiany?' })
+
     fireEvent.click(within(again).getByRole('button', { name: 'Odrzuć' }))
     await waitFor(() => {
       expect(screen.queryByRole('textbox', { name: 'Tytuł' })).toBeNull()
@@ -112,8 +122,10 @@ describe('a failed global create', () => {
     const base = tasksResponder()
     const responder: ApiResponder = (request) =>
       request.method === 'POST' ? internalFailure() : base(request)
+
     await openDesktopCreateWith(responder)
     const title = screen.getByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })
+
     fireEvent.change(title, { target: { value: NEW_TITLE } })
     fireEvent.click(screen.getByRole('button', { name: 'Utwórz' }))
 
@@ -129,8 +141,10 @@ describe('the global Add on the phone', () => {
     renderApp('/today')
 
     const footer = await screen.findByRole('contentinfo')
+
     fireEvent.click(within(footer).getByRole('button', { name: 'Dodaj' }))
     const sheet = await screen.findByRole('dialog', { name: 'Szybkie dodawanie' })
+
     fireEvent.click(within(sheet).getByRole('button', { name: /Zadanie/ }))
 
     expect(await screen.findByRole<HTMLInputElement>('textbox', { name: 'Tytuł' })).toBeTruthy()
@@ -145,11 +159,14 @@ describe('the global Add on the phone', () => {
     renderApp('/today')
 
     const footer = await screen.findByRole('contentinfo')
+
     fireEvent.click(within(footer).getByRole('button', { name: 'Dodaj' }))
     const sheet = await screen.findByRole('dialog', { name: 'Szybkie dodawanie' })
+
     expect(within(sheet).queryByRole('button', { name: 'Anuluj' })).toBeNull()
 
     const handle = within(sheet).getByTestId('quick-add-handle')
+
     fireEvent.pointerDown(handle, { pointerId: 1, clientY: 0 })
     fireEvent.pointerMove(document, { pointerId: 1, clientY: 120 })
     fireEvent.pointerUp(document, { pointerId: 1, clientY: 120 })
@@ -169,12 +186,15 @@ describe('the quick-add sheet drag zone', () => {
     renderApp('/today')
 
     const footer = await screen.findByRole('contentinfo')
+
     fireEvent.click(within(footer).getByRole('button', { name: 'Dodaj' }))
     const sheet = await screen.findByRole('dialog', { name: 'Szybkie dodawanie' })
     const header = within(sheet).getByTestId('quick-add-handle')
+
     expect(header.textContent).toBe('Szybkie dodawanie')
 
     const title = within(sheet).getByText('Szybkie dodawanie')
+
     fireEvent.pointerDown(title, { pointerId: 2, clientY: 0 })
     fireEvent.pointerMove(document, { pointerId: 2, clientY: 120 })
     fireEvent.pointerUp(document, { pointerId: 2, clientY: 120 })

@@ -50,6 +50,7 @@ interface NoteListParams {
 
 function listParams(request: ApiRequest): NoteListParams {
   const raw = (request.params ?? {}) as Record<string, unknown>
+
   return {
     ...(raw.pinned === true ? { pinned: true } : {}),
     ...(typeof raw.updatedAfter === 'string' ? { updatedAfter: raw.updatedAfter } : {}),
@@ -64,6 +65,7 @@ async function openDetail(title: string): Promise<void> {
 
 async function openAppendDialog(): Promise<HTMLElement> {
   fireEvent.click(screen.getByRole('button', { name: 'Doklej' }))
+
   return screen.findByRole('dialog', { name: 'Doklej do notatki' })
 }
 
@@ -83,8 +85,10 @@ function failFirstAppend(base: ApiResponder): { respond: ApiResponder; count: ()
         return FAILURE
       }
     }
+
     return base(request)
   }
+
   return { respond, count: () => attempts }
 }
 
@@ -93,18 +97,22 @@ describe('append retry', () => {
     const api = createNotesApi()
     const controller = failFirstAppend(api.respond)
     const requests = mockApi(controller.respond)
+
     renderApp('/notes')
     await openDetail('Plan na kwartał')
     const dialog = await openAppendDialog()
+
     submitFragment(dialog, 'dopisany tekst')
 
     const retry = await within(dialog).findByRole('button', { name: 'Spróbuj ponownie' })
+
     fireEvent.click(retry)
 
     await waitFor(() => {
       expect(appendRequests(requests)).toHaveLength(2)
     })
     const [first, second] = appendRequests(requests).map((request) => jsonBody(request))
+
     expect([first?.content, second?.content]).toEqual(['dopisany tekst', 'dopisany tekst'])
     expect(first?.requestId).toBe(second?.requestId)
     await waitFor(() => {
@@ -118,9 +126,11 @@ describe('append text change', () => {
     const api = createNotesApi()
     const controller = failFirstAppend(api.respond)
     const requests = mockApi(controller.respond)
+
     renderApp('/notes')
     await openDetail('Plan na kwartał')
     const dialog = await openAppendDialog()
+
     submitFragment(dialog, 'pierwszy tekst')
     await within(dialog).findByRole('button', { name: 'Spróbuj ponownie' })
     submitFragment(dialog, 'drugi tekst')
@@ -129,6 +139,7 @@ describe('append text change', () => {
       expect(appendRequests(requests)).toHaveLength(2)
     })
     const [first, second] = appendRequests(requests).map((request) => jsonBody(request))
+
     expect(second?.content).toBe('drugi tekst')
     expect(second?.requestId).not.toBe(first?.requestId)
   })
@@ -143,10 +154,12 @@ describe('append highlight', () => {
       content: '😀 start',
     }
     const api = createNotesApi([note])
+
     mockApi(api.respond)
     renderApp('/notes')
     await openDetail('Emoji')
     const dialog = await openAppendDialog()
+
     submitFragment(dialog, 'nowy')
 
     await waitFor(() => {
@@ -161,6 +174,7 @@ describe('note actions', () => {
   it('archives and deletes a note through the row menu', async () => {
     const api = createNotesApi()
     const requests = mockApi(api.respond)
+
     renderApp('/notes')
     fireEvent.click(await screen.findByRole('button', { name: 'Akcje notatki „Plan na kwartał”' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Archiwizuj' }))
@@ -168,11 +182,13 @@ describe('note actions', () => {
       expect(requests.some((request) => request.method === 'PATCH')).toBe(true)
     })
     const patch = requests.find((request) => request.method === 'PATCH')
+
     expect(jsonBody(patch)).toEqual({ archived: true })
 
     fireEvent.click(await screen.findByRole('button', { name: 'Akcje notatki „Lista zakupów”' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Usuń' }))
     const dialog = await screen.findByRole('dialog', { name: 'Usunąć notatkę?' })
+
     fireEvent.click(within(dialog).getByRole('button', { name: 'Usuń notatkę' }))
     await waitFor(() => {
       expect(
@@ -187,9 +203,11 @@ describe('note actions', () => {
 describe('the global new note', () => {
   it('opens the new note editor and creates the note on the current list', async () => {
     const requests = mockApi(createNotesApi().respond)
+
     renderApp(`/notes/${NOTE_LIST_WORK_ID}`)
     await screen.findByRole('heading', { level: 1, name: 'Praca' })
     const header = await screen.findByRole('banner')
+
     fireEvent.click(within(header).getByRole('button', { name: 'Dodaj' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: /Nowa notatka/ }))
     fireEvent.change(await screen.findByRole('textbox', { name: 'Treść' }), {
@@ -203,6 +221,7 @@ describe('the global new note', () => {
       ).toBe(true)
     })
     const post = requests.find((request) => request.method === 'POST' && request.url === NOTES_PATH)
+
     expect(jsonBody(post)).toEqual({
       title: null,
       content: 'Nowa treść notatki',
@@ -215,11 +234,14 @@ describe('the global new note', () => {
 describe('the global append dialog', () => {
   it('opens with a note picker and appends text', async () => {
     const requests = mockApi(createNotesApi().respond)
+
     renderApp('/notes')
     const header = await screen.findByRole('banner')
+
     fireEvent.click(within(header).getByRole('button', { name: 'Dodaj' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: /Doklej do notatki/ }))
     const dialog = await screen.findByRole('dialog', { name: 'Doklej do notatki' })
+
     fireEvent.click(await within(dialog).findByRole('button', { name: /Plan na kwartał/ }))
     submitFragment(dialog, 'globalny dopisek')
     await waitFor(() => {
@@ -232,6 +254,7 @@ describe('the global append dialog', () => {
 describe('list filters', () => {
   it('sends the pinned filter, recent window and chosen sort', async () => {
     const requests = mockApi(createNotesApi().respond)
+
     renderApp('/notes')
     await screen.findByText('Plan na kwartał')
     fireEvent.click(screen.getByRole('button', { name: 'Przypięte' }))
@@ -276,13 +299,16 @@ describe('list pagination', () => {
     const respond: ApiResponder = (request) => {
       if (request.method === 'GET' && request.url === NOTES_PATH) {
         const pageNumber = (request.params as { page?: number }).page ?? 0
+
         return {
           status: 200,
           data: pageNumber === 0 ? page([NOTE_INBOX], 0) : page([NOTE_WORK], 1),
         }
       }
+
       return api.respond(request)
     }
+
     mockApi(respond)
     renderApp('/notes')
     expect(await screen.findByText('Lista zakupów')).toBeTruthy()

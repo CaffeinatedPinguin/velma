@@ -61,6 +61,7 @@ class UntrustedProxyIntegrationTest extends LocalAccountsIntegrationTest {
                 return item.path("ipAddress").asString();
             }
         }
+
         throw new AssertionError("No current session in " + sessions.body());
     }
 }

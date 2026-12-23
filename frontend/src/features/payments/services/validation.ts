@@ -83,16 +83,20 @@ export function tabOfField(field: ServiceField): ServiceTab {
 /** The number of fields with an error in each tab. */
 export function errorCounts(fields: Iterable<ServiceField>): Readonly<Record<string, number>> {
   const counts: Record<string, number> = {}
+
   for (const field of fields) {
     const tab = TAB_OF_FIELD[field]
+
     counts[tab] = (counts[tab] ?? 0) + 1
   }
+
   return counts
 }
 
 /** The first tab (in form order) that has an error, or null. */
 export function firstTabWithError(fields: Iterable<ServiceField>): ServiceTab | null {
   const counts = errorCounts(fields)
+
   return FORM_TABS.find((tab) => (counts[tab] ?? 0) > 0) ?? null
 }
 
@@ -117,10 +121,13 @@ const YEAR_MAX = 2999
 /** Whether a text is a calendar date `YYYY-MM-DD` in the years the server supports. */
 export function isSupportedDate(text: string): boolean {
   const match = DATE_PATTERN.exec(text)
+
   if (match === null) {
     return false
   }
+
   const year = Number(match[1])
+
   return year >= YEAR_MIN && year <= YEAR_MAX && !Number.isNaN(Date.parse(text))
 }
 
@@ -130,6 +137,7 @@ function longerThan(text: string, limit: number): boolean {
 
 function titleRule(draft: ServiceDraft): ServiceRule | undefined {
   const length = draft.title.trim().length
+
   return length < 1 || length > NEW_PAYMENT_SERVICE_REQUEST_TITLE_MAX_LENGTH
     ? ServiceRule.TITLE
     : undefined
@@ -137,23 +145,28 @@ function titleRule(draft: ServiceDraft): ServiceRule | undefined {
 
 function amountRule(draft: ServiceDraft): ServiceRule | undefined {
   const parsed = parseAmountInput(draft.amount)
+
   if (parsed.kind !== AmountParseKind.INVALID) {
     return undefined
   }
+
   const rules = {
     format: ServiceRule.AMOUNT_FORMAT,
     decimals: ServiceRule.AMOUNT_DECIMALS,
     tooLarge: ServiceRule.AMOUNT_TOO_LARGE,
   } as const
+
   return rules[parsed.error]
 }
 
 function currencyRule(draft: ServiceDraft): ServiceRule | undefined {
   const currency = draft.currency.trim()
   const hasAmount = parseAmountInput(draft.amount).kind === AmountParseKind.VALID
+
   if (currency === '') {
     return hasAmount ? ServiceRule.CURRENCY_REQUIRED : undefined
   }
+
   return CURRENCY_PATTERN.test(currency) ? undefined : ServiceRule.CURRENCY_FORMAT
 }
 
@@ -161,8 +174,10 @@ function daysRule(reminder: ReminderDraft): ServiceRule | undefined {
   if (reminder.mode !== ReminderMode.CUSTOM) {
     return undefined
   }
+
   const days = Number(reminder.days)
   const valid = /^\d{1,3}$/.test(reminder.days.trim()) && days <= REMINDER_DAYS_MAX
+
   return valid ? undefined : ServiceRule.DAYS
 }
 
@@ -170,9 +185,11 @@ function endDateRule(draft: ServiceDraft, rhythmWritten: boolean): ServiceRule |
   if (draft.endDate === '') {
     return draft.autoRenew ? undefined : ServiceRule.END_DATE_REQUIRED
   }
+
   if (!isSupportedDate(draft.endDate)) {
     return ServiceRule.DATE
   }
+
   return rhythmWritten && draft.endDate < draft.anchor ? ServiceRule.END_BEFORE_START : undefined
 }
 
@@ -180,6 +197,7 @@ function rhythmRules(draft: ServiceDraft): ServiceErrors {
   const interval = Number(draft.interval)
   const intervalValid =
     /^\d+$/.test(draft.interval.trim()) && interval >= 1 && interval <= INTERVAL_MAX
+
   return {
     [ServiceField.INTERVAL]: intervalValid ? undefined : ServiceRule.INTERVAL,
     [ServiceField.ANCHOR]: isSupportedDate(draft.anchor) ? undefined : ServiceRule.DATE,
@@ -188,16 +206,21 @@ function rhythmRules(draft: ServiceDraft): ServiceErrors {
 
 function providerRules(draft: ServiceDraft): ServiceErrors {
   const errors: ServiceErrors = {}
+
   for (const [field, limit] of Object.entries(PROVIDER_LIMITS)) {
     const key = field as keyof typeof PROVIDER_LIMITS
+
     if (longerThan(draft[key], limit)) {
       errors[key] = ServiceRule.TOO_LONG
     }
   }
+
   const url = draft.url.trim()
+
   if (url !== '' && !isWebAddress(url)) {
     errors[ServiceField.URL] = ServiceRule.URL
   }
+
   return errors
 }
 

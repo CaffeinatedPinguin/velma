@@ -80,6 +80,7 @@ class ProfileTimeZoneIntegrationTest extends ProfileIntegrationBase {
             assertThat(statusOf(rejected)).as(entry.getKey()).isEqualTo(400);
             assertValidationError(jsonOf(rejected), "/zone", entry.getValue());
         }
+
         assertDefault(timeZoneOf(cookie));
     }
 
@@ -145,6 +146,7 @@ class ProfileTimeZoneIntegrationTest extends ProfileIntegrationBase {
     private MvcResult getTimeZone(String cookie) throws Exception {
         Cookie session = sessionCookie(cookie);
         MockHttpServletRequestBuilder request = get(TIME_ZONE).cookie(session);
+
         return perform(request);
     }
 
@@ -154,6 +156,7 @@ class ProfileTimeZoneIntegrationTest extends ProfileIntegrationBase {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body)
                 .with(csrf());
+
         return perform(request);
     }
 
@@ -161,6 +164,7 @@ class ProfileTimeZoneIntegrationTest extends ProfileIntegrationBase {
         Cookie session = sessionCookie(cookie);
         MockHttpServletRequestBuilder request =
                 delete(TIME_ZONE).cookie(session).with(csrf());
+
         return perform(request);
     }
 

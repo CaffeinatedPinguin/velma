@@ -24,6 +24,7 @@ final class TaskMapper {
                 && entity.getArchivedAt() == null
                 && deadline != null
                 && !now.isBefore(deadline);
+
         return new Task(
                 entity.getId(),
                 entity.getTitle(),
@@ -56,6 +57,7 @@ final class TaskMapper {
         } else {
             schedule = new TaskSchedule.Span(entity.getStartAt(), entity.getEndAt(), zone);
         }
+
         return schedule;
     }
 }

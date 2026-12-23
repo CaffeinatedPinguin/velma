@@ -17,6 +17,7 @@ export function NoteAppendDialog({
   onAppended,
 }: NoteAppendDialogProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <AppDialog title={t('notes.append.title')} onClose={onClose}>
       <NoteAppendForm note={note} onCancel={onClose} onAppended={onAppended} />

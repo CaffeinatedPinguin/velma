@@ -30,6 +30,7 @@ public final class LoginSuccessRedirect implements AuthenticationSuccessHandler 
         SessionMetadata.capture(request);
         events.record(
                 SecurityEventKind.LOGIN_SUCCEEDED, SecurityEventReason.OIDC, authentication, request.getRemoteAddr());
+
         String target = LoginRedirect.fromSession(request);
         removeStoredTarget(request);
         redirect(response, target);

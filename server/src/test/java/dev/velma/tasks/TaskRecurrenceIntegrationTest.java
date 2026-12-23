@@ -215,8 +215,10 @@ class TaskRecurrenceIntegrationTest extends SecurityIntegrationTest {
         occurrences.forEach(item -> {
             String key =
                     item.path("taskId").asString() + "|" + item.path("date").asString();
+
             order.add(key);
         });
+
         assertThat(order)
                 .containsExactly(
                         allDayId + "|2025-03-29",
@@ -225,6 +227,7 @@ class TaskRecurrenceIntegrationTest extends SecurityIntegrationTest {
                         timedId + "|2025-03-30",
                         allDayId + "|2025-03-31",
                         timedId + "|2025-03-31");
+
         JsonNode allDayStart = occurrence(occurrences, allDayId, "2025-03-29");
         JsonNode allDayEnd = occurrence(occurrences, allDayId, "2025-03-30");
         JsonNode allDayStartValue = allDayStart.path("start");
@@ -418,6 +421,7 @@ class TaskRecurrenceIntegrationTest extends SecurityIntegrationTest {
         MvcResult keptUpdate = callPut(owner, kept.id(), succeedingBody("Zmieniony tytuł", "2025-07-01", "DAILY"));
         MvcResult rescheduledUpdate =
                 callPut(owner, rescheduled.id(), succeedingBody("Nowy termin", "2025-07-02", "DAILY"));
+
         Json rezonedFields = new Json();
         rezonedFields.put("title", "Nowa strefa");
         rezonedFields.put("startAt", "2025-07-01T09:00");
@@ -501,6 +505,7 @@ class TaskRecurrenceIntegrationTest extends SecurityIntegrationTest {
                 if (statusCode == 400) {
                     assertText(bodyJson(statusResult), "code", TaskError.OCCURRENCE_NOT_IN_SERIES.getCode());
                 }
+
                 assertThat(statusCount(id)).isZero();
             }
         } finally {
@@ -579,6 +584,7 @@ class TaskRecurrenceIntegrationTest extends SecurityIntegrationTest {
         JsonNode atAllDayDeadline = listForOneDay(owner);
         MvcResult settled =
                 callPutStatus(owner, UUID.fromString(allDayId), ANCHOR.toString(), "{\"status\":\"COMPLETED\"}");
+
         JsonNode afterSettlement = listForOneDay(owner);
 
         // then
@@ -600,6 +606,7 @@ class TaskRecurrenceIntegrationTest extends SecurityIntegrationTest {
     private JsonNode listForOneDay(Person owner) throws Exception {
         MvcResult result = callList(owner, ANCHOR.toString(), ANCHOR.toString());
         assertStatus(result, 200);
+
         return bodyJson(result);
     }
 
@@ -624,6 +631,7 @@ class TaskRecurrenceIntegrationTest extends SecurityIntegrationTest {
                 null,
                 Recurrence.DAILY,
                 null);
+
         return taskService().create(owner.id(), draft);
     }
 
@@ -641,12 +649,14 @@ class TaskRecurrenceIntegrationTest extends SecurityIntegrationTest {
                 WARSAW,
                 Recurrence.DAILY,
                 null);
+
         return taskService().create(owner.id(), draft);
     }
 
     private Task taskOf(Person owner, String title) {
         TaskDraft draft = new TaskDraft(
                 title, null, TaskPriority.NONE, null, List.of(), null, null, null, null, null, null, null);
+
         return taskService().create(owner.id(), draft);
     }
 
@@ -663,6 +673,7 @@ class TaskRecurrenceIntegrationTest extends SecurityIntegrationTest {
         fields.put("title", title);
         fields.put("startDate", startDate);
         fields.put("recurrence", recurrence);
+
         return fields.text();
     }
 
@@ -690,6 +701,7 @@ class TaskRecurrenceIntegrationTest extends SecurityIntegrationTest {
         fields.put("zone", zone);
         fields.put("recurrence", recurrence);
         fields.put("reminders", List.of(60));
+
         return fields;
     }
 
@@ -725,6 +737,7 @@ class TaskRecurrenceIntegrationTest extends SecurityIntegrationTest {
                 .param(TaskReminders.deliveryKey(taskId, date, minutes))
                 .query(OffsetDateTime.class)
                 .single();
+
         return fireAt.toInstant();
     }
 
@@ -732,6 +745,7 @@ class TaskRecurrenceIntegrationTest extends SecurityIntegrationTest {
         return () -> {
             ready.countDown();
             start.await();
+
             return action.call();
         };
     }
@@ -746,6 +760,7 @@ class TaskRecurrenceIntegrationTest extends SecurityIntegrationTest {
     private JsonNode createTask(Person owner, String body) throws Exception {
         MvcResult result = callPost(owner, body);
         assertStatus(result, 201);
+
         return bodyJson(result);
     }
 
@@ -823,6 +838,7 @@ class TaskRecurrenceIntegrationTest extends SecurityIntegrationTest {
             String taskId = occurrence.path("taskId").asString();
             ids.add(taskId);
         }
+
         return ids;
     }
 
@@ -834,6 +850,7 @@ class TaskRecurrenceIntegrationTest extends SecurityIntegrationTest {
                 matches.add(occurrence);
             }
         }
+
         assertThat(matches).as("one occurrence of %s on %s", taskId, date).hasSize(1);
         return matches.getFirst();
     }

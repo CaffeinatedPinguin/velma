@@ -27,6 +27,7 @@ export function TodayScreen({ timeZone, initialTask, onClosed }: TodayScreenProp
   const today = useBusinessDate(timeZone)
   const model = useTodayScreen(today)
   const deletion = useTaskDeletion()
+
   return (
     <TaskEditorHost timeZone={timeZone} today={today} initialTask={initialTask} onClosed={onClosed}>
       {(openTask) => (

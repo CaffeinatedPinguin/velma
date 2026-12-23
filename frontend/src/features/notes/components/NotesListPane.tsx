@@ -15,9 +15,11 @@ interface NotesListPaneProps {
 
 function NotesListBody({ model, actions }: NotesListPaneProps): ReactElement {
   const { t } = useTranslation()
+
   if (model.loading) {
     return <NotesLoading />
   }
+
   if (model.notes.length === 0) {
     return (
       <NotesEmpty
@@ -27,6 +29,7 @@ function NotesListBody({ model, actions }: NotesListPaneProps): ReactElement {
       />
     )
   }
+
   return (
     <>
       <NotesGroups
@@ -51,9 +54,11 @@ function NotesListBody({ model, actions }: NotesListPaneProps): ReactElement {
 
 export function NotesListPane({ model, actions }: NotesListPaneProps): ReactElement {
   const { t } = useTranslation()
+
   if (model.error !== null && !model.refreshingError) {
     return <NotesLoadError onRetry={model.refetch} />
   }
+
   return (
     <Stack gap="sm">
       {model.refreshingError ? <Alert color="red">{t('notes.list.loadError')}</Alert> : null}

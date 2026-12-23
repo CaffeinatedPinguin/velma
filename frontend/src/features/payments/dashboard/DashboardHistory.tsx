@@ -15,6 +15,7 @@ export function DashboardHistory({
   readonly history: PaymentMonthResponse['history']
 }): ReactElement {
   const { t, i18n } = useTranslation()
+
   return (
     <section className={styles.historyCard} aria-label={t('payments.dashboard.history.title')}>
       <div className={styles.historyHead}>

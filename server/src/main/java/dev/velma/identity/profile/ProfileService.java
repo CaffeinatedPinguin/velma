@@ -3,11 +3,14 @@ package dev.velma.identity.profile;
 import dev.velma.identity.PersonId;
 import dev.velma.identity.internal.PersonStore;
 import java.time.ZoneId;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 /** The stored and effective profile settings of one person, always scoped to that person. */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ProfileService {
@@ -22,6 +25,7 @@ public class ProfileService {
             String defaultZone = properties.zone().getId();
             return new TimeZoneSetting(null, defaultZone);
         }
+
         return new TimeZoneSetting(stored.getId(), stored.getId());
     }
 
@@ -29,11 +33,14 @@ public class ProfileService {
     public TimeZoneSetting setTimeZone(PersonId personId, String zone) {
         String stored = ZoneId.of(zone).getId();
         store.setTimeZone(personId, stored);
+        log.info("Set the time zone {} of person {}.", stored, personId.value());
+
         return new TimeZoneSetting(stored, stored);
     }
 
     public void resetTimeZone(PersonId personId) {
         store.setTimeZone(personId, null);
+        log.info("Reset the time zone of person {} to the instance default.", personId.value());
     }
 
     /** The zone that every date and time of the person is computed in. */
@@ -49,11 +56,14 @@ public class ProfileService {
 
     public LanguageSetting setLanguage(PersonId personId, Language language) {
         store.setLanguage(personId, language.name());
+        log.info("Set the language {} of person {}.", language, personId.value());
+
         return new LanguageSetting(language, language);
     }
 
     public void resetLanguage(PersonId personId) {
         store.setLanguage(personId, null);
+        log.info("Reset the language of person {}.", personId.value());
     }
 
     /** The effective language, with the request language as the fallback when nothing is stored. */
@@ -62,10 +72,16 @@ public class ProfileService {
     }
 
     private @Nullable ZoneId storedZone(PersonId personId) {
-        return store.findTimeZone(personId)
-                .filter(TimeZoneNames::isValid)
-                .map(ZoneId::of)
-                .orElse(null);
+        Optional<String> stored = store.findTimeZone(personId);
+        if (stored.isPresent() && !TimeZoneNames.isValid(stored.get())) {
+            log.warn(
+                    "The stored time zone of person {} is not supported; using the instance default.",
+                    personId.value());
+
+            return null;
+        }
+
+        return stored.map(ZoneId::of).orElse(null);
     }
 
     private @Nullable Language storedLanguage(PersonId personId) {
@@ -76,6 +92,7 @@ public class ProfileService {
         if (stored != null) {
             return stored;
         }
+
         return requested == null ? Language.PL : requested;
     }
 }

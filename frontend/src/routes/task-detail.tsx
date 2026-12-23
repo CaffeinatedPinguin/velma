@@ -20,6 +20,7 @@ export const taskDetailRoute = createRoute({
 function TaskNotFound(): ReactElement {
   const { t } = useTranslation()
   const navigate = taskDetailRoute.useNavigate()
+
   return (
     <Alert color="orange" title={t('tasks.taskRoute.notFoundTitle')}>
       <Stack gap="sm">
@@ -43,6 +44,7 @@ interface TaskLoadFailedProps {
 
 function TaskLoadFailed({ onRetry }: TaskLoadFailedProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Alert color="red" title={t('tasks.taskRoute.loadError')}>
       <Button variant="default" onClick={onRetry}>
@@ -61,9 +63,11 @@ function TaskDetailPage(): ReactElement | null {
   const close = (): void => {
     void navigate({ to: RoutePath.TODAY })
   }
+
   if (!valid) {
     return <TaskNotFound />
   }
+
   if (task.isError) {
     return isNotFoundException(task.error) ? (
       <TaskNotFound />
@@ -75,8 +79,10 @@ function TaskDetailPage(): ReactElement | null {
       />
     )
   }
+
   if (task.data === undefined || me.data === undefined) {
     return null
   }
+
   return <TodayScreen timeZone={me.data.timeZone} initialTask={task.data} onClosed={close} />
 }

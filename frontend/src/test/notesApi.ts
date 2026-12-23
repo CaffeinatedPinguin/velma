@@ -67,6 +67,7 @@ export interface NotesApi {
 
 export function createNotesApi(initial: readonly NoteResponse[] = INITIAL_NOTES): NotesApi {
   const state: NotesState = { notes: [...initial], lists: LISTS.map((list) => ({ ...list })) }
+
   return { state, respond: createNotesResponder(state) }
 }
 
@@ -74,5 +75,6 @@ export function jsonBody(request: ApiRequest | undefined): Record<string, unknow
   if (request === undefined) {
     throw new Error('Missing request')
   }
+
   return JSON.parse(String(request.data)) as Record<string, unknown>
 }

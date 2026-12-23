@@ -30,6 +30,7 @@ export function dueValueFromTask(fields: TaskScheduleFields): TaskDueValue {
       ? { kind: TaskDueKind.POINT, startAt: fields.startAt }
       : { kind: TaskDueKind.TIME_RANGE, startAt: fields.startAt, endAt: fields.endAt }
   }
+
   if (fields.startDate !== null) {
     return fields.endDateExclusive === null || fields.endDateExclusive <= fields.startDate
       ? { kind: TaskDueKind.SINGLE_DAY, startDate: fields.startDate }
@@ -39,6 +40,7 @@ export function dueValueFromTask(fields: TaskScheduleFields): TaskDueValue {
           endDateExclusive: fields.endDateExclusive,
         }
   }
+
   return null
 }
 
@@ -47,6 +49,7 @@ export function dueScheduleFields(value: TaskDueValue): TaskScheduleFields {
   if (value === null) {
     return { startDate: null, endDateExclusive: null, startAt: null, endAt: null }
   }
+
   switch (value.kind) {
     case TaskDueKind.SINGLE_DAY:
       return { startDate: value.startDate, endDateExclusive: null, startAt: null, endAt: null }
@@ -74,6 +77,7 @@ export function dueStartDay(value: TaskDueValue): string | null {
   if (value === null) {
     return null
   }
+
   switch (value.kind) {
     case TaskDueKind.SINGLE_DAY:
     case TaskDueKind.DAY_RANGE:

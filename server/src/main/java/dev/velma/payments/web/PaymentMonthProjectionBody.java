@@ -50,6 +50,7 @@ record PaymentMonthProjectionBody(
         var provider = ProviderBody.from(projection.provider());
         var tags = Bodies.list(projection.tags(), ServiceTagBody::from);
         var method = Bodies.nullable(projection.method(), ServiceMethodBody::from);
+
         return new PaymentMonthProjectionBody(
                 service,
                 projection.serviceSettleMode(),

@@ -22,6 +22,7 @@ public record NoteAppend(UUID requestId, String content) {
         try {
             MessageDigest digest = MessageDigest.getInstance(HASH_ALGORITHM);
             byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+
             return HexFormat.of().formatHex(digest.digest(bytes));
         } catch (NoSuchAlgorithmException exception) {
             throw new IllegalStateException("The JDK is missing " + HASH_ALGORITHM + ".", exception);

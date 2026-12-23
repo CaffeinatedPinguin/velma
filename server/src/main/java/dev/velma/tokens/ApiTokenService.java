@@ -41,7 +41,10 @@ public class ApiTokenService {
 
     /** The tokens of the person, newest first, including revoked entries with their revocation time. */
     public List<ApiToken> list(PersonId person) {
-        return store.list(person);
+        List<ApiToken> tokens = store.list(person);
+        log.debug("Listed {} API tokens of person {}.", tokens.size(), person.value());
+
+        return tokens;
     }
 
     /** Creates a token and returns its full secret once; only the hash and prefix are stored. */
@@ -62,6 +65,7 @@ public class ApiTokenService {
         @Nullable
         LocalSessionCredentials localSession =
                 attribute instanceof LocalSessionCredentials credentials ? credentials : null;
+
         return createWithSession(person, submission, localSession);
     }
 
@@ -70,16 +74,20 @@ public class ApiTokenService {
         String validName = requireValidName(submission.name());
         @Nullable TokenScope scope = submission.scope();
         if (scope == null) {
+            log.debug("Rejected an API token of person {}: no scope.", person.value());
             throw ApiException.atField(CommonError.VALIDATION_FAILED, SCOPE_POINTER);
         }
+
         requireFutureExpiry(submission.expiresAt());
         ApiTokenGenerator.GeneratedToken generated = generator.generate();
         ApiTokenValues values =
                 new ApiTokenValues(validName, generated.prefix(), generated.hash(), scope, submission.expiresAt());
+
         ApiToken created = store.create(person.value(), values, localSession);
         UUID personId = person.value();
         audit.created(personId, submission.clientAddress());
         log.info("Created API token {} of person {}.", created.id(), personId);
+
         return new CreatedApiToken(created, generated.value());
     }
 
@@ -92,8 +100,14 @@ public class ApiTokenService {
     public void revoke(PersonId person, UUID id, @Nullable String clientAddress) {
         ApiTokenStore.RevocationResult result = store.revoke(person, id, clock.instant());
         if (!result.found()) {
+            log.debug("Rejected a revoke: API token {} of person {} does not exist.", id, person.value());
             throw TokenError.TOKEN_NOT_FOUND.exception();
         }
+
+        if (!result.newlyRevoked()) {
+            log.debug("API token {} of person {} was already revoked.", id, person.value());
+        }
+
         if (result.newlyRevoked()) {
             UUID personId = person.value();
             audit.revoked(personId, clientAddress);
@@ -121,8 +135,10 @@ public class ApiTokenService {
             UUID tokenId = accepted.id();
             UUID personId = accepted.personId().value();
             log.debug("Accepted API token {} of person {}.", tokenId, personId);
+
             return verified;
         }
+
         @Nullable PersonId rejected = result.rejectedPersonId();
         if (rejected != null) {
             UUID personId = rejected.value();
@@ -131,23 +147,29 @@ public class ApiTokenService {
         } else {
             log.info("Rejected an unknown API token.");
         }
+
         return Optional.empty();
     }
 
     private static String requireValidName(@Nullable String name) {
         if (name == null) {
+            log.debug("Rejected an API token name: it is missing.");
             throw ApiException.atField(TokenError.TOKEN_NAME_INVALID, NAME_POINTER);
         }
+
         String trimmed = name.strip();
         int length = trimmed.codePointCount(0, trimmed.length());
         if (trimmed.isEmpty() || !TokenLimits.isValidNameLength(length)) {
+            log.debug("Rejected an API token name: the length {} is out of range.", length);
             throw ApiException.atField(TokenError.TOKEN_NAME_INVALID, NAME_POINTER);
         }
+
         return trimmed;
     }
 
     private void requireFutureExpiry(@Nullable Instant expiresAt) {
         if (expiresAt != null && !expiresAt.isAfter(clock.instant())) {
+            log.debug("Rejected an API token expiry: it is not in the future.");
             throw ApiException.atField(TokenError.TOKEN_EXPIRY_INVALID, EXPIRY_POINTER);
         }
     }

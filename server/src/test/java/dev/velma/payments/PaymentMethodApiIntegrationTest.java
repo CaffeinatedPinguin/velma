@@ -219,6 +219,7 @@ class PaymentMethodApiIntegrationTest extends SecurityIntegrationTest {
         Map<String, Object> zeroDays = card("Card", "expiryReminderMode", "CUSTOM", "expiryReminderDays", 0);
         Map<String, Object> maxDays =
                 card("Card", "expiryReminderMode", "CUSTOM", "expiryReminderDays", PaymentLimits.REMINDER_DAYS_MAX);
+
         Map<String, Object> off = card("Card", "expiryReminderMode", "OFF");
         Map<String, Map<String, Object>> invalid = new LinkedHashMap<>();
         invalid.put("custom over the range", card("Card", "expiryReminderMode", "CUSTOM", "expiryReminderDays", 366));
@@ -346,6 +347,7 @@ class PaymentMethodApiIntegrationTest extends SecurityIntegrationTest {
         for (int index = 0; index < MANY_METHODS; index++) {
             create(owner, card("card-" + index));
         }
+
         counting.reset();
 
         // when
@@ -411,6 +413,7 @@ class PaymentMethodApiIntegrationTest extends SecurityIntegrationTest {
         for (int index = 0; index < fields.length; index += 2) {
             body.put((String) fields[index], fields[index + 1]);
         }
+
         return body;
     }
 
@@ -420,6 +423,7 @@ class PaymentMethodApiIntegrationTest extends SecurityIntegrationTest {
         for (int index = 0; index < fields.length; index += 2) {
             body.put((String) fields[index], fields[index + 1]);
         }
+
         return body;
     }
 
@@ -429,6 +433,7 @@ class PaymentMethodApiIntegrationTest extends SecurityIntegrationTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(write(body));
+
         return perform(request);
     }
 
@@ -438,6 +443,7 @@ class PaymentMethodApiIntegrationTest extends SecurityIntegrationTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(write(body));
+
         return perform(request);
     }
 
@@ -449,12 +455,14 @@ class PaymentMethodApiIntegrationTest extends SecurityIntegrationTest {
     private MvcResult remove(Person owner, String id) throws Exception {
         MockHttpServletRequestBuilder request =
                 delete(METHOD_PATH, id).with(login(owner)).with(csrf());
+
         return perform(request);
     }
 
     private MvcResult list(Person owner, String retired) throws Exception {
         MockHttpServletRequestBuilder request =
                 get(METHODS_PATH).param("retired", retired).with(login(owner));
+
         return perform(request);
     }
 
@@ -477,12 +485,14 @@ class PaymentMethodApiIntegrationTest extends SecurityIntegrationTest {
     private static List<String> names(JsonNode page) {
         List<String> names = new ArrayList<>();
         page.path("items").forEach(item -> names.add(text(item, "name")));
+
         return names;
     }
 
     private String createdId(Person owner, Map<String, Object> body) throws Exception {
         MvcResult result = create(owner, body);
         JsonNode response = json(result);
+
         return text(response, "id");
     }
 

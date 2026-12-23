@@ -40,8 +40,10 @@ class MonthHistory {
                 AmountTotal total = table.monthTotals().get(index);
                 currencies.add(new Dashboard.HistoryCurrency(table.currency(), total));
             }
+
             history.add(new Dashboard.MonthHistory(first.plusMonths(index), currencies));
         }
+
         return history;
     }
 }

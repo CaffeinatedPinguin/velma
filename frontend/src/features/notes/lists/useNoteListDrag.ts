@@ -19,6 +19,7 @@ function useAnnouncements(rows: readonly NoteListResponse[]): {
   const { t } = useTranslation()
   const nameOf = (id: string | number): string =>
     rows.find((row) => row.id === String(id))?.name ?? ''
+
   return {
     announcements: {
       onDragStart: ({ active }) => t('notes.lists.drag.start', { name: nameOf(active.id) }),
@@ -58,11 +59,13 @@ export function useNoteListDrag(
   const keyboard = useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   const sensors = useSensors(...(precisePointer ? [pointer, keyboard] : [touch, keyboard]))
   const wording = useAnnouncements(rows)
+
   return {
     sensors,
     ...wording,
     onDragEnd: (event) => {
       const { active, over } = event
+
       if (over !== null && active.id !== over.id) {
         onDrop(String(active.id), String(over.id))
       }

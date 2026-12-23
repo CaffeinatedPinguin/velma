@@ -428,6 +428,7 @@ class TaskReminderIntegrationTest extends SecurityIntegrationTest {
                 .param(otherTitle)
                 .query(Long.class)
                 .single();
+
         assertThat(leakedOtherTitle).isZero();
     }
 
@@ -541,6 +542,7 @@ class TaskReminderIntegrationTest extends SecurityIntegrationTest {
                 .param(POINT_DAY)
                 .param(POINT_DAY.plusDays(2))
                 .update();
+
         insertReminder(id, ownerId, 60);
         return id;
     }
@@ -557,6 +559,7 @@ class TaskReminderIntegrationTest extends SecurityIntegrationTest {
                 .param(ownerId)
                 .param("Bez terminu " + UUID.randomUUID())
                 .update();
+
         insertReminder(id, ownerId, 60);
         return id;
     }
@@ -584,12 +587,14 @@ class TaskReminderIntegrationTest extends SecurityIntegrationTest {
         fields.put("startAt", startAt);
         fields.put("reminders", reminders);
         JsonNode created = createTask(owner, fields.text());
+
         return UUID.fromString(text(created, "id"));
     }
 
     private JsonNode createTask(Person owner, String body) throws Exception {
         MvcResult result = callPost(owner, body);
         assertStatus(result, 201);
+
         return bodyJson(result);
     }
 
@@ -599,6 +604,7 @@ class TaskReminderIntegrationTest extends SecurityIntegrationTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body);
+
         return perform(request);
     }
 
@@ -609,18 +615,21 @@ class TaskReminderIntegrationTest extends SecurityIntegrationTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body);
+
         return perform(request);
     }
 
     private MvcResult callDelete(Person owner, UUID id) throws Exception {
         String path = TASK_PATH.replace("{id}", id.toString());
         MockHttpServletRequestBuilder request = delete(path).with(login(owner)).with(csrf());
+
         return perform(request);
     }
 
     private MvcResult callState(Person owner, UUID id, String template) throws Exception {
         String path = template.replace("{id}", id.toString());
         MockHttpServletRequestBuilder request = post(path).with(login(owner)).with(csrf());
+
         return perform(request);
     }
 
@@ -664,6 +673,7 @@ class TaskReminderIntegrationTest extends SecurityIntegrationTest {
                 .param(key)
                 .query(OffsetDateTime.class)
                 .single();
+
         return fireAt.toInstant();
     }
 
@@ -711,6 +721,7 @@ class TaskReminderIntegrationTest extends SecurityIntegrationTest {
     private static List<Integer> remindersOf(JsonNode task) {
         List<Integer> values = new ArrayList<>();
         task.path("reminders").forEach(node -> values.add(node.asInt()));
+
         return values;
     }
 

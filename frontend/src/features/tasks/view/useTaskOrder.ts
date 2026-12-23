@@ -24,9 +24,11 @@ function sameIntent(left: TaskMoveIntent, right: TaskMoveIntent): boolean {
   if (left.kind === 'direction' && right.kind === 'direction') {
     return left.id === right.id && left.direction === right.direction
   }
+
   if (left.kind === 'over' && right.kind === 'over') {
     return left.id === right.id && left.overId === right.overId
   }
+
   return false
 }
 
@@ -42,11 +44,15 @@ function submitMove(
   if (move.isPending) {
     return true
   }
+
   const targetPosition = resolveTaskMove(tasks, intent)
+
   if (targetPosition === null) {
     return false
   }
+
   move.mutate({ id: intent.id, targetPosition }, callbacks)
+
   return true
 }
 
@@ -65,6 +71,7 @@ export function useTaskOrder(tasks: readonly TaskResponse[]): TaskOrderModel {
         setFailedMove(intent)
       },
     })
+
     if (!keepsIntent) {
       setFailedMove(null)
     }

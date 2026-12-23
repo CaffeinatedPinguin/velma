@@ -30,6 +30,7 @@ function renderTimeZone(overrides: Partial<TimeZoneSectionProps> = {}) {
       {...overrides}
     />,
   )
+
   return { ...result, onSave, onReset }
 }
 
@@ -47,12 +48,15 @@ async function pickVienna(): Promise<void> {
 function renderRegionalPreferences(reply: ApiReply): void {
   mockApi((request) => {
     const key = apiKey(request.method, request.url)
+
     if (key === apiKey('PUT', TIME_ZONE_PATH)) {
       return reply
     }
+
     if (key === apiKey('GET', LANGUAGE_PATH)) {
       return { status: 200, data: { effectiveLanguage: 'PL', language: null } }
     }
+
     return { status: 200, data: { effectiveZone: 'Europe/Warsaw', zone: null } }
   })
   render(

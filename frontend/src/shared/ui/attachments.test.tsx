@@ -69,9 +69,11 @@ describe('the attachments loading error', () => {
         if (attempts === 1) {
           return Promise.reject(new ApiException({ status: 500, code: ErrorCode.INTERNAL_ERROR }))
         }
+
         return Promise.resolve([])
       },
     })
+
     renderWithProviders(<Attachments operations={operations} />)
 
     expect(await screen.findByText('Nie udało się wczytać załączników.')).toBeTruthy()
@@ -88,11 +90,13 @@ describe('uploading an attachment', () => {
       list: () => Promise.resolve([]),
       upload: (_file, onProgress) => {
         report = onProgress
+
         return new Promise((resolve) => {
           finish = resolve
         })
       },
     })
+
     renderWithProviders(<Attachments operations={operations} />)
     expect(await screen.findByText('Brak załączników')).toBeTruthy()
 
@@ -172,10 +176,12 @@ describe('upload errors', () => {
         list: () => Promise.resolve([]),
         upload: () => Promise.reject(new ApiException({ status, code })),
       })
+
       renderWithProviders(<Attachments operations={operations} />)
       await screen.findByTestId('attachments')
 
       const label = language === Language.PL ? 'Dodaj załącznik' : 'Add attachment'
+
       pickFile(addInput(label), new File(['x'], 'plik.pdf', { type: 'application/pdf' }))
       expect((await screen.findByRole('alert')).textContent).toBe(message)
     },
@@ -188,14 +194,17 @@ describe('removing an attachment', () => {
     const operations = makeOperations({
       remove: (fileId) => {
         removed.push(fileId)
+
         return Promise.resolve()
       },
     })
+
     renderWithProviders(<Attachments operations={operations} />)
     expect(await screen.findByText('paragon-zakupy.pdf')).toBeTruthy()
 
     fireEvent.click(actionButton('Usuń załącznik paragon-zakupy.pdf'))
     const dialog = await screen.findByRole('dialog', { name: 'Usunąć załącznik?' })
+
     expect(removed).toEqual([])
     fireEvent.click(within(dialog).getByRole('button', { name: 'Anuluj' }))
     await waitFor(() => {
@@ -205,6 +214,7 @@ describe('removing an attachment', () => {
 
     fireEvent.click(actionButton('Usuń załącznik paragon-zakupy.pdf'))
     const confirm = await screen.findByRole('dialog', { name: 'Usunąć załącznik?' })
+
     fireEvent.click(within(confirm).getByRole('button', { name: 'Usuń załącznik' }))
     await waitFor(() => {
       expect(removed).toEqual([ATTACHMENT_1.fileId])
@@ -220,6 +230,7 @@ describe('a blocked attachment list', () => {
     )
     expect(await screen.findByText('paragon-zakupy.pdf')).toBeTruthy()
     const addButton = screen.getByRole<HTMLButtonElement>('button', { name: 'Dodaj załącznik' })
+
     expect(addButton.disabled).toBe(true)
     expect(addInput().disabled).toBe(true)
     expect(actionButton('Usuń załącznik paragon-zakupy.pdf')).toBeTruthy()
@@ -243,11 +254,13 @@ describe('focus after removing an attachment', () => {
       list: () => Promise.resolve([ATTACHMENT_1, ATTACHMENT_2]),
       remove: () => Promise.resolve(),
     })
+
     renderWithProviders(<Attachments operations={operations} />)
     expect(await screen.findByText('umowa.png')).toBeTruthy()
 
     fireEvent.click(actionButton('Usuń załącznik paragon-zakupy.pdf'))
     const first = await screen.findByRole('dialog', { name: 'Usunąć załącznik?' })
+
     fireEvent.click(within(first).getByRole('button', { name: 'Usuń załącznik' }))
     await waitFor(() => {
       expect(document.activeElement).toBe(actionButton('Pobierz umowa.png'))
@@ -255,6 +268,7 @@ describe('focus after removing an attachment', () => {
 
     fireEvent.click(actionButton('Usuń załącznik umowa.png'))
     const second = await screen.findByRole('dialog', { name: 'Usunąć załącznik?' })
+
     fireEvent.click(within(second).getByRole('button', { name: 'Usuń załącznik' }))
     await waitFor(() => {
       expect(document.activeElement).toBe(actionButton('Dodaj załącznik'))

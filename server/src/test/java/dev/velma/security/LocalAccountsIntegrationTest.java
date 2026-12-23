@@ -44,6 +44,7 @@ abstract class LocalAccountsIntegrationTest extends PostgresIntegrationTest {
                     .param(PASSWORD_HASH)
                     .update();
         }
+
         UUID linkedPerson = linked.id().value();
         jdbc().sql("UPDATE local_account SET person_id = ? WHERE username = ?")
                 .param(linkedPerson)

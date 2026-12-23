@@ -34,6 +34,7 @@ class TaskListSchemaIntegrationTest extends PostgresIntegrationTest {
             assertThatThrownBy(connection::commit)
                     .as("the database rejects duplicate positions at commit")
                     .isInstanceOf(SQLException.class);
+
             connection.rollback();
         }
     }
@@ -118,6 +119,7 @@ class TaskListSchemaIntegrationTest extends PostgresIntegrationTest {
                 }
             }
         }
+
         return positions;
     }
 }

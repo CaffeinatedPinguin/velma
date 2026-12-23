@@ -15,6 +15,7 @@ export function DashboardPanel({ view, timeZone, nav }: PanelProps): ReactElemen
   const close = (): void => {
     nav.show({ kind: 'none' })
   }
+
   if (view.adding) {
     return (
       <PaymentForm
@@ -26,9 +27,11 @@ export function DashboardPanel({ view, timeZone, nav }: PanelProps): ReactElemen
       />
     )
   }
+
   if (view.open === null) {
     return null
   }
+
   return (
     <OccurrenceInspector
       key={view.open}

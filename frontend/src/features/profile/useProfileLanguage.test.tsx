@@ -19,24 +19,30 @@ const SESSIONS_PATH = ['', 'api', 'v1', 'me', 'sessions'].join('/')
 function profileResponder(language: ProfileLanguageCode): ApiResponder {
   return (request) => {
     const key = apiKey(request.method, request.url)
+
     if (key === apiKey('GET', ME_PATH)) {
       return { status: 200, data: person({ language }) }
     }
+
     if (key === apiKey('GET', LANGUAGE_PATH)) {
       return { status: 200, data: { effectiveLanguage: language, language: null } }
     }
+
     if (key === apiKey('GET', TIME_ZONE_PATH)) {
       return { status: 200, data: { effectiveZone: 'Europe/Warsaw', zone: null } }
     }
+
     if (key === apiKey('GET', SESSIONS_PATH)) {
       return { status: 200, data: [session()] }
     }
+
     return { status: 200, data: {} }
   }
 }
 
 function renderLanguage(initial: ProfileLanguageCode | undefined) {
   const queryClient = createQueryClient()
+
   return renderHook(
     ({ language }: { readonly language: ProfileLanguageCode | undefined }) => {
       useProfileLanguage(language)

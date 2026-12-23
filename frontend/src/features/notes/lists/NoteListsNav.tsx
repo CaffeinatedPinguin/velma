@@ -47,12 +47,15 @@ function ListsState({
   readonly onRetry: () => void
 }): ReactElement | null {
   const { t } = useTranslation()
+
   if (pending) {
     return <Skeleton height="0.75rem" width="60%" my="sm" mx="xs" />
   }
+
   if (!failed) {
     return null
   }
+
   return (
     <Button
       variant="subtle"
@@ -74,6 +77,7 @@ function HeadingLink({
   readonly onNavigate?: (() => void) | undefined
 }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <Anchor
       component={Link}
@@ -95,6 +99,7 @@ function NewListLink({
   readonly onNavigate?: (() => void) | undefined
 }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <NavLink
       label={t('notes.nav.newList')}
@@ -135,6 +140,7 @@ export function NoteListsNav({ pathname, touch, onNavigate }: NoteListsNavProps)
       />
       {ordered.map((list) => {
         const href = noteListPath(list.id)
+
         return (
           <NavEntry
             key={list.id}

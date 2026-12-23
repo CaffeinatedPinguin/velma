@@ -11,6 +11,7 @@ import { PERSON } from './taskListsApi'
 
 function cachedAnswers(queryClient: QueryClient): string {
   const cached = queryClient.getQueryCache().getAll()
+
   return JSON.stringify(cached.map((query) => query.state.data))
 }
 
@@ -39,8 +40,10 @@ describe('a session replaced by another tab', () => {
   it('drops every answer of the previous person and opens the login screen', async () => {
     // given
     const session: SessionSwitch = { otherPerson: false, meCalls: 0 }
+
     mockApi(sessionSwitchResponder(session))
     const { router, queryClient } = renderApp('/settings')
+
     expect(await screen.findByText(PERSON.displayName)).toBeTruthy()
     await waitForSettledProbes(queryClient)
     await waitFor(() => {
@@ -66,8 +69,10 @@ describe('a session that stays the same', () => {
   it('keeps the screen and the cache when the probe finds the same person', async () => {
     // given
     const session: SessionSwitch = { otherPerson: false, meCalls: 0 }
+
     mockApi(sessionSwitchResponder(session))
     const { router, queryClient } = renderApp('/settings')
+
     expect(await screen.findByText(PERSON.displayName)).toBeTruthy()
     await waitForSettledProbes(queryClient)
     const probesBefore = session.meCalls

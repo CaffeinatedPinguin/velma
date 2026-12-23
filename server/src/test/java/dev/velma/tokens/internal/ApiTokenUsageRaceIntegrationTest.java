@@ -49,8 +49,10 @@ class ApiTokenUsageRaceIntegrationTest extends SecurityIntegrationTest {
                 assertThat(stale.getRevokedAt()).isNull();
                 revocation.executeWithoutResult(
                         revoked -> bean(ApiTokenStore.class).revoke(owner, tokenId, base));
+
                 ApiTokenStore.VerificationResult verificationResult =
                         bean(ApiTokenStore.class).verify(hash, base);
+
                 assertThat(verificationResult.verified()).isPresent();
             });
 
@@ -59,6 +61,7 @@ class ApiTokenUsageRaceIntegrationTest extends SecurityIntegrationTest {
                     .param(tokenId)
                     .query(Instant.class)
                     .single();
+
             assertThat(revokedAt).isEqualTo(base);
             MockHttpServletRequestBuilder next = get(NOTES).header(HttpHeaders.AUTHORIZATION, "Bearer " + rawToken);
             MvcResult rejected = perform(next);

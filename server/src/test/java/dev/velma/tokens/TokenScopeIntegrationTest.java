@@ -61,6 +61,7 @@ class TokenScopeIntegrationTest extends SecurityIntegrationTest {
             MvcResult result = performWithToken(path, token);
             assertThat(statusOf(result)).as(path).isEqualTo(200);
         }
+
         Map<String, Long> after = tableCounts();
 
         // then
@@ -175,6 +176,7 @@ class TokenScopeIntegrationTest extends SecurityIntegrationTest {
                 .header(HttpHeaders.AUTHORIZATION, bearer(token))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body);
+
         return perform(request);
     }
 
@@ -199,8 +201,10 @@ class TokenScopeIntegrationTest extends SecurityIntegrationTest {
             Long count = jdbc().sql("SELECT count(*) FROM " + table)
                     .query(Long.class)
                     .single();
+
             counts.put(table, count);
         }
+
         return counts;
     }
 

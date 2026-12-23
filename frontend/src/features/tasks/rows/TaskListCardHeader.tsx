@@ -10,6 +10,7 @@ interface TaskListCardHeaderProps {
 // The drag hint only appears where a pointer can grab the handle (mockup).
 export function TaskListCardHeader({ precisePointer }: TaskListCardHeaderProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <div className={styles.cardHeader}>
       <span>{t('tasks.cardTitle')}</span>

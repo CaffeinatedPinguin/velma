@@ -48,6 +48,7 @@ public class TaskOrderStore {
         } else {
             result = moveFound(owner, found.orElseThrow(), id, targetPosition);
         }
+
         return result;
     }
 
@@ -59,6 +60,7 @@ public class TaskOrderStore {
             // Another transaction closed the task after the first read, so it is no longer in the open range.
             return new OrderMove(OrderOutcome.NOT_REORDERABLE, List.of());
         }
+
         ordered.remove(current);
         int target = CatalogPositions.insertIndex(targetPosition, ordered.size());
         ordered.add(target, moving);
@@ -66,6 +68,7 @@ public class TaskOrderStore {
         tasks.flush();
         List<TaskPosition> positions =
                 ordered.stream().map(TaskOrderStore::toPosition).toList();
+
         return new OrderMove(OrderOutcome.MOVED, positions);
     }
 
@@ -84,6 +87,7 @@ public class TaskOrderStore {
             List<TaskEntity> ordered = ids.stream().distinct().map(owned::get).toList();
             CatalogPositions.renumber(ordered, TaskEntity::moveToDayPosition);
         }
+
         return complete;
     }
 

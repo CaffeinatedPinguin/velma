@@ -8,9 +8,11 @@ import { servicesSearchSchema } from './search'
 function PaymentsServicesPage(): ReactElement | null {
   const me = useMe()
   const search = paymentsServicesRoute.useSearch()
+
   if (me.data === undefined) {
     return null
   }
+
   return (
     <ServicesScreen
       timeZone={me.data.timeZone}

@@ -20,6 +20,7 @@ interface InlineNameFormProps {
 /** A one-field form: the name and its action share a line; the dialog closes it. */
 export function InlineNameForm(props: InlineNameFormProps): ReactElement {
   const count = `${String(Array.from(props.value).length)}/${String(props.maxLength)}`
+
   return (
     <form className="app-inline-form" onSubmit={props.onSubmit}>
       <TextInput

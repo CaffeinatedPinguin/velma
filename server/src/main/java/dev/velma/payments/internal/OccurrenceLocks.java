@@ -24,6 +24,13 @@ class OccurrenceLocks {
         return occurrences.routeOf(id, owner.value()).orElseThrow(PaymentError.OCCURRENCE_NOT_FOUND::exception);
     }
 
+    /** The occurrence of the owner without a lock, or OCCURRENCE_NOT_FOUND. */
+    PaymentOccurrenceEntity visible(PersonId owner, UUID id) {
+        return occurrences
+                .findByIdAndPersonId(id, owner.value())
+                .orElseThrow(PaymentError.OCCURRENCE_NOT_FOUND::exception);
+    }
+
     PaymentOccurrenceEntity lockOccurrence(PersonId owner, UUID id) {
         return occurrences
                 .findLockedByIdAndPersonId(id, owner.value())

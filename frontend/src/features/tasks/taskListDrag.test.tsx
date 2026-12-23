@@ -32,6 +32,7 @@ function rowNames(): string[] {
     .getAllByRole('listitem')
     .map((row) => {
       const texts = Array.from(row.querySelectorAll('span')).map((span) => span.textContent)
+
       return texts.find((text) => text !== '⋮⋮') ?? ''
     })
 }
@@ -55,6 +56,7 @@ describe('the list drag handle', () => {
     expect(screen.getByRole('button', { name: handleName('Dom') })).toBeTruthy()
     expect(screen.getByText(DRAG_HINT)).toBeTruthy()
     const inbox = within(card()).getByText('Skrzynka').closest('li')
+
     expect(inbox).not.toBeNull()
     expect(within(inbox as HTMLElement).queryByRole('button')).toBeNull()
   })
@@ -64,6 +66,7 @@ describe('dropping a list', () => {
   it('uses the position of the row it was dropped on, archived rows included', async () => {
     setPrecisePointer(true)
     const requests = await renderListsPage()
+
     stubRowRects()
 
     await startKeyboardDrag(handleName('Dom'))
@@ -79,6 +82,7 @@ describe('dropping a list', () => {
   it('sends nothing when the row is dropped on its own place', async () => {
     setPrecisePointer(true)
     const requests = await renderListsPage()
+
     stubRowRects()
 
     await startKeyboardDrag(handleName('Dom'))
@@ -94,6 +98,7 @@ describe('a failed drop', () => {
   it('shows the new order while saving, then the saved order and the alert', async () => {
     let failMove: (() => void) | undefined
     const base = taskListsResponder()
+
     mockApi((request) => {
       if (request.method === 'PUT' && request.url === `${taskListPath(LIST_HOME.id)}/position`) {
         return new Promise<ApiReply>((resolve) => {
@@ -102,6 +107,7 @@ describe('a failed drop', () => {
           }
         })
       }
+
       return base(request)
     })
     setPrecisePointer(true)
@@ -127,6 +133,7 @@ describe('a failed drop', () => {
 describe('the drag announcement', () => {
   it('is translated for the reader', async () => {
     const base = taskListsResponder()
+
     mockApi((request) =>
       request.url === ME_PATH
         ? { status: 200, data: { ...PERSON, language: 'EN' } }
@@ -142,6 +149,7 @@ describe('the drag announcement', () => {
 
     await waitFor(() => {
       const liveRegion = document.querySelector('[aria-live="assertive"]')
+
       expect(liveRegion?.textContent ?? '').toContain('List “Dom” is over list “Praca”.')
     })
   })

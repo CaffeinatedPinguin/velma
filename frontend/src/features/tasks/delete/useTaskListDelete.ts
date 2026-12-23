@@ -32,10 +32,13 @@ export function useTaskListDelete(
         onError: (failure) => {
           if (isNotFoundException(failure)) {
             onMissing()
+
             return
           }
+
           const notEmpty =
             failure instanceof ApiException && failure.code === ErrorCode.TASK_LIST_NOT_EMPTY
+
           setError(t(notEmpty ? 'tasks.error.task_list_not_empty' : 'tasks.deleteError'))
         },
       })

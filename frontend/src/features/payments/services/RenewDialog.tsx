@@ -37,6 +37,7 @@ function useRenew(
   const { t } = useTranslation()
   const mutation = useRenewPaymentService()
   const [error, setError] = useState<string | null>(null)
+
   return {
     pending: mutation.isPending,
     error,
@@ -49,8 +50,10 @@ function useRenew(
     renew: (date) => {
       if (!isSupportedDate(date)) {
         setError(t('payments.services.validation.date'))
+
         return
       }
+
       mutation.mutate(
         { id: service.id, request: toNewRequest(renewalDraft(service, date)) },
         {
@@ -66,6 +69,7 @@ function useRenew(
 
 function RenewIntro({ service }: { readonly service: PaymentServiceResponse }): ReactElement {
   const { t } = useTranslation()
+
   return (
     <>
       <Text size="sm">{t('payments.services.renew.text')}</Text>
@@ -88,6 +92,7 @@ export function RenewDialog({
   const { t } = useTranslation()
   const renewal = useRenew(service, onRenewed)
   const [date, setDate] = useState(service.nextDueDate ?? today)
+
   return (
     <AppDialog title={t('payments.services.renew.title')} onClose={onClose}>
       <Stack gap="md">

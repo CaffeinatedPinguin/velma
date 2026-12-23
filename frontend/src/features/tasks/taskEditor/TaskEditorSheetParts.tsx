@@ -24,6 +24,7 @@ export function SheetError({
   if (message === undefined) {
     return null
   }
+
   return (
     <Text size="sm" c="red">
       {message}

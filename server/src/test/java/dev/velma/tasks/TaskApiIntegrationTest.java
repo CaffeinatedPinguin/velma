@@ -161,6 +161,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
                 .param(id)
                 .query(Integer.class)
                 .single();
+
         assertStatus(accepted, 201);
         assertThat(stored).isEqualTo(TaskDraft.DESCRIPTION_MAX_LENGTH);
         assertStatus(rejected, 400);
@@ -209,6 +210,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
         Json withoutSchedule = new Json().put("title", "Bez terminu");
         Json series =
                 new Json().put("title", "Seria").put("startDate", "2025-07-01").put("recurrence", "DAILY");
+
         Json wholeDay = new Json().put("title", "Dzień").put("startDate", "2025-07-01");
 
         // when
@@ -239,9 +241,11 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
         JsonNode readBack = read(owner, id);
         MockHttpServletRequestBuilder completeRequest =
                 post(TASKS_PATH + "/" + id + "/complete").with(login(owner)).with(csrf());
+
         MvcResult completeResult = perform(completeRequest);
         MockHttpServletRequestBuilder listRequest =
                 get(TASKS_PATH).param("state", "ALL").with(login(owner));
+
         MvcResult listResult = perform(listRequest);
         JsonNode page = bodyJson(listResult);
         JsonNode listed = page.path("items").get(0);
@@ -594,6 +598,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
                 .param(ownId)
                 .query(Long.class)
                 .single();
+
         assertStatus(ownResult, 201);
         assertSize(ownJson, "tagIds", 1);
         assertElement(ownJson, "tagIds", ownTagId);
@@ -621,6 +626,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
                 atLimit.add(tagId);
             }
         }
+
         Json atLimitFields = new Json();
         atLimitFields.put("title", "Dwadzieścia tagów");
         atLimitFields.put("tagIds", atLimit);
@@ -675,6 +681,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
                 .param(id)
                 .query(Long.class)
                 .single();
+
         assertStatus(result, 200);
         assertText(response, "title", "Nowe");
         assertNullField(response, "description");
@@ -710,6 +717,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
                 .param(task.id())
                 .query(Long.class)
                 .single();
+
         assertStatus(result, 200);
         assertThat(elements(response, "tagIds")).containsExactlyInAnyOrder(firstId, secondId);
         assertThat(elements(readBack, "tagIds")).containsExactlyInAnyOrder(firstId, secondId);
@@ -738,10 +746,12 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
                 .param(id)
                 .query(Long.class)
                 .single();
+
         Long assignments = jdbc().sql("select count(*) from task_tag where task_id = ?")
                 .param(id)
                 .query(Long.class)
                 .single();
+
         assertStatus(result, 204);
         assertStatus(afterDelete, 404);
         assertThat(tasks).isZero();
@@ -789,6 +799,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
                 .param(tag.id())
                 .query(Long.class)
                 .single();
+
         assertStatus(deletion, 204);
         assertEmptyArray(afterDelete, "tagIds");
         assertThat(assignments).isZero();
@@ -806,6 +817,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
         String zonedWithoutDates =
                 "insert into task (id, person_id, title, priority, zone, list_position, created_at, updated_at)"
                         + " values (?, ?, 'Bez terminów', 'NONE', 'Europe/Warsaw', 1, now(), now())";
+
         String reversedRange = "insert into task"
                 + " (id, person_id, title, priority, zone, list_position, start_date, end_date_exclusive,"
                 + " created_at, updated_at)"
@@ -816,11 +828,14 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
         // then
         assertThatThrownBy(() -> insertTask(zonedWithoutDates, ownerId))
                 .isInstanceOf(DataIntegrityViolationException.class);
+
         assertThatThrownBy(() -> insertTask(reversedRange, ownerId))
                 .isInstanceOf(DataIntegrityViolationException.class);
+
         assertThatThrownBy(() -> insertTaskWithList(ownerId, otherList.id()))
                 .as("a task cannot point at another person's list")
                 .isInstanceOf(DataIntegrityViolationException.class);
+
         assertThatThrownBy(() -> insertAssignment(ownerId, otherTask.id(), ownerTag.id()))
                 .as("an assignment cannot point at another person's task")
                 .isInstanceOf(DataIntegrityViolationException.class);
@@ -851,8 +866,10 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
                     zoneChanged.countDown();
                     await(release);
                 });
+
                 return null;
             });
+
             assertThat(locked.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
 
             // when
@@ -886,6 +903,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
         Task task = taskOf(owner, "Na liście");
         TaskDraft onList = new TaskDraft(
                 "Na liście", null, TaskPriority.NONE, list.id(), List.of(), null, null, null, null, null, null, null);
+
         taskService().update(owner.id(), task.id(), onList, null);
 
         // when
@@ -945,6 +963,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
             String extraTask = extraFields.text();
             createTask(owner, extraTask);
         }
+
         counting.reset();
         tags.list(owner.id(), new PageQuery(null, PageQuery.MAX_SIZE, null));
         int manyTagQueries = counting.selectCount();
@@ -968,6 +987,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
             Task existing = taskOf(owner, "Do przeniesienia");
             write = gated(ready, start, () -> moveOnce(owner, list, existing));
         }
+
         Callable<Integer> removal = gated(ready, start, () -> deleteListOnce(owner, list.id()));
         Future<Integer> writeFuture = executor.submit(write);
         Future<Integer> removalFuture = executor.submit(removal);
@@ -975,6 +995,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
         start.countDown();
         int writeStatus = writeFuture.get(WAIT_SECONDS, TimeUnit.SECONDS);
         int removalStatus = removalFuture.get(WAIT_SECONDS, TimeUnit.SECONDS);
+
         return new RaceResult(writeStatus, removalStatus, list.id());
     }
 
@@ -985,6 +1006,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
         fields.put("listId", listId);
         String body = fields.text();
         MockHttpServletRequestBuilder request = postTask(owner, body);
+
         return statusOf(perform(request));
     }
 
@@ -995,6 +1017,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
         fields.put("listId", listId);
         String body = fields.text();
         MockHttpServletRequestBuilder request = putTask(owner, existing.id(), body);
+
         return statusOf(perform(request));
     }
 
@@ -1017,6 +1040,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
                 NEW_YORK,
                 null,
                 null);
+
         taskService().update(owner.id(), task.id(), draft, null);
     }
 
@@ -1053,6 +1077,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
             assertThat(System.nanoTime())
                     .as("the request never waited for the person lock")
                     .isLessThan(deadline);
+
             pause();
         }
     }
@@ -1061,6 +1086,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
         Long waiting = jdbc().sql("select count(*) from pg_locks where not granted")
                 .query(Long.class)
                 .single();
+
         return waiting > 0;
     }
 
@@ -1100,6 +1126,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
                 .param(result.listId())
                 .query(Long.class)
                 .single();
+
         assertThat(stored).isEqualTo(writeStatus == 404 ? 0L : 1L);
         boolean listStored = taskListService().find(owner.id(), result.listId()).isPresent();
         assertThat(listStored).isEqualTo(removalStatus == 409);
@@ -1108,18 +1135,21 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
     private JsonNode createTask(Person owner, String body) throws Exception {
         MvcResult result = callPost(owner, body);
         assertStatus(result, 201);
+
         return bodyJson(result);
     }
 
     private JsonNode read(Person owner, UUID id) throws Exception {
         MvcResult result = callGet(owner, id);
         assertStatus(result, 200);
+
         return bodyJson(result);
     }
 
     private Task taskOf(Person owner, String title) {
         TaskDraft draft = new TaskDraft(
                 title, null, TaskPriority.NONE, null, List.of(), null, null, null, null, null, null, null);
+
         return taskService().create(owner.id(), draft);
     }
 
@@ -1176,6 +1206,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
     private MvcResult callGetTags(Person owner) throws Exception {
         MockHttpServletRequestBuilder request =
                 get(TAGS_PATH).param("size", Integer.toString(PAGE_SIZE)).with(login(owner));
+
         return perform(request);
     }
 
@@ -1260,6 +1291,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
     private static List<String> elements(JsonNode node, String field) {
         List<String> values = new ArrayList<>();
         node.path(field).forEach(item -> values.add(item.asString()));
+
         return values;
     }
 
@@ -1286,6 +1318,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
                 return item;
             }
         }
+
         throw new AssertionError("The tag " + id + " is not on the page.");
     }
 
@@ -1293,6 +1326,7 @@ class TaskApiIntegrationTest extends SecurityIntegrationTest {
         return () -> {
             ready.countDown();
             start.await();
+
             return action.call();
         };
     }

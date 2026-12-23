@@ -9,9 +9,11 @@ function PaymentsServiceDetailPage(): ReactElement | null {
   const me = useMe()
   const search = paymentsServiceDetailRoute.useSearch()
   const { serviceId } = paymentsServiceDetailRoute.useParams()
+
   if (me.data === undefined) {
     return null
   }
+
   return (
     <ServicesScreen
       timeZone={me.data.timeZone}

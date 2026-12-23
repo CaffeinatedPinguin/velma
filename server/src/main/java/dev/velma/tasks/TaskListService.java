@@ -9,11 +9,13 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 
 /** The public task-list catalog of one person; the Inbox is virtual and never stored here. */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class TaskListService {
@@ -46,24 +48,35 @@ public class TaskListService {
 
     /** Creates a list at the end of the person's catalog. */
     public TaskList create(PersonId person, TaskListDraft draft) {
-        return store.create(person, requireValid(draft));
+        TaskList created = store.create(person, requireValid(draft));
+        log.info("Created task list {} of person {}.", created.id(), person.value());
+
+        return created;
     }
 
     /** Renames a list; the id and the position stay the same. */
     public TaskList rename(PersonId person, UUID id, TaskListDraft draft) {
-        return store.rename(person, id, requireValid(draft)).orElseThrow(TaskError.TASK_LIST_NOT_FOUND::exception);
+        TaskList renamed = store.rename(person, id, requireValid(draft)).orElseThrow(() -> missing(id, person));
+        log.info("Renamed task list {} of person {}.", id, person.value());
+
+        return renamed;
     }
 
     /** Archives or restores a list; the position stays the same. */
     public TaskList setArchived(PersonId person, UUID id, boolean archived) {
-        return store.setArchived(person, id, archived).orElseThrow(TaskError.TASK_LIST_NOT_FOUND::exception);
+        TaskList changed = store.setArchived(person, id, archived).orElseThrow(() -> missing(id, person));
+        log.info("Set task list {} of person {} archived to {}.", id, person.value(), archived);
+
+        return changed;
     }
 
     /** Removes the list and closes the gap, so the positions stay dense. */
     public void delete(PersonId person, UUID id) {
         if (!store.delete(person, id)) {
-            throw TaskError.TASK_LIST_NOT_FOUND.exception();
+            throw missing(id, person);
         }
+
+        log.info("Deleted task list {} of person {}.", id, person.value());
     }
 
     /**
@@ -72,15 +85,27 @@ public class TaskListService {
      */
     public List<TaskList> move(PersonId person, UUID id, int targetPosition) {
         if (targetPosition < CatalogPositions.FIRST_POSITION) {
+            log.debug("Rejected a task-list move: list {} has target position {}.", id, targetPosition);
             throw ApiException.atField(TaskError.TASK_LIST_POSITION_INVALID, POSITION_POINTER);
         }
-        return store.move(person, id, targetPosition);
+
+        List<TaskList> ordered = store.move(person, id, targetPosition);
+        log.info("Moved task list {} of person {} to position {}.", id, person.value(), targetPosition);
+
+        return ordered;
+    }
+
+    private static ApiException missing(UUID id, PersonId person) {
+        log.debug("Rejected a task-list request: list {} of person {} does not exist.", id, person.value());
+        return TaskError.TASK_LIST_NOT_FOUND.exception();
     }
 
     private static TaskListDraft requireValid(TaskListDraft draft) {
         if (!CatalogNames.isValid(draft.name())) {
+            log.debug("Rejected a task-list name: it is blank or too long.");
             throw ApiException.atField(TaskError.TASK_LIST_NAME_INVALID, NAME_POINTER);
         }
+
         return draft;
     }
 }

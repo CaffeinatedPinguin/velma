@@ -5,6 +5,7 @@ import { useNoteEditorModes } from '../features/notes/components/useNoteModes'
 describe('the note editor switch guard', () => {
   it('keeps a dirty draft when the switch is cancelled and replaces it when confirmed', () => {
     const { result } = renderHook(() => useNoteEditorModes(null))
+
     act(() => {
       result.current.open('a')
     })

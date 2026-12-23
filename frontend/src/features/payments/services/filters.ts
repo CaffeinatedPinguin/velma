@@ -18,6 +18,7 @@ function passes(service: PaymentServiceItemResponse, filters: ServiceFilters): b
       filters.methodIds.includes(service.method.id))
   const settleOk =
     filters.settleModes.length === 0 || filters.settleModes.includes(service.settleMode)
+
   return tagOk && methodOk && settleOk
 }
 
@@ -31,22 +32,26 @@ export function filterServices(
 /** The tags the listed services carry, once each, by name. */
 export function tagOptions(services: readonly PaymentServiceItemResponse[]): ChoiceOption[] {
   const byId = new Map<string, string>()
+
   for (const service of services) {
     for (const tag of service.tags) {
       byId.set(tag.id, tag.name)
     }
   }
+
   return [...byId].map(([value, label]) => ({ value, label })).sort(byLabel)
 }
 
 /** The methods the listed services use by default, once each, by name. */
 export function methodOptions(services: readonly PaymentServiceItemResponse[]): ChoiceOption[] {
   const byId = new Map<string, string>()
+
   for (const service of services) {
     if (service.method !== null && service.method !== undefined) {
       byId.set(service.method.id, service.method.name)
     }
   }
+
   return [...byId].map(([value, label]) => ({ value, label })).sort(byLabel)
 }
 

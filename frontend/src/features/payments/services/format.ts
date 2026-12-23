@@ -11,6 +11,7 @@ const SHORT_DATE_WITH_YEAR = 'D MMM YYYY'
 export function shortDate(date: string, language: string, today: string): string {
   const parsed = dayjs(date).locale(language)
   const sameYear = parsed.year() === dayjs(today).year()
+
   return parsed.format(sameYear ? SHORT_DATE : SHORT_DATE_WITH_YEAR)
 }
 
@@ -27,9 +28,11 @@ export function rhythmDetail(
   today: string,
 ): string {
   const base = rhythmText(t, schedule)
+
   if (schedule.unit === ScheduleUnit.MONTHS) {
     return t('payments.services.rhythm.onDay', { rhythm: base, day: dayjs(schedule.anchor).date() })
   }
+
   return t('payments.services.rhythm.from', {
     rhythm: base,
     date: shortDate(schedule.anchor, language, today),
@@ -45,7 +48,9 @@ export function nextDueText(
 ): string | null {
   if (next.date !== null && next.date !== undefined) {
     const days = formatDayCount(t, daysUntil(next.date, today))
+
     return `${days} · ${shortDate(next.date, language, today)}`
   }
+
   return next.variant === ScheduleVariant.UNTIL_INVOICE ? t('payments.services.untilInvoice') : null
 }

@@ -22,6 +22,7 @@ function DesktopSearchForm({ draft }: { readonly draft: SearchDraft }): ReactEle
       draft.commit('')
     }
   }
+
   return (
     <form
       role="search"
@@ -58,6 +59,7 @@ export function DesktopSearch(): ReactElement {
       replace: onSearchRoute,
     })
   })
+
   return (
     <div className={styles.topSearch}>
       <DesktopSearchForm draft={draft} />

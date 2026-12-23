@@ -47,6 +47,7 @@ function useMenuItems({
     ['down', t('notes.lists.moveDown'), movePending || isLast, false, actions.onMoveDown],
     ['delete', t('notes.lists.deleteList'), false, true, actions.onDelete],
   ]
+
   return entries.map(([key, label, disabled, danger, run]) => ({
     key,
     label,
@@ -145,6 +146,7 @@ function PhoneSheet({
 }): ReactElement {
   const { t } = useTranslation()
   const [opened, setOpened] = useState(false)
+
   return (
     <>
       <PhoneMenuButton
@@ -187,8 +189,10 @@ export function NoteListMenu({
   const { t } = useTranslation()
   const items = useMenuItems({ list, isFirst, isLast, movePending, actions })
   const label = t('notes.lists.menuLabel', { name: list.name })
+
   if (isPhone) {
     return <PhoneSheet list={list} label={label} items={items} />
   }
+
   return <DesktopMenu label={label} items={items} />
 }

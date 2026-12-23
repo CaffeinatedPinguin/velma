@@ -26,6 +26,7 @@ public class NotePageStore {
         var specification = NoteSpecifications.matching(owner.value(), filter);
         Page<NoteEntity> page = notes.findAll(specification, pageable);
         var tagIds = NoteTags.forPage(assignments, owner, page.getContent());
+
         return page.map(entity -> toNote(entity, tagIds));
     }
 

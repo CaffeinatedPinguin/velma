@@ -71,10 +71,12 @@ class SecurityConfiguration {
                         exceptions.authenticationEntryPoint(unauthorized).accessDeniedHandler(forbidden))
                 .logout(logout -> SessionLogout.configure(logout, logoutAudit))
                 .headers(CspHeaderWriter::apply);
+
         SessionMaxAgeFilter maxAgeFilter = new SessionMaxAgeFilter(clock, properties.sessionMaxAge());
         http.addFilterBefore(maxAgeFilter, SecurityContextHolderFilter.class);
         http.addFilterAfter(
                 new LocalCredentialGuardFilter(persons, unauthorized, forbidden), SecurityContextHolderFilter.class);
+
         oidcLogin.configure(http, registrations);
         return http.build();
     }
@@ -97,6 +99,7 @@ class SecurityConfiguration {
                 .exceptionHandling(exceptions ->
                         exceptions.authenticationEntryPoint(unauthorized).accessDeniedHandler(forbidden))
                 .headers(CspHeaderWriter::apply);
+
         return http.build();
     }
 }

@@ -27,8 +27,10 @@ export async function renderListsPage(
   responder: ApiResponder = taskListsResponder(),
 ): Promise<ApiRequest[]> {
   const requests = mockApi(responder)
+
   renderApp('/lists')
   await screen.findAllByText('Praca')
+
   return requests
 }
 

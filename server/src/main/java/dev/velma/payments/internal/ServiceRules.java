@@ -48,11 +48,14 @@ class ServiceRules {
         if (methodId == null || methodId.equals(currentMethodId)) {
             return;
         }
+
         PaymentMethodEntity method = methods.findByIdAndPersonId(methodId, owner.value())
                 .orElseThrow(() -> ApiException.atField(PaymentError.PAYMENT_METHOD_NOT_FOUND, DEFAULT_METHOD_POINTER));
+
         if (method.isRetired()) {
             throw ApiException.atField(PaymentError.PAYMENT_SERVICE_METHOD_RETIRED, DEFAULT_METHOD_POINTER);
         }
+
         if (method.isSingleUse()) {
             throw ApiException.atField(PaymentError.PAYMENT_SERVICE_METHOD_SINGLE_USE, DEFAULT_METHOD_POINTER);
         }
@@ -72,6 +75,7 @@ class ServiceRules {
         Map<String, Object> params = allowed.<Map<String, Object>>map(
                         date -> Map.of(ALLOWED_DATE_PARAM, date.toString()))
                 .orElse(Map.of());
+
         return ApiException.atField(PaymentError.SCHEDULE_CHANGE_NOT_ALLOWED, "/startsOn", params);
     }
 }

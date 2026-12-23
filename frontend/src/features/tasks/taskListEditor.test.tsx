@@ -22,12 +22,14 @@ function renderLists(overrides: Readonly<Record<string, ApiReply>> = {}): Promis
 
 async function openNewList(): Promise<HTMLElement> {
   fireEvent.click(screen.getByRole('button', { name: 'Nowa lista' }))
+
   return screen.findByRole('dialog', { name: 'Nowa lista' })
 }
 
 async function openRename(name = 'Dom'): Promise<HTMLElement> {
   openListMenu(name)
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Zmień nazwę' }))
+
   return screen.findByRole('dialog', { name: 'Zmień nazwę listy' })
 }
 
@@ -53,6 +55,7 @@ describe('creating a list', () => {
           request.url === TASK_LISTS_PATH &&
           listParams(request).archived !== true,
       )
+
       expect(loads).toHaveLength(2)
     })
   })
@@ -82,6 +85,7 @@ describe('the list name limit', () => {
       await within(dialog).findByText('Nazwa jest za długa: najwyżej 120 znaków.'),
     ).toBeTruthy()
     const create = within(dialog).getByRole<HTMLButtonElement>('button', { name: 'Utwórz' })
+
     expect(create.disabled).toBe(true)
   })
 })
@@ -117,6 +121,7 @@ describe('renaming a list', () => {
       const loads = requests.filter(
         (request) => request.method === 'GET' && request.url === TASK_LISTS_PATH,
       )
+
       expect(loads.length).toBeGreaterThanOrEqual(2)
     })
   })
@@ -139,6 +144,7 @@ describe('a failed save', () => {
     const bodies = requests
       .filter((request) => request.method === 'POST')
       .map((request) => JSON.parse(request.data as string) as unknown)
+
     expect(bodies[0]).toEqual(bodies[1])
   })
 })
@@ -147,6 +153,7 @@ describe('the draft', () => {
   it('survives the switch from the desktop dialog to the phone sheet', async () => {
     await renderLists()
     const dialog = await openNewList()
+
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Szkic' } })
 
     act(() => {
@@ -154,16 +161,19 @@ describe('the draft', () => {
     })
 
     const sheet = await screen.findByRole('dialog', { name: 'Nowa lista' })
+
     expect(within(sheet).getByRole<HTMLInputElement>('textbox').value).toBe('Szkic')
   })
 
   it('asks before dropping a changed draft and closes without a request', async () => {
     const requests = await renderLists()
     const dialog = await openNewList()
+
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Szkic' } })
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Zamknij' }))
     const confirm = await screen.findByRole('dialog', { name: 'Odrzucić zmiany?' })
+
     fireEvent.click(within(confirm).getByRole('button', { name: 'Odrzuć' }))
 
     await waitFor(() => {

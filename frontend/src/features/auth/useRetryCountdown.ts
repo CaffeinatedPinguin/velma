@@ -20,7 +20,9 @@ export function useRetryCountdown(): RetryCountdown {
     if (!waiting) {
       return
     }
+
     start()
+
     return stop
   }, [waiting, start, stop])
 

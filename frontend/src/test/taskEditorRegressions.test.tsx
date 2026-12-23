@@ -12,6 +12,7 @@ describe('the phone property sheets', () => {
   it('selects a priority from the sheet rows and saves it', async () => {
     viewport(PHONE_WIDTH)
     const requests = await openEditor()
+
     fireEvent.click(screen.getByRole('button', { name: 'Priorytet: Niski' }))
     const dialog = await screen.findByRole('dialog', { name: 'Priorytet' })
 
@@ -47,6 +48,7 @@ describe('the phone due panel heading', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Data/ }))
 
     const dialog = screen.getByRole('dialog', { name: 'Data' })
+
     expect(within(dialog).getAllByText('Data')).toHaveLength(1)
   })
 
@@ -55,6 +57,7 @@ describe('the phone due panel heading', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Czas/ }))
 
     const dialog = screen.getByRole('dialog', { name: 'Czas' })
+
     expect(within(dialog).getAllByText('Czas')).toHaveLength(1)
   })
 })

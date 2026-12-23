@@ -20,6 +20,7 @@ interface UpcomingDayCardProps {
 
 function UpcomingDayCard({ day, model, onOpen, onDelete }: UpcomingDayCardProps): ReactElement {
   const { i18n } = useTranslation()
+
   return (
     <DayTaskCard
       title={formatDayHeading(day.date, i18n.language)}
@@ -50,17 +51,21 @@ interface UpcomingContentProps {
 
 export function UpcomingContent({ model, onOpen, onDelete }: UpcomingContentProps): ReactElement {
   const { t } = useTranslation()
+
   if (model.status === TaskListsStatus.ERROR) {
     return <TaskLoadError message={t('tasks.taskLoadError')} onRetry={model.retry} />
   }
+
   if (model.status === TaskListsStatus.LOADING) {
     return <TaskLoadingRows />
   }
+
   if (model.days.length === 0) {
     return (
       <EmptyState title={t('tasks.upcoming.emptyTitle')} message={t('tasks.upcoming.emptyText')} />
     )
   }
+
   return (
     <>
       {model.days.map((day) => (

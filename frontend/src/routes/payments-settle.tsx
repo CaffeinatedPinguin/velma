@@ -8,9 +8,11 @@ import { paymentsOccurrenceSearchSchema } from './search'
 function PaymentsSettlePage(): ReactElement | null {
   const me = useMe()
   const search = paymentsSettleRoute.useSearch()
+
   if (me.data === undefined) {
     return null
   }
+
   return <SettleScreen timeZone={me.data.timeZone} search={search} />
 }
 

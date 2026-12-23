@@ -18,6 +18,7 @@ export function useMySessions(): UseQueryResult<ListMySessionsResponse> {
 // screen never shows a session that no longer exists.
 export function useRevokeMySession(): UseMutationResult<void, Error, string> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: revokeMySession,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: mySessionsQueryKey }),
@@ -26,6 +27,7 @@ export function useRevokeMySession(): UseMutationResult<void, Error, string> {
 
 export function useRevokeMyOtherSessions(): UseMutationResult<void, Error, void> {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: revokeMyOtherSessions,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: mySessionsQueryKey }),

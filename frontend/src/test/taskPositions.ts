@@ -19,10 +19,13 @@ export function sortByPosition(
   sort: string | undefined,
 ): TaskResponse[] {
   const [field, direction] = sort?.split(',') ?? []
+
   if (field !== 'position') {
     return [...items]
   }
+
   const ordered = [...items].sort((first, second) => positionOf(first) - positionOf(second))
+
   return direction === 'desc' ? ordered.reverse() : ordered
 }
 
@@ -45,18 +48,24 @@ function openSiblings(store: TaskStoreLike, task: TaskResponse): TaskResponse[] 
 export function movedTask(request: ApiRequest, store: TaskStoreLike): ApiReply {
   const id = pathId(request.url)
   const moving = store.tasks.find((value) => value.id === id)
+
   if (moving === undefined) {
     return { status: 404, data: { code: 'task_not_found' } }
   }
+
   const body = JSON.parse(request.data as string) as { readonly targetPosition: number }
   const ordered = openSiblings(store, moving).filter((value) => value.id !== id)
   const target = Math.min(Math.max(body.targetPosition - 1, 0), ordered.length)
+
   ordered.splice(target, 0, moving)
   const positions = ordered.map((value, index) => {
     const position = index + 1
+
     Object.assign(value, { position })
+
     return { id: value.id, position }
   })
+
   return { status: 200, data: positions }
 }
 
@@ -66,9 +75,12 @@ export function archivedTask(
   archived: boolean,
 ): ApiReply {
   const found = store.tasks.find((value) => value.id === pathId(request.url))
+
   if (found === undefined) {
     return { status: 404, data: { code: 'task_not_found' } }
   }
+
   found.archivedAt = archived ? FROZEN_NOW : null
+
   return { status: 200, data: found }
 }

@@ -18,6 +18,7 @@ function searchParams(scope: NoteScope): { listId?: string; inbox?: '1' } {
   if (scope.kind === NoteScopeKind.LIST) {
     return { listId: scope.listId }
   }
+
   return scope.kind === NoteScopeKind.INBOX ? { inbox: '1' } : {}
 }
 
@@ -30,6 +31,7 @@ export function NotesHeader({
   onArchiveChange,
 }: NotesHeaderProps): ReactElement {
   const { t } = useTranslation()
+
   return (
     <PageHeader
       title={title}

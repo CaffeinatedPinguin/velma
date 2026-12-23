@@ -9,9 +9,11 @@ function PaymentsOccurrencePage(): ReactElement | null {
   const me = useMe()
   const { occurrenceId } = paymentsOccurrenceRoute.useParams()
   const search = paymentsOccurrenceRoute.useSearch()
+
   if (me.data === undefined) {
     return null
   }
+
   return (
     <OccurrenceScreen
       occurrenceId={occurrenceId}

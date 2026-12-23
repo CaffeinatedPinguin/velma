@@ -48,6 +48,7 @@ final class LocalUserAdminController {
             @RequestBody NewLocalAccountRequest request, Authentication actor, HttpServletRequest httpRequest) {
         LocalAccount account =
                 accounts.create(request.username(), request.temporaryPassword(), actor, httpRequest.getRemoteAddr());
+
         return LocalUserResponse.of(account);
     }
 

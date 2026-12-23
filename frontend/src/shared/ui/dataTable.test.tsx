@@ -58,6 +58,7 @@ describe('DataTable', () => {
   it('is a named card with group headers and rows', () => {
     renderWithProviders(<Table />)
     const card = screen.getByRole('region', { name: 'Usługi' })
+
     expect(within(card).getAllByRole('listitem')).toHaveLength(3)
     expect(within(card).getByText('Po terminie · 1 płatn.')).toBeTruthy()
   })
@@ -65,6 +66,7 @@ describe('DataTable', () => {
   it('sets the wide and the narrow column tracks on its container', () => {
     renderWithProviders(<Table />)
     const root: HTMLElement | null = screen.getByRole('region', { name: 'Usługi' }).parentElement
+
     expect(root?.style.getPropertyValue('--data-table-columns')).toBe('minmax(0, 1fr) 8rem 7rem')
     expect(root?.style.getPropertyValue('--data-table-columns-narrow')).toBe('minmax(0, 1fr) 7rem')
   })
@@ -72,9 +74,11 @@ describe('DataTable', () => {
   it('marks the cells and headers outside the key columns, so a narrow container hides them', () => {
     renderWithProviders(<Table />)
     const method = screen.getAllByText('Przelew')
+
     for (const cell of method) {
       expect(cell.getAttribute('data-extra')).toBe('true')
     }
+
     expect(screen.getByText('Metoda').getAttribute('data-extra')).toBe('true')
     expect(screen.getByText('Nazwa').getAttribute('data-extra')).toBeNull()
     expect(screen.getByText('Czynsz').getAttribute('data-extra')).toBeNull()
@@ -84,6 +88,7 @@ describe('DataTable', () => {
   it('draws the leading bar only where a row asks for it, and hides it from a screen reader', () => {
     const { container } = renderWithProviders(<Table />)
     const bars = container.querySelectorAll('li > span[aria-hidden="true"]')
+
     expect(bars).toHaveLength(2)
     expect(bars[0]?.getAttribute('data-tone')).toBe('danger')
     expect(bars[1]?.getAttribute('data-tone')).toBeNull()
@@ -92,6 +97,7 @@ describe('DataTable', () => {
 
 function Tabs(): ReactElement {
   const [value, setValue] = useState('main')
+
   return (
     <InspectorTabs
       label="Sekcje usługi"
@@ -115,6 +121,7 @@ describe('InspectorTabs', () => {
   it('marks a tab with an error in words and shows the count', () => {
     renderWithProviders(<Tabs />)
     const tab = screen.getByRole('tab', { name: /Tagi/ })
+
     expect(tab.getAttribute('data-error')).toBe('true')
     expect(tab.textContent).toContain('3')
     expect(tab.textContent).toContain('zakładka zawiera błędy')
@@ -135,6 +142,7 @@ describe('InspectorTabs', () => {
 describe('DataRowTitle', () => {
   it('is a button that calls back when clicked', () => {
     let clicks = 0
+
     renderWithProviders(
       <DataRowTitle
         onClick={() => {
@@ -158,8 +166,10 @@ describe('DataRowTitle as a link', () => {
       routeTree: root,
       history: createMemoryHistory({ initialEntries: ['/'] }),
     })
+
     renderWithProviders(<RouterProvider router={router} />)
     const link = await screen.findByRole('link', { name: 'Czynsz' })
+
     expect(link.getAttribute('href')).toBe('/target')
   })
 })

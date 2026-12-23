@@ -15,8 +15,10 @@ export function screenStatus(queries: readonly QueryState[]): TaskListsStatus {
   if (queries.some((query) => query.isError && query.data === undefined)) {
     return TaskListsStatus.ERROR
   }
+
   if (queries.some((query) => query.isPending)) {
     return TaskListsStatus.LOADING
   }
+
   return TaskListsStatus.READY
 }

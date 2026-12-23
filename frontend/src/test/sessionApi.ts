@@ -46,13 +46,17 @@ export interface SessionSwitch {
 export function sessionSwitchResponder(state: SessionSwitch): ApiResponder {
   return (request) => {
     const key = apiKey(request.method, request.url)
+
     if (key === apiKey('GET', ME_PATH)) {
       state.meCalls += 1
+
       return { status: 200, data: state.otherPerson ? OTHER_PERSON : PERSON }
     }
+
     if (key === apiKey('GET', SESSIONS_PATH)) {
       return { status: 200, data: state.otherPerson ? [] : [SESSION] }
     }
+
     return REPLIES[key] ?? { status: 200, data: [] }
   }
 }

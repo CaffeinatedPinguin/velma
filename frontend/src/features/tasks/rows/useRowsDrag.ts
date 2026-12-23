@@ -37,6 +37,7 @@ export function useRowsDrag(
     ...announcements,
     onDragEnd: (event) => {
       const { active, over } = event
+
       if (over !== null && active.id !== over.id) {
         onDrop(String(active.id), String(over.id))
       }

@@ -59,11 +59,14 @@ public record TaskReminder(int minutesBefore) {
             if (minutes == null) {
                 throw new IllegalArgumentException("A reminder value cannot be null");
             }
+
             if (!seen.add(minutes)) {
                 throw new IllegalArgumentException("A task cannot repeat a reminder value: " + minutes);
             }
+
             reminders.add(new TaskReminder(minutes));
         }
+
         return List.copyOf(reminders);
     }
 
@@ -75,6 +78,7 @@ public record TaskReminder(int minutesBefore) {
     public Instant fireAt(TaskSchedule schedule) {
         Objects.requireNonNull(schedule, "schedule");
         Reference reference = reference(schedule);
+
         return fire(reference.date(), reference.time(), schedule.zone());
     }
 
@@ -90,6 +94,7 @@ public record TaskReminder(int minutesBefore) {
         Objects.requireNonNull(occurrence, "occurrence");
         Reference reference = reference(schedule);
         ZoneId zone = schedule.zone();
+
         return fire(occurrence, reference.time(), zone);
     }
 
@@ -116,6 +121,7 @@ public record TaskReminder(int minutesBefore) {
         if (!supports(schedule)) {
             throw noReminder(schedule);
         }
+
         return switch (schedule) {
             case TaskSchedule.AllDay day -> {
                 LocalDate date = day.startDate();
@@ -135,6 +141,7 @@ public record TaskReminder(int minutesBefore) {
         if (endDateExclusive == null) {
             return true;
         }
+
         LocalDate nextDay = day.startDate().plusDays(1);
         return endDateExclusive.equals(nextDay);
     }

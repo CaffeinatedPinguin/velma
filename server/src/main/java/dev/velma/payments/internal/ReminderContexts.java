@@ -28,6 +28,7 @@ class ReminderContexts {
         Instant now = clock.instant();
         var today = now.atZone(zone).toLocalDate();
         var current = settings.get(person);
+
         return new ReminderContext(
                 person, zone, today, now, current, properties.horizonDays(), properties.pastWindow());
     }
