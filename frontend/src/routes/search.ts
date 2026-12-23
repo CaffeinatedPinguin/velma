@@ -101,20 +101,24 @@ export const servicesSearchSchema = z
 const YEAR_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
 const yearMonth = z.string().regex(YEAR_MONTH).optional().catch(undefined)
 
-// The tag, method and settle filters of the payment screens; empty lists leave no trace.
+// The tag, method and settle filters of the payment screens. The router merges the
+// validated search over the raw one, so a value that is dropped is returned as an
+// explicit `undefined`: leaving the key out would let the raw text come back.
 const paymentFilterShape = { tags: textList, methods: textList, settle: textList }
+
+function listOf(value: string[] | undefined): string[] | undefined {
+  return value === undefined || value.length === 0 ? undefined : value
+}
 
 function paymentFilterSearch(search: {
   tags?: string[] | undefined
   methods?: string[] | undefined
   settle?: string[] | undefined
-}): { tags?: string[]; methods?: string[]; settle?: string[] } {
+}): { tags: string[] | undefined; methods: string[] | undefined; settle: string[] | undefined } {
   return {
-    ...(search.tags === undefined || search.tags.length === 0 ? {} : { tags: search.tags }),
-    ...(search.methods === undefined || search.methods.length === 0
-      ? {}
-      : { methods: search.methods }),
-    ...(search.settle === undefined || search.settle.length === 0 ? {} : { settle: search.settle }),
+    tags: listOf(search.tags),
+    methods: listOf(search.methods),
+    settle: listOf(search.settle),
   }
 }
 
@@ -130,27 +134,28 @@ export const paymentsMonthSearchSchema = z
     ...paymentFilterShape,
   })
   .transform((search) => ({
-    ...(search.month === undefined ? {} : { month: search.month }),
-    ...(search.scope === 'all' ? { scope: 'all' } : {}),
-    ...(search.open === undefined || search.open === '' ? {} : { open: search.open }),
-    ...(search.add === undefined ? {} : { add: '1' }),
+    month: search.month,
+    scope: search.scope === 'all' ? 'all' : undefined,
+    open: search.open === undefined || search.open === '' ? undefined : search.open,
+    add: search.add === undefined ? undefined : '1',
     ...paymentFilterSearch(search),
   }))
 
 // A payment on its own screen (a phone) carries the view it was opened from, so
 // closing it returns to the same month and filters.
 export const paymentsOccurrenceSearchSchema = z
-  .object({ month: yearMonth, scope: z.string().optional().catch(undefined), ...paymentFilterShape })
+  .object({
+    month: yearMonth,
+    scope: z.string().optional().catch(undefined),
+    ...paymentFilterShape,
+  })
   .transform((search) => ({
-    ...(search.month === undefined ? {} : { month: search.month }),
-    ...(search.scope === 'all' ? { scope: 'all' } : {}),
+    month: search.month,
+    scope: search.scope === 'all' ? 'all' : undefined,
     ...paymentFilterSearch(search),
   }))
 
 // The statistics window starts at `from`; the window that ends with this month is the default.
 export const paymentsStatisticsSearchSchema = z
   .object({ from: yearMonth, ...paymentFilterShape })
-  .transform((search) => ({
-    ...(search.from === undefined ? {} : { from: search.from }),
-    ...paymentFilterSearch(search),
-  }))
+  .transform((search) => ({ from: search.from, ...paymentFilterSearch(search) }))

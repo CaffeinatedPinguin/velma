@@ -22,7 +22,11 @@ function ToPay({ owed }: { readonly owed: PaymentMonthResponse['owed'] }): React
       ) : (
         <div className={styles.sums}>
           {shown.map((entry) => (
-            <TotalAmount key={entry.currency ?? 'none'} total={entry.toPay} currency={entry.currency} />
+            <TotalAmount
+              key={entry.currency ?? 'none'}
+              total={entry.toPay}
+              currency={entry.currency}
+            />
           ))}
         </div>
       )}
@@ -70,7 +74,9 @@ function MonthProgress({ data }: StripProps): ReactElement {
       <span className={styles.caption}>{t('payments.dashboard.strip.progress')}</span>
       {total === 0 ? (
         <span className={styles.caption}>
-          {t('payments.dashboard.strip.noPayments', { month: monthTitle(data.month, i18n.language) })}
+          {t('payments.dashboard.strip.noPayments', {
+            month: monthTitle(data.month, i18n.language),
+          })}
         </span>
       ) : (
         <>
@@ -97,7 +103,9 @@ function Average({ data }: StripProps): ReactElement {
       ) : (
         <div className={`${styles.sums ?? ''} ${styles.small ?? ''}`}>
           {items.map((item) => (
-            <span key={item.currency}>{formatMoney(item.amount, item.currency, i18n.language)}</span>
+            <span key={item.currency}>
+              {formatMoney(item.amount, item.currency, i18n.language)}
+            </span>
           ))}
         </div>
       )}

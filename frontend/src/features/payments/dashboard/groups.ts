@@ -24,7 +24,10 @@ function byDueDate(left: PaymentMonthRowBody, right: PaymentMonthRowBody): numbe
   return (left.dueDate ?? '').localeCompare(right.dueDate ?? '')
 }
 
-function ofBucket(rows: readonly PaymentMonthRowBody[], bucket: OccurrenceBucket): PaymentMonthRowBody[] {
+function ofBucket(
+  rows: readonly PaymentMonthRowBody[],
+  bucket: OccurrenceBucket,
+): PaymentMonthRowBody[] {
   return rows.filter((row) => row.bucket === bucket)
 }
 
@@ -42,10 +45,7 @@ function dateGroups(rows: readonly PaymentMonthRowBody[]): RowGroup[] {
   }))
 }
 
-function single(
-  kind: GroupKind,
-  rows: readonly PaymentMonthRowBody[],
-): RowGroup[] {
+function single(kind: GroupKind, rows: readonly PaymentMonthRowBody[]): RowGroup[] {
   return rows.length === 0 ? [] : [{ key: kind, kind, date: null, rows }]
 }
 

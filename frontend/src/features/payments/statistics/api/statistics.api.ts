@@ -9,7 +9,9 @@ export interface StatisticsRequest {
   readonly filters: PaymentFilterValue
 }
 
-export async function getStatistics(request: StatisticsRequest): Promise<PaymentStatisticsResponse> {
+export async function getStatistics(
+  request: StatisticsRequest,
+): Promise<PaymentStatisticsResponse> {
   const response = await serverClient.get<PaymentStatisticsResponse>(
     operationPath('getPaymentStatistics', {}),
     {

@@ -12,14 +12,19 @@ function PaymentsOccurrenceEditPage(): ReactElement | null {
   if (me.data === undefined) {
     return null
   }
-  return <OccurrenceScreen occurrenceId={occurrenceId} timeZone={me.data.timeZone}
-      returnSearch={search} editing />
+  return (
+    <OccurrenceScreen
+      occurrenceId={occurrenceId}
+      timeZone={me.data.timeZone}
+      returnSearch={search}
+      editing
+    />
+  )
 }
 
 export const paymentsOccurrenceEditRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: PaymentsRoutePath.OCCURRENCE_EDIT,
-  validateSearch: (search: Record<string, unknown>) =>
-    paymentsOccurrenceSearchSchema.parse(search),
+  validateSearch: (search: Record<string, unknown>) => paymentsOccurrenceSearchSchema.parse(search),
   component: PaymentsOccurrenceEditPage,
 })

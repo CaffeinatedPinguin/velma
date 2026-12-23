@@ -29,7 +29,9 @@ function skippedOf(
 
 function useCurrencyLabel(currency: string | null | undefined): string {
   const { t } = useTranslation()
-  return currency === null || currency === undefined ? t('payments.statistics.noCurrency') : currency
+  return currency === null || currency === undefined
+    ? t('payments.statistics.noCurrency')
+    : currency
 }
 
 /** One real table per currency: services in rows, six months and the sum in columns. */
@@ -128,10 +130,7 @@ function AccordionRow({
                 {(counts[index] ?? 0) > 0 && !(row.months[index]?.hasData ?? false) ? (
                   t('payments.statistics.skipped', { count: counts[index] })
                 ) : (
-                  <TotalAmount
-                    total={row.months[index] ?? row.total}
-                    currency={currency}
-                  />
+                  <TotalAmount total={row.months[index] ?? row.total} currency={currency} />
                 )}
               </span>
             </div>

@@ -10,13 +10,16 @@ export interface DashboardRequest {
 }
 
 export async function getDashboard(request: DashboardRequest): Promise<PaymentMonthResponse> {
-  const response = await serverClient.get<PaymentMonthResponse>(operationPath('getPaymentDashboard', {}), {
-    params: {
-      ...(request.month === undefined ? {} : { month: request.month }),
-      ...filterQuery(request.filters),
+  const response = await serverClient.get<PaymentMonthResponse>(
+    operationPath('getPaymentDashboard', {}),
+    {
+      params: {
+        ...(request.month === undefined ? {} : { month: request.month }),
+        ...filterQuery(request.filters),
+      },
+      // The server reads a repeated parameter: tagId=a&tagId=b, not tagId[]=a.
+      paramsSerializer: { indexes: null },
     },
-    // The server reads a repeated parameter: tagId=a&tagId=b, not tagId[]=a.
-    paramsSerializer: { indexes: null },
-  })
+  )
   return response.data
 }

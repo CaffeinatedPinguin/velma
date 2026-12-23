@@ -80,4 +80,3 @@ export function RowName({ row }: { readonly row: PaymentStatisticsRowBody }): Re
     </>
   )
 }
-

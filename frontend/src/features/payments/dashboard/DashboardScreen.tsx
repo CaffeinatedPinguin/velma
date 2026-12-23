@@ -311,9 +311,13 @@ export function DashboardScreen({ timeZone, search }: DashboardScreenProps): Rea
   const view = viewOf(search)
   const nav = useMonthNavigation(view, today, phone)
   const options = useFilterOptions()
-  const query = usePaymentDashboard({ month: view.month ?? undefined, filters: view.filters }, today)
+  const query = usePaymentDashboard(
+    { month: view.month ?? undefined, filters: view.filters },
+    today,
+  )
   const month = shownMonth(view, today)
-  const firstRun = query.data !== undefined && isFirstRun(query.data, hasPaymentFilters(view.filters))
+  const firstRun =
+    query.data !== undefined && isFirstRun(query.data, hasPaymentFilters(view.filters))
   const panelOpen = view.adding || view.open !== null
   return (
     <div className={inspectorStyles.layout} data-editor-open={panelOpen ? true : undefined}>

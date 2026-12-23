@@ -32,7 +32,12 @@ const KEY_AMOUNT = 'amount'
 
 export function columnsOf(t: TFunction): readonly DataColumn[] {
   return [
-    { key: KEY_NAME, header: t('payments.dashboard.table.name'), width: 'minmax(0, 1fr)', keep: true },
+    {
+      key: KEY_NAME,
+      header: t('payments.dashboard.table.name'),
+      width: 'minmax(0, 1fr)',
+      keep: true,
+    },
     { key: KEY_LEFT, header: t('payments.dashboard.table.left'), width: '9.5rem' },
     { key: KEY_WHEN, header: t('payments.dashboard.table.when'), width: '6.5rem' },
     { key: KEY_METHOD, header: t('payments.dashboard.table.method'), width: '9rem' },
@@ -52,14 +57,17 @@ interface RowTexts {
   readonly method: string | null
 }
 
-function whenOf(t: TFunction, language: string, today: string, row: PaymentMonthRowBody): string | null {
+function whenOf(
+  t: TFunction,
+  language: string,
+  today: string,
+  row: PaymentMonthRowBody,
+): string | null {
   if (row.undated) {
     return t('payments.dashboard.row.undated')
   }
   if (row.bucket === OccurrenceBucket.AWAITING_INVOICE) {
-    return row.carried && row.month !== null && row.month !== undefined
-      ? t('payments.dashboard.row.carried', { month: monthTitle(row.month, language) })
-      : null
+    return null
   }
   const showsDate =
     row.bucket === OccurrenceBucket.OVERDUE ||
@@ -72,10 +80,17 @@ function whenOf(t: TFunction, language: string, today: string, row: PaymentMonth
   return date === null ? null : shortDate(date, language, today)
 }
 
-function textsOf(t: TFunction, language: string, today: string, row: PaymentMonthRowBody): RowTexts {
+function textsOf(
+  t: TFunction,
+  language: string,
+  today: string,
+  row: PaymentMonthRowBody,
+): RowTexts {
   return {
     left:
-      row.bucket === OccurrenceBucket.OVERDUE && row.dueInDays !== null && row.dueInDays !== undefined
+      row.bucket === OccurrenceBucket.OVERDUE &&
+      row.dueInDays !== null &&
+      row.dueInDays !== undefined
         ? formatDayCount(t, row.dueInDays)
         : null,
     when: whenOf(t, language, today, row),
@@ -91,7 +106,13 @@ interface RowProps {
   readonly onFill: (row: PaymentMonthRowBody) => void
 }
 
-function MethodCell({ row, text }: { readonly row: PaymentMonthRowBody; readonly text: string | null }): ReactElement {
+function MethodCell({
+  row,
+  text,
+}: {
+  readonly row: PaymentMonthRowBody
+  readonly text: string | null
+}): ReactElement {
   const { t } = useTranslation()
   return (
     <>
@@ -126,6 +147,13 @@ function PaymentRow({ row, today, selected, onOpen, onFill }: RowProps): ReactEl
               {row.tags.map((tag) => (
                 <TagChip key={tag.id} name={tag.name} />
               ))}
+              {row.carried && row.month !== null && row.month !== undefined ? (
+                <span className={styles.muted}>
+                  {t('payments.dashboard.row.carried', {
+                    month: monthTitle(row.month, i18n.language),
+                  })}
+                </span>
+              ) : null}
             </span>
           }
           narrow={
@@ -166,10 +194,20 @@ function PaymentRow({ row, today, selected, onOpen, onFill }: RowProps): ReactEl
   )
 }
 
-function titleOf(t: TFunction, language: string, today: string, group: RowGroup, days: number | null): string {
+function titleOf(
+  t: TFunction,
+  language: string,
+  today: string,
+  group: RowGroup,
+  days: number | null,
+): string {
   const count = t('payments.dashboard.group.count', { count: group.rows.length })
   if (group.kind === GroupKind.DATE && group.date !== null) {
-    return [shortDate(group.date, language, today), days === null ? null : formatDayCount(t, days), count]
+    return [
+      shortDate(group.date, language, today),
+      days === null ? null : formatDayCount(t, days),
+      count,
+    ]
       .filter((part) => part !== null)
       .join(' · ')
   }
@@ -197,7 +235,13 @@ interface TableProps {
 }
 
 /** One table: a header per due date, the overdue under "Po terminie", the invoice group apart. */
-export function DashboardTable({ groups, today, openId, onOpen, onFill }: TableProps): ReactElement {
+export function DashboardTable({
+  groups,
+  today,
+  openId,
+  onOpen,
+  onFill,
+}: TableProps): ReactElement {
   const { t, i18n } = useTranslation()
   return (
     <DataTable label={t('payments.dashboard.table.label')} columns={columnsOf(t)}>

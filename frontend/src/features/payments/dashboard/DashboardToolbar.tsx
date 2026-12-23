@@ -34,7 +34,11 @@ export function DashboardToolbar({
   }
   return (
     <div className={styles.toolbar}>
-      <div className={styles.monthNav} role="group" aria-label={t('payments.dashboard.toolbar.month')}>
+      <div
+        className={styles.monthNav}
+        role="group"
+        aria-label={t('payments.dashboard.toolbar.month')}
+      >
         <TooltipActionIcon
           variant="subtle"
           color="gray"

@@ -37,10 +37,10 @@ const SKELETON_ROWS = 5
 
 /** What the address keeps of the statistics (see `paymentsStatisticsSearchSchema`). */
 export interface StatisticsSearch {
-  from?: string
-  tags?: string[]
-  methods?: string[]
-  settle?: string[]
+  from?: string | undefined
+  tags?: string[] | undefined
+  methods?: string[] | undefined
+  settle?: string[] | undefined
 }
 
 function Loading(): ReactElement {
@@ -62,7 +62,11 @@ function Summary({ data }: { readonly data: PaymentStatisticsResponse }): ReactE
         <span className={dashboardStyles.caption}>{t('payments.statistics.settledInWindow')}</span>
         <div className={dashboardStyles.sums}>
           {data.tables.map((table) => (
-            <TotalAmount key={table.currency ?? 'none'} total={table.grandTotal} currency={table.currency} />
+            <TotalAmount
+              key={table.currency ?? 'none'}
+              total={table.grandTotal}
+              currency={table.currency}
+            />
           ))}
         </div>
       </div>

@@ -26,7 +26,10 @@ export function addMonths(month: string, count: number): string {
     return month
   }
   const total = found.year * MONTHS_PER_YEAR + found.index + count
-  return format(Math.floor(total / MONTHS_PER_YEAR), ((total % MONTHS_PER_YEAR) + MONTHS_PER_YEAR) % MONTHS_PER_YEAR)
+  return format(
+    Math.floor(total / MONTHS_PER_YEAR),
+    ((total % MONTHS_PER_YEAR) + MONTHS_PER_YEAR) % MONTHS_PER_YEAR,
+  )
 }
 
 function dateOf(month: string): Date | null {
