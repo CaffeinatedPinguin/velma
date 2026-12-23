@@ -146,6 +146,19 @@ describe('the renewal', () => {
   })
 })
 
+describe('the renewal of a service with a retired method', () => {
+  it('leaves the retired method out and says so', async () => {
+    const retired = { id: 'old', name: 'Stary bank', retired: true, type: 'BANK_ACCOUNT' } as const
+    const { requests } = await openMenu({ services: [service({ method: retired })] })
+    const dialog = await choose('Odnów usługę')
+    expect(within(dialog).getByRole('note').textContent).toContain('Stary bank')
+    click('Odnów', dialog)
+    expect(await sent(requests, 'POST', renewalPath(POWER.id))).toMatchObject({
+      defaultMethodId: null,
+    })
+  })
+})
+
 describe('the second renewal', () => {
   it('says the service is already renewed on 409 and cannot be renewed twice', async () => {
     await openMenu({

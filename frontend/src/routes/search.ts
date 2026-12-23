@@ -76,3 +76,24 @@ export const searchPageSearchSchema = z
     taskListId: z.string().optional().catch(undefined),
   })
   .transform(pageSearchOf)
+
+// The services list keeps its status and filters in the address, so opening a
+// service, closing it, a reload and Back all keep them. A value that is not a
+// list of texts is dropped; the screen reads the status and the modes itself.
+const textList = z.array(z.string()).optional().catch(undefined)
+
+export const servicesSearchSchema = z
+  .object({
+    state: z.string().optional().catch(undefined),
+    tags: textList,
+    methods: textList,
+    settle: textList,
+  })
+  .transform((search) => ({
+    ...(search.state === undefined ? {} : { state: search.state }),
+    ...(search.tags === undefined || search.tags.length === 0 ? {} : { tags: search.tags }),
+    ...(search.methods === undefined || search.methods.length === 0
+      ? {}
+      : { methods: search.methods }),
+    ...(search.settle === undefined || search.settle.length === 0 ? {} : { settle: search.settle }),
+  }))

@@ -1,36 +1,7 @@
-.nameBlock {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.nameLine {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-width: 0;
-}
-
 .tags {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 0.25rem;
-}
-
-/* The type, the rhythm and the method under the name: only where the wide
-   columns are hidden (a phone, or a table narrowed by the open panel). */
-.narrowSub {
-  display: none;
-  flex-wrap: wrap;
-  gap: 0 0.5rem;
-  color: var(--app-color-text-muted);
-  font-size: 0.75rem;
-}
-
-@container (max-width: 47.5rem) {
-  .narrowSub {
-    display: flex;
-  }
 }
 
 .ended {
@@ -48,16 +19,7 @@
   max-width: 16rem;
 }
 
-.phoneAdd {
-  display: none;
-}
-
 @media (max-width: 47.99em) {
-  .phoneAdd {
-    display: inline-flex;
-    margin-inline-start: 0.5rem;
-  }
-
   .filter {
     max-width: none;
   }

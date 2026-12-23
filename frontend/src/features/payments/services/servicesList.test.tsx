@@ -143,7 +143,9 @@ describe('the filters', () => {
     await openServices({ services: [POWER, auto] })
     fireEvent.click(settleFilter())
     fireEvent.click(await screen.findByRole('option', { name: 'Automatyczne' }))
-    expect(screen.queryByRole('button', { name: 'Prąd' })).toBeNull()
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Prąd' })).toBeNull()
+    })
     expect(screen.getByRole('button', { name: 'Internet' })).toBeTruthy()
   })
 
@@ -154,5 +156,36 @@ describe('the filters', () => {
     await screen.findByText('Nic nie pasuje do filtrów')
     fireEvent.click(screen.getByRole('button', { name: 'Wyczyść filtry' }))
     expect(await screen.findByRole('button', { name: 'Prąd' })).toBeTruthy()
+  })
+})
+
+describe('the status and the filters in the address', () => {
+  it('keep the ended list while a service is opened and closed', async () => {
+    await openServices({ services: [POWER, OLD] }, '/payments/services?state=ENDED', 'Gazeta')
+    expect(screen.queryByRole('button', { name: 'Prąd' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Gazeta' }))
+    const panel = await screen.findByRole('region', { name: 'Gazeta' })
+    expect(row('Gazeta').getAttribute('data-selected')).toBe('true')
+    expect(screen.getByRole('radio', { name: 'Zakończone' }).hasAttribute('checked')).toBe(true)
+    fireEvent.click(within(panel).getByRole('button', { name: 'Zamknij' }))
+    await waitFor(() => {
+      expect(screen.queryByRole('region', { name: 'Gazeta' })).toBeNull()
+    })
+    expect(screen.getByRole('button', { name: 'Gazeta' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Prąd' })).toBeNull()
+  })
+
+  it('write the chosen status and filter to the address', async () => {
+    const { router } = await openServices({ services: [POWER, OLD] })
+    fireEvent.click(screen.getByRole('radio', { name: 'Zakończone' }))
+    await waitFor(() => {
+      expect(router.state.location.search).toMatchObject({ state: 'ENDED' })
+    })
+    await screen.findByRole('button', { name: 'Gazeta' })
+    fireEvent.click(settleFilter())
+    fireEvent.click(await screen.findByRole('option', { name: 'Ręczne' }))
+    await waitFor(() => {
+      expect(router.state.location.search).toMatchObject({ state: 'ENDED', settle: ['MANUAL'] })
+    })
   })
 })

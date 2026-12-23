@@ -1071,6 +1071,48 @@
         "required" : [ "items", "page", "size", "totalElements", "totalPages" ],
         "type" : "object"
       },
+      "PaymentAmountTotalBody" : {
+        "properties" : {
+          "hasData" : {
+            "description" : "Whether anything, known or unknown, was counted",
+            "type" : "boolean"
+          },
+          "incomplete" : {
+            "description" : "Whether the sum misses unknown amounts",
+            "type" : "boolean"
+          },
+          "known" : {
+            "description" : "The sum of the known amounts",
+            "type" : "number"
+          },
+          "knownCount" : {
+            "description" : "How many known amounts the sum holds; 0 together with unknownCount 0 means no data",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "unknownCount" : {
+            "description" : "How many amounts were unknown",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "hasData", "incomplete", "known", "knownCount", "unknownCount" ],
+        "type" : "object"
+      },
+      "PaymentCurrencyAmountBody" : {
+        "properties" : {
+          "amount" : {
+            "description" : "The amount, rounded to two places",
+            "type" : "number"
+          },
+          "currency" : {
+            "description" : "The ISO 4217 code",
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "currency" ],
+        "type" : "object"
+      },
       "PaymentMethodRequest" : {
         "properties" : {
           "bankName" : {
@@ -1227,6 +1269,365 @@
       "PaymentMethodType" : {
         "enum" : [ "CARD", "BANK_ACCOUNT", "PAYPAL", "CASH", "OTHER" ],
         "type" : "string"
+      },
+      "PaymentMonthCurrencyBody" : {
+        "properties" : {
+          "awaitingInvoice" : {
+            "$ref" : "#/components/schemas/PaymentAmountTotalBody",
+            "description" : "Waiting for an invoice in the month"
+          },
+          "carriedAwaitingInvoice" : {
+            "$ref" : "#/components/schemas/PaymentAmountTotalBody",
+            "description" : "Waiting for an invoice since an earlier month, outside the month sums"
+          },
+          "carriedOverdue" : {
+            "$ref" : "#/components/schemas/PaymentAmountTotalBody",
+            "description" : "Overdue from earlier months, outside the month sums"
+          },
+          "currency" : {
+            "description" : "The ISO 4217 code; null collects payments without a currency",
+            "type" : [ "string", "null" ]
+          },
+          "overdue" : {
+            "$ref" : "#/components/schemas/PaymentAmountTotalBody",
+            "description" : "Overdue in the month"
+          },
+          "remaining" : {
+            "$ref" : "#/components/schemas/PaymentAmountTotalBody",
+            "description" : "Due today or later in the month"
+          },
+          "settled" : {
+            "$ref" : "#/components/schemas/PaymentAmountTotalBody",
+            "description" : "Paid in the month"
+          }
+        },
+        "required" : [ "awaitingInvoice", "carriedAwaitingInvoice", "carriedOverdue", "overdue", "remaining", "settled" ],
+        "type" : "object"
+      },
+      "PaymentMonthHistoryBody" : {
+        "properties" : {
+          "currencies" : {
+            "description" : "One entry per currency seen in the three months; a total without data means no data, a known zero is a real zero",
+            "items" : {
+              "$ref" : "#/components/schemas/PaymentMonthHistoryCurrencyBody"
+            },
+            "type" : "array"
+          },
+          "month" : {
+            "description" : "The month, yyyy-MM",
+            "type" : "string"
+          }
+        },
+        "required" : [ "currencies", "month" ],
+        "type" : "object"
+      },
+      "PaymentMonthHistoryCurrencyBody" : {
+        "properties" : {
+          "currency" : {
+            "description" : "The ISO 4217 code; null collects payments without a currency",
+            "type" : [ "string", "null" ]
+          },
+          "settled" : {
+            "$ref" : "#/components/schemas/PaymentAmountTotalBody",
+            "description" : "The settled sum"
+          }
+        },
+        "required" : [ "settled" ],
+        "type" : "object"
+      },
+      "PaymentMonthOwedBody" : {
+        "properties" : {
+          "awaitingCount" : {
+            "description" : "The payments waiting for an invoice",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "currencies" : {
+            "description" : "One entry per currency",
+            "items" : {
+              "$ref" : "#/components/schemas/PaymentMonthOwedCurrencyBody"
+            },
+            "type" : "array"
+          },
+          "overdueCount" : {
+            "description" : "The overdue payments",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "queueCount" : {
+            "description" : "The due and overdue payments: the size of the settle session queue",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "awaitingCount", "currencies", "overdueCount", "queueCount" ],
+        "type" : "object"
+      },
+      "PaymentMonthOwedCurrencyBody" : {
+        "properties" : {
+          "awaitingInvoice" : {
+            "$ref" : "#/components/schemas/PaymentAmountTotalBody",
+            "description" : "Waiting for an invoice, shown apart"
+          },
+          "currency" : {
+            "description" : "The ISO 4217 code; null collects payments without a currency",
+            "type" : [ "string", "null" ]
+          },
+          "toPay" : {
+            "$ref" : "#/components/schemas/PaymentAmountTotalBody",
+            "description" : "Due and overdue, including the overdue of earlier months"
+          }
+        },
+        "required" : [ "awaitingInvoice", "toPay" ],
+        "type" : "object"
+      },
+      "PaymentMonthProgressBody" : {
+        "properties" : {
+          "settled" : {
+            "description" : "Paid manually or automatically",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "description" : "All stored occurrences of the month, skipped ones included",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "settled", "total" ],
+        "type" : "object"
+      },
+      "PaymentMonthProjectionBody" : {
+        "properties" : {
+          "amount" : {
+            "description" : "The default amount; null when unknown",
+            "type" : [ "number", "null" ]
+          },
+          "currency" : {
+            "description" : "The currency of the amount",
+            "example" : "PLN",
+            "type" : [ "string", "null" ]
+          },
+          "dueDate" : {
+            "description" : "The due date; null for a service that waits for an invoice",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "dueInDays" : {
+            "description" : "Days from today to the due date; null without a due date",
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "method" : {
+            "description" : "The default method of the service",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ServiceMethodBody"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "period" : {
+            "description" : "The schedule period",
+            "format" : "date",
+            "type" : "string"
+          },
+          "provider" : {
+            "$ref" : "#/components/schemas/ProviderBody",
+            "description" : "The provider and transfer data of the service"
+          },
+          "service" : {
+            "$ref" : "#/components/schemas/ServiceLinkBody",
+            "description" : "The service"
+          },
+          "serviceSettleMode" : {
+            "$ref" : "#/components/schemas/SettleMode",
+            "description" : "How the service settles"
+          },
+          "tags" : {
+            "description" : "The tags of the service",
+            "items" : {
+              "$ref" : "#/components/schemas/ServiceTagBody"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "period", "provider", "service", "serviceSettleMode", "tags" ],
+        "type" : "object"
+      },
+      "PaymentMonthResponse" : {
+        "properties" : {
+          "averageMonthlyCost" : {
+            "description" : "The average monthly cost of the active services per currency",
+            "items" : {
+              "$ref" : "#/components/schemas/PaymentCurrencyAmountBody"
+            },
+            "type" : "array"
+          },
+          "currencies" : {
+            "description" : "The sums of the selected month per currency",
+            "items" : {
+              "$ref" : "#/components/schemas/PaymentMonthCurrencyBody"
+            },
+            "type" : "array"
+          },
+          "history" : {
+            "description" : "The settled sums of the three months before the selected one, newest first",
+            "items" : {
+              "$ref" : "#/components/schemas/PaymentMonthHistoryBody"
+            },
+            "type" : "array"
+          },
+          "month" : {
+            "description" : "The selected month, yyyy-MM",
+            "example" : "2027-01",
+            "type" : "string"
+          },
+          "owed" : {
+            "$ref" : "#/components/schemas/PaymentMonthOwedBody",
+            "description" : "What is owed today, independent of the selected month"
+          },
+          "progress" : {
+            "$ref" : "#/components/schemas/PaymentMonthProgressBody",
+            "description" : "The progress of the selected month"
+          },
+          "projections" : {
+            "description" : "The virtual periods of the month that are not generated yet",
+            "items" : {
+              "$ref" : "#/components/schemas/PaymentMonthProjectionBody"
+            },
+            "type" : "array"
+          },
+          "rows" : {
+            "description" : "The payments of the month and the carried overdue and waiting ones, by due date",
+            "items" : {
+              "$ref" : "#/components/schemas/PaymentMonthRowBody"
+            },
+            "type" : "array"
+          },
+          "today" : {
+            "description" : "Today in the zone of the person",
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "averageMonthlyCost", "currencies", "history", "month", "owed", "progress", "projections", "rows", "today" ],
+        "type" : "object"
+      },
+      "PaymentMonthRowBody" : {
+        "properties" : {
+          "amount" : {
+            "description" : "The amount; null when unknown, never zero for unknown",
+            "type" : [ "number", "null" ]
+          },
+          "bucket" : {
+            "$ref" : "#/components/schemas/OccurrenceBucket",
+            "description" : "The dashboard group"
+          },
+          "carried" : {
+            "description" : "Whether the payment belongs to an earlier month and is shown because it is still overdue or waiting for an invoice; it is outside the sums of the month",
+            "type" : "boolean"
+          },
+          "currency" : {
+            "description" : "The currency of the amount",
+            "example" : "PLN",
+            "type" : [ "string", "null" ]
+          },
+          "dueDate" : {
+            "description" : "The due date; null for a payment that waits for an invoice",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "dueInDays" : {
+            "description" : "Days from today to the due date, negative after it; null without a due date",
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "id" : {
+            "description" : "The occurrence id",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "method" : {
+            "description" : "The method the payment was settled with when paid, otherwise the chosen one, otherwise the default of the service",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ServiceMethodBody"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "month" : {
+            "description" : "The dashboard month, yyyy-MM: the month of the due date, otherwise of the period",
+            "example" : "2027-01",
+            "type" : "string"
+          },
+          "note" : {
+            "description" : "The note",
+            "type" : [ "string", "null" ]
+          },
+          "origin" : {
+            "$ref" : "#/components/schemas/OccurrenceOrigin",
+            "description" : "Where the payment comes from"
+          },
+          "overdue" : {
+            "description" : "Whether the payment is EXPECTED with a due date before today",
+            "type" : "boolean"
+          },
+          "paidAt" : {
+            "description" : "The moment of payment of a paid payment",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "payNow" : {
+            "description" : "Whether the payment is due or overdue and belongs to the month of today or earlier: it is in the settle session queue",
+            "type" : "boolean"
+          },
+          "period" : {
+            "description" : "The schedule period; it never moves with the due date",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "provider" : {
+            "description" : "The provider and transfer data of the service; null for a one-off payment",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ProviderBody"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "service" : {
+            "description" : "The service; null for a one-off payment",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ServiceLinkBody"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "serviceSettleMode" : {
+            "description" : "How the service settles; null for a one-off payment",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/SettleMode"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/PaymentStatus",
+            "description" : "The stored state"
+          },
+          "tags" : {
+            "description" : "The own tags of a one-off payment, otherwise the tags of its service",
+            "items" : {
+              "$ref" : "#/components/schemas/ServiceTagBody"
+            },
+            "type" : "array"
+          },
+          "title" : {
+            "description" : "The title of the payment; the title of its service for a scheduled one",
+            "type" : "string"
+          }
+        },
+        "required" : [ "bucket", "carried", "id", "month", "origin", "overdue", "payNow", "status", "tags", "title" ],
+        "type" : "object"
       },
       "PaymentOccurrenceResponse" : {
         "properties" : {
@@ -1717,6 +2118,118 @@
           }
         },
         "required" : [ "cardExpiry", "dueSoon", "missingInvoice", "serviceEnd" ],
+        "type" : "object"
+      },
+      "PaymentStatisticsResponse" : {
+        "properties" : {
+          "from" : {
+            "description" : "The first month of the window, yyyy-MM",
+            "example" : "2026-07",
+            "type" : "string"
+          },
+          "months" : {
+            "description" : "The six months of the window, yyyy-MM",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "skipped" : {
+            "description" : "Skipped payments per service and month, only for services that skipped any",
+            "items" : {
+              "$ref" : "#/components/schemas/PaymentStatisticsSkippedBody"
+            },
+            "type" : "array"
+          },
+          "tables" : {
+            "description" : "One table per currency that has a settled payment in the window",
+            "items" : {
+              "$ref" : "#/components/schemas/PaymentStatisticsTableBody"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "from", "months", "skipped", "tables" ],
+        "type" : "object"
+      },
+      "PaymentStatisticsRowBody" : {
+        "properties" : {
+          "ended" : {
+            "description" : "Whether the service has ended",
+            "type" : "boolean"
+          },
+          "months" : {
+            "description" : "One total per month of the window",
+            "items" : {
+              "$ref" : "#/components/schemas/PaymentAmountTotalBody"
+            },
+            "type" : "array"
+          },
+          "service" : {
+            "description" : "The service; null for the row of one-off payments",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ServiceLinkBody"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "total" : {
+            "$ref" : "#/components/schemas/PaymentAmountTotalBody",
+            "description" : "The sum over the window"
+          }
+        },
+        "required" : [ "ended", "months", "total" ],
+        "type" : "object"
+      },
+      "PaymentStatisticsSkippedBody" : {
+        "properties" : {
+          "counts" : {
+            "description" : "One count per month of the window",
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
+          "serviceId" : {
+            "description" : "The service; null for one-off payments",
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "counts" ],
+        "type" : "object"
+      },
+      "PaymentStatisticsTableBody" : {
+        "properties" : {
+          "averagePerMonth" : {
+            "description" : "The known sum divided by the months of the window",
+            "type" : "number"
+          },
+          "currency" : {
+            "description" : "The ISO 4217 code; null collects payments without a currency",
+            "type" : [ "string", "null" ]
+          },
+          "grandTotal" : {
+            "$ref" : "#/components/schemas/PaymentAmountTotalBody",
+            "description" : "The sum of the window"
+          },
+          "monthTotals" : {
+            "description" : "The sum of every month",
+            "items" : {
+              "$ref" : "#/components/schemas/PaymentAmountTotalBody"
+            },
+            "type" : "array"
+          },
+          "rows" : {
+            "description" : "One row per service, the one-off payments last",
+            "items" : {
+              "$ref" : "#/components/schemas/PaymentStatisticsRowBody"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "averagePerMonth", "grandTotal", "monthTotals", "rows" ],
         "type" : "object"
       },
       "PaymentStatus" : {
@@ -5286,6 +5799,85 @@
         "tags" : [ "payments" ]
       }
     },
+    "/api/v1/payments/dashboard" : {
+      "get" : {
+        "operationId" : "getPaymentDashboard",
+        "parameters" : [ {
+          "description" : "The month, yyyy-MM; the month of today when missing",
+          "example" : "2027-01",
+          "in" : "query",
+          "name" : "month",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "description" : "Tags a payment must all carry; repeat the parameter",
+          "in" : "query",
+          "name" : "tagId",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          }
+        }, {
+          "description" : "The method of the payment",
+          "in" : "query",
+          "name" : "methodId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "description" : "How the service settles",
+          "in" : "query",
+          "name" : "settleMode",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "MANUAL", "AUTO" ],
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentMonthResponse"
+                }
+              }
+            },
+            "description" : "The month with its sums per currency, progress, what is owed today, the average monthly cost, the three earlier months, the payments and the virtual projections."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "A parameter is invalid or the month is outside the supported years."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          }
+        },
+        "summary" : "Read the month view of the payments",
+        "tags" : [ "payments" ]
+      }
+    },
     "/api/v1/payments/occurrences" : {
       "post" : {
         "operationId" : "createPaymentOccurrence",
@@ -6472,6 +7064,85 @@
           }
         },
         "summary" : "Save the payment reminder settings of the authenticated person",
+        "tags" : [ "payments" ]
+      }
+    },
+    "/api/v1/payments/statistics" : {
+      "get" : {
+        "operationId" : "getPaymentStatistics",
+        "parameters" : [ {
+          "description" : "The first of six months, yyyy-MM; by default the window ends with the month of today",
+          "example" : "2026-07",
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "description" : "Tags a payment must all carry; repeat the parameter",
+          "in" : "query",
+          "name" : "tagId",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          }
+        }, {
+          "description" : "The method of the payment",
+          "in" : "query",
+          "name" : "methodId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "description" : "How the service settles",
+          "in" : "query",
+          "name" : "settleMode",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "MANUAL", "AUTO" ],
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentStatisticsResponse"
+                }
+              }
+            },
+            "description" : "One table per currency with a row per service, the one-off row and the totals."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "A parameter is invalid or the month is outside the supported years."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiException"
+                }
+              }
+            },
+            "description" : "Authentication is required."
+          }
+        },
+        "summary" : "Read the settled amounts of six consecutive months",
         "tags" : [ "payments" ]
       }
     },

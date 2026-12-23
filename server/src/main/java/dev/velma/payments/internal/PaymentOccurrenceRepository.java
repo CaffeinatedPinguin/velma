@@ -1,5 +1,6 @@
 package dev.velma.payments.internal;
 
+import dev.velma.payments.domain.OccurrenceFacts;
 import dev.velma.payments.domain.PaymentStatus;
 import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
@@ -125,4 +126,65 @@ interface PaymentOccurrenceRepository extends JpaRepository<PaymentOccurrenceEnt
     /** Up to a page of the owners of occurrences after the given owner, in the order of the database. */
     @Query("select distinct o.personId from PaymentOccurrenceEntity o where o.personId > :after order by o.personId")
     List<UUID> personIdsAfter(@Param("after") UUID after, Pageable limit);
+
+    /**
+     * The filters of the dashboard reads, as a JPQL fragment on the aliases {@code o} (occurrence) and
+     * {@code s} (its service, outer joined). Tags are ANDed: a service row has the tags of its service, a
+     * one-off payment its own. The method of a row is the one it was settled with when it is paid, otherwise the
+     * chosen one, otherwise the default of the service. A one-off payment settles manually.
+     */
+    String FILTER = " and (:#{#f.tagCount} = 0 or (select count(distinct t.tagId) from PaymentServiceTagEntity t"
+            + " where t.serviceId = o.serviceId and t.personId = :#{#f.personId} and t.tagId in :#{#f.tagIds})"
+            + " + (select count(distinct x.tagId) from PaymentOccurrenceTagEntity x where x.occurrenceId = o.id"
+            + " and x.personId = :#{#f.personId} and x.tagId in :#{#f.tagIds}) = :#{#f.tagCount})"
+            + " and (:#{#f.hasMethod} = false or (case when o.status in"
+            + " (dev.velma.payments.domain.PaymentStatus.PAID_MANUAL,"
+            + " dev.velma.payments.domain.PaymentStatus.AUTO_SETTLED) then o.settledMethodId"
+            + " else coalesce(o.chosenMethodId, s.defaultMethodId) end) = :#{#f.methodId})"
+            + " and (:#{#f.hasMode} = false or coalesce(s.settleMode, dev.velma.payments.SettleMode.MANUAL)"
+            + " = :#{#f.mode})";
+
+    /** The occurrences whose dashboard month lies in the range (the month of the due date, else of the period). */
+    @Query("select o from PaymentOccurrenceEntity o left join PaymentServiceEntity s on s.id = o.serviceId"
+            + " where o.personId = :#{#f.personId} and coalesce(o.dueDate, o.expectedDate) between :from and :to"
+            + FILTER)
+    List<PaymentOccurrenceEntity> inMonths(
+            @Param("f") OccurrenceFilter f, @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    /**
+     * The open occurrences (waiting for payment or an invoice) dated up to {@code upTo} and outside the range:
+     * the debts carried from earlier months and everything that is owed today.
+     */
+    @Query("select o from PaymentOccurrenceEntity o left join PaymentServiceEntity s on s.id = o.serviceId"
+            + " where o.personId = :#{#f.personId} and o.status in"
+            + " (dev.velma.payments.domain.PaymentStatus.EXPECTED,"
+            + " dev.velma.payments.domain.PaymentStatus.AWAITING_INVOICE)"
+            + " and coalesce(o.dueDate, o.expectedDate) <= :upTo"
+            + " and coalesce(o.dueDate, o.expectedDate) not between :from and :to"
+            + FILTER)
+    List<PaymentOccurrenceEntity> openOutside(
+            @Param("f") OccurrenceFilter f,
+            @Param("from") LocalDate from,
+            @Param("to") LocalDate to,
+            @Param("upTo") LocalDate upTo);
+
+    /** The facts of the occurrences in the given states whose dashboard month lies in the range; nothing else is read. */
+    @Query("select new dev.velma.payments.domain.OccurrenceFacts(o.serviceId, o.status, o.amount, o.currency,"
+            + " o.dueDate, o.expectedDate) from PaymentOccurrenceEntity o"
+            + " left join PaymentServiceEntity s on s.id = o.serviceId"
+            + " where o.personId = :#{#f.personId} and o.status in :states"
+            + " and coalesce(o.dueDate, o.expectedDate) between :from and :to"
+            + FILTER)
+    List<OccurrenceFacts> factsInMonths(
+            @Param("f") OccurrenceFilter f,
+            @Param("states") Collection<PaymentStatus> states,
+            @Param("from") LocalDate from,
+            @Param("to") LocalDate to);
+
+    /** The periods of the services that already have an occurrence, wherever its due date was moved. */
+    @Query("select new dev.velma.payments.internal.ServicePeriod(o.serviceId, o.expectedDate)"
+            + " from PaymentOccurrenceEntity o where o.personId = :personId and o.expectedDate between :from and :to"
+            + " and o.serviceId is not null")
+    List<ServicePeriod> periodsBetween(
+            @Param("personId") UUID personId, @Param("from") LocalDate from, @Param("to") LocalDate to);
 }

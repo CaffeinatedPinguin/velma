@@ -56,6 +56,7 @@ function RenewalLinks({
             className={styles.inlineLink}
             to={PaymentsRoutePath.SERVICE_DETAIL}
             params={{ serviceId: previous.id }}
+            search={(current) => current}
           >
             {previous.title}
           </Link>
@@ -67,6 +68,7 @@ function RenewalLinks({
             className={styles.inlineLink}
             to={PaymentsRoutePath.SERVICE_DETAIL}
             params={{ serviceId: next.id }}
+            search={(current) => current}
           >
             {next.title}
           </Link>

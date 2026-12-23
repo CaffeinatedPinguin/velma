@@ -125,10 +125,18 @@ describe('the tabs', () => {
   })
 })
 
+const HISTORY_STATUSES = [
+  'EXPECTED',
+  'PAID_MANUAL',
+  'AUTO_SETTLED',
+  'SKIPPED',
+  'AWAITING_INVOICE',
+] as const
+
 const lines = Array.from({ length: 25 }, (_, index) =>
   occurrence(`occ-${String(index)}`, {
     dueDate: `2026-11-${String(25 - index).padStart(2, '0')}`,
-    status: index === 1 ? 'COMPLETED' : 'OPEN',
+    status: HISTORY_STATUSES[index] ?? 'EXPECTED',
     overdue: index === 0,
   }),
 )
@@ -139,7 +147,15 @@ describe('the history tab', () => {
     fireEvent.click(await screen.findByRole('tab', { name: 'Historia' }))
     const first = (await screen.findAllByRole('link', { name: /Po terminie/ }))[0]
     expect(first?.getAttribute('href')).toBe(occurrenceHref('occ-0'))
-    expect(screen.getAllByText('Rozliczone').length).toBe(1)
+    for (const text of [
+      'Zapłacone ręcznie',
+      'Rozliczone przez Velmę',
+      'Pominięte',
+      'Czeka na fakturę',
+      'Do zapłaty',
+    ]) {
+      expect(screen.getAllByText(text).length).toBeGreaterThan(0)
+    }
   })
 })
 

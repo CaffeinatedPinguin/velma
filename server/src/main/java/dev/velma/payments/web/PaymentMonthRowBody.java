@@ -1,0 +1,126 @@
+package dev.velma.payments.web;
+
+import dev.velma.payments.Dashboard;
+import dev.velma.payments.OccurrenceOrigin;
+import dev.velma.payments.SettleMode;
+import dev.velma.payments.domain.OccurrenceBucket;
+import dev.velma.payments.domain.PaymentStatus;
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+
+/** One stored payment of the month view, with everything the list and the settle session step show. */
+record PaymentMonthRowBody(
+        @Schema(description = "The occurrence id", requiredMode = Schema.RequiredMode.REQUIRED)
+        UUID id,
+
+        @Schema(
+                description = "Where the payment comes from",
+                requiredMode = Schema.RequiredMode.REQUIRED,
+                enumAsRef = true)
+        OccurrenceOrigin origin,
+
+        @Schema(description = "The stored state", requiredMode = Schema.RequiredMode.REQUIRED, enumAsRef = true)
+        PaymentStatus status,
+
+        @Schema(description = "The dashboard group", requiredMode = Schema.RequiredMode.REQUIRED, enumAsRef = true)
+        OccurrenceBucket bucket,
+
+        @Schema(
+                description = "The title of the payment; the title of its service for a scheduled one",
+                requiredMode = Schema.RequiredMode.REQUIRED)
+        String title,
+
+        @Schema(
+                description = "Whether the payment is EXPECTED with a due date before today",
+                requiredMode = Schema.RequiredMode.REQUIRED)
+        boolean overdue,
+
+        @Schema(
+                description = "Whether the payment belongs to an earlier month and is shown because it is still"
+                        + " overdue or waiting for an invoice; it is outside the sums of the month",
+                requiredMode = Schema.RequiredMode.REQUIRED)
+        boolean carried,
+
+        @Schema(
+                description = "Whether the payment is due or overdue and belongs to the month of today or earlier:"
+                        + " it is in the settle session queue",
+                requiredMode = Schema.RequiredMode.REQUIRED)
+        boolean payNow,
+
+        @Schema(
+                description = "The dashboard month, yyyy-MM: the month of the due date, otherwise of the period",
+                requiredMode = Schema.RequiredMode.REQUIRED,
+                example = "2027-01")
+        String month,
+
+        @Schema(description = "The due date; null for a payment that waits for an invoice") @Nullable
+        LocalDate dueDate,
+
+        @Schema(description = "Days from today to the due date, negative after it; null without a due date") @Nullable
+        Integer dueInDays,
+
+        @Schema(description = "The schedule period; it never moves with the due date") @Nullable
+        LocalDate period,
+
+        @Schema(description = "The amount; null when unknown, never zero for unknown") @Nullable
+        BigDecimal amount,
+
+        @Schema(description = "The currency of the amount", example = "PLN") @Nullable
+        String currency,
+
+        @Schema(description = "The moment of payment of a paid payment") @Nullable
+        Instant paidAt,
+
+        @Schema(description = "The note") @Nullable String note,
+
+        @Schema(description = "The service; null for a one-off payment") @Nullable
+        ServiceLinkBody service,
+
+        @Schema(description = "How the service settles; null for a one-off payment", enumAsRef = true) @Nullable
+        SettleMode serviceSettleMode,
+
+        @Schema(description = "The provider and transfer data of the service; null for a one-off payment") @Nullable
+        ProviderBody provider,
+
+        @Schema(
+                description = "The own tags of a one-off payment, otherwise the tags of its service",
+                requiredMode = Schema.RequiredMode.REQUIRED)
+        List<ServiceTagBody> tags,
+
+        @Schema(
+                description = "The method the payment was settled with when paid, otherwise the chosen one, otherwise"
+                        + " the default of the service")
+        @Nullable
+        ServiceMethodBody method) {
+
+    static PaymentMonthRowBody from(Dashboard.Row row) {
+        var occurrence = row.occurrence();
+        return new PaymentMonthRowBody(
+                occurrence.id(),
+                occurrence.origin(),
+                occurrence.status(),
+                row.bucket(),
+                row.title(),
+                row.overdue(),
+                row.carried(),
+                row.payNow(),
+                row.month().toString(),
+                occurrence.dueDate(),
+                row.dueInDays(),
+                occurrence.expectedDate(),
+                occurrence.amount(),
+                occurrence.currency(),
+                occurrence.paidAt(),
+                occurrence.note(),
+                row.service() == null ? null : ServiceLinkBody.from(row.service()),
+                row.serviceSettleMode(),
+                row.provider() == null ? null : ProviderBody.from(row.provider()),
+                row.tags().stream().map(ServiceTagBody::from).toList(),
+                row.method() == null ? null : ServiceMethodBody.from(row.method()));
+    }
+}

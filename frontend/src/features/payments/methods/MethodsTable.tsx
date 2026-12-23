@@ -2,7 +2,14 @@ import type { TFunction } from 'i18next'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PaymentMethodResponse } from '../../../shared/api/generated/types'
-import { DataCell, DataRow, DataRowTitle, DataTable, TagChip } from '../../../shared/ui'
+import {
+  DataCell,
+  DataRow,
+  DataRowName,
+  DataRowTitle,
+  DataTable,
+  TagChip,
+} from '../../../shared/ui'
 import { dayjs } from '../../../shared/date/dayjs'
 import type { DataColumn } from '../../../shared/ui'
 import { expiryWarning } from './expiry'
@@ -104,6 +111,38 @@ function usedOnOf(method: PaymentMethodResponse, timeZone: string, language: str
   return dayjs(method.usedAt).tz(timeZone).locale(language).format(USED_ON_FORMAT)
 }
 
+interface NameProps {
+  readonly method: PaymentMethodResponse
+  readonly details: string
+  readonly warning: ExpiryWarning | null
+  readonly onOpen: (method: PaymentMethodResponse) => void
+}
+
+function MethodName({ method, details, warning, onOpen }: NameProps): ReactElement {
+  const { t } = useTranslation()
+  return (
+    <DataRowName
+      title={
+        <DataRowTitle
+          onClick={() => {
+            onOpen(method)
+          }}
+        >
+          {method.name}
+        </DataRowTitle>
+      }
+      labels={method.singleUse ? <TagChip name={t('payments.methods.singleUse')} /> : null}
+      narrow={
+        <>
+          <span>{t(`payments.methods.kind.${method.type}`)}</span>
+          {details === '' ? null : <span>{details}</span>}
+          {warning === null ? null : <ExpiryText warning={warning} />}
+        </>
+      }
+    />
+  )
+}
+
 function MethodRow({ method, today, timeZone, selected, onOpen }: MethodRowProps): ReactElement {
   const { t, i18n } = useTranslation()
   const warning = expiryWarning(method, today)
@@ -111,23 +150,7 @@ function MethodRow({ method, today, timeZone, selected, onOpen }: MethodRowProps
   return (
     <DataRow mark={warning?.tone} selected={selected}>
       <DataCell column={KEY_NAME}>
-        <span className={styles.nameBlock}>
-          <span className={styles.nameLine}>
-            <DataRowTitle
-              onClick={() => {
-                onOpen(method)
-              }}
-            >
-              {method.name}
-            </DataRowTitle>
-            {method.singleUse ? <TagChip name={t('payments.methods.singleUse')} /> : null}
-          </span>
-          <span className={styles.narrowSub}>
-            <span>{t(`payments.methods.kind.${method.type}`)}</span>
-            {details === '' ? null : <span>{details}</span>}
-            {warning === null ? null : <ExpiryText warning={warning} />}
-          </span>
-        </span>
+        <MethodName method={method} details={details} warning={warning} onOpen={onOpen} />
       </DataCell>
       <DataCell column={KEY_KIND}>{t(`payments.methods.kind.${method.type}`)}</DataCell>
       <DataCell column={KEY_DETAILS}>
