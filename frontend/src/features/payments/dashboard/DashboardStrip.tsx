@@ -7,6 +7,8 @@ import { formatMoney } from '../format/money'
 import { monthTitle } from '../format/months'
 import styles from './dashboard.module.css'
 
+const PERCENT = 100
+
 interface StripProps {
   readonly data: PaymentMonthResponse
 }
@@ -81,7 +83,7 @@ function MonthProgress({ data }: StripProps): ReactElement {
       ) : (
         <>
           <Progress
-            value={(settled / total) * 100}
+            value={(settled / total) * PERCENT}
             aria-label={t('payments.dashboard.strip.progress')}
           />
           <span>{t('payments.dashboard.strip.settled', { settled, total })}</span>

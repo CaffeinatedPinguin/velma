@@ -51,6 +51,8 @@ export const statisticsTexts = {
     ended: 'ended',
     skippedShort: 'skip.',
     skipped_one: '{{count}} payment skipped',
+    skipped_few: '{{count}} payments skipped',
+    skipped_many: '{{count}} payments skipped',
     skipped_other: '{{count}} payments skipped',
     none: 'no settled payments',
     loading: 'Loading statistics',

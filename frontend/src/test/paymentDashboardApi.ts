@@ -1,5 +1,6 @@
 import { screen } from '@testing-library/react'
 import type {
+  MeResponse,
   PaymentAmountTotalBody,
   PaymentMonthResponse,
   PaymentMonthRowBody,
@@ -95,7 +96,7 @@ type Answer<Data> = Data | ((request: ApiRequest) => ApiReply)
 interface ServerOptions {
   readonly month?: Answer<PaymentMonthResponse>
   readonly statistics?: Answer<PaymentStatisticsResponse>
-  readonly language?: 'PL' | 'EN'
+  readonly language?: MeResponse['language']
 }
 
 function answer<Data>(

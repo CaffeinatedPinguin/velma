@@ -106,15 +106,32 @@ const yearMonth = z.string().regex(YEAR_MONTH).optional().catch(undefined)
 // explicit `undefined`: leaving the key out would let the raw text come back.
 const paymentFilterShape = { tags: textList, methods: textList, settle: textList }
 
-function listOf(value: string[] | undefined): string[] | undefined {
-  return value === undefined || value.length === 0 ? undefined : value
+// At run time the key holds `undefined`; the type calls it optional, so a link may leave it out.
+const DROPPED = undefined as never
+
+function listOf(value: string[] | undefined): string[] {
+  return value === undefined || value.length === 0 ? DROPPED : value
+}
+
+// Optional in the type, so a link may leave a key out; the parsed search always has the key.
+interface PaymentFilterSearch {
+  tags?: string[]
+  methods?: string[]
+  settle?: string[]
+}
+
+interface PaymentMonthSearch extends PaymentFilterSearch {
+  month?: string
+  scope?: string
+  open?: string
+  add?: string
 }
 
 function paymentFilterSearch(search: {
   tags?: string[] | undefined
   methods?: string[] | undefined
   settle?: string[] | undefined
-}): { tags: string[] | undefined; methods: string[] | undefined; settle: string[] | undefined } {
+}): PaymentFilterSearch {
   return {
     tags: listOf(search.tags),
     methods: listOf(search.methods),
@@ -133,11 +150,11 @@ export const paymentsMonthSearchSchema = z
     add: searchFlag,
     ...paymentFilterShape,
   })
-  .transform((search) => ({
-    month: search.month,
-    scope: search.scope === 'all' ? 'all' : undefined,
-    open: search.open === undefined || search.open === '' ? undefined : search.open,
-    add: search.add === undefined ? undefined : '1',
+  .transform((search): PaymentMonthSearch => ({
+    month: search.month ?? DROPPED,
+    scope: search.scope === 'all' ? 'all' : DROPPED,
+    open: search.open === undefined || search.open === '' ? DROPPED : search.open,
+    add: search.add === undefined ? DROPPED : '1',
     ...paymentFilterSearch(search),
   }))
 
@@ -149,13 +166,16 @@ export const paymentsOccurrenceSearchSchema = z
     scope: z.string().optional().catch(undefined),
     ...paymentFilterShape,
   })
-  .transform((search) => ({
-    month: search.month,
-    scope: search.scope === 'all' ? 'all' : undefined,
+  .transform((search): Omit<PaymentMonthSearch, 'open' | 'add'> => ({
+    month: search.month ?? DROPPED,
+    scope: search.scope === 'all' ? 'all' : DROPPED,
     ...paymentFilterSearch(search),
   }))
 
 // The statistics window starts at `from`; the window that ends with this month is the default.
 export const paymentsStatisticsSearchSchema = z
   .object({ from: yearMonth, ...paymentFilterShape })
-  .transform((search) => ({ from: search.from, ...paymentFilterSearch(search) }))
+  .transform((search): PaymentFilterSearch & { from?: string } => ({
+    from: search.from ?? DROPPED,
+    ...paymentFilterSearch(search),
+  }))

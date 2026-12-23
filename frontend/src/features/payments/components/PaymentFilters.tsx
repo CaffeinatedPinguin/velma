@@ -1,4 +1,5 @@
 import { MultiSelect, Select } from '@mantine/core'
+import type { TFunction } from 'i18next'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SettleMode } from '../../../shared/api/generated/enums'
@@ -61,6 +62,10 @@ function isSettleMode(value: string): value is SettleMode {
   return value === SettleMode.MANUAL || value === SettleMode.AUTO
 }
 
+function settleOptions(t: TFunction): ChoiceOption[] {
+  return SETTLE_MODES.map((mode) => ({ value: mode, label: t(`payments.services.settle.${mode}`) }))
+}
+
 /**
  * The tag, method and settlement filters of the services, the month and the
  * statistics: one component, so the three screens filter the same way.
@@ -95,10 +100,7 @@ export function PaymentFilters({
       />
       <FilterSelect
         label={t('payments.services.filters.settle')}
-        options={SETTLE_MODES.map((mode) => ({
-          value: mode,
-          label: t(`payments.services.settle.${mode}`),
-        }))}
+        options={settleOptions(t)}
         value={filters.settleModes}
         single={single}
         onChange={(values) => {

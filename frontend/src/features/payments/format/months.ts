@@ -1,6 +1,8 @@
 const YEAR_MONTH = /^(\d{4})-(\d{2})$/
 const MONTHS_PER_YEAR = 12
 const FIRST_MONTH_OF_YEAR = 1
+const YEAR_DIGITS = 4
+const MONTH_DIGITS = 2
 
 function parts(month: string): { year: number; index: number } | null {
   const match = YEAR_MONTH.exec(month)
@@ -11,7 +13,7 @@ function parts(month: string): { year: number; index: number } | null {
 }
 
 function format(year: number, index: number): string {
-  return `${String(year).padStart(4, '0')}-${String(index + FIRST_MONTH_OF_YEAR).padStart(2, '0')}`
+  return `${String(year).padStart(YEAR_DIGITS, '0')}-${String(index + FIRST_MONTH_OF_YEAR).padStart(MONTH_DIGITS, '0')}`
 }
 
 /** The month (`YYYY-MM`) of a calendar date (`YYYY-MM-DD`). */

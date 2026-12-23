@@ -72,23 +72,38 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+function tableAt(index: number): HTMLElement {
+  const table = screen.getAllByRole('table')[index]
+  if (table === undefined) {
+    throw new Error(`no table ${String(index)}`)
+  }
+  return table
+}
+
+function rowOf(root: HTMLElement, name: string): HTMLElement {
+  const found = within(root).getByRole('rowheader', { name }).closest('tr')
+  if (found === null) {
+    throw new Error(`no row ${name}`)
+  }
+  return found
+}
+
 describe('the statistics tables', () => {
   it('has a real table per currency with row and column headers and totals', async () => {
     await openPayments('/payments/statistics', { statistics: DATA }, 'Czynsz')
-    const tables = screen.getAllByRole('table')
-    expect(tables).toHaveLength(2)
-    const pln = tables[0] as HTMLElement
+    expect(screen.getAllByRole('table')).toHaveLength(2)
+    const pln = tableAt(0)
     expect(within(pln).getByRole('columnheader', { name: 'Lip' })).toBeTruthy()
     expect(within(pln).getByRole('columnheader', { name: 'Razem' })).toBeTruthy()
     expect(within(pln).getByRole('rowheader', { name: 'Czynsz' })).toBeTruthy()
-    const sum = within(pln).getByRole('rowheader', { name: 'Razem' }).closest('tr') as HTMLElement
+    const sum = rowOf(pln, 'Razem')
     expect(within(sum).getAllByRole('cell')).toHaveLength(7)
     expect(within(pln).getByText('Usługi · PLN')).toBeTruthy()
   })
 
   it('marks the one-off row, an ended service and a skipped month', async () => {
     await openPayments('/payments/statistics', { statistics: DATA }, 'Czynsz')
-    const pln = screen.getAllByRole('table')[0] as HTMLElement
+    const pln = tableAt(0)
     expect(within(pln).getByText('Jednorazowe')).toBeTruthy()
     expect(within(pln).getByText('bez usługi')).toBeTruthy()
     expect(within(pln).getByText('zakończona')).toBeTruthy()
@@ -97,7 +112,7 @@ describe('the statistics tables', () => {
 
   it('shows unknown amounts as such and incomplete sums with a mark', async () => {
     await openPayments('/payments/statistics', { statistics: DATA }, 'Czynsz')
-    const pln = screen.getAllByRole('table')[0] as HTMLElement
+    const pln = tableAt(0)
     const gym = within(pln)
       .getByRole('rowheader', { name: 'Siłownia' })
       .closest('tr') as HTMLElement
@@ -107,7 +122,9 @@ describe('the statistics tables', () => {
       within(pln).getAllByText('suma niepełna: część kwot jest nieznana').length,
     ).toBeGreaterThan(0)
   })
+})
 
+describe('the links and the window', () => {
   it('links a service to its page', async () => {
     await openPayments('/payments/statistics', { statistics: DATA }, 'Czynsz')
     const link = screen.getAllByRole('link', { name: 'Czynsz' })[0]
@@ -115,7 +132,7 @@ describe('the statistics tables', () => {
   })
 })
 
-describe('the window', () => {
+describe('the window moves', () => {
   it('moves six months both ways in the address', async () => {
     const { router, requests } = await openPayments(
       '/payments/statistics',
@@ -135,7 +152,9 @@ describe('the window', () => {
     })
     expect(callsTo(requests, STATISTICS_PATH).some((call) => call.from === '2026-01')).toBe(true)
   })
+})
 
+describe('the window limits', () => {
   it('cannot go past the month of today', async () => {
     await openPayments('/payments/statistics', { statistics: DATA }, 'Czynsz')
     const later = screen.getByRole('button', { name: 'Późniejsze 6 miesięcy' })
@@ -158,7 +177,7 @@ describe('the window', () => {
   })
 })
 
-describe('the states', () => {
+describe('the empty states', () => {
   it('says there are no statistics yet', async () => {
     await openPayments(
       '/payments/statistics',
@@ -178,7 +197,9 @@ describe('the states', () => {
       expect(router.state.location.search).toEqual({})
     })
   })
+})
 
+describe('the failure', () => {
   it('shows a failure and loads again on retry', async () => {
     let calls = 0
     await openPayments(

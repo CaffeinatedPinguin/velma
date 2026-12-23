@@ -48,12 +48,43 @@ function sameTarget(view: MonthView, target: PanelTarget): boolean {
   }
 }
 
-/** The month view's moves: the address holds the state, a changed draft blocks a switch. */
-export function useMonthNavigation(
+type Navigate = ReturnType<typeof useNavigate>
+
+function showMonth(navigate: Navigate, view: MonthView, today: string): void {
+  void navigate({ to: PaymentsRoutePath.MONTH, search: searchOf(view, today) })
+}
+
+/** A payment on its own screen (a phone); it carries the month and filters it came from. */
+function showOwnScreen(
+  navigate: Navigate,
   view: MonthView,
   today: string,
-  phone: boolean,
-): MonthNavigation {
+  move: { readonly id: string; readonly edit: boolean },
+): void {
+  void navigate({
+    to: move.edit ? PaymentsRoutePath.OCCURRENCE_EDIT : PaymentsRoutePath.OCCURRENCE,
+    params: { occurrenceId: move.id },
+    search: carriedSearch(view, today),
+  })
+}
+
+function isRepeat(view: MonthView, target: PanelTarget, editing: boolean): boolean {
+  const asksEdit = target.kind === 'open' && target.edit && !editing
+  return sameTarget(view, target) && !asksEdit
+}
+
+interface PanelMoves {
+  readonly editing: boolean
+  readonly asking: boolean
+  readonly show: (target: PanelTarget) => void
+  readonly setEditing: (editing: boolean) => void
+  readonly setDirty: (dirty: boolean) => void
+  readonly cancel: () => void
+  readonly confirm: () => void
+}
+
+/** Moves of the panel beside the table; over a changed draft the person is asked first. */
+function usePanelMoves(view: MonthView, today: string): PanelMoves {
   const navigate = useNavigate()
   const [dirty, setDirty] = useState(false)
   const [editing, setEditing] = useState(false)
@@ -62,10 +93,10 @@ export function useMonthNavigation(
     setDirty(false)
     setPending(null)
     setEditing(target.kind === 'open' && target.edit)
-    void navigate({ to: PaymentsRoutePath.MONTH, search: searchOf(viewFor(view, target), today) })
+    showMonth(navigate, viewFor(view, target), today)
   }
   const show = (target: PanelTarget): void => {
-    if (sameTarget(view, target) && !(target.kind === 'open' && target.edit && !editing)) {
+    if (isRepeat(view, target, editing)) {
       return
     }
     if (dirty) {
@@ -74,32 +105,35 @@ export function useMonthNavigation(
       go(target)
     }
   }
+  const cancel = (): void => {
+    setPending(null)
+  }
+  const confirm = (): void => {
+    if (pending !== null) {
+      go(pending)
+    }
+  }
+  return { editing, asking: pending !== null, show, setEditing, setDirty, cancel, confirm }
+}
+
+/** The month view's moves: the address holds the state, a changed draft blocks a switch. */
+export function useMonthNavigation(
+  view: MonthView,
+  today: string,
+  phone: boolean,
+): MonthNavigation {
+  const navigate = useNavigate()
+  const moves = usePanelMoves(view, today)
   return {
-    editing,
-    asking: pending !== null,
+    ...moves,
     setView: (next) => {
-      void navigate({ to: PaymentsRoutePath.MONTH, search: searchOf(next, today) })
+      showMonth(navigate, next, today)
     },
-    show,
     openRow: (id, edit) => {
       if (phone) {
-        void navigate({
-          to: edit ? PaymentsRoutePath.OCCURRENCE_EDIT : PaymentsRoutePath.OCCURRENCE,
-          params: { occurrenceId: id },
-          search: carriedSearch(view, today),
-        })
-        return
-      }
-      show({ kind: 'open', id, edit })
-    },
-    setEditing,
-    setDirty,
-    cancel: () => {
-      setPending(null)
-    },
-    confirm: () => {
-      if (pending !== null) {
-        go(pending)
+        showOwnScreen(navigate, view, today, { id, edit })
+      } else {
+        moves.show({ kind: 'open', id, edit })
       }
     },
   }

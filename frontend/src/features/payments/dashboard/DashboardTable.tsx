@@ -14,42 +14,17 @@ import {
   RowMarkTone,
   TagChip,
 } from '../../../shared/ui'
-import type { DataColumn } from '../../../shared/ui'
 import { MoneyText } from '../components/MoneyText'
 import { MoneyTotals } from '../components/MoneyTotals'
 import { formatDayCount } from '../format/days'
 import { monthTitle } from '../format/months'
 import { methodLabel, shortDate } from '../services/format'
+import { columnsOf, KEY_AMOUNT, KEY_LEFT, KEY_METHOD, KEY_NAME, KEY_WHEN } from './columns'
 import { GroupKind, groupSums } from './groups'
 import type { RowGroup } from './groups'
 import styles from './dashboard.module.css'
 
-const KEY_NAME = 'name'
-const KEY_LEFT = 'left'
-const KEY_WHEN = 'when'
-const KEY_METHOD = 'method'
-const KEY_AMOUNT = 'amount'
-
-export function columnsOf(t: TFunction): readonly DataColumn[] {
-  return [
-    {
-      key: KEY_NAME,
-      header: t('payments.dashboard.table.name'),
-      width: 'minmax(0, 1fr)',
-      keep: true,
-    },
-    { key: KEY_LEFT, header: t('payments.dashboard.table.left'), width: '9.5rem' },
-    { key: KEY_WHEN, header: t('payments.dashboard.table.when'), width: '6.5rem' },
-    { key: KEY_METHOD, header: t('payments.dashboard.table.method'), width: '9rem' },
-    {
-      key: KEY_AMOUNT,
-      header: t('payments.dashboard.table.amount'),
-      width: '12rem',
-      align: 'end',
-      keep: true,
-    },
-  ]
-}
+const DATE_LENGTH = 'YYYY-MM-DD'.length
 
 interface RowTexts {
   readonly left: string | null
@@ -66,18 +41,19 @@ function whenOf(
   if (row.undated) {
     return t('payments.dashboard.row.undated')
   }
-  if (row.bucket === OccurrenceBucket.AWAITING_INVOICE) {
-    return null
-  }
   const showsDate =
     row.bucket === OccurrenceBucket.OVERDUE ||
     row.bucket === OccurrenceBucket.SETTLED ||
     row.bucket === OccurrenceBucket.SKIPPED
-  if (!showsDate) {
-    return null
-  }
-  const date = row.dueDate ?? row.paidAt?.slice(0, 'YYYY-MM-DD'.length) ?? null
-  return date === null ? null : shortDate(date, language, today)
+  const date = row.dueDate ?? row.paidAt?.slice(0, DATE_LENGTH) ?? null
+  return showsDate && date !== null ? shortDate(date, language, today) : null
+}
+
+function leftOf(t: TFunction, row: PaymentMonthRowBody): string | null {
+  const late = row.bucket === OccurrenceBucket.OVERDUE
+  return late && row.dueInDays !== null && row.dueInDays !== undefined
+    ? formatDayCount(t, row.dueInDays)
+    : null
 }
 
 function textsOf(
@@ -87,12 +63,7 @@ function textsOf(
   row: PaymentMonthRowBody,
 ): RowTexts {
   return {
-    left:
-      row.bucket === OccurrenceBucket.OVERDUE &&
-      row.dueInDays !== null &&
-      row.dueInDays !== undefined
-        ? formatDayCount(t, row.dueInDays)
-        : null,
+    left: leftOf(t, row),
     when: whenOf(t, language, today, row),
     method: row.method === null || row.method === undefined ? null : methodLabel(t, row.method),
   }
@@ -104,6 +75,53 @@ interface RowProps {
   readonly selected: boolean
   readonly onOpen: (row: PaymentMonthRowBody) => void
   readonly onFill: (row: PaymentMonthRowBody) => void
+}
+
+function Carried({ row }: { readonly row: PaymentMonthRowBody }): ReactElement | null {
+  const { t, i18n } = useTranslation()
+  if (!row.carried || row.month === null || row.month === undefined) {
+    return null
+  }
+  return (
+    <span className={styles.muted}>
+      {t('payments.dashboard.row.carried', { month: monthTitle(row.month, i18n.language) })}
+    </span>
+  )
+}
+
+function NameCell({
+  row,
+  texts,
+  onOpen,
+}: Pick<RowProps, 'row' | 'onOpen'> & { readonly texts: RowTexts }): ReactElement {
+  return (
+    <DataRowName
+      title={
+        <DataRowTitle
+          onClick={() => {
+            onOpen(row)
+          }}
+        >
+          {row.title}
+        </DataRowTitle>
+      }
+      labels={
+        <span className={styles.tags}>
+          {row.tags.map((tag) => (
+            <TagChip key={tag.id} name={tag.name} />
+          ))}
+          <Carried row={row} />
+        </span>
+      }
+      narrow={
+        <>
+          {texts.left === null ? null : <span className={styles.late}>{texts.left}</span>}
+          {texts.when === null ? null : <span>{texts.when}</span>}
+          {texts.method === null ? null : <span>{texts.method}</span>}
+        </>
+      }
+    />
+  )
 }
 
 function MethodCell({
@@ -124,46 +142,36 @@ function MethodCell({
   )
 }
 
+function AmountCell({ row, onFill }: Pick<RowProps, 'row' | 'onFill'>): ReactElement {
+  const { t } = useTranslation()
+  return (
+    <span className={styles.endCell}>
+      {row.bucket === OccurrenceBucket.AWAITING_INVOICE ? (
+        <Button
+          variant="default"
+          size="compact-sm"
+          className={styles.fill}
+          aria-label={t('payments.dashboard.row.fillFor', { title: row.title })}
+          onClick={() => {
+            onFill(row)
+          }}
+        >
+          {t('payments.dashboard.row.fill')}
+        </Button>
+      ) : null}
+      <MoneyText amount={row.amount ?? null} currency={row.currency ?? null} />
+    </span>
+  )
+}
+
 function PaymentRow({ row, today, selected, onOpen, onFill }: RowProps): ReactElement {
   const { t, i18n } = useTranslation()
   const texts = textsOf(t, i18n.language, today, row)
-  const overdue = row.bucket === OccurrenceBucket.OVERDUE
-  const awaiting = row.bucket === OccurrenceBucket.AWAITING_INVOICE
+  const late = row.bucket === OccurrenceBucket.OVERDUE
   return (
-    <DataRow mark={overdue ? RowMarkTone.DANGER : undefined} selected={selected}>
+    <DataRow mark={late ? RowMarkTone.DANGER : undefined} selected={selected}>
       <DataCell column={KEY_NAME}>
-        <DataRowName
-          title={
-            <DataRowTitle
-              onClick={() => {
-                onOpen(row)
-              }}
-            >
-              {row.title}
-            </DataRowTitle>
-          }
-          labels={
-            <span className={styles.tags}>
-              {row.tags.map((tag) => (
-                <TagChip key={tag.id} name={tag.name} />
-              ))}
-              {row.carried && row.month !== null && row.month !== undefined ? (
-                <span className={styles.muted}>
-                  {t('payments.dashboard.row.carried', {
-                    month: monthTitle(row.month, i18n.language),
-                  })}
-                </span>
-              ) : null}
-            </span>
-          }
-          narrow={
-            <>
-              {texts.left === null ? null : <span className={styles.late}>{texts.left}</span>}
-              {texts.when === null ? null : <span>{texts.when}</span>}
-              {texts.method === null ? null : <span>{texts.method}</span>}
-            </>
-          }
-        />
+        <NameCell row={row} texts={texts} onOpen={onOpen} />
       </DataCell>
       <DataCell column={KEY_LEFT}>
         {texts.left === null ? null : <span className={styles.late}>{texts.left}</span>}
@@ -173,45 +181,30 @@ function PaymentRow({ row, today, selected, onOpen, onFill }: RowProps): ReactEl
         <MethodCell row={row} text={texts.method} />
       </DataCell>
       <DataCell column={KEY_AMOUNT}>
-        <span className={styles.endCell}>
-          {awaiting ? (
-            <Button
-              variant="default"
-              size="compact-sm"
-              className={styles.fill}
-              aria-label={t('payments.dashboard.row.fillFor', { title: row.title })}
-              onClick={() => {
-                onFill(row)
-              }}
-            >
-              {t('payments.dashboard.row.fill')}
-            </Button>
-          ) : null}
-          <MoneyText amount={row.amount ?? null} currency={row.currency ?? null} />
-        </span>
+        <AmountCell row={row} onFill={onFill} />
       </DataCell>
     </DataRow>
   )
 }
 
-function titleOf(
-  t: TFunction,
-  language: string,
-  today: string,
-  group: RowGroup,
-  days: number | null,
-): string {
+interface HeaderTexts {
+  readonly language: string
+  readonly today: string
+}
+
+function titleOf(t: TFunction, texts: HeaderTexts, group: RowGroup): string {
   const count = t('payments.dashboard.group.count', { count: group.rows.length })
-  if (group.kind === GroupKind.DATE && group.date !== null) {
-    return [
-      shortDate(group.date, language, today),
-      days === null ? null : formatDayCount(t, days),
-      count,
-    ]
-      .filter((part) => part !== null)
-      .join(' · ')
+  if (group.kind !== GroupKind.DATE || group.date === null) {
+    return `${t(`payments.dashboard.group.${group.kind}`)} · ${count}`
   }
-  return `${t(`payments.dashboard.group.${group.kind}`)} · ${count}`
+  const days = group.rows[0]?.dueInDays
+  return [
+    shortDate(group.date, texts.language, texts.today),
+    days === null || days === undefined ? null : formatDayCount(t, days),
+    count,
+  ]
+    .filter((part) => part !== null)
+    .join(' · ')
 }
 
 function GroupSums({ group }: { readonly group: RowGroup }): ReactElement | null {
@@ -243,12 +236,13 @@ export function DashboardTable({
   onFill,
 }: TableProps): ReactElement {
   const { t, i18n } = useTranslation()
+  const texts = { language: i18n.language, today }
   return (
     <DataTable label={t('payments.dashboard.table.label')} columns={columnsOf(t)}>
       {groups.map((group) => [
         <DataGroupHeader
           key={group.key}
-          title={titleOf(t, i18n.language, today, group, group.rows[0]?.dueInDays ?? null)}
+          title={titleOf(t, texts, group)}
           meta={<GroupSums group={group} />}
           {...(group.kind === GroupKind.OVERDUE ? { tone: 'danger' as const } : {})}
         />,

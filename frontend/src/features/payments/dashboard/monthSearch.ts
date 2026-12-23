@@ -4,13 +4,13 @@ import { monthOfDate } from '../format/months'
 
 /** What the address keeps of the month view (see `paymentsMonthSearchSchema`). */
 export interface MonthSearch {
-  month?: string | undefined
-  scope?: string | undefined
-  open?: string | undefined
-  add?: string | undefined
-  tags?: string[] | undefined
-  methods?: string[] | undefined
-  settle?: string[] | undefined
+  month?: string
+  scope?: string
+  open?: string
+  add?: string
+  tags?: string[]
+  methods?: string[]
+  settle?: string[]
 }
 
 /** The list shows what needs handling, or every payment of the month. */
@@ -56,10 +56,5 @@ export function searchOf(view: MonthView, today: string): MonthSearch {
 
 /** The part of the view a payment on its own screen and the settle session carry. */
 export function carriedSearch(view: MonthView, today: string): MonthSearch {
-  const {
-    open: _open,
-    add: _add,
-    ...rest
-  } = searchOf({ ...view, open: null, adding: false }, today)
-  return rest
+  return searchOf({ ...view, open: null, adding: false }, today)
 }

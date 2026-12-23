@@ -29,81 +29,128 @@ function skippedOf(
 
 function useCurrencyLabel(currency: string | null | undefined): string {
   const { t } = useTranslation()
-  return currency === null || currency === undefined
-    ? t('payments.statistics.noCurrency')
-    : currency
+  return currency ?? t('payments.statistics.noCurrency')
+}
+
+function Head({ months }: { readonly months: readonly string[] }): ReactElement {
+  const { t, i18n } = useTranslation()
+  return (
+    <thead>
+      <tr>
+        <th scope="col">{t('payments.statistics.service')}</th>
+        {months.map((month) => (
+          <th key={month} scope="col" title={monthName(month, i18n.language)}>
+            {monthShort(month, i18n.language)}
+          </th>
+        ))}
+        <th scope="col">{t('payments.statistics.total')}</th>
+      </tr>
+    </thead>
+  )
+}
+
+function Line({
+  row,
+  months,
+  counts,
+}: {
+  readonly row: PaymentStatisticsRowBody
+  readonly months: readonly string[]
+  readonly counts: readonly number[]
+}): ReactElement {
+  return (
+    <tr>
+      <th scope="row">
+        <RowName row={row} />
+      </th>
+      {row.months.map((total, index) => (
+        <td key={months[index] ?? index}>
+          <AmountCell total={total} skipped={counts[index] ?? 0} />
+        </td>
+      ))}
+      <td className={styles.rowTotal}>
+        <AmountCell total={row.total} />
+      </td>
+    </tr>
+  )
+}
+
+function Foot({ table }: { readonly table: PaymentStatisticsTableBody }): ReactElement {
+  const { t } = useTranslation()
+  return (
+    <tfoot>
+      <tr>
+        <th scope="row">{t('payments.statistics.sum')}</th>
+        {table.monthTotals.map((total, index) => (
+          <td key={index}>
+            <AmountCell total={total} />
+          </td>
+        ))}
+        <td>
+          <AmountCell total={table.grandTotal} />
+        </td>
+      </tr>
+    </tfoot>
+  )
 }
 
 /** One real table per currency: services in rows, six months and the sum in columns. */
 export function StatisticsTable({ table, months, skipped }: TableProps): ReactElement {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const currency = useCurrencyLabel(table.currency)
-  const label = t('payments.statistics.tableLabel', { currency })
   return (
     <div className={styles.scroll}>
       <table className={styles.table}>
-        <caption>{label}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t('payments.statistics.service')}</th>
-            {months.map((month) => (
-              <th key={month} scope="col" title={monthName(month, i18n.language)}>
-                {monthShort(month, i18n.language)}
-              </th>
-            ))}
-            <th scope="col">{t('payments.statistics.total')}</th>
-          </tr>
-        </thead>
+        <caption>{t('payments.statistics.tableLabel', { currency })}</caption>
+        <Head months={months} />
         <tbody>
-          {table.rows.map((row) => {
-            const counts = skippedOf(skipped, row)
-            return (
-              <tr key={row.service?.id ?? 'one-off'}>
-                <th scope="row">
-                  <RowName row={row} />
-                </th>
-                {row.months.map((total, index) => (
-                  <td key={months[index] ?? index}>
-                    <AmountCell total={total} skipped={counts[index] ?? 0} />
-                  </td>
-                ))}
-                <td className={styles.rowTotal}>
-                  <AmountCell total={row.total} />
-                </td>
-              </tr>
-            )
-          })}
+          {table.rows.map((row) => (
+            <Line
+              key={row.service?.id ?? 'one-off'}
+              row={row}
+              months={months}
+              counts={skippedOf(skipped, row)}
+            />
+          ))}
         </tbody>
-        <tfoot>
-          <tr>
-            <th scope="row">{t('payments.statistics.sum')}</th>
-            {table.monthTotals.map((total, index) => (
-              <td key={months[index] ?? index}>
-                <AmountCell total={total} />
-              </td>
-            ))}
-            <td>
-              <AmountCell total={table.grandTotal} />
-            </td>
-          </tr>
-        </tfoot>
+        <Foot table={table} />
       </table>
     </div>
   )
 }
 
-function AccordionRow({
-  row,
-  months,
-  counts,
-  currency,
-}: {
+interface AccordionProps {
   readonly row: PaymentStatisticsRowBody
   readonly months: readonly string[]
   readonly counts: readonly number[]
   readonly currency: string | null | undefined
-}): ReactElement {
+}
+
+function MonthLines({ row, months, counts, currency }: AccordionProps): ReactElement {
   const { t, i18n } = useTranslation()
+  return (
+    <div className={styles.accBody}>
+      {[...row.months.keys()].reverse().map((index) => {
+        const total = row.months[index] ?? row.total
+        const skipped = counts[index] ?? 0
+        return (
+          <div key={months[index] ?? index} className={styles.accLine}>
+            <span>{monthName(months[index] ?? '', i18n.language)}</span>
+            <span>
+              {skipped > 0 && !total.hasData ? (
+                t('payments.statistics.skipped', { count: skipped })
+              ) : (
+                <TotalAmount total={total} currency={currency} />
+              )}
+            </span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function AccordionRow(props: AccordionProps): ReactElement {
   const [open, setOpen] = useState(false)
   const Chevron = open ? IconChevronDown : IconChevronRight
   return (
@@ -117,26 +164,11 @@ function AccordionRow({
       >
         <Chevron size="1rem" aria-hidden />
         <span className={styles.accTitle}>
-          <RowName row={row} />
+          <RowName row={props.row} />
         </span>
-        <TotalAmount total={row.total} currency={currency} />
+        <TotalAmount total={props.row.total} currency={props.currency} />
       </UnstyledButton>
-      {open ? (
-        <div className={styles.accBody}>
-          {[...row.months.keys()].reverse().map((index) => (
-            <div key={months[index] ?? index} className={styles.accLine}>
-              <span>{monthName(months[index] ?? '', i18n.language)}</span>
-              <span>
-                {(counts[index] ?? 0) > 0 && !(row.months[index]?.hasData ?? false) ? (
-                  t('payments.statistics.skipped', { count: counts[index] })
-                ) : (
-                  <TotalAmount total={row.months[index] ?? row.total} currency={currency} />
-                )}
-              </span>
-            </div>
-          ))}
-        </div>
-      ) : null}
+      {open ? <MonthLines {...props} /> : null}
     </li>
   )
 }
