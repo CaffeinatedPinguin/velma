@@ -9,7 +9,7 @@ import { AppDialog, DialogFooter, FieldError } from '../../../shared/ui'
 import { useRenewPaymentService } from './api/services.queries'
 import { errorText } from './dialogErrors'
 import { DateField } from './fields'
-import { renewalDraft } from './model'
+import { hasRetiredMethod, renewalDraft } from './model'
 import { toNewRequest } from './requests'
 import { isSupportedDate } from './validation'
 
@@ -64,6 +64,20 @@ function useRenew(
   }
 }
 
+function RenewIntro({ service }: { readonly service: PaymentServiceResponse }): ReactElement {
+  const { t } = useTranslation()
+  return (
+    <>
+      <Text size="sm">{t('payments.services.renew.text')}</Text>
+      {hasRetiredMethod(service) ? (
+        <Text size="sm" role="note">
+          {t('payments.services.renew.methodDropped', { name: service.method?.name })}
+        </Text>
+      ) : null}
+    </>
+  )
+}
+
 /** "Odnów usługę": a new service prefilled from the old one, starting on the date given here. */
 export function RenewDialog({
   service,
@@ -77,7 +91,7 @@ export function RenewDialog({
   return (
     <AppDialog title={t('payments.services.renew.title')} onClose={onClose}>
       <Stack gap="md">
-        <Text size="sm">{t('payments.services.renew.text')}</Text>
+        <RenewIntro service={service} />
         <DateField
           label={t('payments.services.renew.field')}
           value={date}

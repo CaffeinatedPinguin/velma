@@ -95,7 +95,7 @@ export function occurrence(
   return {
     id,
     origin: 'SCHEDULE',
-    status: 'OPEN',
+    status: 'EXPECTED',
     overdue: false,
     amount: 186.4,
     currency: 'PLN',

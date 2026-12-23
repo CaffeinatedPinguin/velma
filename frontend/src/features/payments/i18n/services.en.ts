@@ -125,7 +125,8 @@ export const servicesEn = {
       open: 'To pay',
       overdue: 'Overdue',
       awaitingInvoice: 'Waiting for the invoice',
-      completed: 'Settled',
+      paidManual: 'Paid by hand',
+      autoSettled: 'Settled by Velma',
       skipped: 'Skipped',
     },
   },
@@ -190,6 +191,8 @@ export const servicesEn = {
     useDate: 'Use this date',
   },
   renew: {
+    methodDropped:
+      'The method “{{name}}” is retired, so the new service starts without a default method.',
     title: 'Renew service',
     text: 'A new service is created. The current one ends on the first due date of the new one.',
     field: 'First due date of the new one',

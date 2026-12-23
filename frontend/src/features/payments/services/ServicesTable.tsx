@@ -2,7 +2,14 @@ import type { TFunction } from 'i18next'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PaymentServiceItemResponse } from '../../../shared/api/generated/types'
-import { DataCell, DataRow, DataRowTitle, DataTable, TagChip } from '../../../shared/ui'
+import {
+  DataCell,
+  DataRow,
+  DataRowName,
+  DataRowTitle,
+  DataTable,
+  TagChip,
+} from '../../../shared/ui'
 import type { DataColumn } from '../../../shared/ui'
 import { MoneyText } from '../components/MoneyText'
 import { methodLabel, nextDueText, rhythmText, shortDate } from './format'
@@ -68,8 +75,8 @@ function NameCell({ service, onOpen }: Pick<RowProps, 'service' | 'onOpen'>): Re
   const method =
     service.method === null || service.method === undefined ? null : methodLabel(t, service.method)
   return (
-    <span className={styles.nameBlock}>
-      <span className={styles.nameLine}>
+    <DataRowName
+      title={
         <DataRowTitle
           onClick={() => {
             onOpen(service)
@@ -77,18 +84,22 @@ function NameCell({ service, onOpen }: Pick<RowProps, 'service' | 'onOpen'>): Re
         >
           {service.title}
         </DataRowTitle>
+      }
+      labels={
         <span className={styles.tags}>
           {service.tags.map((tag) => (
             <TagChip key={tag.id} name={tag.name} />
           ))}
         </span>
-      </span>
-      <span className={styles.narrowSub}>
-        <span>{t(`payments.services.type.${service.type}`)}</span>
-        <span>{rhythmText(t, service.schedule)}</span>
-        {method === null ? null : <span>{method}</span>}
-      </span>
-    </span>
+      }
+      narrow={
+        <>
+          <span>{t(`payments.services.type.${service.type}`)}</span>
+          <span>{rhythmText(t, service.schedule)}</span>
+          {method === null ? null : <span>{method}</span>}
+        </>
+      }
+    />
   )
 }
 

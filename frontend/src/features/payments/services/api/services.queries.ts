@@ -22,7 +22,7 @@ import type {
   PaymentServiceResponse,
 } from '../../../../shared/api/generated/types'
 import { tagsQueryKey } from '../../../tags'
-import { paymentMethodsQueryKey, paymentsQueryKey } from '../../methods/api/methods.queries'
+import { paymentsQueryKey } from '../../methods/api/methods.queries'
 import {
   changePaymentServiceSchedule,
   createPaymentService,
@@ -67,12 +67,12 @@ export function useServiceHistory(
   })
 }
 
-// A service change moves the lists, the details, the history, the tag counters
-// and the method lists (the number of services that use a method by default).
+// A service change moves the lists, the details, the history, the month view,
+// the statistics, the occurrence details and the method lists (all under the
+// payments prefix), and the tag counters.
 function refreshServices(queryClient: QueryClient): Promise<void> {
   return Promise.all([
-    queryClient.invalidateQueries({ queryKey: servicesQueryKey }),
-    queryClient.invalidateQueries({ queryKey: paymentMethodsQueryKey }),
+    queryClient.invalidateQueries({ queryKey: paymentsQueryKey }),
     queryClient.invalidateQueries({ queryKey: tagsQueryKey }),
   ]).then(() => undefined)
 }

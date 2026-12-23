@@ -162,12 +162,23 @@ export function draftFromService(service: PaymentServiceResponse): ServiceDraft 
   }
 }
 
+/** A retired method cannot be the default of a new service, so a renewal leaves it out. */
+export function hasRetiredMethod(service: PaymentServiceResponse): boolean {
+  return service.method?.retired === true
+}
+
 /**
- * The draft of a renewal: everything of the old service, a fresh rhythm start,
- * no end (the new service runs until it is ended).
+ * The draft of a renewal: everything of the old service except a retired method,
+ * a fresh rhythm start, no end (the new service runs until it is ended).
  */
 export function renewalDraft(service: PaymentServiceResponse, firstDue: string): ServiceDraft {
-  return { ...draftFromService(service), anchor: firstDue, endDate: '', autoRenew: true }
+  return {
+    ...draftFromService(service),
+    methodId: hasRetiredMethod(service) ? '' : (service.method?.id ?? ''),
+    anchor: firstDue,
+    endDate: '',
+    autoRenew: true,
+  }
 }
 
 /** Whether a draft differs from the one the form opened with. */

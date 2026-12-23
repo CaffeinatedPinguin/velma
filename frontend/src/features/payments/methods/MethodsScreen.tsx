@@ -1,7 +1,6 @@
 import { Alert, Button, Skeleton, Stack } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useState } from 'react'
-import { IconPlus } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 import { useBusinessDate } from '../../../shared/date'
 import {
@@ -10,8 +9,6 @@ import {
   EmptyState,
   inspectorStyles,
   PageHeader,
-  TooltipActionIcon,
-  TOUCH_TARGET_REM,
 } from '../../../shared/ui'
 import { usePaymentMethods } from './api/methods.queries'
 import { MethodInspector } from './MethodInspector'
@@ -21,7 +18,6 @@ import { MethodStatus, MethodTargetKind } from './model'
 import type { MethodTarget } from './model'
 import { useMethodModes } from './useMethodModes'
 import type { MethodModes } from './useMethodModes'
-import styles from './methods.module.css'
 
 interface MethodsScreenProps {
   /** The IANA zone of the person; "today" for the expiry warnings is its calendar date. */
@@ -145,24 +141,7 @@ function MethodsHeader({ status, onAdd }: HeaderProps): ReactElement {
     <PageHeader
       title={t('payments.methods.title')}
       meta={meta}
-      action={
-        <Button visibleFrom="sm" leftSection={<IconPlus size="1rem" aria-hidden />} onClick={onAdd}>
-          {t('payments.methods.add')}
-        </Button>
-      }
-      titleAction={
-        <span className={styles.phoneAdd}>
-          <TooltipActionIcon
-            variant="subtle"
-            color="gray"
-            size={TOUCH_TARGET_REM}
-            label={t('payments.methods.add')}
-            onClick={onAdd}
-          >
-            <IconPlus size="1.25rem" aria-hidden />
-          </TooltipActionIcon>
-        </span>
-      }
+      add={{ label: t('payments.methods.add'), onClick: onAdd }}
     />
   )
 }

@@ -2,7 +2,7 @@ import { Alert, Button, Skeleton, Stack } from '@mantine/core'
 import { Link } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import { OccurrenceStatus } from '../../../shared/api/generated/enums'
+import { PaymentStatus } from '../../../shared/api/generated/enums'
 import type { PaymentServiceOccurrenceResponse } from '../../../shared/api/generated/types'
 import { EmptyState } from '../../../shared/ui'
 import { MoneyText } from '../components/MoneyText'
@@ -15,22 +15,25 @@ const HistoryStatus = {
   OPEN: 'open',
   OVERDUE: 'overdue',
   AWAITING_INVOICE: 'awaitingInvoice',
-  COMPLETED: 'completed',
+  PAID_MANUAL: 'paidManual',
+  AUTO_SETTLED: 'autoSettled',
   SKIPPED: 'skipped',
 } as const
 type HistoryStatus = (typeof HistoryStatus)[keyof typeof HistoryStatus]
 
+const OF_PAYMENT_STATUS = {
+  [PaymentStatus.PAID_MANUAL]: HistoryStatus.PAID_MANUAL,
+  [PaymentStatus.AUTO_SETTLED]: HistoryStatus.AUTO_SETTLED,
+  [PaymentStatus.SKIPPED]: HistoryStatus.SKIPPED,
+  [PaymentStatus.AWAITING_INVOICE]: HistoryStatus.AWAITING_INVOICE,
+} as const
+
+/** The state a line shows: settled, skipped and waiting ones as they are; an expected one is open or overdue. */
 function statusOf(line: PaymentServiceOccurrenceResponse): HistoryStatus {
-  if (line.status === OccurrenceStatus.COMPLETED) {
-    return HistoryStatus.COMPLETED
+  if (line.status === PaymentStatus.EXPECTED) {
+    return line.overdue ? HistoryStatus.OVERDUE : HistoryStatus.OPEN
   }
-  if (line.status === OccurrenceStatus.SKIPPED) {
-    return HistoryStatus.SKIPPED
-  }
-  if (line.dueDate === null || line.dueDate === undefined) {
-    return HistoryStatus.AWAITING_INVOICE
-  }
-  return line.overdue ? HistoryStatus.OVERDUE : HistoryStatus.OPEN
+  return OF_PAYMENT_STATUS[line.status]
 }
 
 interface LineProps {

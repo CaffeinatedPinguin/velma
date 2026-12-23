@@ -125,7 +125,8 @@ export const servicesPl = {
       open: 'Do zapłaty',
       overdue: 'Po terminie',
       awaitingInvoice: 'Czeka na fakturę',
-      completed: 'Rozliczone',
+      paidManual: 'Zapłacone ręcznie',
+      autoSettled: 'Rozliczone przez Velmę',
       skipped: 'Pominięte',
     },
   },
@@ -190,6 +191,8 @@ export const servicesPl = {
     useDate: 'Ustaw tę datę',
   },
   renew: {
+    methodDropped:
+      'Metoda „{{name}}” jest wycofana, więc nowa usługa startuje bez metody domyślnej.',
     title: 'Odnów usługę',
     text: 'Powstanie nowa usługa. Obecna skończy się w dniu pierwszego terminu nowej.',
     field: 'Pierwszy termin nowej',
