@@ -13,7 +13,13 @@ export { InlineNameForm } from './InlineNameForm'
 export { FieldWarning } from './FieldWarning'
 export { ResetButton } from './ResetButton'
 export { SectionBlock, SectionCard, SectionFooter, SettingRow } from './SectionCard'
-export { MOBILE_QUERY, SHEET_CONTENT_STYLES, TOOLTIP_EVENTS, TOUCH_TARGET_REM } from './tokens'
+export {
+  CONTROL_SIZE_REM,
+  MOBILE_QUERY,
+  SHEET_CONTENT_STYLES,
+  TOOLTIP_EVENTS,
+  TOUCH_TARGET_REM,
+} from './tokens'
 export { TooltipActionIcon } from './TooltipActionIcon'
 export { EmptyState } from './EmptyState'
 export { PreviewFooter } from './InspectorPreview'

@@ -5,7 +5,7 @@ import type { ReactElement } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { privateSessionConfig } from '../../../shared/config'
-import { DiscardChangesDialog, TOUCH_TARGET_REM, TooltipActionIcon } from '../../../shared/ui'
+import { DiscardChangesDialog, CONTROL_SIZE_REM, TooltipActionIcon } from '../../../shared/ui'
 import { lock } from '../actions'
 import { VaultEventKind } from '../api/vault.api'
 import { extendSession, isSessionHeld } from '../session'
@@ -25,7 +25,7 @@ function LockedButton({ personId }: { readonly personId: string }): ReactElement
       <TooltipActionIcon
         variant="subtle"
         color="gray"
-        size={TOUCH_TARGET_REM}
+        size={CONTROL_SIZE_REM}
         label={t('vault.title')}
         onClick={open}
       >
@@ -91,8 +91,7 @@ function UnlockedMenu({ session }: { readonly session: VaultSession }): ReactEle
             {...(ending ? { color: 'red' } : {})}
             leftSection={<IconLockOpen size={ICON_SIZE} aria-hidden />}
             aria-label={t('vault.remaining', { time })}
-            miw={TOUCH_TARGET_REM}
-            h={TOUCH_TARGET_REM}
+            h={CONTROL_SIZE_REM}
           >
             {time}
           </Button>

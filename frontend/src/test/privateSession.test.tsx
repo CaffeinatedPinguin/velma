@@ -163,6 +163,16 @@ describe('unlocking in the app', () => {
   beforeEach(freshScreen)
   afterEach(leaveScreen)
 
+  it('keeps the lock button visible with a mouse', async () => {
+    mockApi(vaultResponder([]))
+    renderApp('/notes')
+    const button = await screen.findByRole('button', { name: 'Sesja prywatna' })
+
+    // The touch target token is 0 with a precise pointer, so it must never size the button.
+    expect(button.getAttribute('style')).toContain('--app-size-control-desktop')
+    expect(button.getAttribute('style')).not.toContain('--app-size-hit-min')
+  })
+
   it('unlocks with the first password and records it', async () => {
     const events: string[] = []
 
