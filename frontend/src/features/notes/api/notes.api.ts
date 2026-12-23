@@ -21,7 +21,15 @@ import {
   recentCutoff,
 } from '../model'
 import type { NoteListFilters, NoteScope } from '../model'
-import { isEncryptedList, isEncryptedNote, rememberLists, reveal, revealAll, seal } from './sealing'
+import {
+  isEncryptedList,
+  isEncryptedNote,
+  isUnknownList,
+  rememberLists,
+  reveal,
+  revealAll,
+  seal,
+} from './sealing'
 
 const NOTES_PATH = operationPath('listNotes', {})
 const NOTE_LISTS_PATH = operationPath('getNoteLists', {})
@@ -112,7 +120,14 @@ export async function getNote(id: string): Promise<NoteResponse> {
   return reveal(response.data)
 }
 
+export async function learnList(listId: string | null | undefined): Promise<void> {
+  if (isUnknownList(listId)) {
+    await listNoteLists()
+  }
+}
+
 export async function createNote(request: NoteRequest): Promise<NoteResponse> {
+  await learnList(request.listId)
   const body = await seal(request, isEncryptedList(request.listId))
   const response = await serverClient.post<NoteResponse>(operationPath('createNote', {}), body)
 

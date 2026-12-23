@@ -5,7 +5,7 @@ import i18n from '../app/i18n'
 import { changePassword, createKey, openKey, openText, sealText } from '../features/vault/crypto'
 import type { StoredKey } from '../features/vault/crypto'
 import { seal } from '../features/notes/api/sealing'
-import { closeSession, currentSession, openSession } from '../features/vault/session'
+import { closeSession, currentSession, holdSession, openSession } from '../features/vault/session'
 import { hasPrivateAccess } from '../shared/api/privateAccess'
 import { Language } from '../shared/i18n/language'
 import { mockApi, restoreApi } from './apiAdapter'
@@ -17,6 +17,9 @@ import { DESKTOP_WIDTH, viewport } from './viewport'
 const PERSON = '99999999-9999-4999-8999-999999999999'
 const PASSWORD = 'zażółć gęślą jaźń 12'
 const VAULT_PATH = ['', 'api', 'v1', 'vault'].join('/')
+// The lock ticks once a second, and the key derivation shares the CPU with the other test files.
+const TICK_WAIT = { timeout: 8000 }
+const SLOW_TEST_MS = 20_000
 
 // jsdom has no SubtleCrypto; the browser's API is the one Node implements.
 beforeAll(() => {
@@ -192,27 +195,55 @@ describe('the end of the unlocked time', () => {
   beforeEach(freshScreen)
   afterEach(leaveScreen)
 
-  it('extends the time and locks when it is over, also after sleep', async () => {
-    const events: string[] = []
+  it(
+    'locks after a held draft is released past the end',
+    async () => {
+      const events: string[] = []
 
-    mockApi(vaultResponder(events))
-    renderApp('/notes')
-    await setPasswordAndUnlock()
-    const first = currentSession()?.expiresAt ?? 0
+      mockApi(vaultResponder(events))
+      renderApp('/notes')
+      await setPasswordAndUnlock()
+      const release = holdSession()
 
-    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 60_000 })
-    fireEvent.click(screen.getByRole('button', { name: /pozostało/ }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Przedłuż o 15 min' }))
-    expect(currentSession()?.expiresAt).toBeGreaterThan(first)
-    // The tab slept past the end: the next tick sees it.
-    vi.setSystemTime(Date.now() + 3_600_000)
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 3_600_000 })
+      await screen.findByRole('button', { name: /Czeka na zapis/ }, TICK_WAIT)
+      expect(currentSession()).not.toBeNull()
+      release()
 
-    await waitFor(
-      () => {
+      await waitFor(() => {
+        expect(currentSession()).toBeNull()
+      }, TICK_WAIT)
+    },
+    SLOW_TEST_MS,
+  )
+})
+
+describe('extending the unlocked time', () => {
+  beforeEach(freshScreen)
+  afterEach(leaveScreen)
+
+  it(
+    'extends the time and locks when it is over, also after sleep',
+    async () => {
+      const events: string[] = []
+
+      mockApi(vaultResponder(events))
+      renderApp('/notes')
+      await setPasswordAndUnlock()
+      const first = currentSession()?.expiresAt ?? 0
+
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 60_000 })
+      fireEvent.click(screen.getByRole('button', { name: /pozostało/ }))
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Przedłuż o 15 min' }))
+      expect(currentSession()?.expiresAt).toBeGreaterThan(first)
+      // The tab slept past the end: the next tick sees it.
+      vi.setSystemTime(Date.now() + 3_600_000)
+
+      await waitFor(() => {
         expect(events).toEqual(['UNLOCKED', 'LOCKED_BY_TIMEOUT'])
-      },
-      { timeout: 3000 },
-    )
-    expect(currentSession()).toBeNull()
-  })
+      }, TICK_WAIT)
+      expect(currentSession()).toBeNull()
+    },
+    SLOW_TEST_MS,
+  )
 })

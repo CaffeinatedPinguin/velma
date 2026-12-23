@@ -31,7 +31,7 @@ function UnlockBody({ personId, onClose }: UnlockDialogProps): ReactElement {
   return stored.data === null ? (
     <SetPasswordForm personId={personId} onDone={onClose} />
   ) : (
-    <UnlockForm stored={stored.data} personId={personId} onDone={onClose} />
+    <UnlockForm personId={personId} onDone={onClose} />
   )
 }
 

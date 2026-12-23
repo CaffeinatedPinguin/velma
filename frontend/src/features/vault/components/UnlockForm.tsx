@@ -5,24 +5,22 @@ import { useTranslation } from 'react-i18next'
 import { privateSessionConfig } from '../../../shared/config'
 import { DialogFooter } from '../../../shared/ui'
 import { unlock } from '../actions'
-import type { StoredKey } from '../crypto'
 import { DurationChoice } from './DurationChoice'
 import { useSubmit } from './useSubmit'
 
 interface UnlockFormProps {
-  readonly stored: StoredKey
   readonly personId: string
   readonly onDone: () => void
 }
 
-export function UnlockForm({ stored, personId, onDone }: UnlockFormProps): ReactElement {
+export function UnlockForm({ personId, onDone }: UnlockFormProps): ReactElement {
   const { t } = useTranslation()
   const [password, setPassword] = useState('')
   const [minutes, setMinutes] = useState<number>(privateSessionConfig.defaultMinutes)
   const submit = useSubmit(onDone)
   const send = (event: SyntheticEvent<HTMLFormElement>): void => {
     event.preventDefault()
-    submit.run(() => unlock(stored, { password, personId, minutes }))
+    submit.run(() => unlock({ password, personId, minutes }))
   }
 
   return (

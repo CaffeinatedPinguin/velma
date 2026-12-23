@@ -4,7 +4,6 @@ import { useQueryClient } from '@tanstack/react-query'
 import type { ReactElement, SyntheticEvent } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { GetVaultResponse } from '../../../shared/api/generated/types'
 import {
   AppDialog,
   DialogFooter,
@@ -12,20 +11,19 @@ import {
   SectionCard,
   SectionFooter,
 } from '../../../shared/ui'
-import { deleteVault, replaceVault } from '../api/vault.api'
+import { lock } from '../actions'
+import { deleteVault, getVault, replaceVault, VaultEventKind } from '../api/vault.api'
 import { useStoredKey, vaultQueryKey } from '../api/vault.queries'
 import { changePassword } from '../crypto'
-import { closeSession } from '../session'
 import { NewPasswordFields } from './NewPasswordFields'
 import { useNewPassword } from './useNewPassword'
 import { useSubmit } from './useSubmit'
 
 interface ChangeFormProps {
-  readonly stored: GetVaultResponse
   readonly personId: string
 }
 
-function useChangeForm({ stored, personId }: ChangeFormProps) {
+function useChangeForm({ personId }: ChangeFormProps) {
   const queryClient = useQueryClient()
   const [current, setCurrent] = useState('')
   const next = useNewPassword()
@@ -41,6 +39,13 @@ function useChangeForm({ stored, personId }: ChangeFormProps) {
     setSaved(false)
     submit.run(async () => {
       const passwords = { current, next: next.value }
+
+      // Read anew: rewrapping a replaced key would overwrite the current one.
+      const stored = await getVault()
+
+      if (stored === null) {
+        throw new Error('No password is set')
+      }
 
       await replaceVault(await changePassword(stored, passwords, personId))
     })
@@ -85,7 +90,7 @@ function DeleteDialog({ onClose }: { readonly onClose: () => void }): ReactEleme
   const queryClient = useQueryClient()
   const [word, setWord] = useState('')
   const submit = useSubmit(() => {
-    closeSession()
+    lock(VaultEventKind.LOCKED_BY_USER)
     void queryClient.invalidateQueries()
     onClose()
   })
@@ -140,7 +145,7 @@ export function VaultSettings({ personId }: { readonly personId: string }): Reac
         </SectionBlock>
       ) : (
         <>
-          <ChangeForm stored={stored.data} personId={personId} />
+          <ChangeForm personId={personId} />
           <SectionFooter>
             <Button variant="subtle" color="red" onClick={open}>
               {t('vault.deleteButton')}

@@ -1,13 +1,14 @@
-import { Alert, Button, Skeleton, Stack, Text } from '@mantine/core'
+import { Alert, Skeleton, Stack, Text } from '@mantine/core'
 import { useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiException } from '../../../shared/api'
 import { ErrorCode } from '../../../shared/api/generated/enums'
 import type { NoteListResponse, NoteResponse } from '../../../shared/api/generated/types'
-import { AppDialog, DialogFooter } from '../../../shared/ui'
+import { AppDialog } from '../../../shared/ui'
 import { useNoteLists } from '../api/notes.queries'
 import { isEncrypted, sortNoteLists } from '../model'
+import { CrossingConfirm } from './CrossingConfirm'
 import styles from './lists.module.css'
 import { useMoveNote } from './noteLists.queries'
 
@@ -110,35 +111,6 @@ function useMoveChoice(noteId: string, onClose: () => void) {
   }
 
   return { choose, error, pending: move.isPending }
-}
-
-interface CrossingConfirmProps {
-  readonly target: MoveTarget
-  readonly pending: boolean
-  readonly onCancel: () => void
-  readonly onConfirm: () => void
-}
-
-/** Entering or leaving encryption changes what the server can read, so it is confirmed. */
-function CrossingConfirm({ target, pending, onCancel, onConfirm }: CrossingConfirmProps) {
-  const { t } = useTranslation()
-  const key = target.encrypted ? 'notes.move.encrypt' : 'notes.move.decrypt'
-
-  return (
-    <AppDialog title={t(`${key}Title`)} onClose={onCancel}>
-      <Stack gap="md">
-        <Text size="sm">{t(`${key}Text`, { name: target.name })}</Text>
-        <DialogFooter>
-          <Button variant="default" onClick={onCancel}>
-            {t('common.cancel')}
-          </Button>
-          <Button loading={pending} onClick={onConfirm}>
-            {t('notes.move.confirm')}
-          </Button>
-        </DialogFooter>
-      </Stack>
-    </AppDialog>
-  )
 }
 
 /** Moves an active note to one other list, including the virtual Inbox. */

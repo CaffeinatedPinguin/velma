@@ -11,6 +11,7 @@ import {
   useOpenFocus,
 } from '../../../shared/ui'
 import { NoteAttachments } from '../components/NoteAttachments'
+import { CrossingConfirm } from '../lists/CrossingConfirm'
 import { NoteDeleteDialog } from '../components/NoteDeleteDialog'
 import type { NoteActions } from '../components/noteActions'
 import { draftFromNote, EMPTY_NOTE_DRAFT, isEncrypted } from '../model'
@@ -86,6 +87,14 @@ interface EditorDialogsProps {
 function EditorDialogs({ model, note, onClose }: EditorDialogsProps): ReactElement {
   return (
     <>
+      {model.crossing === null ? null : (
+        <CrossingConfirm
+          target={model.crossing}
+          pending={model.pending}
+          onCancel={model.cancelCrossing}
+          onConfirm={model.confirmCrossing}
+        />
+      )}
       {model.discardOpened ? (
         <DiscardChangesDialog onCancel={model.cancelDiscard} onDiscard={model.discard} />
       ) : null}
@@ -103,12 +112,18 @@ function EditorDialogs({ model, note, onClose }: EditorDialogsProps): ReactEleme
   )
 }
 
-function SaveError({ onRetry }: { readonly onRetry: () => void }): ReactElement {
+function SaveError({
+  message,
+  onRetry,
+}: {
+  readonly message: string
+  readonly onRetry: () => void
+}): ReactElement {
   const { t } = useTranslation()
 
   return (
     <div className={inspectorStyles.errors}>
-      <Alert color="red" title={t('notes.editor.saveError')}>
+      <Alert color="red" title={message}>
         <Button variant="default" onClick={onRetry}>
           {t('notes.editor.retry')}
         </Button>
@@ -141,7 +156,9 @@ function EditorForm({ model, note }: FooterProps): ReactElement {
         )}
       </div>
       <NoteEditorProperties model={model} note={note} />
-      {model.saveError === null ? null : <SaveError onRetry={model.submit} />}
+      {model.saveError === null ? null : (
+        <SaveError message={model.saveError} onRetry={model.submit} />
+      )}
       <EditorFooter model={model} note={note} />
     </form>
   )

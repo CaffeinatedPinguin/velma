@@ -76,7 +76,7 @@ function AppendChoicesState({
     return <Text size="sm">{t('notes.append.noNotes')}</Text>
   }
 
-  return <NoteChoices notes={choices.data} onSelect={onSelect} />
+  return <NoteChoices notes={appendable} onSelect={onSelect} />
 }
 
 /** The global "Doklej do notatki" action: pick an active note, then append text. */

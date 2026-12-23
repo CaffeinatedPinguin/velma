@@ -1,5 +1,5 @@
 import { operationPath, serverClient } from '../../../shared/api'
-import { getNote } from '../api/notes.api'
+import { getNote, learnList } from '../api/notes.api'
 import { isEncryptedList, isEncryptedNote, reveal, seal } from '../api/sealing'
 import type {
   CreateNoteListRequest,
@@ -72,6 +72,8 @@ export async function moveNoteList(input: MoveNoteListInput): Promise<MoveNoteLi
 /** A move across the encryption boundary sends the text in its new form. */
 async function assignmentOf(input: MoveNoteInput): Promise<NoteListAssignmentRequest> {
   const { id, listId } = input
+
+  await learnList(listId)
   const encrypted = isEncryptedList(listId)
 
   if (encrypted === isEncryptedNote(id)) {

@@ -24,6 +24,7 @@ import { NoteMoveDialog } from '../lists/NoteMoveDialog'
 import { NoteScopeKind } from '../model'
 import type { NoteScope } from '../model'
 import styles from '../notes.module.css'
+import { useLockCount } from '../../vault'
 import { useLeaveEncryptedList } from './useLeaveEncryptedList'
 import { useNotesScreenActions } from './useNotesScreenActions'
 import type { NotesScreenActions } from './useNotesScreenActions'
@@ -128,8 +129,17 @@ function NotesMain({ model, scope, actions }: NotesMainProps): ReactElement {
   )
 }
 
+/** A lock starts the screen afresh: no draft or dialog keeps decrypted text. */
+export function NotesScreen(props: NotesScreenProps): ReactElement {
+  const locks = useLockCount()
+
+  useLeaveEncryptedList(props.scope.kind === NoteScopeKind.LIST ? props.scope.listId : null)
+
+  return <NotesWorkspace key={locks} {...props} />
+}
+
 /** The list with the note inspector beside it, the same layout as the task screens. */
-export function NotesScreen({ scope, initialNoteId }: NotesScreenProps): ReactElement {
+function NotesWorkspace({ scope, initialNoteId }: NotesScreenProps): ReactElement {
   const model = useNotesScreenModel(scope, initialNoteId ?? null)
   const activeListId = scope.kind === NoteScopeKind.LIST ? scope.listId : null
 
@@ -138,7 +148,6 @@ export function NotesScreen({ scope, initialNoteId }: NotesScreenProps): ReactEl
   }, [activeListId])
   const actions = useNotesScreenActions(model)
 
-  useLeaveEncryptedList(activeListId)
   const openId = model.editor.openId
 
   return (

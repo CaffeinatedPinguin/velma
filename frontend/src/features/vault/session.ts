@@ -18,6 +18,7 @@ type Listener = () => void
 
 let session: VaultSession | null = null
 let holds = 0
+let locks = 0
 const listeners = new Set<Listener>()
 
 function publish(next: VaultSession | null): void {
@@ -35,6 +36,11 @@ function deadline(minutes: number): number {
 
 export function currentSession(): VaultSession | null {
   return session
+}
+
+/** How many times the session was locked; a screen keyed by it forgets everything on lock. */
+export function lockCount(): number {
+  return locks
 }
 
 export function subscribeSession(listener: Listener): () => void {
@@ -57,6 +63,7 @@ export function extendSession(): void {
 
 export function closeSession(): void {
   if (session !== null) {
+    locks += 1
     publish(null)
   }
 }

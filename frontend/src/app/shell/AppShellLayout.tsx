@@ -2,7 +2,7 @@ import { AppShell, Group } from '@mantine/core'
 import { useDisclosure, useMediaQuery } from '@mantine/hooks'
 import { Outlet, useRouterState } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLogout, useMe, useSessionIdentityGuard } from '../../features/auth'
 import {
   GlobalAppendDialog,
@@ -13,7 +13,7 @@ import {
 } from '../../features/notes'
 import { DesktopSearch } from '../../features/search'
 import { TaskCreateEditor } from '../../features/tasks'
-import { LockButton, SessionWatcher } from '../../features/vault'
+import { LockButton, SessionWatcher, currentSession, subscribeSession } from '../../features/vault'
 import { RoutePath } from '../../shared/routing/paths'
 import { DiscardChangesDialog, HeaderSlotProvider } from '../../shared/ui'
 import { DesktopAddAction, DesktopSidebar } from './DesktopShell'
@@ -231,6 +231,20 @@ function useShellChrome(): ShellChrome {
   }
 }
 
+/** The global note editors are not part of a notes screen, so a lock closes them here. */
+function useCloseNoteEditorsOnLock({ closeNote, closeAppend }: ShellChrome): void {
+  useEffect(
+    () =>
+      subscribeSession(() => {
+        if (currentSession() === null) {
+          closeNote()
+          closeAppend()
+        }
+      }),
+    [closeNote, closeAppend],
+  )
+}
+
 function DesktopChrome({ chrome }: { readonly chrome: ShellChrome }): ReactElement | null {
   if (chrome.isMobile) {
     return null
@@ -287,6 +301,8 @@ export function AppShellLayout(): ReactElement {
   // of rendering the desktop variant until an effect flips the layout.
   const chrome = useShellChrome()
   const me = useMe()
+
+  useCloseNoteEditorsOnLock(chrome)
 
   return (
     <>

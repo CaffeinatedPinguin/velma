@@ -2,7 +2,7 @@ import { useInterval } from '@mantine/hooks'
 import { useEffect, useState } from 'react'
 import type { VaultSession } from '../session'
 
-const TICK_MS = 1000
+export const TICK_MS = 1000
 const SECONDS_PER_MINUTE = 60
 const SECONDS_DIGITS = 2
 

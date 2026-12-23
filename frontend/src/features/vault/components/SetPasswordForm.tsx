@@ -1,10 +1,12 @@
 import { Alert, Button, Stack, Text } from '@mantine/core'
+import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { ReactElement, SyntheticEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { privateSessionConfig } from '../../../shared/config'
 import { DialogFooter } from '../../../shared/ui'
 import { setPasswordAndUnlock } from '../actions'
+import { vaultQueryKey } from '../api/vault.queries'
 import { DurationChoice } from './DurationChoice'
 import { NewPasswordFields } from './NewPasswordFields'
 import { useNewPassword } from './useNewPassword'
@@ -19,11 +21,19 @@ interface SetPasswordFormProps {
 export function SetPasswordForm({ personId, onDone }: SetPasswordFormProps): ReactElement {
   const { t } = useTranslation()
   const password = useNewPassword()
+  const queryClient = useQueryClient()
   const [minutes, setMinutes] = useState<number>(privateSessionConfig.defaultMinutes)
   const submit = useSubmit(onDone)
   const send = (event: SyntheticEvent<HTMLFormElement>): void => {
     event.preventDefault()
-    submit.run(() => setPasswordAndUnlock({ password: password.value, personId, minutes }))
+    const request = { password: password.value, personId, minutes }
+
+    // The key may be stored even when the unlock failed, so the dialog reads it again.
+    submit.run(() =>
+      setPasswordAndUnlock(request).finally(() =>
+        queryClient.invalidateQueries({ queryKey: vaultQueryKey }),
+      ),
+    )
   }
 
   return (

@@ -1,3 +1,4 @@
+import { useLockCount } from '../../vault'
 import { Alert, Button, Group, Stack, Text, Title } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import type { UseQueryResult } from '@tanstack/react-query'
@@ -160,10 +161,17 @@ function useNoteListsModel(options: NoteListsScreenOptions) {
   }
 }
 
-export function NoteListsScreen({
+export function NoteListsScreen(options: NoteListsScreenOptions = {}): ReactElement {
+  // A lock closes the open dialogs of the catalog.
+  const locks = useLockCount()
+
+  return <NoteListsCatalog key={locks} {...options} />
+}
+
+function NoteListsCatalog({
   newListFromSearch = false,
   onNewListClosed = () => undefined,
-}: NoteListsScreenOptions = {}): ReactElement {
+}: NoteListsScreenOptions): ReactElement {
   const model = useNoteListsModel({ newListFromSearch, onNewListClosed })
   const redirectAfterDelete = useNoteListDeleteRedirect()
   const onDeleted = (): void => {

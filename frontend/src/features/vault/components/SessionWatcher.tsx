@@ -1,4 +1,5 @@
 import { Button, Paper, Text } from '@mantine/core'
+import { useInterval } from '@mantine/hooks'
 import type { ReactElement } from 'react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -6,10 +7,30 @@ import { privateSessionConfig } from '../../../shared/config'
 import { TOUCH_TARGET_REM } from '../../../shared/ui'
 import { lock } from '../actions'
 import { VaultEventKind } from '../api/vault.api'
-import { closeSession, extendSession, isSessionHeld } from '../session'
+import { closeSession, currentSession, extendSession, isSessionHeld } from '../session'
 import { useVaultSession } from '../useVaultSession'
 import styles from './vault.module.css'
-import { formatRemaining, useRemaining } from './useRemaining'
+import { formatRemaining, TICK_MS, useRemaining } from './useRemaining'
+
+/**
+ * Looks at the store every second rather than at the countdown: releasing a held
+ * draft changes neither the session nor the remaining time.
+ */
+function useLockOnTimeout(): void {
+  const { start, stop } = useInterval(() => {
+    const open = currentSession()
+
+    if (open !== null && Date.now() >= open.expiresAt && !isSessionHeld()) {
+      lock(VaultEventKind.LOCKED_BY_TIMEOUT)
+    }
+  }, TICK_MS)
+
+  useEffect(() => {
+    start()
+
+    return stop
+  }, [start, stop])
+}
 
 /**
  * Ends the session when its time is over, when another person signs in and when
@@ -25,12 +46,7 @@ export function SessionWatcher({
   const remaining = useRemaining(session)
   const foreign = session !== null && personId !== undefined && session.personId !== personId
 
-  useEffect(() => {
-    // Read the store, not the tick: a held draft releases between two ticks.
-    if (session !== null && remaining === 0 && !isSessionHeld()) {
-      lock(VaultEventKind.LOCKED_BY_TIMEOUT)
-    }
-  }, [session, remaining])
+  useLockOnTimeout()
   useEffect(() => {
     if (foreign) {
       closeSession()
