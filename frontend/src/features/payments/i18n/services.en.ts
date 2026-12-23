@@ -77,7 +77,13 @@ export const servicesEn = {
     noMatchMessage: 'Change or clear the filters.',
     clearFilters: 'Clear filters',
   },
-  tab: { data: 'Details', provider: 'Provider and transfer', more: 'More', history: 'History' },
+  tab: {
+    data: 'Details',
+    provider: 'Provider and transfer',
+    more: 'More',
+    history: 'History',
+    documents: 'Documents',
+  },
   menu: {
     label: 'More: renew, cancel the renewal, end, delete',
     addPayment: 'Add payment',

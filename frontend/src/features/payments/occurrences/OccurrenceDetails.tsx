@@ -10,7 +10,7 @@ import { daysUntil, formatDayCount } from '../format/days'
 import { PaymentsRoutePath } from '../model'
 import { formatDay, formatInstant, formatInstantDay } from './moments'
 import { safeWebAddress } from '../format/webAddress'
-import { AttachmentsSlot } from './slots'
+import { AttachmentOwner, PaymentAttachments } from '../components/PaymentAttachments'
 import { isPaid } from './state'
 import type { PaymentOccurrence } from './state'
 import { TransferData } from './TransferData'
@@ -212,7 +212,7 @@ export function OccurrenceDetails(props: OccurrenceDetailsProps): ReactElement {
       <AmountRow {...props} />
       <TransferData provider={props.occurrence.provider} />
       <DetailRows {...props} />
-      <AttachmentsSlot />
+      <PaymentAttachments owner={AttachmentOwner.OCCURRENCE} ownerId={props.occurrence.id} />
     </>
   )
 }

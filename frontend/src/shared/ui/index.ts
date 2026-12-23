@@ -1,7 +1,7 @@
 // Neutral components and design tokens shared by more than one feature live here.
 export { AppDialog } from './AppDialog'
 export { Attachments } from './Attachments'
-export type { AttachmentItem, AttachmentOperations } from './attachments'
+export type { AttachmentItem, AttachmentOperations, AttachmentTypeRule } from './attachments'
 export { useAttachmentOperations } from './attachmentOperations'
 export type { AttachmentScope } from './attachmentOperations'
 export { BrandMark } from './BrandMark'

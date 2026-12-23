@@ -11,6 +11,9 @@ import { PaymentsRoutePath } from '../model'
 import { queueOf } from './queueModel'
 import { SettleSession } from './SettleSession'
 
+/** The scope of the month view that lists every payment; the other one is the default. */
+const ALL_SCOPE = 'all'
+
 interface SettleScreenProps {
   readonly timeZone: string
   /** The month view's filters the session was opened with; closing returns to them. */
@@ -86,7 +89,7 @@ export function SettleScreen({ timeZone, search }: SettleScreenProps): ReactElem
           to: PaymentsRoutePath.MONTH,
           search: {
             month: search.month,
-            scope: search.scope === 'all' ? 'all' : undefined,
+            scope: search.scope === ALL_SCOPE ? ALL_SCOPE : undefined,
             open: undefined,
             add: undefined,
             tags: search.tags,

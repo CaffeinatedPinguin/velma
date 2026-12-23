@@ -35,6 +35,7 @@ export const ServiceTab = {
   PROVIDER: 'provider',
   MORE: 'more',
   HISTORY: 'history',
+  DOCUMENTS: 'documents',
 } as const
 export type ServiceTab = (typeof ServiceTab)[keyof typeof ServiceTab]
 

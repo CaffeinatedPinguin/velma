@@ -77,7 +77,13 @@ export const servicesPl = {
     noMatchMessage: 'Zmień albo wyczyść filtry.',
     clearFilters: 'Wyczyść filtry',
   },
-  tab: { data: 'Dane', provider: 'Dostawca i przelew', more: 'Więcej', history: 'Historia' },
+  tab: {
+    data: 'Dane',
+    provider: 'Dostawca i przelew',
+    more: 'Więcej',
+    history: 'Historia',
+    documents: 'Dokumenty',
+  },
   menu: {
     label: 'Więcej: odnów, anuluj odnowienie, zakończ, usuń',
     addPayment: 'Dodaj płatność',

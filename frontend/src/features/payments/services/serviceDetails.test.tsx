@@ -107,11 +107,11 @@ describe('the renewals', () => {
 })
 
 describe('the tabs', () => {
-  it('offers Dane and Historia, and no Dokumenty until its API exists', async () => {
+  it('offers Dane, Historia and Dokumenty', async () => {
     await details()
     expect(tab('Dane')).toBeTruthy()
     expect(tab('Historia')).toBeTruthy()
-    expect(screen.queryByRole('tab', { name: 'Dokumenty' })).toBeNull()
+    expect(tab('Dokumenty')).toBeTruthy()
   })
 
   it('opens the details from a row and closes them again', async () => {
