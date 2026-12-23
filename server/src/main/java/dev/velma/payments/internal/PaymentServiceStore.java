@@ -1,5 +1,6 @@
 package dev.velma.payments.internal;
 
+import dev.velma.files.FileService;
 import dev.velma.identity.PersonId;
 import dev.velma.payments.PaymentError;
 import dev.velma.payments.PaymentOccurrence;
@@ -62,6 +63,10 @@ public class PaymentServiceStore {
     private final PaymentServiceTags tags;
 
     private final Materializer materializer;
+
+    private final PaymentAttachmentStore attachments;
+
+    private final FileService files;
 
     private final PaymentProperties properties;
 
@@ -128,6 +133,7 @@ public class PaymentServiceStore {
         if (services.existsByRenewedFromIdAndPersonId(id, owner.value())) {
             throw PaymentError.PAYMENT_SERVICE_HAS_RENEWAL.exception();
         }
+        files.detachAll(owner, attachments.fileIdsOfServiceTree(owner, id));
         services.delete(entity);
         services.flush();
     }
@@ -180,6 +186,7 @@ public class PaymentServiceStore {
         if (occurrences.existsScheduledFromOutside(id, cut, OPEN_STATES)) {
             throw ApiException.atField(PaymentError.PAYMENT_RENEWAL_CONFLICTS_WITH_HISTORY, ANCHOR_POINTER);
         }
+        files.detachAll(owner, attachments.fileIdsOfScheduledFrom(id, cut, OPEN_STATES));
         occurrences.deleteScheduledFrom(id, cut, OPEN_STATES);
         old.endAt(cut);
         old.touch(clock.instant());

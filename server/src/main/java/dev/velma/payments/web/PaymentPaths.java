@@ -24,6 +24,10 @@ final class PaymentPaths {
 
     static final String SERVICE_OCCURRENCES = SERVICE + "/occurrences";
 
+    static final String SERVICE_ATTACHMENTS = SERVICE + "/attachments";
+
+    static final String SERVICE_ATTACHMENT = SERVICE_ATTACHMENTS + "/{fileId}";
+
     static final String OCCURRENCES = ApiPaths.PREFIX + "/payments/occurrences";
 
     static final String OCCURRENCE = OCCURRENCES + "/{id}";
@@ -31,6 +35,12 @@ final class PaymentPaths {
     static final String OCCURRENCE_SETTLEMENT = OCCURRENCE + "/settle";
 
     static final String OCCURRENCE_REOPENING = OCCURRENCE + "/reopen";
+
+    static final String OCCURRENCE_ATTACHMENTS = OCCURRENCE + "/attachments";
+
+    static final String OCCURRENCE_ATTACHMENT = OCCURRENCE_ATTACHMENTS + "/{fileId}";
+
+    static final String OCCURRENCE_REMINDER = OCCURRENCE + "/reminder";
 
     static final String JSON = MediaType.APPLICATION_JSON_VALUE;
 

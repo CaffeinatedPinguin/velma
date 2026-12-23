@@ -1,5 +1,6 @@
 package dev.velma.payments.internal;
 
+import dev.velma.files.FileService;
 import dev.velma.identity.PersonId;
 import dev.velma.payments.OccurrenceCorrection;
 import dev.velma.payments.OccurrenceDraft;
@@ -58,6 +59,10 @@ public class OccurrenceStore {
     private final TagService tags;
 
     private final OccurrenceTransactions transactions;
+
+    private final PaymentAttachmentStore attachments;
+
+    private final FileService files;
 
     /** Adds a one-off payment with its tags; the method, when given, is locked before the row is written. */
     @Transactional
@@ -230,6 +235,7 @@ public class OccurrenceStore {
         if (occurrence.getOrigin() != OccurrenceOrigin.ONE_OFF) {
             throw PaymentError.OCCURRENCE_NOT_ONE_OFF.exception();
         }
+        files.detachAll(owner, attachments.fileIdsOfOccurrence(id));
         occurrences.delete(occurrence);
         occurrences.flush();
     }

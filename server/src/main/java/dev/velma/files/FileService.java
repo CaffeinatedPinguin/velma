@@ -14,6 +14,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
@@ -44,11 +45,22 @@ public class FileService {
      * upload stream is always closed by this method.
      */
     public StoredFile attach(PersonId owner, FileUpload upload, Consumer<StoredFile> link) {
+        return attach(owner, upload, FileTypes.ALL, link);
+    }
+
+    /**
+     * The same workflow for a parent that accepts only some of the globally allowed types: a detected
+     * type outside {@code acceptedTypes} answers 400 {@code FILE_TYPE_NOT_ALLOWED} before anything is stored.
+     */
+    public StoredFile attach(PersonId owner, FileUpload upload, Set<String> acceptedTypes, Consumer<StoredFile> link) {
         requireNoActiveTransaction();
         try (InputStream content = upload.content()) {
             String fullName = validName(upload.fileName());
             byte[] bytes = readContent(content);
             String contentType = FileTypeDetector.detect(fullName, bytes);
+            if (!acceptedTypes.contains(contentType)) {
+                throw FileError.FILE_TYPE_NOT_ALLOWED.exception();
+            }
             String originalName = truncate(fullName);
             String sha256 = sha256(bytes);
             UUID storageKey = UUID.randomUUID();
