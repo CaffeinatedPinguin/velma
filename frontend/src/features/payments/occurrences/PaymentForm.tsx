@@ -12,8 +12,10 @@ import { FormField } from './failures'
 import { AmountField, CurrencyField, DateField, NoteField } from './Fields'
 import { FormAlert } from './FormAlert'
 import { FormFooter } from './FormFooter'
-import { MethodSelect } from './MethodSelect'
+import { MethodSelect } from '../components/MethodSelect'
 import { PanelShell } from './PanelShell'
+import { PaymentKindFields } from './PaymentKindFields'
+import { PaymentKind } from './paymentFormModel'
 import type { PaymentTextKey } from './paymentFormModel'
 import type { PaymentOccurrence } from './state'
 import { useDiscardGuard } from './useDiscardGuard'
@@ -22,9 +24,9 @@ import type { PaymentFormModel } from './usePaymentForm'
 import styles from './occurrences.module.css'
 
 interface PaymentFormProps {
-  /** Set: an additional payment of this service. Absent: a one-off payment. */
+  /** Set: an additional payment of this service, the kind is fixed. Absent: the person picks one-off or a service. */
   readonly serviceId?: string | undefined
-  /** The currency of the service, for an additional payment; a one-off payment starts with PLN. */
+  /** The currency of the fixed service; a one-off payment starts with PLN. */
   readonly defaultCurrency?: string | null | undefined
   readonly onSaved: (occurrence: PaymentOccurrence) => void
   readonly onClose: () => void
@@ -130,7 +132,6 @@ function DueMethodRow({ model }: { readonly model: PaymentFormModel }): ReactEle
       />
       <MethodSelect
         label={label('method')}
-        noneLabel={label('methodNone')}
         value={model.draft.methodId}
         error={serverMessage(t, FormArea.PAYMENT, model.serverErrors.method)}
         onChange={(methodId) => {
@@ -143,22 +144,23 @@ function DueMethodRow({ model }: { readonly model: PaymentFormModel }): ReactEle
 
 function PaymentFields(props: {
   readonly model: PaymentFormModel
-  readonly additional: boolean
+  readonly fixedService: boolean
 }): ReactElement {
   const { model } = props
   const bind = useBinding(model)
   const label = useLabel()
   return (
     <Stack gap="sm">
+      {props.fixedService ? null : <PaymentKindFields model={model} />}
       <TitleField model={model} />
-      <MoneyRow model={model} additional={props.additional} />
+      <MoneyRow model={model} additional={model.draft.kind === PaymentKind.SERVICE} />
       <DueMethodRow model={model} />
       <NoteField
         label={label('note')}
         maxLength={NEW_ONE_OFF_PAYMENT_REQUEST_NOTE_MAX_LENGTH}
         binding={bind({ key: 'note', field: FormField.NOTE, rule: model.errors.note })}
       />
-      <Tags model={model} additional={props.additional} />
+      <Tags model={model} additional={model.draft.kind === PaymentKind.SERVICE} />
     </Stack>
   )
 }
@@ -194,7 +196,7 @@ export function PaymentForm(props: PaymentFormProps): ReactElement {
           />
         }
       >
-        <PaymentFields model={model} additional={props.serviceId !== undefined} />
+        <PaymentFields model={model} fixedService={props.serviceId !== undefined} />
       </PanelShell>
       {guard.asking ? (
         <DiscardChangesDialog onCancel={guard.keepEditing} onDiscard={props.onClose} />

@@ -26,6 +26,7 @@ export const FormField = {
   PAID_ON: 'paidOn',
   METHOD: 'method',
   NOTE: 'note',
+  SERVICE: 'service',
 } as const
 export type FormField = (typeof FormField)[keyof typeof FormField]
 
@@ -55,6 +56,7 @@ const FIELD_OF_CODE: Readonly<Partial<Record<ErrorCode, FormField>>> = {
   [ErrorCode.PAYMENT_DATE_OUT_OF_RANGE]: FormField.DUE_DATE,
   [ErrorCode.OCCURRENCE_TITLE_INVALID]: FormField.TITLE,
   [ErrorCode.PAYMENT_METHOD_RETIRED]: FormField.METHOD,
+  [ErrorCode.PAYMENT_SERVICE_NOT_FOUND]: FormField.SERVICE,
 }
 
 function fieldsOf(error: unknown, code: ErrorCode): ServerFieldErrors {

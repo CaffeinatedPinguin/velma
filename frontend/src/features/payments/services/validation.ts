@@ -1,3 +1,4 @@
+import { isWebAddress } from '../format/webAddress'
 import { AmountParseKind, parseAmountInput } from '../format/amountInput'
 import {
   NEW_PAYMENT_SERVICE_REQUEST_DESCRIPTION_MAX_LENGTH,
@@ -112,7 +113,6 @@ const CURRENCY_PATTERN = /^[A-Z]{3}$/
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
 const YEAR_MIN = 1900
 const YEAR_MAX = 2999
-const WEB_PROTOCOLS = new Set(['http:', 'https:'])
 
 /** Whether a text is a calendar date `YYYY-MM-DD` in the years the server supports. */
 export function isSupportedDate(text: string): boolean {
@@ -122,16 +122,6 @@ export function isSupportedDate(text: string): boolean {
   }
   const year = Number(match[1])
   return year >= YEAR_MIN && year <= YEAR_MAX && !Number.isNaN(Date.parse(text))
-}
-
-/** Whether the text is an absolute http or https address with a host. */
-export function isWebAddress(text: string): boolean {
-  try {
-    const url = new URL(text)
-    return WEB_PROTOCOLS.has(url.protocol) && url.hostname !== ''
-  } catch {
-    return false
-  }
 }
 
 function longerThan(text: string, limit: number): boolean {

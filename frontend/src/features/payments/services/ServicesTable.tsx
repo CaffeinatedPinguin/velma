@@ -12,7 +12,8 @@ import {
 } from '../../../shared/ui'
 import type { DataColumn } from '../../../shared/ui'
 import { MoneyText } from '../components/MoneyText'
-import { methodLabel, nextDueText, rhythmText, shortDate } from './format'
+import { methodLabel } from '../format/methodLabel'
+import { nextDueText, rhythmText, shortDate } from './format'
 import { isEnded } from './model'
 import styles from './services.module.css'
 

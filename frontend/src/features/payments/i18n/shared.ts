@@ -2,6 +2,11 @@
 export const sharedTexts = {
   pl: {
     amountUnknown: 'kwota nieznana',
+    cardDigits: '••{{lastFour}}',
+    methodNone: 'Bez metody',
+    methodRetired: '{{name}} (wycofana)',
+    methodsLoading: 'Wczytywanie metod',
+    methodsError: 'Nie udało się wczytać metod.',
     noAmounts: 'brak kwot',
     incompleteSum: 'suma niepełna: część kwot jest nieznana',
     incompleteMark: '+ ?',
@@ -24,6 +29,11 @@ export const sharedTexts = {
   },
   en: {
     amountUnknown: 'amount unknown',
+    cardDigits: '••{{lastFour}}',
+    methodNone: 'No method',
+    methodRetired: '{{name}} (retired)',
+    methodsLoading: 'Loading methods',
+    methodsError: 'Could not load the methods.',
     noAmounts: 'no amounts',
     incompleteSum: 'incomplete sum: some amounts are unknown',
     incompleteMark: '+ ?',

@@ -15,8 +15,8 @@ import type { SettleDraft, SettleErrors } from './settleModel'
 import type { PaymentOccurrence } from './state'
 import { useFormFailure } from './useFormFailure'
 import type { FormFailure } from './useFormFailure'
-import { useShownFields } from './useShownFields'
-import type { ShownFields } from './useShownFields'
+import { useShownFields } from '../../../shared/ui'
+import type { ShownFields } from '../../../shared/ui'
 
 export interface SettleFormModel {
   readonly draft: SettleDraft

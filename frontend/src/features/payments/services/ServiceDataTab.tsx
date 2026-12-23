@@ -6,8 +6,9 @@ import type { PaymentServiceResponse } from '../../../shared/api/generated/types
 import { CopyValueButton, TagChip } from '../../../shared/ui'
 import { MoneyText } from '../components/MoneyText'
 import { PaymentsRoutePath } from '../model'
-import { methodLabel, nextDueText, rhythmDetail } from './format'
-import { isWebAddress } from './validation'
+import { methodLabel } from '../format/methodLabel'
+import { nextDueText, rhythmDetail } from './format'
+import { isWebAddress } from '../format/webAddress'
 import styles from './services.module.css'
 
 interface DataTabProps {

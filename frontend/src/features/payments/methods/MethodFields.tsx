@@ -6,6 +6,7 @@ import {
   PAYMENT_METHOD_REQUEST_BANK_NAME_MAX_LENGTH,
   PAYMENT_METHOD_REQUEST_NAME_MAX_LENGTH,
 } from '../../../shared/api/generated/limits'
+import { fieldMessage } from '../components/fieldMessage'
 import { ChoiceSegmentedControl, TOUCH_TARGET_REM } from '../../../shared/ui'
 import {
   expiryInput,
@@ -34,21 +35,18 @@ interface FieldsProps {
   readonly model: MethodEditorModel
 }
 
-/** The message of a field: a client rule once the field was left, else what the server said. */
 function fieldError(
   t: TFunction,
   model: MethodEditorModel,
   field: keyof MethodDraftErrors,
 ): string | undefined {
-  const rule = model.errors[field]
-  if (rule !== null && model.shown.has(field)) {
-    return t(`payments.methods.validation.${rule}`)
-  }
-  const code = model.serverErrors[field]
-  if (code === undefined) {
-    return undefined
-  }
-  return t(`payments.error.${code}`, { defaultValue: t('payments.methods.validation.server') })
+  return fieldMessage({
+    t,
+    scope: 'payments.methods.validation',
+    rule: model.errors[field],
+    shown: model.shown.isShown(field),
+    serverCode: model.serverErrors[field],
+  })
 }
 
 function KindField({ model }: FieldsProps): ReactElement {

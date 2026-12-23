@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useShownFields } from '../../../shared/ui'
+import type { ShownFields } from '../../../shared/ui'
 import { apiFieldErrors, toApiException } from '../../../shared/api'
 import { ErrorCode } from '../../../shared/api/generated/enums'
 import type {
@@ -38,22 +40,13 @@ const FIELD_OF_POINTER: Readonly<Record<string, keyof MethodDraftErrors>> = {
   expiryReminderDays: 'reminderDays',
 }
 
-const ALL_FIELDS: ReadonlySet<keyof MethodDraftErrors> = new Set([
-  'name',
-  'lastFour',
-  'expiry',
-  'paypalEmail',
-  'bankName',
-  'reminderDays',
-])
-
 export type ServerFieldErrors = Partial<Record<keyof MethodDraftErrors, string>>
 
 export interface MethodEditorModel {
   readonly draft: MethodDraft
   readonly errors: MethodDraftErrors
   /** The client errors the person may see yet: after the field was left or a save was tried. */
-  readonly shown: ReadonlySet<keyof MethodDraftErrors>
+  readonly shown: ShownFields<keyof MethodDraftErrors>
   readonly serverErrors: ServerFieldErrors
   readonly dirty: boolean
   readonly pending: boolean
@@ -165,25 +158,6 @@ function useSaveCall(method: PaymentMethodResponse | null): SaveCall {
   }
 }
 
-interface ShownFields {
-  readonly shown: ReadonlySet<keyof MethodDraftErrors>
-  readonly touch: (field: keyof MethodDraftErrors) => void
-  readonly showAll: () => void
-}
-
-function useShownFields(): ShownFields {
-  const [shown, setShown] = useState<ReadonlySet<keyof MethodDraftErrors>>(new Set())
-  return {
-    shown,
-    touch: (field) => {
-      setShown((current) => new Set(current).add(field))
-    },
-    showAll: () => {
-      setShown(ALL_FIELDS)
-    },
-  }
-}
-
 function initialDraft(method: PaymentMethodResponse | null): MethodDraft {
   return method === null ? EMPTY_METHOD_DRAFT : draftFromMethod(method)
 }
@@ -191,14 +165,14 @@ function initialDraft(method: PaymentMethodResponse | null): MethodDraft {
 export function useMethodEditor({ method, onSaved }: EditorOptions): MethodEditorModel {
   const [initial] = useState(() => initialDraft(method))
   const [draft, setDraft] = useState(initial)
-  const fields = useShownFields()
+  const fields = useShownFields<keyof MethodDraftErrors>()
   const state = useSaveState()
   const save = useSaveCall(method)
   const errors = validateMethodDraft(draft)
   return {
     draft,
     errors,
-    shown: fields.shown,
+    shown: fields,
     serverErrors: state.serverErrors,
     dirty: isMethodDraftDirty(draft, initial),
     pending: save.pending,

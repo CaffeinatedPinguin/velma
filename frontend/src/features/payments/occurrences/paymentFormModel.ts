@@ -8,7 +8,17 @@ import { amountFormatError, currencyError, noteError, TITLE_MAX } from './formRu
 /** The currency a one-off payment starts with; a service payment starts with its service's. */
 export const DEFAULT_CURRENCY = 'PLN'
 
+/** One-off (no service) or an additional payment of a service. */
+export const PaymentKind = { ONE_OFF: 'oneOff', SERVICE: 'service' } as const
+export type PaymentKind = (typeof PaymentKind)[keyof typeof PaymentKind]
+
 export interface PaymentDraft {
+  readonly kind: PaymentKind
+  /** The service of an additional payment chosen in the form; empty until chosen. */
+  readonly serviceId: string
+  /** The currency of that service; it fills the currency while the person has not typed one. */
+  readonly serviceCurrency: string
+  readonly currencyTyped: boolean
   readonly title: string
   readonly amount: string
   readonly currency: string
@@ -19,17 +29,28 @@ export interface PaymentDraft {
   readonly tagIds: readonly string[]
 }
 
-export type PaymentTextKey = Exclude<keyof PaymentDraft, 'methodId' | 'tagIds'>
+export type PaymentTextKey = Exclude<
+  keyof PaymentDraft,
+  'methodId' | 'tagIds' | 'kind' | 'currencyTyped'
+>
 
 export interface PaymentErrors {
   readonly title: string | null
   readonly amount: string | null
   readonly currency: string | null
   readonly note: string | null
+  readonly service: string | null
 }
 
-export function initialPaymentDraft(defaultCurrency: string | null | undefined): PaymentDraft {
+export function initialPaymentDraft(
+  defaultCurrency: string | null | undefined,
+  fixedService: boolean,
+): PaymentDraft {
   return {
+    kind: fixedService ? PaymentKind.SERVICE : PaymentKind.ONE_OFF,
+    serviceId: '',
+    serviceCurrency: '',
+    currencyTyped: false,
     title: '',
     amount: '',
     currency: defaultCurrency ?? '',
@@ -42,6 +63,8 @@ export function initialPaymentDraft(defaultCurrency: string | null | undefined):
 
 export function isPaymentDraftDirty(draft: PaymentDraft, initial: PaymentDraft): boolean {
   return (
+    draft.kind !== initial.kind ||
+    draft.serviceId !== initial.serviceId ||
     draft.title !== initial.title ||
     draft.amount !== initial.amount ||
     draft.currency !== initial.currency ||
@@ -66,13 +89,40 @@ function currencyRule(draft: PaymentDraft, currencyKnown: boolean): string | nul
   return hasAmount && draft.currency === '' && !currencyKnown ? 'required' : null
 }
 
-/** `currencyKnown`: the service of an additional payment has a currency to fall back on. */
-export function validatePayment(draft: PaymentDraft, currencyKnown: boolean): PaymentErrors {
+/** The currency while the person has not typed one: the service's, or the default for a one-off. */
+function untypedCurrency(draft: PaymentDraft): string {
+  return draft.kind === PaymentKind.SERVICE ? draft.serviceCurrency : DEFAULT_CURRENCY
+}
+
+/** Switching the kind keeps every common field; an untyped currency follows the kind. */
+export function withKind(draft: PaymentDraft, kind: PaymentKind): PaymentDraft {
+  const next = { ...draft, kind }
+  return draft.currencyTyped ? next : { ...next, currency: untypedCurrency(next) }
+}
+
+/** Choosing a service takes its currency only when the person has not typed one. */
+export function withService(
+  draft: PaymentDraft,
+  serviceId: string,
+  currency: string | null | undefined,
+): PaymentDraft {
+  const next = { ...draft, serviceId, serviceCurrency: currency ?? '' }
+  return draft.currencyTyped ? next : { ...next, currency: untypedCurrency(next) }
+}
+
+function serviceRule(draft: PaymentDraft, fixedService: boolean): string | null {
+  const missing = draft.kind === PaymentKind.SERVICE && !fixedService && draft.serviceId === ''
+  return missing ? 'required' : null
+}
+
+/** An additional payment has a currency to fall back on: the one of its service. */
+export function validatePayment(draft: PaymentDraft, fixedService: boolean): PaymentErrors {
   return {
     title: titleRule(draft.title),
     amount: amountFormatError(draft.amount),
-    currency: currencyRule(draft, currencyKnown),
+    currency: currencyRule(draft, draft.kind === PaymentKind.SERVICE),
     note: noteError(draft.note),
+    service: serviceRule(draft, fixedService),
   }
 }
 

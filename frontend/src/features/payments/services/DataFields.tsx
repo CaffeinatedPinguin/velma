@@ -8,7 +8,7 @@ import {
 import type { PaymentServiceResponse } from '../../../shared/api/generated/types'
 import { ChoiceSegmentedControl } from '../../../shared/ui'
 import { FIELD_STYLES } from './fieldStyles'
-import { MethodSelect } from './MethodSelect'
+import { MethodSelect } from '../components/MethodSelect'
 import { ScheduleSection } from './ScheduleSection'
 import { ServiceType, SettleMode } from './model'
 import type { ServiceFormModel } from './useServiceForm'
@@ -132,17 +132,20 @@ function NameFields({ model }: Pick<FieldsProps, 'model'>): ReactElement {
 
 /** The "Dane" tab: name, kind, amount, method and the rhythm. */
 export function DataFields({ model, service, today }: FieldsProps): ReactElement {
+  const { t } = useTranslation()
   return (
     <Stack gap="sm">
       <NameFields model={model} />
       <KindFields model={model} />
       <AmountFields model={model} />
       <MethodSelect
-        value={model.draft.methodId}
+        label={t('payments.services.field.method')}
+        value={model.draft.methodId === '' ? null : model.draft.methodId}
         current={service?.method ?? null}
+        excludeSingleUse
         error={model.message(ServiceField.METHOD)}
         onChange={(methodId) => {
-          model.change({ methodId })
+          model.change({ methodId: methodId ?? '' })
         }}
       />
       <ScheduleSection model={model} today={today} service={service} />

@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next'
+import { fieldMessage } from '../components/fieldMessage'
 import type { FormField, ServerFieldErrors } from './failures'
-import type { ShownFields } from './useShownFields'
+import type { ShownFields } from '../../../shared/ui'
 
 /** The forms of this area; each has its own error texts under `payments.occurrences.<area>.error`. */
 export const FormArea = {
@@ -10,18 +11,15 @@ export const FormArea = {
 } as const
 export type FormArea = (typeof FormArea)[keyof typeof FormArea]
 
+const SCOPE_OF = (area: FormArea): string => `payments.occurrences.${area}.error`
+
 /** The text of a server error code, or a generic line of the form. */
 export function serverMessage(
   t: TFunction,
   area: FormArea,
   code: string | undefined,
 ): string | undefined {
-  if (code === undefined) {
-    return undefined
-  }
-  return t(`payments.error.${code}`, {
-    defaultValue: t(`payments.occurrences.${area}.error.server`),
-  })
+  return fieldMessage({ t, scope: SCOPE_OF(area), rule: null, shown: false, serverCode: code })
 }
 
 /** What a text field needs: its value, its message and its handlers. */
@@ -57,10 +55,13 @@ export function makeBinder<Key extends string>(
   model: BindModel<Key>,
 ): (spec: FieldSpec<Key>) => FieldBinding {
   return ({ key, field, rule = null }) => {
-    const clientShown = rule !== null && model.shown.isShown(field)
-    const error = clientShown
-      ? t(`payments.occurrences.${area}.error.${rule}`)
-      : serverMessage(t, area, model.serverErrors[field])
+    const error = fieldMessage({
+      t,
+      scope: SCOPE_OF(area),
+      rule,
+      shown: model.shown.isShown(field),
+      serverCode: model.serverErrors[field],
+    })
     return {
       value: model.draft[key],
       error,
