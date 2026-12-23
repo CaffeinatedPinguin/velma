@@ -43,8 +43,6 @@ COPY --chown=nonroot:nonroot <<EOF /data/files/.keep
 This placeholder keeps the velma-files volume owned by the server user.
 EOF
 WORKDIR /app
-# Production logs: one JSON line per entry in the Elastic Common Schema format.
-ENV LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs
 EXPOSE 8080
 COPY --from=build /tmp/HealthCheck.class /app/
 HEALTHCHECK --interval=30s --start-period=60s --start-interval=5s --timeout=5s --retries=3 \

@@ -147,9 +147,9 @@ notes/
   błędów wymagających uwagi.
 - Zmiany danych użytkownika trafiają tylko do logów aplikacji (bez audytu w bazie,
   [0005](0005-auth-and-security.md)).
-- Format jak w wakey: lokalnie tekst ze wzorcem, w którym treść wiadomości przechodzi przez
-  `%replace` Logbacka zamieniający znaki sterujące i znaki kierunkowe Unicode; w obrazie
-  `LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs` (jedna linia JSON). Bez własnego sanitizera.
+- Zwykły tekst ze wzorcem, lokalnie i w obrazie (bez JSON): treść wiadomości przechodzi przez
+  `%replace` Logbacka zamieniający znaki sterujące i znaki kierunkowe Unicode. Bez własnego
+  sanitizera.
 
 ### Limity połączeń z bazą
 - `spring.datasource.hikari.connection-init-sql` ustawia przy każdym połączeniu
