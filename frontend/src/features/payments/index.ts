@@ -25,6 +25,11 @@ export {
 } from './model'
 export { DashboardScreen } from './dashboard/DashboardScreen'
 export { MethodsScreen } from './methods/MethodsScreen'
+export {
+  paymentMethodsQueryKey,
+  paymentsQueryKey,
+  usePaymentMethods,
+} from './methods/api/methods.queries'
 export { OccurrenceScreen } from './occurrences/OccurrenceScreen'
 export { PaymentReminderSettings } from './settings/PaymentReminderSettings'
 export { ServiceDetailScreen } from './services/ServiceDetailScreen'

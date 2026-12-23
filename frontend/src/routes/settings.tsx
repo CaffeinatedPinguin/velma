@@ -4,7 +4,8 @@ import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMe } from '../features/auth'
 import { PasswordChangeSettings } from '../features/auth'
-import { NotificationsSettings } from '../features/notifications'
+import { NotificationsSettings, useNotificationSettings } from '../features/notifications'
+import { PaymentReminderSettings } from '../features/payments'
 import { ProfileSettings } from '../features/profile'
 import { SessionsScreen } from '../features/sessions'
 import { RoutePath } from '../shared/routing/paths'
@@ -15,6 +16,10 @@ function SettingsPage(): ReactElement {
   const { t } = useTranslation()
   // The layout guard cached `me`; its zone formats the session timestamps.
   const me = useMe()
+  // The reminder card warns when no Pushover is set up; the data is the one the
+  // Notifications section already loads.
+  const notifications = useNotificationSettings()
+  const pushoverConfigured = notifications.data?.configured ?? null
 
   return (
     <Stack gap="lg">
@@ -26,6 +31,7 @@ function SettingsPage(): ReactElement {
       <ProfileSettings person={me} />
       {me.data?.loginMethod === 'LOCAL' ? <PasswordChangeSettings /> : null}
       <NotificationsSettings />
+      <PaymentReminderSettings pushoverConfigured={pushoverConfigured} />
       <SessionsScreen timeZone={me.data?.timeZone} />
     </Stack>
   )
