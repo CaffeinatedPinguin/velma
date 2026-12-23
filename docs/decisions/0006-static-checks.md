@@ -27,6 +27,11 @@ z wakey, zmieniając `dev.wakey` na `dev.velma`.
 ### Formatowanie
 - **Spotless + palantir-java-format**: lokalnie `spotless:apply`, w CI (`CI=true`) `spotless:check`.
   AI nie formatuje ręcznie.
+- Puste linie między sekcjami metody dodaje Spotless, nie człowiek: kroki `replaceRegex` po palantirze
+  wstawiają pustą linię po zamykającym `}` bloku, przed `return`/`throw` poprzedzonym co najmniej
+  dwiema instrukcjami i po instrukcji wieloliniowej; nie ruszają bloków tekstowych (`"""`),
+  a drugi przebieg niczego nie zmienia. Ten sam cel w TypeScript osiąga reguła ESLint
+  `padding-line-between-statements` (naprawa przez `eslint --fix`).
 
 ### Checkstyle (`config/checkstyle/checkstyle.xml`)
 

@@ -54,7 +54,7 @@ describe('the XSS script rules', () => {
 
   it('accepts text content and https URLs', async () => {
     const source =
-      "const element = document.createElement('a')\nelement.textContent = 'safe'\nelement.href = 'https://example.test'\nexport default element\n"
+      "const element = document.createElement('a')\n\nelement.textContent = 'safe'\nelement.href = 'https://example.test'\nexport default element\n"
     expect(await lintRuleIds(source)).toEqual([])
   })
 })
