@@ -68,8 +68,8 @@ function settled(current: PaymentOccurrenceResponse, body: Body): PaymentOccurre
     ...current,
     status: skipped ? 'SKIPPED' : 'PAID_MANUAL',
     bucket: skipped ? 'SKIPPED' : 'SETTLED',
-    amount: skipped ? current.amount : Number(body.amount),
-    currency: typeof body.currency === 'string' ? body.currency : current.currency,
+    amount: skipped ? (current.amount ?? null) : Number(body.amount),
+    currency: typeof body.currency === 'string' ? body.currency : (current.currency ?? null),
     paidAt: skipped ? null : String(body.paidAt),
   }
 }
