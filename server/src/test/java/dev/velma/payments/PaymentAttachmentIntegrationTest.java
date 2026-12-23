@@ -71,24 +71,31 @@ class PaymentAttachmentIntegrationTest extends SecurityIntegrationTest {
         Person owner = person("pa-" + UUID.randomUUID());
         UUID serviceId = serviceOf(owner);
         UUID occurrenceId = firstOccurrence(owner, serviceId);
+        String service = SERVICES + serviceId;
+        String occurrence = OCCURRENCES + occurrenceId;
 
         // when
-        MvcResult service = upload(SERVICES + serviceId, owner, "umowa.pdf", PDF);
-        MvcResult occurrence = upload(OCCURRENCES + occurrenceId, owner, "faktura.png", PNG);
+        MvcResult serviceUpload = upload(service, owner, "umowa.pdf", PDF);
+        MvcResult occurrenceUpload = upload(occurrence, owner, "faktura.png", PNG);
+        JsonNode serviceList = json(list(service, owner));
 
         // then
-        assertThat(statusOf(service)).isEqualTo(201);
-        assertThat(statusOf(occurrence)).isEqualTo(201);
-        UUID serviceFile = fileId(service);
-        UUID occurrenceFile = fileId(occurrence);
-        assertThat(json(list(SERVICES + serviceId, owner)).path(0).path("name").asString())
-                .isEqualTo("umowa.pdf");
-        assertThat(json(list(OCCURRENCES + occurrenceId, owner)).size()).isEqualTo(1);
-        assertThat(json(list(SERVICES + serviceId, owner)).size()).isEqualTo(1);
-        assertThat(statusOf(remove(OCCURRENCES + occurrenceId, owner, occurrenceFile)))
-                .isEqualTo(204);
-        assertThat(json(list(OCCURRENCES + occurrenceId, owner)).size()).isZero();
-        assertThat(statusOf(remove(SERVICES + serviceId, owner, serviceFile))).isEqualTo(204);
+        assertThat(statusOf(serviceUpload)).isEqualTo(201);
+        assertThat(statusOf(occurrenceUpload)).isEqualTo(201);
+        assertThat(serviceList.size()).isEqualTo(1);
+        JsonNode first = serviceList.path(0);
+        String name = first.path("name").asString();
+        assertThat(name).isEqualTo("umowa.pdf");
+        assertThat(listSize(occurrence, owner)).isEqualTo(1);
+
+        // when
+        int removedOccurrenceFile = removeStatus(occurrence, owner, fileId(occurrenceUpload));
+        int removedServiceFile = removeStatus(service, owner, fileId(serviceUpload));
+
+        // then
+        assertThat(removedOccurrenceFile).isEqualTo(204);
+        assertThat(removedServiceFile).isEqualTo(204);
+        assertThat(listSize(occurrence, owner)).isZero();
         assertThat(storedFiles(owner)).isZero();
     }
 
@@ -110,7 +117,7 @@ class PaymentAttachmentIntegrationTest extends SecurityIntegrationTest {
             // then
             for (MvcResult rejected : List.of(text, html, svg, mismatch)) {
                 assertThat(statusOf(rejected)).isEqualTo(400);
-                assertThat(json(rejected).path("code").asString()).isEqualTo("file_type_not_allowed");
+                assertThat(code(rejected)).isEqualTo("file_type_not_allowed");
             }
         }
         assertThat(storedFiles(owner)).isZero();
@@ -122,18 +129,20 @@ class PaymentAttachmentIntegrationTest extends SecurityIntegrationTest {
         Person owner = person("pa-cross-" + UUID.randomUUID());
         UUID serviceId = serviceOf(owner);
         UUID occurrenceId = firstOccurrence(owner, serviceId);
-        UUID serviceFile = fileId(upload(SERVICES + serviceId, owner, "umowa.pdf", PDF));
-        UUID occurrenceFile = fileId(upload(OCCURRENCES + occurrenceId, owner, "faktura.pdf", PDF));
+        String service = SERVICES + serviceId;
+        String occurrence = OCCURRENCES + occurrenceId;
+        UUID serviceFile = fileId(upload(service, owner, "umowa.pdf", PDF));
+        UUID occurrenceFile = fileId(upload(occurrence, owner, "faktura.pdf", PDF));
 
         // when
-        MvcResult throughOccurrence = remove(OCCURRENCES + occurrenceId, owner, serviceFile);
-        MvcResult throughService = remove(SERVICES + serviceId, owner, occurrenceFile);
+        int throughOccurrence = removeStatus(occurrence, owner, serviceFile);
+        int throughService = removeStatus(service, owner, occurrenceFile);
 
         // then
-        assertThat(statusOf(throughOccurrence)).isEqualTo(404);
-        assertThat(statusOf(throughService)).isEqualTo(404);
+        assertThat(throughOccurrence).isEqualTo(404);
+        assertThat(throughService).isEqualTo(404);
         assertThat(storedFiles(owner)).isEqualTo(2L);
-        assertThat(json(list(SERVICES + serviceId, owner)).size()).isEqualTo(1);
+        assertThat(listSize(service, owner)).isEqualTo(1);
     }
 
     @Test
@@ -143,15 +152,23 @@ class PaymentAttachmentIntegrationTest extends SecurityIntegrationTest {
         Person other = person("pa-other-" + UUID.randomUUID());
         UUID serviceId = serviceOf(owner);
         UUID occurrenceId = firstOccurrence(owner, serviceId);
-        UUID file = fileId(upload(SERVICES + serviceId, owner, "umowa.pdf", PDF));
+        String service = SERVICES + serviceId;
+        String occurrence = OCCURRENCES + occurrenceId;
+        UUID file = fileId(upload(service, owner, "umowa.pdf", PDF));
 
-        // when / then
-        assertThat(statusOf(upload(SERVICES + serviceId, other, "x.pdf", PDF))).isEqualTo(404);
-        assertThat(statusOf(upload(OCCURRENCES + occurrenceId, other, "x.pdf", PDF)))
-                .isEqualTo(404);
-        assertThat(statusOf(list(SERVICES + serviceId, other))).isEqualTo(404);
-        assertThat(statusOf(list(OCCURRENCES + occurrenceId, other))).isEqualTo(404);
-        assertThat(statusOf(remove(SERVICES + serviceId, other, file))).isEqualTo(404);
+        // when
+        MvcResult serviceUpload = upload(service, other, "x.pdf", PDF);
+        MvcResult occurrenceUpload = upload(occurrence, other, "x.pdf", PDF);
+        MvcResult serviceList = list(service, other);
+        MvcResult occurrenceList = list(occurrence, other);
+        int removed = removeStatus(service, other, file);
+
+        // then
+        assertThat(statusOf(serviceUpload)).isEqualTo(404);
+        assertThat(statusOf(occurrenceUpload)).isEqualTo(404);
+        assertThat(statusOf(serviceList)).isEqualTo(404);
+        assertThat(statusOf(occurrenceList)).isEqualTo(404);
+        assertThat(removed).isEqualTo(404);
         assertThat(storedFiles(owner)).isEqualTo(1L);
     }
 
@@ -258,35 +275,43 @@ class PaymentAttachmentIntegrationTest extends SecurityIntegrationTest {
     }
 
     private UUID firstOccurrence(Person owner, UUID serviceId) {
-        return bean(PaymentServiceCatalog.class)
-                .history(owner.id(), serviceId, new PageQuery(0, 1, null))
-                .items()
-                .getFirst()
-                .occurrence()
-                .id();
+        var page = bean(PaymentServiceCatalog.class).history(owner.id(), serviceId, new PageQuery(0, 1, null));
+        return page.items().getFirst().occurrence().id();
     }
 
     private MvcResult upload(String base, Person owner, String name, byte[] content) throws Exception {
         var file = new MockMultipartFile("file", name, MediaType.APPLICATION_OCTET_STREAM_VALUE, content);
-        return mockMvc()
-                .perform(multipart(base + "/attachments")
-                        .file(file)
-                        .with(login(owner))
-                        .with(csrf()))
-                .andReturn();
+        var request =
+                multipart(base + "/attachments").file(file).with(login(owner)).with(csrf());
+        return mockMvc().perform(request).andReturn();
     }
 
     private MvcResult list(String base, Person owner) throws Exception {
-        return perform(get(base + "/attachments").with(login(owner)));
+        var request = get(base + "/attachments").with(login(owner));
+        return perform(request);
     }
 
-    private MvcResult remove(String base, Person owner, UUID fileId) throws Exception {
-        return perform(
-                delete(base + "/attachments/" + fileId).with(login(owner)).with(csrf()));
+    private int removeStatus(String base, Person owner, UUID fileId) throws Exception {
+        String path = base + "/attachments/" + fileId;
+        var request = delete(path).with(login(owner)).with(csrf());
+        MvcResult result = perform(request);
+        return statusOf(result);
+    }
+
+    private int listSize(String base, Person owner) throws Exception {
+        MvcResult result = list(base, owner);
+        return json(result).size();
+    }
+
+    private String code(MvcResult result) throws Exception {
+        JsonNode body = json(result);
+        return body.path("code").asString();
     }
 
     private UUID fileId(MvcResult result) throws Exception {
-        return UUID.fromString(json(result).path("fileId").asString());
+        JsonNode body = json(result);
+        String id = body.path("fileId").asString();
+        return UUID.fromString(id);
     }
 
     private JsonNode json(MvcResult result) throws Exception {
@@ -294,14 +319,15 @@ class PaymentAttachmentIntegrationTest extends SecurityIntegrationTest {
     }
 
     private Path contentPathOf(StorageProbe storage) {
-        return bean(FileProperties.class)
-                .root()
-                .resolve(storage.storedKeys().getLast().toString());
+        UUID key = storage.storedKeys().getLast();
+        Path root = bean(FileProperties.class).root();
+        return root.resolve(key.toString());
     }
 
     private long storedFiles(Person owner) {
+        UUID id = owner.id().value();
         return jdbc().sql("select count(*) from stored_file where person_id = ?")
-                .param(owner.id().value())
+                .param(id)
                 .query(Long.class)
                 .single();
     }

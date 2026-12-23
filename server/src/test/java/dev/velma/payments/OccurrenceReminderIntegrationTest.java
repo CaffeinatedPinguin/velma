@@ -51,16 +51,15 @@ class OccurrenceReminderIntegrationTest extends SecurityIntegrationTest {
 
         // when
         MvcResult set = remind(owner, id, "2026-04-01");
-        JsonNode details = json(perform(get(PATH + id).with(login(owner))));
-        MvcResult removed =
-                perform(delete(PATH + id + "/reminder").with(login(owner)).with(csrf()));
+        JsonNode details = details(owner, id);
+        MvcResult removed = cancel(owner, id);
 
         // then
         assertThat(statusOf(set)).isEqualTo(200);
-        assertThat(json(set).path("reminderDate").asString()).isEqualTo("2026-04-01");
-        assertThat(details.path("reminderDate").asString()).isEqualTo("2026-04-01");
+        assertThat(reminderDate(set)).isEqualTo("2026-04-01");
+        assertThat(text(details, "reminderDate")).isEqualTo("2026-04-01");
         assertThat(statusOf(removed)).isEqualTo(200);
-        assertThat(json(removed).path("reminderDate").isNull()).isTrue();
+        assertThat(reminderDate(removed)).isEmpty();
     }
 
     @Test
@@ -75,7 +74,8 @@ class OccurrenceReminderIntegrationTest extends SecurityIntegrationTest {
 
         // then
         assertThat(statusOf(yesterday)).isEqualTo(400);
-        assertThat(json(yesterday).path("code").asString()).isEqualTo("reminder_date_in_past");
+        JsonNode error = json(yesterday);
+        assertThat(text(error, "code")).isEqualTo("reminder_date_in_past");
         assertThat(statusOf(today)).isEqualTo(200);
     }
 
@@ -85,16 +85,16 @@ class OccurrenceReminderIntegrationTest extends SecurityIntegrationTest {
         Person owner = person("rl-settle-" + UUID.randomUUID());
         UUID id = openOccurrence(owner);
         remind(owner, id, "2026-04-01");
+        var skip = new SettleCommand(PaymentStatus.SKIPPED, null, null, null, null, null);
 
         // when
-        bean(OccurrenceService.class)
-                .settle(owner.id(), id, new SettleCommand(PaymentStatus.SKIPPED, null, null, null, null, null));
+        bean(OccurrenceService.class).settle(owner.id(), id, skip);
         MvcResult after = remind(owner, id, "2026-04-02");
-        JsonNode details = json(perform(get(PATH + id).with(login(owner))));
+        JsonNode details = details(owner, id);
 
         // then
         assertThat(statusOf(after)).isEqualTo(409);
-        assertThat(details.path("reminderDate").isNull()).isTrue();
+        assertThat(text(details, "reminderDate")).isEmpty();
     }
 
     @Test
@@ -104,34 +104,56 @@ class OccurrenceReminderIntegrationTest extends SecurityIntegrationTest {
         Person other = person("rl-oth-" + UUID.randomUUID());
         UUID id = openOccurrence(owner);
 
-        // when / then
-        assertThat(statusOf(remind(other, id, "2026-04-01"))).isEqualTo(404);
-        assertThat(statusOf(perform(
-                        delete(PATH + id + "/reminder").with(login(other)).with(csrf()))))
-                .isEqualTo(404);
+        // when
+        MvcResult set = remind(other, id, "2026-04-01");
+        MvcResult removed = cancel(other, id);
+
+        // then
+        assertThat(statusOf(set)).isEqualTo(404);
+        assertThat(statusOf(removed)).isEqualTo(404);
     }
 
     private UUID openOccurrence(Person owner) {
         var draft =
                 PaymentFixtures.draft("Prąd " + UUID.randomUUID(), ServiceReminders.INHERIT, null, SettleMode.MANUAL);
-        UUID service = PaymentFixtures.create(
-                bean(PaymentServiceCatalog.class),
-                owner,
-                draft,
-                PaymentFixtures.monthly(LocalDate.of(2026, 3, 20), ScheduleVariant.FIXED_DAY));
-        bean(PaymentServiceCatalog.class).materialize(owner.id(), service);
-        List<PaymentOccurrenceView> items = bean(PaymentServiceCatalog.class)
-                .history(owner.id(), service, new PageQuery(0, 10, null))
-                .items();
+        var rule = PaymentFixtures.monthly(LocalDate.of(2026, 3, 20), ScheduleVariant.FIXED_DAY);
+        PaymentServiceCatalog catalog = bean(PaymentServiceCatalog.class);
+        UUID service = PaymentFixtures.create(catalog, owner, draft, rule);
+        catalog.materialize(owner.id(), service);
+        var history = catalog.history(owner.id(), service, new PageQuery(0, 10, null));
+        List<PaymentOccurrenceView> items = history.items();
         return items.getFirst().occurrence().id();
     }
 
     private MvcResult remind(Person person, UUID id, String date) throws Exception {
-        return perform(put(PATH + id + "/reminder")
+        String body = "{\"date\":\"" + date + "\"}";
+        var request = put(PATH + id + "/reminder")
                 .with(login(person))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"date\":\"" + date + "\"}"));
+                .content(body);
+        return perform(request);
+    }
+
+    private MvcResult cancel(Person person, UUID id) throws Exception {
+        var request = delete(PATH + id + "/reminder").with(login(person)).with(csrf());
+        return perform(request);
+    }
+
+    private JsonNode details(Person person, UUID id) throws Exception {
+        var request = get(PATH + id).with(login(person));
+        MvcResult result = perform(request);
+        return json(result);
+    }
+
+    private String reminderDate(MvcResult result) throws Exception {
+        JsonNode body = json(result);
+        return text(body, "reminderDate");
+    }
+
+    private static String text(JsonNode node, String field) {
+        JsonNode value = node.path(field);
+        return value.isNull() ? "" : value.asString();
     }
 
     private JsonNode json(MvcResult result) throws Exception {

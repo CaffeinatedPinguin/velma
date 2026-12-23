@@ -737,12 +737,13 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         String path = operation.path().replace("{id}", serviceId.toString());
 
         // when
-        MvcResult result = perform(get(path).with(login(other)));
+        var listing = get(path).with(login(other));
+        MvcResult result = perform(listing);
 
         // then
+        List<PaymentAttachment> kept = paymentAttachmentService().listForService(owner.id(), serviceId);
         assertThat(statusOf(result)).isEqualTo(404);
-        assertThat(paymentAttachmentService().listForService(owner.id(), serviceId))
-                .hasSize(1);
+        assertThat(kept).hasSize(1);
     }
 
     private void deletePaymentServiceAttachment(ContractOperation operation) throws Exception {
@@ -751,14 +752,13 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         Person other = person("pay-att-other-" + UUID.randomUUID());
         UUID serviceId = paymentServiceOf(owner).service().id();
         PaymentAttachment attachment = paymentAttachmentService().uploadToService(owner.id(), serviceId, pngUpload());
-        String path = operation
-                .path()
-                .replace("{id}", serviceId.toString())
-                .replace("{fileId}", attachment.fileId().toString());
+        String fileId = attachment.fileId().toString();
+        String base = operation.path().replace("{id}", serviceId.toString());
+        String path = base.replace("{fileId}", fileId);
 
         // when
-        MvcResult result =
-                perform(request(HttpMethod.DELETE, path).with(login(other)).with(csrf()));
+        var removal = request(HttpMethod.DELETE, path).with(login(other)).with(csrf());
+        MvcResult result = perform(removal);
 
         // then
         assertThat(statusOf(result)).isEqualTo(404);
@@ -792,12 +792,13 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         String path = operation.path().replace("{id}", occurrenceId.toString());
 
         // when
-        MvcResult result = perform(get(path).with(login(other)));
+        var listing = get(path).with(login(other));
+        MvcResult result = perform(listing);
 
         // then
+        List<PaymentAttachment> kept = paymentAttachmentService().listForOccurrence(owner.id(), occurrenceId);
         assertThat(statusOf(result)).isEqualTo(404);
-        assertThat(paymentAttachmentService().listForOccurrence(owner.id(), occurrenceId))
-                .hasSize(1);
+        assertThat(kept).hasSize(1);
     }
 
     private void deletePaymentOccurrenceAttachment(ContractOperation operation) throws Exception {
@@ -807,14 +808,13 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         UUID occurrenceId = oneOffPaymentOf(owner).id();
         PaymentAttachment attachment =
                 paymentAttachmentService().uploadToOccurrence(owner.id(), occurrenceId, pngUpload());
-        String path = operation
-                .path()
-                .replace("{id}", occurrenceId.toString())
-                .replace("{fileId}", attachment.fileId().toString());
+        String fileId = attachment.fileId().toString();
+        String base = operation.path().replace("{id}", occurrenceId.toString());
+        String path = base.replace("{fileId}", fileId);
 
         // when
-        MvcResult result =
-                perform(request(HttpMethod.DELETE, path).with(login(other)).with(csrf()));
+        var removal = request(HttpMethod.DELETE, path).with(login(other)).with(csrf());
+        MvcResult result = perform(removal);
 
         // then
         assertThat(statusOf(result)).isEqualTo(404);
@@ -838,11 +838,7 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
 
         // then
         assertThat(statusOf(result)).isEqualTo(404);
-        assertThat(occurrenceService()
-                        .get(owner.id(), occurrenceId)
-                        .occurrence()
-                        .reminderDate())
-                .isNull();
+        assertThat(reminderOf(owner, occurrenceId)).isNull();
     }
 
     private void cancelPaymentOccurrenceReminder(ContractOperation operation) throws Exception {
@@ -855,16 +851,17 @@ class OwnerIsolationContractTest extends SecurityIntegrationTest {
         String path = operation.path().replace("{id}", occurrenceId.toString());
 
         // when
-        MvcResult result =
-                perform(request(HttpMethod.DELETE, path).with(login(other)).with(csrf()));
+        var removal = request(HttpMethod.DELETE, path).with(login(other)).with(csrf());
+        MvcResult result = perform(removal);
 
         // then
         assertThat(statusOf(result)).isEqualTo(404);
-        assertThat(occurrenceService()
-                        .get(owner.id(), occurrenceId)
-                        .occurrence()
-                        .reminderDate())
-                .isEqualTo(day);
+        assertThat(reminderOf(owner, occurrenceId)).isEqualTo(day);
+    }
+
+    private @Nullable LocalDate reminderOf(Person owner, UUID occurrenceId) {
+        var details = occurrenceService().get(owner.id(), occurrenceId);
+        return details.occurrence().reminderDate();
     }
 
     private FileUpload pngUpload() {

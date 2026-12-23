@@ -9,8 +9,12 @@ import org.junit.jupiter.api.Test;
 
 class MissingInvoicePolicyTest {
 
+    private static final LocalDate MARCH_FIFTH = LocalDate.of(2026, 3, 5);
+
+    private static final YearMonth MARCH = YearMonth.of(2026, 3);
+
     private static final ScheduleRule MONTHLY =
-            ScheduleRule.fromAnchor(LocalDate.of(2026, 3, 5), ScheduleUnit.MONTHS, 1, ScheduleVariant.UNTIL_INVOICE);
+            ScheduleRule.fromAnchor(MARCH_FIFTH, ScheduleUnit.MONTHS, 1, ScheduleVariant.UNTIL_INVOICE);
 
     private static final ScheduleRule WEEKLY =
             ScheduleRule.fromAnchor(LocalDate.of(2026, 3, 2), ScheduleUnit.WEEKS, 1, ScheduleVariant.UNTIL_INVOICE);
@@ -18,17 +22,18 @@ class MissingInvoicePolicyTest {
     @Test
     void aPeriodWithoutAnOccurrenceOrAwaitingAnInvoiceWaits() {
         // given
-        YearMonth march = YearMonth.of(2026, 3);
+        Map<LocalDate, PaymentStatus> awaiting = Map.of(MARCH_FIFTH, PaymentStatus.AWAITING_INVOICE);
+        Map<LocalDate, PaymentStatus> invoiced = Map.of(MARCH_FIFTH, PaymentStatus.EXPECTED);
 
-        // when / then
-        assertThat(MissingInvoicePolicy.monthWaits(MONTHLY, null, march, Map.of()))
-                .isTrue();
-        assertThat(MissingInvoicePolicy.monthWaits(
-                        MONTHLY, null, march, Map.of(LocalDate.of(2026, 3, 5), PaymentStatus.AWAITING_INVOICE)))
-                .isTrue();
-        assertThat(MissingInvoicePolicy.monthWaits(
-                        MONTHLY, null, march, Map.of(LocalDate.of(2026, 3, 5), PaymentStatus.EXPECTED)))
-                .isFalse();
+        // when
+        boolean notStored = MissingInvoicePolicy.monthWaits(MONTHLY, null, MARCH, Map.of());
+        boolean awaitingInvoice = MissingInvoicePolicy.monthWaits(MONTHLY, null, MARCH, awaiting);
+        boolean withInvoice = MissingInvoicePolicy.monthWaits(MONTHLY, null, MARCH, invoiced);
+
+        // then
+        assertThat(notStored).isTrue();
+        assertThat(awaitingInvoice).isTrue();
+        assertThat(withInvoice).isFalse();
     }
 
     @Test
@@ -41,23 +46,27 @@ class MissingInvoicePolicyTest {
                 LocalDate.of(2026, 3, 23), PaymentStatus.SKIPPED,
                 LocalDate.of(2026, 3, 30), PaymentStatus.SKIPPED);
 
-        // when / then
-        assertThat(MissingInvoicePolicy.monthWaits(WEEKLY, null, YearMonth.of(2026, 3), statuses))
-                .isTrue();
+        // when
+        boolean waits = MissingInvoicePolicy.monthWaits(WEEKLY, null, MARCH, statuses);
+
+        // then
+        assertThat(waits).isTrue();
     }
 
     @Test
     void aMonthOutsideTheRhythmOrAfterTheEndAndARhythmWithDueDatesNeverWait() {
         // given
-        ScheduleRule fixed =
-                ScheduleRule.fromAnchor(LocalDate.of(2026, 3, 5), ScheduleUnit.MONTHS, 1, ScheduleVariant.FIXED_DAY);
+        ScheduleRule fixed = ScheduleRule.fromAnchor(MARCH_FIFTH, ScheduleUnit.MONTHS, 1, ScheduleVariant.FIXED_DAY);
+        LocalDate endedBefore = LocalDate.of(2026, 3, 4);
 
-        // when / then
-        assertThat(MissingInvoicePolicy.monthWaits(MONTHLY, null, YearMonth.of(2026, 2), Map.of()))
-                .isFalse();
-        assertThat(MissingInvoicePolicy.monthWaits(MONTHLY, LocalDate.of(2026, 3, 4), YearMonth.of(2026, 3), Map.of()))
-                .isFalse();
-        assertThat(MissingInvoicePolicy.monthWaits(fixed, null, YearMonth.of(2026, 3), Map.of()))
-                .isFalse();
+        // when
+        boolean beforeStart = MissingInvoicePolicy.monthWaits(MONTHLY, null, YearMonth.of(2026, 2), Map.of());
+        boolean afterEnd = MissingInvoicePolicy.monthWaits(MONTHLY, endedBefore, MARCH, Map.of());
+        boolean withDueDates = MissingInvoicePolicy.monthWaits(fixed, null, MARCH, Map.of());
+
+        // then
+        assertThat(beforeStart).isFalse();
+        assertThat(afterEnd).isFalse();
+        assertThat(withDueDates).isFalse();
     }
 }
