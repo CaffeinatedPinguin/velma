@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../../../app/i18n'
 import { Language } from '../../../shared/i18n/language'
 import { restoreApi } from '../../../test/apiAdapter'
-import { ATTACHMENT_2, createOwnerAttachmentApi } from '../../../test/attachmentsApi'
-import { service, SERVICES_PATH } from '../../../test/paymentServicesApi'
+import { ATTACHMENT_2 } from '../../../test/attachmentsApi'
+import { service, servicePath } from '../../../test/paymentServicesApi'
 import { fakeToday, openServices } from '../../../test/paymentServicesScreen'
 import { DESKTOP_WIDTH, viewport } from '../../../test/viewport'
 
@@ -24,14 +24,13 @@ afterEach(() => {
 
 describe('the documents of a service', () => {
   it('are in their own tab, apart from the files of its payments', async () => {
-    const files = createOwnerAttachmentApi(() => ({ status: 204 }), SERVICES_PATH, {
-      [POWER.id]: [ATTACHMENT_2],
-    })
     await openServices(
       {
         services: [POWER],
         onRequest: (request) =>
-          request.url.includes('/attachments') ? files.respond(request) : undefined,
+          request.method === 'GET' && request.url === `${servicePath(POWER.id)}/attachments`
+            ? { status: 200, data: [ATTACHMENT_2] }
+            : undefined,
       },
       `/payments/services/${POWER.id}`,
       'Prąd',

@@ -49,15 +49,50 @@ function useFirstValue<Value>(value: Value | undefined): Value | undefined {
   return first
 }
 
+function LoadFailed({ onRetry }: { readonly onRetry: () => void }): ReactElement {
+  const { t } = useTranslation()
+  return (
+    <Alert color="red" role="alert" title={t('payments.settle.loadError')}>
+      <Button variant="default" onClick={onRetry}>
+        {t('payments.settle.retry')}
+      </Button>
+    </Alert>
+  )
+}
+
+/** The entries of the month view's address the session was opened with; the defaults leave none. */
+function monthSearchOf(search: SettleSearch): {
+  month?: string
+  scope?: typeof ALL_SCOPE
+  tags?: string[]
+  methods?: string[]
+  settle?: string[]
+} {
+  return {
+    ...(search.month === undefined ? {} : { month: search.month }),
+    ...(search.scope === ALL_SCOPE ? { scope: ALL_SCOPE } : {}),
+    ...(search.tags === undefined ? {} : { tags: search.tags }),
+    ...(search.methods === undefined ? {} : { methods: search.methods }),
+    ...(search.settle === undefined ? {} : { settle: search.settle }),
+  }
+}
+
+/** Back to the month view with the month, scope and filters the session was opened with. */
+function useCloseToMonth(search: SettleSearch): () => void {
+  const navigate = useNavigate()
+  return () => {
+    void navigate({ to: PaymentsRoutePath.MONTH, search: monthSearchOf(search) })
+  }
+}
+
 /**
  * The settle session at /payments/settle: loads the month of today with the
  * filters of the address, takes the payments to pay now, and runs the session on
  * that fixed queue.
  */
 export function SettleScreen({ timeZone, search }: SettleScreenProps): ReactElement {
-  const { t } = useTranslation()
-  const navigate = useNavigate()
   const today = useBusinessDate(timeZone)
+  const close = useCloseToMonth(search)
   const query = usePaymentDashboard({ month: undefined, filters: filtersOfAddress(search) }, today)
   // A cached answer may be stale (a payment settled on another screen): the queue
   // starts from an answer fetched after this screen mounted, and from none other.
@@ -66,38 +101,14 @@ export function SettleScreen({ timeZone, search }: SettleScreenProps): ReactElem
   const first: PaymentMonthResponse | undefined = useFirstValue(fresh)
   if (first === undefined) {
     return query.isError ? (
-      <Alert color="red" role="alert" title={t('payments.settle.loadError')}>
-        <Button
-          variant="default"
-          onClick={() => {
-            void query.refetch()
-          }}
-        >
-          {t('payments.settle.retry')}
-        </Button>
-      </Alert>
+      <LoadFailed
+        onRetry={() => {
+          void query.refetch()
+        }}
+      />
     ) : (
       <Loading />
     )
   }
-  return (
-    <SettleSession
-      items={queueOf(first.rows)}
-      timeZone={timeZone}
-      onClose={() => {
-        void navigate({
-          to: PaymentsRoutePath.MONTH,
-          search: {
-            month: search.month,
-            scope: search.scope === ALL_SCOPE ? ALL_SCOPE : undefined,
-            open: undefined,
-            add: undefined,
-            tags: search.tags,
-            methods: search.methods,
-            settle: search.settle,
-          },
-        })
-      }}
-    />
-  )
+  return <SettleSession items={queueOf(first.rows)} timeZone={timeZone} onClose={close} />
 }

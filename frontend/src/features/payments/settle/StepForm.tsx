@@ -165,6 +165,59 @@ function SaveFailed(): ReactElement {
   )
 }
 
+function StepColumns(props: {
+  readonly model: SettleFormModel
+  readonly occurrence: PaymentOccurrence
+}): ReactElement {
+  return (
+    <div className={styles.columns}>
+      <SettleFields model={props.model} eager />
+      <Stack gap="sm">
+        <TransferData provider={props.occurrence.provider} />
+        <ProviderLink occurrence={props.occurrence} />
+      </Stack>
+    </div>
+  )
+}
+
+function StepActions(props: {
+  readonly model: SettleFormModel
+  readonly skip: Skipping
+  readonly occurrence: PaymentOccurrence
+  readonly session: SettleSession
+  readonly onRemind: () => void
+}): ReactElement {
+  return (
+    <Actions
+      paidDisabled={props.model.errors.amount !== null}
+      pending={props.model.pending}
+      skip={props.skip}
+      onPostpone={() => {
+        props.session.postpone(props.occurrence.id)
+      }}
+      onRemind={props.onRemind}
+    />
+  )
+}
+
+function StepReminder(props: {
+  readonly occurrence: PaymentOccurrence
+  readonly timeZone: string
+  readonly session: SettleSession
+  readonly onClose: () => void
+}): ReactElement {
+  return (
+    <RemindLaterDialog
+      occurrence={props.occurrence}
+      timeZone={props.timeZone}
+      onClose={props.onClose}
+      onSet={() => {
+        props.session.finish(props.occurrence.id, OutcomeKind.REMINDED)
+      }}
+    />
+  )
+}
+
 function StepBody(props: {
   readonly model: SettleFormModel
   readonly skip: Skipping
@@ -184,35 +237,12 @@ function StepBody(props: {
         }}
       >
         <Stack gap="md">
-          <div className={styles.columns}>
-            <SettleFields model={model} eager />
-            <Stack gap="sm">
-              <TransferData provider={occurrence.provider} />
-              <ProviderLink occurrence={occurrence} />
-            </Stack>
-          </div>
+          <StepColumns model={model} occurrence={occurrence} />
           {model.failure === null && !props.skip.failed ? null : <SaveFailed />}
-          <Actions
-            paidDisabled={model.errors.amount !== null}
-            pending={model.pending}
-            skip={props.skip}
-            onPostpone={() => {
-              props.session.postpone(occurrence.id)
-            }}
-            onRemind={remind.open}
-          />
+          <StepActions {...props} onRemind={remind.open} />
         </Stack>
       </form>
-      {reminding ? (
-        <RemindLaterDialog
-          occurrence={occurrence}
-          timeZone={props.timeZone}
-          onClose={remind.close}
-          onSet={() => {
-            props.session.finish(occurrence.id, OutcomeKind.REMINDED)
-          }}
-        />
-      ) : null}
+      {reminding ? <StepReminder {...props} onClose={remind.close} /> : null}
     </>
   )
 }

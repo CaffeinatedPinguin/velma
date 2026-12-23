@@ -1,6 +1,7 @@
 import type { InspectorTab } from '../../../shared/ui'
 import { ServiceTab } from './model'
-import { AttachmentOwner, PaymentAttachments } from '../components/PaymentAttachments'
+import { PaymentAttachments } from '../components/PaymentAttachments'
+import { AttachmentOwner } from '../components/paymentAttachments'
 
 /** The "Dokumenty" tab of a service: its invoices and contracts, separate from the files of its payments. */
 export function documentTab(serviceId: string, label: string): InspectorTab {

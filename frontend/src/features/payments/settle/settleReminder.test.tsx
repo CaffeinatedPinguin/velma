@@ -55,7 +55,9 @@ describe('"Przypomnij później" in the session', () => {
     expect(JSON.parse(String(call?.data))).toEqual({ date: '2026-12-30' })
     expect(screen.queryByRole('button', { name: 'Przejdź do: Czynsz' })).toBeNull()
   })
+})
 
+describe('the reminded payment', () => {
   it('counts the reminded payment at the end', async () => {
     await openSession({ items: [RENT, POWER] })
     const dialog = await openDialog()
