@@ -6,7 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import org.jspecify.annotations.Nullable;
 
 /** The body of creating a note list; the kind of the list cannot change later. */
-record CreateNoteListRequest(
+record NewNoteListRequest(
         @Schema(
                 description = "The note list name; edges are trimmed",
                 example = "Praca",

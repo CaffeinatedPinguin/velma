@@ -174,23 +174,6 @@
         },
         "type" : "object"
       },
-      "CreateNoteListRequest" : {
-        "properties" : {
-          "encrypted" : {
-            "description" : "Whether the notes of the list are encrypted; absent means no",
-            "type" : [ "boolean", "null" ]
-          },
-          "name" : {
-            "description" : "The note list name; edges are trimmed",
-            "example" : "Praca",
-            "maxLength" : 120,
-            "minLength" : 1,
-            "type" : "string"
-          }
-        },
-        "required" : [ "name" ],
-        "type" : "object"
-      },
       "CreatedApiTokenResponse" : {
         "properties" : {
           "createdAt" : {
@@ -423,6 +406,23 @@
           }
         },
         "required" : [ "temporaryPassword", "username" ],
+        "type" : "object"
+      },
+      "NewNoteListRequest" : {
+        "properties" : {
+          "encrypted" : {
+            "description" : "Whether the notes of the list are encrypted; absent means no",
+            "type" : [ "boolean", "null" ]
+          },
+          "name" : {
+            "description" : "The note list name; edges are trimmed",
+            "example" : "Praca",
+            "maxLength" : 120,
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "name" ],
         "type" : "object"
       },
       "NewOneOffPaymentRequest" : {
@@ -4276,7 +4276,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/CreateNoteListRequest"
+                "$ref" : "#/components/schemas/NewNoteListRequest"
               }
             }
           },
