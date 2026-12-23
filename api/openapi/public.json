@@ -1321,7 +1321,7 @@
             } ]
           },
           "status" : {
-            "$ref" : "#/components/schemas/OccurrenceStatus",
+            "$ref" : "#/components/schemas/PaymentStatus",
             "description" : "The stored state"
           },
           "suggestedMethod" : {
@@ -1483,7 +1483,7 @@
             "type" : [ "string", "null" ]
           },
           "status" : {
-            "$ref" : "#/components/schemas/OccurrenceStatus",
+            "$ref" : "#/components/schemas/PaymentStatus",
             "description" : "The stored state"
           },
           "title" : {
@@ -1718,6 +1718,10 @@
         },
         "required" : [ "cardExpiry", "dueSoon", "missingInvoice", "serviceEnd" ],
         "type" : "object"
+      },
+      "PaymentStatus" : {
+        "enum" : [ "EXPECTED", "AWAITING_INVOICE", "PAID_MANUAL", "AUTO_SETTLED", "SKIPPED" ],
+        "type" : "string"
       },
       "ProviderBody" : {
         "properties" : {
@@ -2274,7 +2278,7 @@
             "type" : [ "string", "null" ]
           },
           "status" : {
-            "$ref" : "#/components/schemas/OccurrenceStatus",
+            "$ref" : "#/components/schemas/PaymentStatus",
             "description" : "PAID_MANUAL or SKIPPED; AUTO_SETTLED is never accepted (400)"
           }
         },

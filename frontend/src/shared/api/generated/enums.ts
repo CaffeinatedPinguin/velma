@@ -161,6 +161,16 @@ export const PaymentMethodType = {
 
 export type PaymentMethodType = (typeof PaymentMethodType)[keyof typeof PaymentMethodType]
 
+export const PaymentStatus = {
+  AUTO_SETTLED: 'AUTO_SETTLED',
+  AWAITING_INVOICE: 'AWAITING_INVOICE',
+  EXPECTED: 'EXPECTED',
+  PAID_MANUAL: 'PAID_MANUAL',
+  SKIPPED: 'SKIPPED',
+} as const
+
+export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus]
+
 export const Recurrence = {
   DAILY: 'DAILY',
   MONTHLY: 'MONTHLY',

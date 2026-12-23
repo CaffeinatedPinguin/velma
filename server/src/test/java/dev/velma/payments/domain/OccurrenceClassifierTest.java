@@ -11,15 +11,15 @@ class OccurrenceClassifierTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 3, 10);
 
-    private static OccurrenceFacts facts(OccurrenceStatus status, @Nullable LocalDate due, @Nullable LocalDate period) {
+    private static OccurrenceFacts facts(PaymentStatus status, @Nullable LocalDate due, @Nullable LocalDate period) {
         return new OccurrenceFacts(null, status, null, null, due, period);
     }
 
     @Test
     void settledStatesFallIntoTheSettledBucket() {
         // given
-        OccurrenceFacts manual = facts(OccurrenceStatus.PAID_MANUAL, TODAY.minusDays(5), null);
-        OccurrenceFacts auto = facts(OccurrenceStatus.AUTO_SETTLED, TODAY, null);
+        OccurrenceFacts manual = facts(PaymentStatus.PAID_MANUAL, TODAY.minusDays(5), null);
+        OccurrenceFacts auto = facts(PaymentStatus.AUTO_SETTLED, TODAY, null);
         // when
         OccurrenceBucket manualBucket = OccurrenceClassifier.bucket(manual, TODAY);
         OccurrenceBucket autoBucket = OccurrenceClassifier.bucket(auto, TODAY);
@@ -31,7 +31,7 @@ class OccurrenceClassifierTest {
     @Test
     void skippedHasItsOwnBucketWhateverTheDueDate() {
         // given
-        OccurrenceFacts skipped = facts(OccurrenceStatus.SKIPPED, TODAY.minusDays(30), null);
+        OccurrenceFacts skipped = facts(PaymentStatus.SKIPPED, TODAY.minusDays(30), null);
         // when
         OccurrenceBucket bucket = OccurrenceClassifier.bucket(skipped, TODAY);
         // then
@@ -41,9 +41,9 @@ class OccurrenceClassifierTest {
     @Test
     void expectedBeforeTodayIsOverdueAndTodayIsDue() {
         // given
-        OccurrenceFacts yesterday = facts(OccurrenceStatus.EXPECTED, TODAY.minusDays(1), null);
-        OccurrenceFacts today = facts(OccurrenceStatus.EXPECTED, TODAY, null);
-        OccurrenceFacts tomorrow = facts(OccurrenceStatus.EXPECTED, TODAY.plusDays(1), null);
+        OccurrenceFacts yesterday = facts(PaymentStatus.EXPECTED, TODAY.minusDays(1), null);
+        OccurrenceFacts today = facts(PaymentStatus.EXPECTED, TODAY, null);
+        OccurrenceFacts tomorrow = facts(PaymentStatus.EXPECTED, TODAY.plusDays(1), null);
         // when
         OccurrenceBucket first = OccurrenceClassifier.bucket(yesterday, TODAY);
         // then
@@ -56,16 +56,16 @@ class OccurrenceClassifierTest {
     void awaitingInvoiceAndExpectedWithoutADueDateWaitForTheInvoiceAndAreNeverOverdue() {
         // given
         LocalDate longAgo = TODAY.minusYears(1);
-        OccurrenceFacts awaiting = facts(OccurrenceStatus.AWAITING_INVOICE, null, longAgo);
-        OccurrenceFacts undated = facts(OccurrenceStatus.EXPECTED, null, longAgo);
+        OccurrenceFacts awaiting = facts(PaymentStatus.AWAITING_INVOICE, null, longAgo);
+        OccurrenceFacts undated = facts(PaymentStatus.EXPECTED, null, longAgo);
         // when
         OccurrenceBucket awaitingBucket = OccurrenceClassifier.bucket(awaiting, TODAY);
         // then
         assertThat(awaitingBucket).isEqualTo(OccurrenceBucket.AWAITING_INVOICE);
         assertThat(OccurrenceClassifier.bucket(undated, TODAY)).isEqualTo(OccurrenceBucket.AWAITING_INVOICE);
-        assertThat(OccurrenceClassifier.isOverdue(OccurrenceStatus.AWAITING_INVOICE, longAgo, TODAY))
+        assertThat(OccurrenceClassifier.isOverdue(PaymentStatus.AWAITING_INVOICE, longAgo, TODAY))
                 .isFalse();
-        assertThat(OccurrenceClassifier.isOverdue(OccurrenceStatus.EXPECTED, null, TODAY))
+        assertThat(OccurrenceClassifier.isOverdue(PaymentStatus.EXPECTED, null, TODAY))
                 .isFalse();
     }
 
@@ -74,16 +74,16 @@ class OccurrenceClassifierTest {
         // given
         LocalDate past = TODAY.minusDays(1);
         // when
-        boolean expected = OccurrenceClassifier.isOverdue(OccurrenceStatus.EXPECTED, past, TODAY);
+        boolean expected = OccurrenceClassifier.isOverdue(PaymentStatus.EXPECTED, past, TODAY);
         // then
         assertThat(expected).isTrue();
-        assertThat(OccurrenceClassifier.isOverdue(OccurrenceStatus.EXPECTED, TODAY, TODAY))
+        assertThat(OccurrenceClassifier.isOverdue(PaymentStatus.EXPECTED, TODAY, TODAY))
                 .isFalse();
-        assertThat(OccurrenceClassifier.isOverdue(OccurrenceStatus.SKIPPED, past, TODAY))
+        assertThat(OccurrenceClassifier.isOverdue(PaymentStatus.SKIPPED, past, TODAY))
                 .isFalse();
-        assertThat(OccurrenceClassifier.isOverdue(OccurrenceStatus.PAID_MANUAL, past, TODAY))
+        assertThat(OccurrenceClassifier.isOverdue(PaymentStatus.PAID_MANUAL, past, TODAY))
                 .isFalse();
-        assertThat(OccurrenceClassifier.isOverdue(OccurrenceStatus.AUTO_SETTLED, past, TODAY))
+        assertThat(OccurrenceClassifier.isOverdue(PaymentStatus.AUTO_SETTLED, past, TODAY))
                 .isFalse();
     }
 
@@ -93,12 +93,12 @@ class OccurrenceClassifierTest {
         LocalDate period = LocalDate.of(2026, 1, 31);
         LocalDate movedDue = LocalDate.of(2026, 2, 3);
         // when
-        var moved = OccurrenceClassifier.dashboardMonth(facts(OccurrenceStatus.EXPECTED, movedDue, period));
+        var moved = OccurrenceClassifier.dashboardMonth(facts(PaymentStatus.EXPECTED, movedDue, period));
         // then
         assertThat(moved).contains(YearMonth.of(2026, 2));
-        OccurrenceFacts awaiting = facts(OccurrenceStatus.AWAITING_INVOICE, null, period);
+        OccurrenceFacts awaiting = facts(PaymentStatus.AWAITING_INVOICE, null, period);
         assertThat(OccurrenceClassifier.dashboardMonth(awaiting)).contains(YearMonth.of(2026, 1));
-        OccurrenceFacts undated = facts(OccurrenceStatus.EXPECTED, null, null);
+        OccurrenceFacts undated = facts(PaymentStatus.EXPECTED, null, null);
         assertThat(OccurrenceClassifier.dashboardMonth(undated)).isEmpty();
     }
 
@@ -107,10 +107,10 @@ class OccurrenceClassifierTest {
         // given
         LocalDate due = TODAY;
         // when
-        OccurrenceStatus withDue = OccurrenceClassifier.stateAfterReopen(due);
+        PaymentStatus withDue = OccurrenceClassifier.stateAfterReopen(due);
         // then
-        assertThat(withDue).isEqualTo(OccurrenceStatus.EXPECTED);
-        assertThat(OccurrenceClassifier.stateAfterReopen(null)).isEqualTo(OccurrenceStatus.AWAITING_INVOICE);
+        assertThat(withDue).isEqualTo(PaymentStatus.EXPECTED);
+        assertThat(OccurrenceClassifier.stateAfterReopen(null)).isEqualTo(PaymentStatus.AWAITING_INVOICE);
     }
 
     @Test
@@ -118,28 +118,27 @@ class OccurrenceClassifierTest {
         // given
         LocalDate due = TODAY;
         // when
-        OccurrenceStatus dated =
-                OccurrenceClassifier.stateAfterDueDateCorrection(OccurrenceStatus.AWAITING_INVOICE, due);
+        PaymentStatus dated = OccurrenceClassifier.stateAfterDueDateCorrection(PaymentStatus.AWAITING_INVOICE, due);
         // then
-        assertThat(dated).isEqualTo(OccurrenceStatus.EXPECTED);
-        assertThat(OccurrenceClassifier.stateAfterDueDateCorrection(OccurrenceStatus.EXPECTED, null))
-                .isEqualTo(OccurrenceStatus.AWAITING_INVOICE);
-        assertThat(OccurrenceClassifier.stateAfterDueDateCorrection(OccurrenceStatus.PAID_MANUAL, null))
-                .isEqualTo(OccurrenceStatus.PAID_MANUAL);
-        assertThat(OccurrenceClassifier.stateAfterDueDateCorrection(OccurrenceStatus.SKIPPED, due))
-                .isEqualTo(OccurrenceStatus.SKIPPED);
+        assertThat(dated).isEqualTo(PaymentStatus.EXPECTED);
+        assertThat(OccurrenceClassifier.stateAfterDueDateCorrection(PaymentStatus.EXPECTED, null))
+                .isEqualTo(PaymentStatus.AWAITING_INVOICE);
+        assertThat(OccurrenceClassifier.stateAfterDueDateCorrection(PaymentStatus.PAID_MANUAL, null))
+                .isEqualTo(PaymentStatus.PAID_MANUAL);
+        assertThat(OccurrenceClassifier.stateAfterDueDateCorrection(PaymentStatus.SKIPPED, due))
+                .isEqualTo(PaymentStatus.SKIPPED);
     }
 
     @Test
     void settledStatesAreExactlyPaidAndSkipped() {
         // given
-        OccurrenceStatus[] all = OccurrenceStatus.values();
+        PaymentStatus[] all = PaymentStatus.values();
         // when
         long settled =
-                java.util.Arrays.stream(all).filter(OccurrenceStatus::isSettled).count();
+                java.util.Arrays.stream(all).filter(PaymentStatus::isSettled).count();
         // then
         assertThat(settled).isEqualTo(3);
-        assertThat(OccurrenceStatus.SKIPPED.isPaid()).isFalse();
-        assertThat(OccurrenceStatus.EXPECTED.isSettled()).isFalse();
+        assertThat(PaymentStatus.SKIPPED.isPaid()).isFalse();
+        assertThat(PaymentStatus.EXPECTED.isSettled()).isFalse();
     }
 }

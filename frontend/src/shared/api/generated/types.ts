@@ -60,6 +60,7 @@ export type PaymentServiceReplaceRequest = components['schemas']['PaymentService
 export type PaymentServiceResponse = components['schemas']['PaymentServiceResponse']
 export type PaymentSettingsRequest = components['schemas']['PaymentSettingsRequest']
 export type PaymentSettingsResponse = components['schemas']['PaymentSettingsResponse']
+export type PaymentStatus = components['schemas']['PaymentStatus']
 export type ProviderBody = components['schemas']['ProviderBody']
 export type PushoverSettingsRequest = components['schemas']['PushoverSettingsRequest']
 export type PushoverSettingsResponse = components['schemas']['PushoverSettingsResponse']

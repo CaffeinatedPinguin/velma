@@ -82,6 +82,7 @@ function EmptyMethods({ retired, onAdd }: EmptyProps): ReactElement {
 interface ListProps {
   readonly status: MethodStatus
   readonly today: string
+  readonly timeZone: string
   readonly modes: MethodModes
 }
 
@@ -89,7 +90,7 @@ function selectedIdOf(target: MethodTarget | null): string | null {
   return target?.kind === MethodTargetKind.EDIT ? target.id : null
 }
 
-function MethodsList({ status, today, modes }: ListProps): ReactElement {
+function MethodsList({ status, today, timeZone, modes }: ListProps): ReactElement {
   const retired = status === MethodStatus.RETIRED
   const query = usePaymentMethods(retired)
   if (query.isPending) {
@@ -118,6 +119,7 @@ function MethodsList({ status, today, modes }: ListProps): ReactElement {
     <MethodsTable
       methods={query.data}
       today={today}
+      timeZone={timeZone}
       selectedId={selectedIdOf(modes.open)}
       onOpen={(method) => {
         modes.openTarget({ kind: MethodTargetKind.EDIT, id: method.id })
@@ -187,7 +189,7 @@ function MethodsMain({
         ]}
         onChange={setStatus}
       />
-      <MethodsList status={status} today={today} modes={modes} />
+      <MethodsList status={status} today={today} timeZone={timeZone} modes={modes} />
     </Stack>
   )
 }

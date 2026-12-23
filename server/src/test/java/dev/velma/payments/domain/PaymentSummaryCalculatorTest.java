@@ -26,7 +26,7 @@ class PaymentSummaryCalculatorTest {
     }
 
     /** An occurrence with a due date in 2026. */
-    private static OccurrenceFacts due(OccurrenceStatus status, @Nullable String amount, int month, int day) {
+    private static OccurrenceFacts due(PaymentStatus status, @Nullable String amount, int month, int day) {
         LocalDate due = d(month, day);
         return new OccurrenceFacts(null, status, money(amount), "PLN", due, due);
     }
@@ -34,31 +34,31 @@ class PaymentSummaryCalculatorTest {
     /** An occurrence waiting for an invoice for the period in 2026. */
     private static OccurrenceFacts awaiting(@Nullable String currency, int month, int day) {
         LocalDate period = d(month, day);
-        return new OccurrenceFacts(null, OccurrenceStatus.AWAITING_INVOICE, null, currency, null, period);
+        return new OccurrenceFacts(null, PaymentStatus.AWAITING_INVOICE, null, currency, null, period);
     }
 
     private static OccurrenceFacts euro(String amount) {
         LocalDate due = d(3, 1);
-        return new OccurrenceFacts(null, OccurrenceStatus.PAID_MANUAL, money(amount), "EUR", due, due);
+        return new OccurrenceFacts(null, PaymentStatus.PAID_MANUAL, money(amount), "EUR", due, due);
     }
 
     private static OccurrenceFacts withoutAnyDate() {
-        return new OccurrenceFacts(null, OccurrenceStatus.EXPECTED, null, "PLN", null, null);
+        return new OccurrenceFacts(null, PaymentStatus.EXPECTED, null, "PLN", null, null);
     }
 
     private static List<OccurrenceFacts> march() {
         List<OccurrenceFacts> items = new ArrayList<>();
-        items.add(due(OccurrenceStatus.PAID_MANUAL, "100.00", 3, 3));
-        items.add(due(OccurrenceStatus.AUTO_SETTLED, null, 3, 5));
-        items.add(due(OccurrenceStatus.PAID_MANUAL, "0.00", 3, 6));
-        items.add(due(OccurrenceStatus.EXPECTED, "50.00", 3, 20));
-        items.add(due(OccurrenceStatus.EXPECTED, "20.00", 3, 8));
-        items.add(due(OccurrenceStatus.EXPECTED, "30.00", 2, 10));
-        items.add(due(OccurrenceStatus.EXPECTED, null, 1, 5));
+        items.add(due(PaymentStatus.PAID_MANUAL, "100.00", 3, 3));
+        items.add(due(PaymentStatus.AUTO_SETTLED, null, 3, 5));
+        items.add(due(PaymentStatus.PAID_MANUAL, "0.00", 3, 6));
+        items.add(due(PaymentStatus.EXPECTED, "50.00", 3, 20));
+        items.add(due(PaymentStatus.EXPECTED, "20.00", 3, 8));
+        items.add(due(PaymentStatus.EXPECTED, "30.00", 2, 10));
+        items.add(due(PaymentStatus.EXPECTED, null, 1, 5));
         items.add(awaiting("PLN", 1, 31));
         items.add(awaiting("PLN", 3, 31));
-        items.add(due(OccurrenceStatus.SKIPPED, "15.00", 3, 4));
-        items.add(due(OccurrenceStatus.EXPECTED, "99.00", 4, 5));
+        items.add(due(PaymentStatus.SKIPPED, "15.00", 3, 4));
+        items.add(due(PaymentStatus.EXPECTED, "99.00", 4, 5));
         items.add(euro("7.50"));
         items.add(awaiting(null, 3, 31));
         items.add(withoutAnyDate());

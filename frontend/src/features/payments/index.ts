@@ -44,7 +44,7 @@ export { useOccurrence, paymentOccurrencesQueryKey } from './occurrences/api/occ
 export { OccurrenceState, isOpen as isOccurrenceOpen } from './occurrences/state'
 export type { PaymentOccurrence } from './occurrences/state'
 export { PaymentReminderSettings } from './settings/PaymentReminderSettings'
-export { ServiceDetailScreen } from './services/ServiceDetailScreen'
+export { ServiceTargetKind } from './services/model'
 export { ServicesScreen } from './services/ServicesScreen'
 export { SettleScreen } from './settle/SettleScreen'
 export { StatisticsScreen } from './statistics/StatisticsScreen'
