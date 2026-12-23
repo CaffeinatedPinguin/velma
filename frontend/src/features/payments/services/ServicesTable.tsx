@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PaymentServiceItemResponse } from '../../../shared/api/generated/types'
-import { DataCell, DataRow, DataTable, TagChip } from '../../../shared/ui'
+import { DataCell, DataRow, DataRowTitle, DataTable, TagChip } from '../../../shared/ui'
 import type { DataColumn } from '../../../shared/ui'
 import { MoneyText } from '../components/MoneyText'
 import { methodLabel, nextDueText, rhythmText, shortDate } from './format'
@@ -70,15 +70,13 @@ function NameCell({ service, onOpen }: Pick<RowProps, 'service' | 'onOpen'>): Re
   return (
     <span className={styles.nameBlock}>
       <span className={styles.nameLine}>
-        <button
-          type="button"
-          className={styles.link}
+        <DataRowTitle
           onClick={() => {
             onOpen(service)
           }}
         >
           {service.title}
-        </button>
+        </DataRowTitle>
         <span className={styles.tags}>
           {service.tags.map((tag) => (
             <TagChip key={tag.id} name={tag.name} />

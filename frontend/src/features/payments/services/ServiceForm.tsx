@@ -14,9 +14,9 @@ import {
   MOBILE_QUERY,
   TooltipActionIcon,
   TOUCH_TARGET_REM,
+  useDirtyReport,
   useOpenFocus,
 } from '../../../shared/ui'
-import { useDirtyReport } from '../methods/useDirtyReport'
 import { DataFields } from './DataFields'
 import { MoreFields } from './MoreFields'
 import { ProviderFields } from './ProviderFields'
