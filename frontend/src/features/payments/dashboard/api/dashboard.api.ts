@@ -1,15 +1,7 @@
 import { operationPath, serverClient } from '../../../../shared/api'
-import type { PaymentMonthResponse, PaymentMonthRowBody } from '../../../../shared/api/generated/types'
+import type { PaymentMonthResponse } from '../../../../shared/api/generated/types'
 import { filterQuery } from '../../components/paymentFilters'
 import type { PaymentFilterValue } from '../../components/paymentFilters'
-
-/**
- * The month as the server sends it. `undated` holds the open one-off payments
- * that have no date, in the month of today only; older servers leave it out.
- */
-export interface PaymentMonth extends PaymentMonthResponse {
-  readonly undated?: readonly PaymentMonthRowBody[] | undefined
-}
 
 export interface DashboardRequest {
   /** The month, `YYYY-MM`; absent means the month of today. */
@@ -17,8 +9,8 @@ export interface DashboardRequest {
   readonly filters: PaymentFilterValue
 }
 
-export async function getDashboard(request: DashboardRequest): Promise<PaymentMonth> {
-  const response = await serverClient.get<PaymentMonth>(operationPath('getPaymentDashboard', {}), {
+export async function getDashboard(request: DashboardRequest): Promise<PaymentMonthResponse> {
+  const response = await serverClient.get<PaymentMonthResponse>(operationPath('getPaymentDashboard', {}), {
     params: {
       ...(request.month === undefined ? {} : { month: request.month }),
       ...filterQuery(request.filters),

@@ -24,6 +24,7 @@ export {
   serviceHref,
 } from './model'
 export { DashboardScreen } from './dashboard/DashboardScreen'
+export type { MonthSearch } from './dashboard/monthSearch'
 export { MethodsScreen } from './methods/MethodsScreen'
 export {
   paymentMethodsQueryKey,
