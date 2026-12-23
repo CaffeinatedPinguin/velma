@@ -9,7 +9,10 @@ import { isClosed, isOpen } from './state'
 import type { PaymentOccurrence } from './state'
 
 interface OccurrenceMenuProps {
-  readonly occurrence: PaymentOccurrence
+  /** Only the state and the origin decide which items show. */
+  readonly occurrence: Pick<PaymentOccurrence, 'status' | 'origin'>
+  /** The accessible name of the button; a list of rows names the payment. */
+  readonly label?: string | undefined
   readonly busy: boolean
   readonly onSkip: () => void
   readonly onReopen: () => void
@@ -22,6 +25,7 @@ interface OccurrenceMenuProps {
  */
 export function OccurrenceMenu({
   occurrence,
+  label,
   busy,
   onSkip,
   onReopen,
@@ -36,7 +40,7 @@ export function OccurrenceMenu({
           variant="subtle"
           color="gray"
           size={TOUCH_TARGET_REM}
-          label={t('payments.occurrences.actions.menu')}
+          label={label ?? t('payments.occurrences.actions.menu')}
           disabled={busy}
         >
           <IconDots size="1rem" aria-hidden />

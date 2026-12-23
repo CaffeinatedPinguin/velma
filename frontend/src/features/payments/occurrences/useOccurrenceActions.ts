@@ -22,7 +22,7 @@ export interface OccurrenceActions {
  * is a notice, not an error: the payments were refreshed and the details show the
  * actual state; nothing is sent again.
  */
-export function useOccurrenceActions(occurrence: PaymentOccurrence): OccurrenceActions {
+export function useOccurrenceActions(occurrence: Pick<PaymentOccurrence, 'id'>): OccurrenceActions {
   const [notice, setNotice] = useState<Notice>(Notice.NONE)
   const settle = useSettleOccurrence()
   const reopen = useReopenOccurrence()

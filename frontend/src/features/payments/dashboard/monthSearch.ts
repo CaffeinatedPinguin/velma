@@ -55,6 +55,6 @@ export function searchOf(view: MonthView, today: string): MonthSearch {
 }
 
 /** The part of the view a payment on its own screen and the settle session carry. */
-export function carriedSearch(view: MonthView, today: string): MonthSearch {
+export function carriedSearch(view: MonthView, today: string): Omit<MonthSearch, 'open' | 'add'> {
   return searchOf({ ...view, open: null, adding: false }, today)
 }
