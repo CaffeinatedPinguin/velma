@@ -60,7 +60,9 @@ klient może pominąć zgłoszenie.
 
 - Jawne na serwerze zostają: nazwy list, tagi, przypięcie, archiwum, daty, liczby i rozmiary.
 - Wcześniejsze kopie zapasowe mogą zawierać jawny tekst notatek zaszyfrowanych później.
-- Zapomnianego hasła nie da się odzyskać. Słabe hasło można zgadywać offline.
+- Zapomnianego hasła nie da się odzyskać.
+- Hasło ma co najmniej 4 znaki (decyzja właściciela 2026-12-23). Tak krótkie hasło osoba z kopią
+  bazy zgadnie offline, więc przed nią treść chroni dopiero długie hasło.
 - Aplikacja nie chroni przed podmienionym JavaScriptem, XSS ani przejętym urządzeniem.
 
 ## Links

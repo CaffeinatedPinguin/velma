@@ -115,7 +115,7 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - Listę przy tworzeniu można oznaczyć jako **szyfrowaną** (tylko przy odblokowanej sesji); rodzaju
   nie da się zmienić. Przeglądarka szyfruje tytuły i treści jej notatek
   ([0014](../decisions/0014-private-session.md)).
-- **Sesja prywatna:** jedno hasło na osobę (co najmniej 12 znaków), osobne od hasła konta.
+- **Sesja prywatna:** jedno hasło na osobę (co najmniej 4 znaki), osobne od hasła konta.
   Odblokowanie ikoną kłódki na 5, 15, 30 albo 60 minut; odliczanie, „Przedłuż”, „Zablokuj”,
   ostrzeżenie w ostatniej minucie. Niezapisany szkic opóźnia blokadę po czasie. Odświeżenie, nowa
   karta i wylogowanie wymagają ponownego hasła.

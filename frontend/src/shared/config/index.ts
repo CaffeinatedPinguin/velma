@@ -8,7 +8,7 @@ export const appConfig = Object.freeze({
 export const privateSessionConfig = Object.freeze({
   minutes: [5, 15, 30, 60] as const,
   defaultMinutes: 15,
-  minPasswordLength: 12,
+  minPasswordLength: 4,
   /** The last part of the session in which the person is warned. */
   warningSeconds: 60,
 })
