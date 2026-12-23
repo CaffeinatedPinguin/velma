@@ -53,9 +53,17 @@ record PaymentMonthRowBody(
         boolean payNow,
 
         @Schema(
-                description = "The dashboard month, yyyy-MM: the month of the due date, otherwise of the period",
-                requiredMode = Schema.RequiredMode.REQUIRED,
+                description = "Whether the payment is open and has neither a due date nor a period, so it belongs to"
+                        + " no month: it is listed only in the view of today's month, after the dated rows, and"
+                        + " counted as waiting for an invoice, but never in a month sum or the progress",
+                requiredMode = Schema.RequiredMode.REQUIRED)
+        boolean undated,
+
+        @Schema(
+                description = "The dashboard month, yyyy-MM: the month of the due date, otherwise of the period;"
+                        + " null for an undated payment",
                 example = "2027-01")
+        @Nullable
         String month,
 
         @Schema(description = "The due date; null for a payment that waits for an invoice") @Nullable
@@ -109,7 +117,8 @@ record PaymentMonthRowBody(
                 row.overdue(),
                 row.carried(),
                 row.payNow(),
-                row.month().toString(),
+                row.undated(),
+                row.month() == null ? null : row.month().toString(),
                 occurrence.dueDate(),
                 row.dueInDays(),
                 occurrence.expectedDate(),

@@ -80,7 +80,8 @@ public class DashboardViews {
 
         PaymentSummary summary = PaymentSummaryCalculator.summarize(month, today, facts);
         PaymentSummary owed = PaymentSummaryCalculator.summarize(todayMonth, today, facts);
-        Dashboard.PayNow payNow = payNow(owed, entities, today, todayMonth);
+        List<PaymentOccurrenceEntity> undated = occurrences.undatedOpen(query);
+        Dashboard.PayNow payNow = payNow(owed, entities, undated, today, todayMonth);
 
         List<Candidate> shown = entities.stream()
                 .map(entity -> candidate(entity, month, today, todayMonth))
@@ -89,7 +90,10 @@ public class DashboardViews {
                                 (Candidate c) -> c.entity.getDueDate(), Comparator.nullsLast(Comparator.naturalOrder()))
                         .thenComparing(c -> c.entity.getExpectedDate(), Comparator.nullsLast(Comparator.naturalOrder()))
                         .thenComparing(c -> c.entity.getId()))
-                .toList();
+                .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+        if (month.equals(todayMonth)) {
+            undated.forEach(entity -> shown.add(Candidate.undated(entity)));
+        }
         List<ProjectionPlan> plans = projections(owner, context, month, today);
 
         Lookups lookups = lookups(owner, context, shown, plans);
@@ -126,8 +130,12 @@ public class DashboardViews {
     }
 
     private static Dashboard.PayNow payNow(
-            PaymentSummary owed, List<PaymentOccurrenceEntity> entities, LocalDate today, YearMonth todayMonth) {
-        List<Dashboard.PayNowCurrency> currencies = owed.currencies().stream()
+            PaymentSummary owed,
+            List<PaymentOccurrenceEntity> entities,
+            List<PaymentOccurrenceEntity> undated,
+            LocalDate today,
+            YearMonth todayMonth) {
+        List<Dashboard.PayNowCurrency> summed = owed.currencies().stream()
                 .map(total -> new Dashboard.PayNowCurrency(
                         total.currency(),
                         total.toPayNow(),
@@ -144,13 +152,38 @@ public class DashboardViews {
                 awaiting += bucket == OccurrenceBucket.AWAITING_INVOICE ? 1 : 0;
             }
         }
-        return new Dashboard.PayNow(currencies, owed.overdueCount(), queue, awaiting);
+        List<Dashboard.PayNowCurrency> currencies = withUndated(summed, undated);
+        return new Dashboard.PayNow(currencies, owed.overdueCount(), queue, awaiting + undated.size());
+    }
+
+    /** Adds the payments without a month to the amounts waiting for an invoice, per currency. */
+    private static List<Dashboard.PayNowCurrency> withUndated(
+            List<Dashboard.PayNowCurrency> summed, List<PaymentOccurrenceEntity> undated) {
+        if (undated.isEmpty()) {
+            return summed;
+        }
+        Map<String, Dashboard.PayNowCurrency> byCurrency = new java.util.TreeMap<>(
+                Comparator.comparing((String code) -> code.isEmpty()).thenComparing(Comparator.naturalOrder()));
+        summed.forEach(item -> byCurrency.put(item.currency() == null ? "" : item.currency(), item));
+        for (PaymentOccurrenceEntity entity : undated) {
+            String key = entity.getCurrency() == null ? "" : entity.getCurrency();
+            Dashboard.PayNowCurrency before = byCurrency.getOrDefault(
+                    key, new Dashboard.PayNowCurrency(entity.getCurrency(), AmountTotal.empty(), AmountTotal.empty()));
+            byCurrency.put(
+                    key,
+                    new Dashboard.PayNowCurrency(
+                            before.currency(),
+                            before.toPay(),
+                            before.awaitingInvoice().withAmount(entity.getAmount())));
+        }
+        return List.copyOf(byCurrency.values());
     }
 
     private static final class Candidate {
         private final PaymentOccurrenceEntity entity;
         private final OccurrenceBucket bucket;
-        private final YearMonth month;
+        private final @Nullable YearMonth month;
+        private final boolean undated;
         private final boolean shown;
         private final boolean carried;
         private final boolean payNow;
@@ -164,12 +197,27 @@ public class DashboardViews {
             this.entity = entity;
             this.bucket = bucket;
             this.month = month == null ? selected : month;
+            this.undated = false;
             boolean openDebt = bucket == OccurrenceBucket.OVERDUE || bucket == OccurrenceBucket.AWAITING_INVOICE;
             this.carried = month != null && month.isBefore(selected) && openDebt;
             this.shown = month != null && (month.equals(selected) || carried);
             this.payNow = month != null
                     && !month.isAfter(todayMonth)
                     && (bucket == OccurrenceBucket.DUE || bucket == OccurrenceBucket.OVERDUE);
+        }
+
+        private Candidate(PaymentOccurrenceEntity entity) {
+            this.entity = entity;
+            this.bucket = OccurrenceBucket.AWAITING_INVOICE;
+            this.month = null;
+            this.undated = true;
+            this.shown = true;
+            this.carried = false;
+            this.payNow = false;
+        }
+
+        static Candidate undated(PaymentOccurrenceEntity entity) {
+            return new Candidate(entity);
         }
     }
 
@@ -281,6 +329,7 @@ public class DashboardViews {
                 c.bucket,
                 c.carried,
                 c.payNow,
+                c.undated,
                 daysFromToday(entity.getDueDate(), today),
                 c.month,
                 ReadContext.pick(lookups.tags(), tagIds),
