@@ -54,4 +54,21 @@ interface PaymentServiceRepository extends JpaRepository<PaymentServiceEntity, U
             @Param("ended") boolean ended,
             @Param("today") LocalDate today,
             Pageable pageable);
+
+    /**
+     * Every service of the person with the number of its scheduled occurrences inside the range the
+     * materializer fills (from the start of the rhythm to the last reachable period or the end date), in one
+     * query. A service whose count is below the reached periods still misses a period.
+     */
+    @Query("select s, count(o.id) from PaymentServiceEntity s left join PaymentOccurrenceEntity o"
+            + " on o.serviceId = s.id and o.origin = dev.velma.payments.OccurrenceOrigin.SCHEDULE"
+            + " and o.expectedDate >= s.effectiveFrom"
+            + " and (s.scheduleUnit in (dev.velma.payments.domain.ScheduleUnit.MONTHS,"
+            + " dev.velma.payments.domain.ScheduleUnit.YEARS) and o.expectedDate <= :monthEnd"
+            + " or s.scheduleUnit not in (dev.velma.payments.domain.ScheduleUnit.MONTHS,"
+            + " dev.velma.payments.domain.ScheduleUnit.YEARS) and o.expectedDate <= :today)"
+            + " and (s.endDate is null or o.expectedDate <= s.endDate)"
+            + " where s.personId = :personId group by s")
+    List<Object[]> withScheduledCounts(
+            @Param("personId") UUID personId, @Param("today") LocalDate today, @Param("monthEnd") LocalDate monthEnd);
 }
