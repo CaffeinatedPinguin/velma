@@ -31,6 +31,7 @@ export function method(overrides: Partial<PaymentMethodResponse> = {}): PaymentM
     retired: false,
     singleUse: false,
     defaultServiceCount: 0,
+    identityLocked: false,
     ...overrides,
   }
 }
@@ -83,8 +84,19 @@ interface ServerOptions {
   readonly language?: MeResponse['language']
 }
 
-function fromRequest(id: string, request: PaymentMethodRequest): PaymentMethodResponse {
-  return method({ id, ...request, retired: false, singleUse: request.singleUse ?? false })
+function fromRequest(
+  id: string,
+  request: PaymentMethodRequest,
+  stored?: PaymentMethodResponse,
+): PaymentMethodResponse {
+  return method({
+    id,
+    ...request,
+    retired: stored?.retired ?? false,
+    singleUse: request.singleUse ?? false,
+    identityLocked: stored?.identityLocked ?? false,
+    ...(stored?.usedAt === undefined ? {} : { usedAt: stored.usedAt }),
+  })
 }
 
 function bodyOf(request: ApiRequest): unknown {
@@ -147,7 +159,7 @@ function changeReply(request: ApiRequest, store: Store, one: PaymentMethodRespon
     return { status: 204 }
   }
   if (request.method === 'PUT') {
-    const updated = fromRequest(one.id, bodyOf(request) as PaymentMethodRequest)
+    const updated = fromRequest(one.id, bodyOf(request) as PaymentMethodRequest, one)
     store.items = store.items.map((item) => (item.id === one.id ? updated : item))
     return { status: 200, data: updated }
   }

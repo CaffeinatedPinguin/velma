@@ -139,6 +139,7 @@ describe('the draft of a stored method', () => {
       retired: false,
       singleUse: false,
       defaultServiceCount: 0,
+      identityLocked: false,
       lastFour: '4242',
       expiryMonth: 3,
       expiryYear: 2027,
