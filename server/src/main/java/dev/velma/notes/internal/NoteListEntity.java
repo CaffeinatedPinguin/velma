@@ -28,11 +28,15 @@ class NoteListEntity extends BaseEntity {
     @Column(name = "list_position", nullable = false)
     private int position;
 
+    @Column(name = "encrypted", nullable = false)
+    private boolean encrypted;
+
     NoteListEntity(PersonId owner, NoteListDraft draft, int position) {
         super(UUID.randomUUID());
         this.personId = owner.value();
         this.name = draft.name();
         this.position = position;
+        this.encrypted = draft.encrypted();
     }
 
     /** Stores the name in its normalized form. */

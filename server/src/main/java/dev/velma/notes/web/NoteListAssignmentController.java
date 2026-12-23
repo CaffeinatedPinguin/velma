@@ -1,7 +1,7 @@
 package dev.velma.notes.web;
 
 import dev.velma.identity.PersonId;
-import dev.velma.notes.NoteService;
+import dev.velma.notes.NoteMoveService;
 import dev.velma.web.CurrentUser;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -21,7 +21,7 @@ import tools.jackson.databind.JsonNode;
 @RequiredArgsConstructor
 final class NoteListAssignmentController {
 
-    private final NoteService notes;
+    private final NoteMoveService moves;
 
     @MoveNoteToListOperation
     @PutMapping(path = NotePaths.NOTE_LIST, consumes = NotePaths.JSON, produces = NotePaths.JSON)
@@ -35,7 +35,7 @@ final class NoteListAssignmentController {
                     JsonNode body,
             CurrentUser user) {
         var request = NoteListAssignmentRequest.parse(body);
-        var note = notes.moveToList(personIdOf(user), id, request.listId());
+        var note = moves.moveToList(personIdOf(user), id, request.toMove());
 
         return NoteResponse.from(note);
     }

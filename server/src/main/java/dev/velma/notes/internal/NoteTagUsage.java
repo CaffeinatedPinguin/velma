@@ -2,6 +2,7 @@ package dev.velma.notes.internal;
 
 import dev.velma.identity.PersonId;
 import dev.velma.tags.TagUsage;
+import dev.velma.vault.PrivateAccess;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -18,6 +19,8 @@ class NoteTagUsage implements TagUsage {
 
     private final NoteTagRepository assignments;
 
+    private final PrivateAccess access;
+
     @Override
     @Transactional(readOnly = true)
     public Map<UUID, Long> usageCounts(PersonId person, Collection<UUID> tagIds) {
@@ -25,7 +28,7 @@ class NoteTagUsage implements TagUsage {
             return Map.of();
         }
 
-        List<NoteUsageCount> rows = assignments.usageCounts(person.value(), tagIds);
+        List<NoteUsageCount> rows = assignments.usageCounts(person.value(), tagIds, access.granted());
         Map<UUID, Long> counts = new HashMap<>();
         for (NoteUsageCount row : rows) {
             counts.put(row.tagId(), row.count());

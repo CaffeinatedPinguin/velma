@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="encrypted-note-list" author="velma">
+    <addColumn tableName="note_list">
+      <column name="encrypted" type="BOOLEAN" defaultValueBoolean="false">
+        <constraints nullable="false"/>
+      </column>
+    </addColumn>
+
+    <!-- Encrypted lists are numbered apart, so the positions of the others never show a gap. -->
+    <dropUniqueConstraint tableName="note_list" constraintName="note_list_person_position_uk"/>
+    <!-- postgres-only: the unique position constraint is deferred to commit, so one transaction may renumber through duplicates. -->
+    <addUniqueConstraint tableName="note_list"
+                         columnNames="person_id, encrypted, list_position"
+                         constraintName="note_list_person_position_uk"
+                         deferrable="true"
+                         initiallyDeferred="true"/>
+
+    <!-- The browser encrypts the title and content together; the server only stores the result. -->
+    <addColumn tableName="note">
+      <column name="cipher_text" type="VARCHAR(90000)">
+        <constraints nullable="true"/>
+      </column>
+    </addColumn>
+
+    <!-- A note is either readable or encrypted, never both. -->
+    <sql>ALTER TABLE note ADD CONSTRAINT note_cipher_ck
+        CHECK (cipher_text IS NULL OR (content = '' AND title IS NULL))</sql>
+  </changeSet>
+</databaseChangeLog>

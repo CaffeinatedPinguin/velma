@@ -15,7 +15,9 @@ record NoteResponse(
         @Schema(description = "The stored note title; null means no title") @Nullable
         String title,
 
-        @Schema(description = "The stored plain-text content", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(
+                description = "The stored plain-text content; empty for an encrypted note",
+                requiredMode = Schema.RequiredMode.REQUIRED)
         String content,
 
         @Schema(description = "The ids of the attached tags", requiredMode = Schema.RequiredMode.REQUIRED)
@@ -34,7 +36,10 @@ record NoteResponse(
         Instant createdAt,
 
         @Schema(description = "The moment the note was last changed", requiredMode = Schema.RequiredMode.REQUIRED)
-        Instant updatedAt) {
+        Instant updatedAt,
+
+        @Schema(description = "The encrypted title and content; null for a readable note") @Nullable
+        String cipherText) {
 
     static NoteResponse from(Note note) {
         return new NoteResponse(
@@ -46,6 +51,7 @@ record NoteResponse(
                 note.pinned(),
                 note.archived(),
                 note.createdAt(),
-                note.updatedAt());
+                note.updatedAt(),
+                note.cipherText());
     }
 }

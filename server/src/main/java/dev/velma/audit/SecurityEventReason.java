@@ -13,5 +13,6 @@ public enum SecurityEventReason {
     STALE_CREDENTIALS,
     ADMIN_ACTION,
     USER_ACTION,
-    INVALID_TOKEN
+    INVALID_TOKEN,
+    TIMEOUT
 }

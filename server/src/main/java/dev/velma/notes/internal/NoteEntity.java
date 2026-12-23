@@ -41,18 +41,27 @@ class NoteEntity extends BaseEntity {
     @Column(name = "archived_at")
     private @Nullable Instant archivedAt;
 
+    @Column(name = "cipher_text", length = NoteDraft.CIPHER_MAX_LENGTH)
+    private @Nullable String cipherText;
+
     NoteEntity(PersonId owner, NoteDraft draft) {
         super(UUID.randomUUID());
         this.personId = owner.value();
         this.title = draft.title();
         this.content = draft.content();
         this.listId = draft.listId();
+        this.cipherText = draft.cipherText();
     }
 
-    /** Replaces the editable fields; the list, flags, tags and append history stay untouched. */
+    /** Replaces the text of the note; the list, flags, tags and append history stay untouched. */
     void apply(NoteDraft draft) {
         this.title = draft.title();
         this.content = draft.content();
+        this.cipherText = draft.cipherText();
+    }
+
+    boolean isEncrypted() {
+        return cipherText != null;
     }
 
     void moveToList(@Nullable UUID targetListId) {

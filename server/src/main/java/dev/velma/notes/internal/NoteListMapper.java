@@ -8,6 +8,6 @@ final class NoteListMapper {
     private NoteListMapper() {}
 
     static NoteList toNoteList(NoteListEntity entity) {
-        return new NoteList(entity.getId(), entity.getName(), entity.getPosition());
+        return new NoteList(entity.getId(), entity.getName(), entity.getPosition(), entity.isEncrypted());
     }
 }

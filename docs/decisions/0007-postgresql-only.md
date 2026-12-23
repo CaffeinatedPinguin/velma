@@ -153,6 +153,8 @@ bez zmian (D3, D20).
 | Natywny `TIMESTAMPTZ` kolumn audytu w tabeli przypisań tagów wystąpień płatności | `server/src/main/resources/db/changelog/changes/0037-payment-occurrence.xml` | Użyj `TIMESTAMP` z jawną strefą albo kolumn `TIMESTAMP` i konwersji w aplikacji. |
 | Natywne `UUID` i `TIMESTAMPTZ` tabeli załączników usług płatności | `server/src/main/resources/db/changelog/changes/0039-payment-attachment-reminder.xml` | Użyj typów UUID i znaczników czasu nowej bazy, zachowując klucze obce i unikalność pary usługa–plik. |
 | Natywne `UUID` i `TIMESTAMPTZ` tabeli załączników wystąpień płatności | `server/src/main/resources/db/changelog/changes/0039-payment-attachment-reminder.xml` | Użyj typów UUID i znaczników czasu nowej bazy, zachowując klucze obce i unikalność pary wystąpienie–plik. |
+| Natywne `UUID` i `TIMESTAMPTZ` tabeli klucza sesji prywatnej | `server/src/main/resources/db/changelog/changes/0040-vault-key.xml` | Użyj typów UUID i znaczników czasu nowej bazy i zmień mapowanie Hibernate. |
+| Odroczony unikalny constraint pozycji list notatek, osobno dla szyfrowanych | `server/src/main/resources/db/changelog/changes/0041-encrypted-note-list.xml` | Zastąp odroczenie przenumerowaniem przez pozycje tymczasowe. |
 
 ## Migracja na inną bazę
 

@@ -18,13 +18,19 @@ public record NoteDraft(
         @Nullable String title,
         String content,
         @Nullable List<UUID> tagIds,
-        @Nullable UUID listId) {
+        @Nullable UUID listId,
+        @Nullable String cipherText) {
 
     public static final int TITLE_MAX_LENGTH = 180;
 
     public static final int CONTENT_MAX_LENGTH = 10_000;
 
     public static final int TAG_MAX_COUNT = 20;
+
+    public static final int CIPHER_MAX_LENGTH = 90_000;
+
+    /** The format version, then base64 of the IV and the encrypted title and content. */
+    public static final String CIPHER_PATTERN = "v1\\.[A-Za-z0-9+/]+={0,2}";
 
     private static final String TAG_POINTER = "/tags";
 
@@ -36,7 +42,12 @@ public record NoteDraft(
 
     /** A draft without a list, so the note belongs to the Inbox. */
     public NoteDraft(@Nullable String title, String content, @Nullable List<UUID> tagIds) {
-        this(title, content, tagIds, null);
+        this(title, content, tagIds, null, null);
+    }
+
+    /** A readable draft of a note in one list. */
+    public NoteDraft(@Nullable String title, String content, @Nullable List<UUID> tagIds, @Nullable UUID listId) {
+        this(title, content, tagIds, listId, null);
     }
 
     /** The normalized, distinct tag ids, never null even when the request omitted them. */

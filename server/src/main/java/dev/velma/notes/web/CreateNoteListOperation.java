@@ -14,6 +14,7 @@ import java.lang.annotation.Target;
 @Operation(operationId = "createNoteList", summary = "Create a note list of the authenticated person")
 @ApiResponses({
     @ApiResponse(responseCode = "201", description = "The created note list."),
-    @ApiResponse(responseCode = "400", description = "The note list name is invalid.")
+    @ApiResponse(responseCode = "400", description = "The note list name is invalid."),
+    @ApiResponse(responseCode = "403", description = "An encrypted list needs an unlocked private session.")
 })
 @interface CreateNoteListOperation {}

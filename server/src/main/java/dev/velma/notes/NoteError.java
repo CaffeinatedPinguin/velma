@@ -21,7 +21,11 @@ public enum NoteError implements ErrorCode {
     NOTE_LIST_POSITION_INVALID(HttpStatus.BAD_REQUEST, "The target position is invalid."),
     NOTE_LIST_NOT_EMPTY(HttpStatus.CONFLICT, "The note list still contains notes."),
     INVALID_NOTE_FILTER(HttpStatus.BAD_REQUEST, "The note filter is invalid."),
-    APPEND_REQUEST_CONFLICT(HttpStatus.CONFLICT, "The append request was already used with different content.");
+    APPEND_REQUEST_CONFLICT(HttpStatus.CONFLICT, "The append request was already used with different content."),
+    NOTE_ENCRYPTION_MISMATCH(HttpStatus.CONFLICT, "The note list and the form of the note text do not match."),
+    NOTE_HAS_ATTACHMENTS(HttpStatus.CONFLICT, "A note with attachments cannot be encrypted."),
+    NOTE_CIPHER_INVALID(HttpStatus.BAD_REQUEST, "The encrypted note text is invalid."),
+    PRIVATE_SESSION_REQUIRED(HttpStatus.FORBIDDEN, "The private session must be unlocked.");
 
     private final HttpStatus status;
 

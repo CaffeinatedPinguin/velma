@@ -23,7 +23,11 @@ interface NoteListRepository extends JpaRepository<NoteListEntity, UUID> {
             + " where noteList.id = :id and noteList.personId = :personId")
     Optional<NoteListEntity> findByIdAndPersonIdForUpdate(@Param("id") UUID id, @Param("personId") UUID personId);
 
-    List<NoteListEntity> findAllByPersonIdOrderByPositionAsc(UUID personId);
+    Page<NoteListEntity> findAllByPersonIdAndEncryptedFalse(UUID personId, Pageable pageable);
 
-    long countByPersonId(UUID personId);
+    List<NoteListEntity> findAllByPersonIdAndEncryptedOrderByPositionAsc(UUID personId, boolean encrypted);
+
+    long countByPersonIdAndEncrypted(UUID personId, boolean encrypted);
+
+    void deleteAllByPersonIdAndEncryptedTrue(UUID personId);
 }

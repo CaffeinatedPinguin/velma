@@ -19,7 +19,8 @@ public record Note(
         boolean pinned,
         boolean archived,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        @Nullable String cipherText) {
 
     public Note {
         tagIds = List.copyOf(tagIds);

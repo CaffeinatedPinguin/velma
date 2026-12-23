@@ -30,7 +30,7 @@ import org.springframework.session.SessionRepository;
 import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /** A MockMvc that runs the real filter chains and a helper that logs in as a stored person. */
@@ -50,7 +50,7 @@ public abstract class SecurityIntegrationTest extends PostgresIntegrationTest {
         return Objects.requireNonNull(mockMvc);
     }
 
-    protected MvcResult perform(MockHttpServletRequestBuilder request) throws Exception {
+    protected MvcResult perform(RequestBuilder request) throws Exception {
         return mockMvc().perform(request).andReturn();
     }
 

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="vault-key" author="velma">
+    <!-- postgres-only: the identifiers and audit columns use PostgreSQL UUID and TIMESTAMPTZ. -->
+    <createTable tableName="vault_key">
+      <column name="id" type="uuid">
+        <constraints primaryKey="true" primaryKeyName="vault_key_pk" nullable="false"/>
+      </column>
+      <column name="person_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="iterations" type="INTEGER">
+        <constraints nullable="false"/>
+      </column>
+      <column name="salt" type="VARCHAR(64)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="wrapped_key" type="VARCHAR(200)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="created_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+      <column name="updated_at" type="TIMESTAMPTZ">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+
+    <addUniqueConstraint tableName="vault_key"
+                         columnNames="person_id"
+                         constraintName="vault_key_person_uk"/>
+  </changeSet>
+</databaseChangeLog>

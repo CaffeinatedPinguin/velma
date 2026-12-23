@@ -17,6 +17,8 @@ interface NoteRepository extends JpaRepository<NoteEntity, UUID>, JpaSpecificati
 
     long countByPersonIdAndListId(UUID personId, UUID listId);
 
+    void deleteAllByPersonIdAndCipherTextIsNotNull(UUID personId);
+
     /** Locks the note row until the surrounding transaction ends; serialises appends and edits. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select note from NoteEntity note where note.id = :id and note.personId = :personId")
@@ -28,6 +30,7 @@ interface NoteRepository extends JpaRepository<NoteEntity, UUID>, JpaSpecificati
             where note.personId = :personId
               and (:#{#scope.listId} is null or note.listId = :#{#scope.listId})
               and (:#{#scope.inbox} = false or note.listId is null)
+              and note.cipherText is null
               and (lower(note.title) like lower(:pattern) escape '\\'
                    or lower(note.content) like lower(:pattern) escape '\\')
             order by note.updatedAt desc, note.id asc
@@ -44,6 +47,7 @@ interface NoteRepository extends JpaRepository<NoteEntity, UUID>, JpaSpecificati
             where note.personId = :personId
               and (:#{#scope.listId} is null or note.listId = :#{#scope.listId})
               and (:#{#scope.inbox} = false or note.listId is null)
+              and note.cipherText is null
               and (lower(note.title) like lower(:pattern) escape '\\'
                    or lower(note.content) like lower(:pattern) escape '\\')
               and note.id in (

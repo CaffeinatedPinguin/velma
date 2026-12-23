@@ -19,9 +19,14 @@ record NoteListResponse(
                 description = "The dense 1-based position in the person's catalog",
                 example = "1",
                 requiredMode = Schema.RequiredMode.REQUIRED)
-        int position) {
+        int position,
+
+        @Schema(
+                description = "Whether the notes of the list are encrypted",
+                requiredMode = Schema.RequiredMode.REQUIRED)
+        boolean encrypted) {
 
     static NoteListResponse from(NoteList list) {
-        return new NoteListResponse(list.id(), list.name(), list.position());
+        return new NoteListResponse(list.id(), list.name(), list.position(), list.encrypted());
     }
 }

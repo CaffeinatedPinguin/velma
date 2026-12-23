@@ -11,6 +11,10 @@ final class NoteSpecifications {
 
     private NoteSpecifications() {}
 
+    static Specification<NoteEntity> readable() {
+        return (root, query, builder) -> builder.isNull(root.get("cipherText"));
+    }
+
     static Specification<NoteEntity> matching(UUID personId, NoteFilter filter) {
         Specification<NoteEntity> owner = ownedBy(personId);
         Specification<NoteEntity> archive = archived(filter.archived());

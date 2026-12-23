@@ -4,7 +4,7 @@ import dev.velma.notes.NoteListDraft;
 import dev.velma.notes.NoteListNames;
 import io.swagger.v3.oas.annotations.media.Schema;
 
-/** The body of creating or renaming a note list; the stored name is decided by {@link NoteListDraft}. */
+/** The body of renaming a note list; the stored name is decided by {@link NoteListDraft}. */
 record NoteListRequest(
         @Schema(
                 description = "The note list name; edges are trimmed",

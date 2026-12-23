@@ -31,9 +31,9 @@ import tools.jackson.databind.json.JsonMapper;
 @Tag("guard")
 class TokenScopeContractTest extends SecurityIntegrationTest {
 
-    /** Accounts, sessions, tokens, payments, attachments of a parent and search need a browser session. */
+    /** Accounts, sessions, tokens, payments, the vault, attachments of a parent and search need a browser session. */
     private static final Pattern SESSION_ONLY =
-            Pattern.compile("/api/v1/(admin|auth|me|payments|payment-methods|search)(/.*)?|.*/attachments(/.*)?");
+            Pattern.compile("/api/v1/(admin|auth|me|payments|payment-methods|search|vault)(/.*)?|.*/attachments(/.*)?");
 
     private static final Pattern PATH_VARIABLE = Pattern.compile("\\{[^}]+}");
 

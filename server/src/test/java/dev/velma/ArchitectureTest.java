@@ -48,7 +48,8 @@ class ArchitectureTest {
             dependencyEntry("notifications", "identity", "background", "web", "persistence"),
             dependencyEntry("tags", "web", "identity", "persistence"),
             dependencyEntry("search", "web", "notes", "tasks", "tags"),
-            dependencyEntry("notes", "web", "identity", "persistence", "tags", "files"),
+            dependencyEntry("vault", "web", "identity", "persistence", "audit"),
+            dependencyEntry("notes", "web", "identity", "persistence", "tags", "files", "vault"),
             dependencyEntry("tasks", "web", "identity", "persistence", "tags", "files", "notifications", "background"),
             dependencyEntry("tokens", "web", "identity", "audit", "persistence"),
             dependencyEntry(
@@ -76,6 +77,7 @@ class ArchitectureTest {
             ROOT_PACKAGE + ".tags",
             ROOT_PACKAGE + ".payments",
             ROOT_PACKAGE + ".notes",
+            ROOT_PACKAGE + ".vault",
             ROOT_PACKAGE + ".tasks",
             ROOT_PACKAGE + ".search",
             ROOT_PACKAGE + ".tokens");
