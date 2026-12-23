@@ -63,6 +63,8 @@ public record Dashboard(
      *
      * @param carried it belongs to an earlier month and is shown because it is still open
      * @param payNow it is due or overdue and belongs to the month of today or earlier: it is in the settle queue
+     * @param undated an open payment without a due date and a period: it belongs to no month and is listed only in
+     *     the view of today's month, outside every month sum and the progress; {@code month} is null
      * @param dueInDays days from today to the due date, negative after it; null without a due date
      * @param serviceSettleMode how the service settles; null for a one-off payment
      * @param provider the data of the service; null for a one-off payment
@@ -78,8 +80,9 @@ public record Dashboard(
             OccurrenceBucket bucket,
             boolean carried,
             boolean payNow,
+            boolean undated,
             @Nullable Integer dueInDays,
-            YearMonth month,
+            @Nullable YearMonth month,
             List<Tag> tags,
             @Nullable ServiceMethod method) {}
 

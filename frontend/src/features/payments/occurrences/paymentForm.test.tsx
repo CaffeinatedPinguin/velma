@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../../../app/i18n'
 import { Language } from '../../../shared/i18n/language'
 import { mockApi, restoreApi } from '../../../test/apiAdapter'
-import { occurrenceServer, occurrence } from '../../../test/paymentOccurrencesApi'
+import { occurrenceServer, occurrence, servicePath } from '../../../test/paymentOccurrencesApi'
 import { PaymentForm } from './PaymentForm'
 
 beforeEach(async () => {
@@ -84,7 +84,7 @@ describe('an additional payment', () => {
       expect(onSaved).toHaveBeenCalled()
     })
     const call = requests.find((request) => request.method === 'POST')
-    expect(call?.url).toBe('/api/v1/payments/services/service-1/occurrences')
+    expect(call?.url).toBe(servicePath('service-1'))
     expect(JSON.parse(String(call?.data))).not.toHaveProperty('tagIds')
     expect(within(document.body).queryByLabelText('Tagi')).toBeNull()
   })

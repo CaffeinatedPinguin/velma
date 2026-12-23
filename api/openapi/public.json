@@ -1556,9 +1556,9 @@
             } ]
           },
           "month" : {
-            "description" : "The dashboard month, yyyy-MM: the month of the due date, otherwise of the period",
+            "description" : "The dashboard month, yyyy-MM: the month of the due date, otherwise of the period; null for an undated payment",
             "example" : "2027-01",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "note" : {
             "description" : "The note",
@@ -1624,9 +1624,13 @@
           "title" : {
             "description" : "The title of the payment; the title of its service for a scheduled one",
             "type" : "string"
+          },
+          "undated" : {
+            "description" : "Whether the payment is open and has neither a due date nor a period, so it belongs to no month: it is listed only in the view of today's month, after the dated rows, and counted as waiting for an invoice, but never in a month sum or the progress",
+            "type" : "boolean"
           }
         },
-        "required" : [ "bucket", "carried", "id", "month", "origin", "overdue", "payNow", "status", "tags", "title" ],
+        "required" : [ "bucket", "carried", "id", "origin", "overdue", "payNow", "status", "tags", "title", "undated" ],
         "type" : "object"
       },
       "PaymentOccurrenceResponse" : {

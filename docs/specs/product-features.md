@@ -492,6 +492,10 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - Filtry: tagi łączone AND (wiersz usługi ma tagi usługi, jednorazowy własne); metoda wiersza to metoda rozliczenia
   dla zapłaconego, inaczej wybrana na wystąpieniu, inaczej domyślna usługi; jednorazowe liczą się jako `MANUAL`.
   Cudze albo nieznane id daje pusty wynik (jak filtr tagu zadań), nie 404.
+- Otwarta płatność bez terminu i bez okresu (jednorazowa albo dodatkowa bez daty) nie należy do żadnego miesiąca, ale
+  nie znika: dashboard miesiąca „dziś” podaje ją na końcu listy jako wiersz `undated` (kubełek `AWAITING_INVOICE`,
+  bez miesiąca i licznika dni), poza sumami miesiąca i postępem, za to w `owed.awaitingCount` i `owed.awaitingInvoice`
+  (niezależnie od wybranego miesiąca); nie trafia do kolejki. Filtry działają na nią jak na inne wiersze.
 - Projekcje: tylko okresy wybranego miesiąca jeszcze nieosiągnięte, bez wystąpienia (także gdy jego termin
   przeniesiono do innego miesiąca), w granicach daty końca i cięcia odnowienia; bez id, poza sumami i postępem.
 

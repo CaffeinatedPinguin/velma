@@ -28,6 +28,11 @@ function isCorrection(request: { method: string; url: string }): boolean {
   return request.method === 'PUT' && request.url === occurrencePath()
 }
 
+async function openEdit(): Promise<HTMLElement> {
+  fireEvent.click(await screen.findByRole('button', { name: 'Edytuj' }))
+  return screen.findByRole('region', { name: 'Edytuj płatność' })
+}
+
 describe('the menu', () => {
   it('skips an open payment and keeps its amount', async () => {
     const { requests } = openOccurrence({ occurrence: occurrence() })
@@ -56,7 +61,9 @@ describe('the menu', () => {
     expect(screen.queryByRole('menuitem', { name: 'Usuń płatność' })).toBeNull()
     expect(screen.queryByRole('menuitem', { name: 'Wznów' })).toBeNull()
   })
+})
 
+describe('the menu (2)', () => {
   it('says the payment is settled when skipping finds it settled', async () => {
     openOccurrence({
       occurrence: occurrence(),
@@ -83,11 +90,6 @@ describe('the menu', () => {
 })
 
 describe('the correction', () => {
-  async function openEdit(): Promise<HTMLElement> {
-    fireEvent.click(await screen.findByRole('button', { name: 'Edytuj' }))
-    return screen.findByRole('region', { name: 'Edytuj płatność' })
-  }
-
   it('explains that clearing the due date waits for an invoice, and sends null', async () => {
     const { requests } = openOccurrence({ occurrence: occurrence() })
     const form = await openEdit()
@@ -116,7 +118,9 @@ describe('the correction', () => {
     expect(screen.queryByText('Odrzucić zmiany?')).toBeNull()
     expect(await screen.findByRole('button', { name: 'Rozlicz' })).toBeTruthy()
   })
+})
 
+describe('the correction (2)', () => {
   it('works on a phone', async () => {
     viewport(PHONE_WIDTH)
     openOccurrence({ occurrence: occurrence() })

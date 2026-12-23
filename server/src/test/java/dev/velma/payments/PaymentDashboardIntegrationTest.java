@@ -289,6 +289,56 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
+    void anOpenPaymentWithoutADateIsListedOnceInTodaysMonthAndCountedAsWaiting() throws Exception {
+        // given
+        Person owner = fixture();
+        UUID tag = bean(TagService.class)
+                .create(owner.id(), new TagDraft("Loose", null))
+                .id();
+        MvcResult created = mvc(post("/api/v1/payments/occurrences")
+                .with(login(owner))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(MAPPER.writeValueAsString(
+                        body("title", "Loose", "amount", 25, "currency", "PLN", "tagIds", List.of(tag)))));
+        assertThat(statusOf(created)).as(bodyOf(created)).isEqualTo(201);
+
+        // when
+        JsonNode march = dashboard(owner, "month", "2026-03");
+        JsonNode february = dashboard(owner, "month", "2026-02");
+        JsonNode tagged = dashboard(owner, "month", "2026-03", "tagId", tag.toString());
+        JsonNode other = dashboard(owner, "month", "2026-03", "tagId", tagOf(owner, "Home"));
+
+        // then
+        JsonNode rows = march.path("rows");
+        JsonNode last = rows.path(rows.size() - 1);
+        assertThat(last.path("title").asString()).isEqualTo("Loose");
+        assertThat(last.path("undated").asBoolean()).isTrue();
+        assertThat(last.path("month").isNull()).isTrue();
+        assertThat(last.path("bucket").asString()).isEqualTo("AWAITING_INVOICE");
+        assertThat(last.path("carried").asBoolean()).isFalse();
+        assertThat(last.path("payNow").asBoolean()).isFalse();
+        assertThat(last.path("dueInDays").isNull()).isTrue();
+        assertThat(march.path("progress").path("total").asInt()).isEqualTo(4);
+        assertThat(march.path("owed").path("awaitingCount").asInt()).isEqualTo(4);
+        assertThat(march.path("owed").path("queueCount").asInt()).isEqualTo(3);
+        assertThat(currency(march.path("owed").path("currencies"), "PLN")
+                        .path("awaitingInvoice")
+                        .path("known")
+                        .decimalValue())
+                .isEqualByComparingTo("25");
+        assertThat(currency(march.path("currencies"), "PLN")
+                        .path("awaitingInvoice")
+                        .path("hasData")
+                        .asBoolean())
+                .isFalse();
+        assertThat(titles(february)).doesNotContain("Loose");
+        assertThat(february.path("owed").path("awaitingCount").asInt()).isEqualTo(4);
+        assertThat(titles(tagged)).containsExactly("Loose");
+        assertThat(titles(other)).doesNotContain("Loose");
+    }
+
+    @Test
     void theNumberOfQueriesDoesNotGrowWithTheRowsAndTheServices() throws Exception {
         // given
         Person small = person("dash-small-" + UUID.randomUUID());

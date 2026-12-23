@@ -55,7 +55,9 @@ describe('the settle dialog', () => {
     ).toBeTruthy()
     expect(sent(requests)).toBeUndefined()
   })
+})
 
+describe('the settle dialog (2)', () => {
   it('sends zero as zero and the paid moment as an instant', async () => {
     const { requests } = openOccurrence({ occurrence: occurrence({ amount: null }) })
     const dialog = await openSettle()
@@ -85,7 +87,9 @@ describe('the settle dialog', () => {
       expect(within(dialog).getByDisplayValue('Gotówka')).toBeTruthy()
     })
   })
+})
 
+describe('the settle dialog (3)', () => {
   it('shows the settled state after paying and closes the dialog', async () => {
     openOccurrence({ occurrence: occurrence() })
     const dialog = await openSettle()
@@ -128,7 +132,9 @@ describe('the conflicts of settling', () => {
     expect(await within(dialog).findByText(/karta jednorazowa jest już użyta/)).toBeTruthy()
     expect(field(dialog, 'Kwota').value).toBe('99')
   })
+})
 
+describe('the conflicts of settling (2)', () => {
   it('keeps the draft when the payment changed meanwhile', async () => {
     openOccurrence({
       occurrence: occurrence(),
