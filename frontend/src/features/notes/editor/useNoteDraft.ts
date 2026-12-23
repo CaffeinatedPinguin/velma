@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useVaultHold } from '../../vault'
 import { isDraftDirty, validateNoteDraft } from '../model'
 import type { NoteDraftErrors, NoteDraftValues } from '../model'
 
@@ -45,6 +46,9 @@ export function useNoteDraft(initial: NoteDraftValues): NoteDraftState {
   const errors = validateNoteDraft(values)
   const valid = errors.title === null && errors.content === null && errors.tags === null
   const dirty = isDraftDirty(values, base)
+
+  useVaultHold(dirty)
+
   const change = (patch: Partial<NoteDraftValues>): void => {
     setState((current) => ({ ...current, values: { ...current.values, ...patch } }))
   }

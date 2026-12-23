@@ -1,5 +1,6 @@
 import { NOTE_LIST_REQUEST_NAME_MAX_LENGTH } from '../../../shared/api/generated/limits'
 import type { NoteListResponse } from '../../../shared/api/generated/types'
+import { sortNoteLists } from '../model'
 
 /** Only a precise pointer drags a row by its handle; touch holds the row (ADR 0008). */
 export const PRECISE_POINTER_QUERY = '(hover: hover) and (pointer: fine)'
@@ -48,8 +49,11 @@ export function validateNoteListName(name: string): string | null {
   return null
 }
 
-function sortedByPosition(lists: readonly NoteListResponse[]): NoteListResponse[] {
-  return [...lists].sort((left, right) => left.position - right.position)
+/** The lists of the same kind as the given one; a move never leaves them. */
+function sameKindSorted(lists: readonly NoteListResponse[], listId: string): NoteListResponse[] {
+  const encrypted = lists.find((list) => list.id === listId)?.encrypted === true
+
+  return sortNoteLists(lists.filter((list) => list.encrypted === encrypted))
 }
 
 function targetPositionAt(lists: readonly NoteListResponse[], at: number): number | null {
@@ -62,7 +66,7 @@ export function moveTargetPosition(
   listId: string,
   direction: MoveDirection,
 ): number | null {
-  const sorted = sortedByPosition(lists)
+  const sorted = sameKindSorted(lists, listId)
   const index = sorted.findIndex((list) => list.id === listId)
 
   if (index < 0) {
@@ -91,7 +95,7 @@ export function resolveNoteListMoveIntent(
     return moveTargetPosition(lists, intent.id, intent.direction)
   }
 
-  const over = sortedByPosition(lists).find((list) => list.id === intent.overId)
+  const over = sameKindSorted(lists, intent.id).find((list) => list.id === intent.overId)
 
   return over?.position ?? null
 }
@@ -102,12 +106,13 @@ export function reorderNoteListsToPosition(
   listId: string,
   targetPosition: number,
 ): NoteListResponse[] {
-  const sorted = sortedByPosition(lists)
+  const sorted = sameKindSorted(lists, listId)
+  const others = lists.filter((list) => !sorted.some((item) => item.id === list.id))
   const from = sorted.findIndex((list) => list.id === listId)
   const to = sorted.findIndex((list) => list.position === targetPosition)
 
   if (from < 0 || to < 0 || from === to) {
-    return [...sorted]
+    return sortNoteLists(lists)
   }
 
   const next = [...sorted]
@@ -117,11 +122,14 @@ export function reorderNoteListsToPosition(
     next.splice(to, 0, moved)
   }
 
-  return next.map((list, index) => ({ ...list, position: index + 1 }))
+  const renumbered = next.map((list, index) => ({ ...list, position: index + 1 }))
+
+  return sortNoteLists([...others, ...renumbered])
 }
 
 export interface NoteListFormValues {
   readonly name: string
+  readonly encrypted: boolean
 }
 
 export interface NoteListRowActions {

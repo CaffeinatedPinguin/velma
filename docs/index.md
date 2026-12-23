@@ -22,6 +22,7 @@ One line per document: `file — what it owns — read when`. Documents are in P
 | [decisions/0011-files.md](decisions/0011-files.md) | File storage port, local disk, attachment flow, upload and download security | Uploads, downloads or attachments |
 | [decisions/0012-nginx-edge.md](decisions/0012-nginx-edge.md) | Two images, nginx edge, proxied paths, static headers and cache, client address, TLS before nginx | Deploying, changing nginx or the server's public surface |
 | [decisions/0013-notification-channels.md](decisions/0013-notification-channels.md) | Notification channels: Pushover set per person, encrypted keys, send and failure rules | Notification channel, its settings or secrets |
+| [decisions/0014-private-session.md](decisions/0014-private-session.md) | Private session: browser encryption of note lists, visibility, audit | Encrypted data, private session |
 | [operations/local-accounts.md](operations/local-accounts.md) | Manual local-account import and bootstrap, including the first administrator | Setting up a local account or administrator role |
 | [operations/database-upgrade.md](operations/database-upgrade.md) | One-time upgrade of existing PostgreSQL volumes for pg_trgm and least-privilege grants | Upgrading an existing deployment or changing the database init scripts |
 

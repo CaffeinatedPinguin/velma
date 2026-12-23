@@ -8,8 +8,8 @@ import { ME_PATH, TAGS, TAGS_PATH, tagPage } from './tagsApi'
 export const SEARCH_PATH = ['', 'api', 'v1', 'search'].join('/')
 
 const LISTS: readonly NoteListResponse[] = [
-  { id: '11111111-1111-4111-8111-111111111111', name: 'Praca', position: 1 },
-  { id: '22222222-2222-4222-8222-222222222222', name: 'Dom', position: 2 },
+  { id: '11111111-1111-4111-8111-111111111111', name: 'Praca', position: 1, encrypted: false },
+  { id: '22222222-2222-4222-8222-222222222222', name: 'Dom', position: 2, encrypted: false },
 ]
 
 export interface SearchApiOptions {

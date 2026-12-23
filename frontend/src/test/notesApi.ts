@@ -14,8 +14,8 @@ export const NOTE_2_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
 export const NOTE_ARCHIVED_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
 
 export const LISTS: readonly NoteListResponse[] = [
-  { id: NOTE_LIST_WORK_ID, name: 'Praca', position: 1 },
-  { id: NOTE_LIST_HOME_ID, name: 'Dom', position: 2 },
+  { id: NOTE_LIST_WORK_ID, name: 'Praca', position: 1, encrypted: false },
+  { id: NOTE_LIST_HOME_ID, name: 'Dom', position: 2, encrypted: false },
 ]
 
 function note(

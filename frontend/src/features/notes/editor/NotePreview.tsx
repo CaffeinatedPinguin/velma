@@ -1,3 +1,4 @@
+import { isEncrypted } from '../model'
 import { Button } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import type { ReactElement } from 'react'
@@ -22,7 +23,7 @@ interface NotePreviewProps {
 
 /** Appending is a server action of its own, so the preview offers it directly. */
 function appendButton(note: NoteResponse, actions: NoteActions, label: string) {
-  if (note.archived) {
+  if (note.archived || isEncrypted(note)) {
     return null
   }
 
@@ -48,9 +49,11 @@ function PreviewBody(props: PreviewBodyProps): ReactElement {
     <div className={inspectorStyles.body}>
       <div className={inspectorStyles.scroll}>
         <NotePreviewContent note={note} highlight={highlight} />
-        <div className={inspectorStyles.attachments}>
-          <NoteAttachments key={note.id} note={note} readOnly />
-        </div>
+        {isEncrypted(note) ? null : (
+          <div className={inspectorStyles.attachments}>
+            <NoteAttachments key={note.id} note={note} readOnly />
+          </div>
+        )}
       </div>
       <PreviewFooter
         deleteLabel={t('notes.editor.deleteButton')}

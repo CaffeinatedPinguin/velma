@@ -3,8 +3,8 @@ import type { QueryClient, UseMutationResult } from '@tanstack/react-query'
 import { ApiException, isNotFoundException } from '../../../shared/api'
 import { ErrorCode } from '../../../shared/api/generated/enums'
 import type {
+  CreateNoteListRequest,
   CreateNoteListResponse,
-  NoteListRequest,
   NoteListResponse,
   NoteResponse,
   UpdateNoteListResponse,
@@ -46,7 +46,7 @@ function refreshWhenMissing(queryClient: QueryClient, error: Error): void {
 export function useCreateNoteList(): UseMutationResult<
   CreateNoteListResponse,
   Error,
-  NoteListRequest
+  CreateNoteListRequest
 > {
   const queryClient = useQueryClient()
 

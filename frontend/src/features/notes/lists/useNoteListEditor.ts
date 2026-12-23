@@ -56,6 +56,7 @@ interface NoteListSaveModel {
 interface RunSaveOptions {
   readonly list: NoteListResponse | null
   readonly request: NoteListRequest
+  readonly encrypted: boolean
   readonly createList: ReturnType<typeof useCreateNoteList>
   readonly updateList: ReturnType<typeof useUpdateNoteList>
   readonly onClose: () => void
@@ -64,7 +65,8 @@ interface RunSaveOptions {
 }
 
 function runSave(options: RunSaveOptions): void {
-  const { list, request, createList, updateList, onClose, handleError, inFlight } = options
+  const { list, request, encrypted, createList, updateList, onClose, handleError, inFlight } =
+    options
   const settle = (): void => {
     inFlight.current = false
   }
@@ -80,7 +82,7 @@ function runSave(options: RunSaveOptions): void {
   }
 
   if (list === null) {
-    createList.mutate(request, callbacks)
+    createList.mutate(encrypted ? { ...request, encrypted } : request, callbacks)
 
     return
   }
@@ -109,8 +111,9 @@ function useSaveNoteList(
     clearError()
     inFlight.current = true
     const request: NoteListRequest = { name: normalizeNoteListName(form.values.name) }
+    const { encrypted } = form.values
 
-    runSave({ list, request, createList, updateList, onClose, handleError, inFlight })
+    runSave({ list, request, encrypted, createList, updateList, onClose, handleError, inFlight })
   }
 
   const canSubmit = form.isDirty() && form.isValid() && form.errors.name === undefined
@@ -161,7 +164,7 @@ export interface NoteListEditorModel extends NoteListSaveModel, NoteListDiscardM
 export function useNoteListEditorModel(options: NoteListEditorOptions): NoteListEditorModel {
   const { list, onClose, onMissing } = options
   const form = useForm<NoteListFormValues>({
-    initialValues: { name: list?.name ?? '' },
+    initialValues: { name: list?.name ?? '', encrypted: false },
     validate: { name: (value) => validateNoteListName(value) },
     validateInputOnChange: true,
   })

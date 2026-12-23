@@ -1,3 +1,4 @@
+import { IconLock } from '@tabler/icons-react'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { NoteListRowProps } from './model'
@@ -8,6 +9,15 @@ import { useNoteListSortable } from './useNoteListSortable'
 
 interface NoteListRowComponentProps extends NoteListRowProps {
   readonly precisePointer: boolean
+}
+
+function RowName({ list }: { readonly list: NoteListRowProps['list'] }): ReactElement {
+  return (
+    <span className={styles.name}>
+      {list.encrypted ? <IconLock className={styles.lockMark} size="0.875rem" aria-hidden /> : null}
+      {list.name}
+    </span>
+  )
 }
 
 function RowMenu(props: NoteListRowProps): ReactElement {
@@ -44,7 +54,7 @@ function DesktopRow(props: NoteListRowProps): ReactElement {
         disabled={props.movePending}
         dragging={dragging}
       />
-      <span className={styles.name}>{props.list.name}</span>
+      <RowName list={props.list} />
       <RowMenu {...props} />
     </li>
   )
@@ -68,7 +78,7 @@ function TouchRow(props: NoteListRowProps): ReactElement {
         {...activatorAttributes}
         {...activatorListeners}
       >
-        <span className={styles.name}>{props.list.name}</span>
+        <RowName list={props.list} />
       </div>
       <RowMenu {...props} />
     </li>

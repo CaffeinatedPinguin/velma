@@ -62,6 +62,7 @@ function createListReply(state: NotesState, request: ApiRequest, nextId: () => s
     id: nextId(),
     name: body.name.trim(),
     position: state.lists.length + 1,
+    encrypted: false,
   }
 
   state.lists = [...state.lists, list]

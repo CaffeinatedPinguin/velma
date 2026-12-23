@@ -23,7 +23,7 @@ frontend/src/
   app/       main.tsx, providery, router.ts, queryClient.ts, i18n.ts,
              shell/ (sidebar desktop, dolny pasek mobile, nagłówek)
   routes/    definicje tras w kodzie (createRoute), walidacja search params, guard sesji
-  features/  auth, settings, tags, notes, search, tasks, payments
+  features/  auth, settings, tags, notes, search, tasks, payments, vault
   shared/    api/ (axios, ApiException, formErrors, operationPath, generated/),
              config/ (appConfig), theme/ (tokeny), ui/ (neutralne komponenty)
   test/      renderApp, mockApi, builders, testy konwencji
@@ -48,7 +48,7 @@ frontend/src/
 
 | Funkcja | Może importować |
 |---|---|
-| `notes` | `tags` |
+| `notes` | `tags`, `vault` |
 | `tasks` | `tags` |
 | `payments` | `tags` |
 | `search` | `notes`, `tasks`, `tags` |

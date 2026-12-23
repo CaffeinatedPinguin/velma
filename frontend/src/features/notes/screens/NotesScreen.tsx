@@ -24,6 +24,7 @@ import { NoteMoveDialog } from '../lists/NoteMoveDialog'
 import { NoteScopeKind } from '../model'
 import type { NoteScope } from '../model'
 import styles from '../notes.module.css'
+import { useLeaveEncryptedList } from './useLeaveEncryptedList'
 import { useNotesScreenActions } from './useNotesScreenActions'
 import type { NotesScreenActions } from './useNotesScreenActions'
 
@@ -136,6 +137,8 @@ export function NotesScreen({ scope, initialNoteId }: NotesScreenProps): ReactEl
     rememberActiveNoteList(activeListId)
   }, [activeListId])
   const actions = useNotesScreenActions(model)
+
+  useLeaveEncryptedList(activeListId)
   const openId = model.editor.openId
 
   return (

@@ -1,5 +1,8 @@
 import { operationPath, serverClient } from '../../../shared/api'
+import { getNote } from '../api/notes.api'
+import { isEncryptedList, isEncryptedNote, reveal, seal } from '../api/sealing'
 import type {
+  CreateNoteListRequest,
   CreateNoteListResponse,
   GetNoteListResponse,
   MoveNoteListResponse,
@@ -32,7 +35,9 @@ export async function getNoteList(id: string): Promise<GetNoteListResponse> {
   return response.data
 }
 
-export async function createNoteList(request: NoteListRequest): Promise<CreateNoteListResponse> {
+export async function createNoteList(
+  request: CreateNoteListRequest,
+): Promise<CreateNoteListResponse> {
   const response = await serverClient.post<CreateNoteListResponse>(
     operationPath('createNoteList', {}),
     request,
@@ -64,12 +69,33 @@ export async function moveNoteList(input: MoveNoteListInput): Promise<MoveNoteLi
   return response.data
 }
 
+/** A move across the encryption boundary sends the text in its new form. */
+async function assignmentOf(input: MoveNoteInput): Promise<NoteListAssignmentRequest> {
+  const { id, listId } = input
+  const encrypted = isEncryptedList(listId)
+
+  if (encrypted === isEncryptedNote(id)) {
+    return { listId }
+  }
+
+  const note = await getNote(id)
+  const text = { title: note.title ?? null, content: note.content }
+
+  if (!encrypted) {
+    return { listId, ...text }
+  }
+
+  const sealed = await seal({ content: text.content, title: text.title }, true)
+
+  return { listId, cipherText: sealed.cipherText ?? null }
+}
+
 export async function moveNoteToList(input: MoveNoteInput): Promise<NoteResponse> {
-  const request: NoteListAssignmentRequest = { listId: input.listId }
+  const request = await assignmentOf(input)
   const response = await serverClient.put<MoveNoteToListResponse>(
     operationPath('moveNoteToList', { id: input.id }),
     request,
   )
 
-  return response.data
+  return reveal(response.data)
 }

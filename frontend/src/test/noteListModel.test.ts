@@ -8,8 +8,8 @@ import {
 import type { NoteListResponse } from '../shared/api/generated/types'
 
 const LISTS: readonly NoteListResponse[] = [
-  { id: 'first', name: 'Praca', position: 1 },
-  { id: 'second', name: 'Dom', position: 2 },
+  { id: 'first', name: 'Praca', position: 1, encrypted: false },
+  { id: 'second', name: 'Dom', position: 2, encrypted: false },
 ]
 
 describe('note list model', () => {

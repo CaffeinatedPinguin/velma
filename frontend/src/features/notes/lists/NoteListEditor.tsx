@@ -1,11 +1,13 @@
-import { Alert, Button, Group, Stack, Text } from '@mantine/core'
+import { Alert, Button, Group, Stack, Switch, Text } from '@mantine/core'
 import type { TFunction } from 'i18next'
 import type { ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NOTE_LIST_REQUEST_NAME_MAX_LENGTH } from '../../../shared/api/generated/limits'
 import type { NoteListResponse } from '../../../shared/api/generated/types'
 import { AppDialog, DiscardChangesDialog, InlineNameForm } from '../../../shared/ui'
+import { useVaultSession } from '../../vault'
 import { useNoteListEditorModel } from './useNoteListEditor'
+import type { NoteListEditorModel } from './useNoteListEditor'
 
 function fieldErrorText(t: TFunction, error: ReactNode): string | undefined {
   if (typeof error !== 'string') {
@@ -45,6 +47,26 @@ interface NoteListEditorProps {
   readonly onMissing: () => void
 }
 
+/** Offered only in an unlocked session, so a locked app never mentions encryption. */
+function EncryptedChoice({ model }: { readonly model: NoteListEditorModel }): ReactElement | null {
+  const { t } = useTranslation()
+
+  if (useVaultSession() === null) {
+    return null
+  }
+
+  return (
+    <Switch
+      label={t('notes.lists.encrypted')}
+      description={t('notes.lists.encryptedHint')}
+      checked={model.form.values.encrypted}
+      onChange={(event) => {
+        model.form.setFieldValue('encrypted', event.currentTarget.checked)
+      }}
+    />
+  )
+}
+
 export function NoteListEditor({ list, onClose, onMissing }: NoteListEditorProps): ReactElement {
   const { t } = useTranslation()
   const model = useNoteListEditorModel({ list, onClose, onMissing })
@@ -60,6 +82,7 @@ export function NoteListEditor({ list, onClose, onMissing }: NoteListEditorProps
           {model.saveError === null ? null : (
             <SaveErrorAlert message={model.saveError} onRetry={model.retry} />
           )}
+          {model.isEditing ? null : <EncryptedChoice model={model} />}
           <InlineNameForm
             label={t('notes.lists.nameLabel', { max: NOTE_LIST_REQUEST_NAME_MAX_LENGTH })}
             placeholder={t('notes.lists.namePlaceholder')}

@@ -186,10 +186,57 @@ html .mantine-Modal-content {
   border-radius: var(--app-radius-dialog);
 }
 
-html .mantine-Modal-header {
-  min-height: 0;
-  padding: 0.5rem 0.75rem 0.5rem 1rem;
+/* A dialog bar is as low as the header of a list section (2.125rem), in a modal
+   and in a phone sheet alike. */
+html :is(.mantine-Modal-header, .mantine-Drawer-header) {
+  min-height: 2.125rem;
+  padding: 0 0.375rem 0 1rem;
   border-bottom: 1px solid var(--app-color-border-soft);
+}
+
+html :is(.mantine-Modal-title, .mantine-Drawer-title) {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+html :is(.mantine-Modal-close, .mantine-Drawer-close) {
+  position: relative;
+  width: 1.5rem;
+  height: 1.5rem;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+}
+
+html .mantine-Drawer-body {
+  padding-top: 0.75rem;
+}
+
+/* Dialog buttons are compact; on the phone the touch rule below keeps 44 px. */
+html :is(.mantine-Modal-content, .mantine-Drawer-content) .mantine-Button-root {
+  height: 2rem;
+  min-height: 2rem;
+  padding-inline: 0.75rem;
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 47.99em) {
+  html :is(.mantine-Modal-content, .mantine-Drawer-content) .mantine-Button-root {
+    position: relative;
+    overflow: visible;
+  }
+
+  html :is(.mantine-Modal-content, .mantine-Drawer-content) .mantine-Button-root::after {
+    position: absolute;
+    inset: -0.375rem 0;
+    content: '';
+  }
+
+  /* The close button looks small and is still easy to hit. */
+  html :is(.mantine-Modal-close, .mantine-Drawer-close)::after {
+    position: absolute;
+    inset: -0.625rem;
+    content: '';
+  }
 }
 
 html .mantine-Modal-body {
@@ -213,7 +260,7 @@ html .mantine-Modal-body {
   justify-content: flex-end;
   gap: var(--mantine-spacing-sm);
   margin: 0.25rem -1rem -1rem;
-  padding: 0.5rem 0.75rem;
+  padding: 0.3125rem 0.5rem;
   border-top: 1px solid var(--app-color-border-soft);
   background: var(--app-color-subtle);
 }

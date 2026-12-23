@@ -12,6 +12,10 @@ export const plNotes = {
     note_list_not_empty: 'Nie można usunąć listy, która ma notatki.',
     invalid_note_filter: 'Filtr notatek jest nieprawidłowy.',
     append_request_conflict: 'Ta próba dopisania została już użyta z inną treścią.',
+    note_has_attachments: 'Ta notatka ma pliki. Usuń je, aby przenieść ją na szyfrowaną listę.',
+    note_encryption_mismatch: 'Tej operacji nie można wykonać na zaszyfrowanej notatce.',
+    note_cipher_invalid: 'Zaszyfrowana treść jest nieprawidłowa.',
+    private_session_required: 'Odblokuj sesję prywatną.',
     name_required: 'Podaj nazwę listy.',
     name_too_long: 'Nazwa jest za długa: najwyżej {{max}} znaków.',
   },
@@ -29,6 +33,8 @@ export const plNotes = {
   lists: {
     heading: 'Moje listy',
     cardTitle: 'Listy',
+    encrypted: 'Szyfrowana',
+    encryptedHint: 'Rodzaju listy nie da się później zmienić. Notatki nie mogą mieć plików.',
     dragHint: 'Przeciągnij ⋮⋮, aby zmienić kolejność',
     dragHandle: 'Przeciągnij listę „{{name}}”',
     drag: {
@@ -65,6 +71,12 @@ export const plNotes = {
   },
   move: {
     title: 'Przenieś notatkę',
+    encryptTitle: 'Zaszyfrować notatkę?',
+    encryptText:
+      'Notatka trafi na listę „{{name}}”. Jawny tytuł, treść i historia dopisków znikną z serwera.',
+    decryptTitle: 'Odszyfrować notatkę?',
+    decryptText: 'Na liście „{{name}}” serwer dostanie jawny tytuł i treść notatki.',
+    confirm: 'Przenieś',
     label: 'Przenieś do',
     error: 'Nie udało się przenieść notatki.',
     retry: 'Spróbuj ponownie',

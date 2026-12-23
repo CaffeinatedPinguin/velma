@@ -102,7 +102,7 @@ function createReply(state: NotesState, request: ApiRequest): ApiReply {
   const created: NoteResponse = {
     id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
     title: body.title ?? null,
-    content: body.content,
+    content: body.content ?? '',
     listId: body.listId ?? null,
     tagIds: body.tagIds ?? [],
     pinned: false,
@@ -127,7 +127,7 @@ function updateReply(state: NotesState, id: string, request: ApiRequest): ApiRep
   const updated: NoteResponse = {
     ...current,
     title: body.title ?? null,
-    content: body.content,
+    content: body.content ?? '',
     tagIds: body.tagIds ?? [],
     updatedAt: '2026-12-16T08:00:00Z',
   }

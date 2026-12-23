@@ -1,6 +1,7 @@
 import axios from 'axios'
 import type { AxiosInstance } from 'axios'
 import { toApiException } from './apiException'
+import { hasPrivateAccess } from './privateAccess'
 
 interface ApiClientOptions {
   baseURL: string
@@ -8,6 +9,7 @@ interface ApiClientOptions {
 
 const XSRF_COOKIE_NAME = 'XSRF-TOKEN'
 const XSRF_HEADER_NAME = 'X-XSRF-TOKEN'
+const PRIVATE_HEADER_NAME = 'X-Velma-Private'
 
 // axios reads the XSRF cookie in its own adapters; an explicit header keeps the
 // contract visible to tests with a custom adapter and to same-origin requests
@@ -39,6 +41,10 @@ export function createApiClient({ baseURL }: ApiClientOptions): AxiosInstance {
 
     if (token !== undefined && token !== '') {
       config.headers.set(XSRF_HEADER_NAME, token)
+    }
+
+    if (hasPrivateAccess()) {
+      config.headers.set(PRIVATE_HEADER_NAME, '1')
     }
 
     return config

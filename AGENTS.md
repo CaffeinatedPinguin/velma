@@ -25,6 +25,7 @@ Domain: backend and frontend (the maintainer's generic rules live outside this r
 | Theme, colours, sizes, mobile layout | `docs/decisions/0009-theme.md` |
 | Background job, reminder or notification channel | `docs/decisions/0010-background-and-notifications.md` |
 | Uploads, downloads, attachments | `docs/decisions/0011-files.md` |
+| Private session, encrypted data | `docs/decisions/0014-private-session.md` |
 
 ## Local rules
 

@@ -45,8 +45,10 @@ function ActiveRows(props: Omit<NoteListRowsProps, 'onDrop'>): ReactElement {
         <NoteListRow
           key={list.id}
           list={list}
-          isFirst={index === 0}
-          isLast={index === props.lists.length - 1}
+          isFirst={index === 0 || props.lists[index - 1]?.encrypted !== list.encrypted}
+          isLast={
+            index === props.lists.length - 1 || props.lists[index + 1]?.encrypted !== list.encrypted
+          }
           isPhone={props.isPhone}
           precisePointer={props.precisePointer}
           movePending={props.movePending}

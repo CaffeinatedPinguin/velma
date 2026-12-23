@@ -1,3 +1,4 @@
+import { HeaderSlot } from '../shared/ui'
 import { Stack, Title } from '@mantine/core'
 import { createRoute } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
@@ -8,6 +9,7 @@ import { NotificationsSettings, useNotificationSettings } from '../features/noti
 import { PaymentReminderSettings } from '../features/payments'
 import { ProfileSettings } from '../features/profile'
 import { SessionsScreen } from '../features/sessions'
+import { VaultSettings } from '../features/vault'
 import { RoutePath } from '../shared/routing/paths'
 import { appLayoutRoute } from './app'
 import styles from './settings.module.css'
@@ -27,9 +29,11 @@ function SettingsPage(): ReactElement {
         <Title order={1} size="h2">
           {t('shell.settingsHeading')}
         </Title>
+        <HeaderSlot />
       </div>
       <ProfileSettings person={me} />
       {me.data?.loginMethod === 'LOCAL' ? <PasswordChangeSettings /> : null}
+      {me.data === undefined ? null : <VaultSettings personId={me.data.id} />}
       <NotificationsSettings />
       <PaymentReminderSettings pushoverConfigured={pushoverConfigured} />
       <SessionsScreen timeZone={me.data?.timeZone} />
