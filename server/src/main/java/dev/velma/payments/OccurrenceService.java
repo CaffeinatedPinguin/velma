@@ -2,8 +2,8 @@ package dev.velma.payments;
 
 import dev.velma.identity.PersonId;
 import dev.velma.identity.profile.ProfileService;
-import dev.velma.payments.domain.OccurrenceStatus;
 import dev.velma.payments.domain.PaymentAmounts;
+import dev.velma.payments.domain.PaymentStatus;
 import dev.velma.payments.internal.AutoSettler;
 import dev.velma.payments.internal.OccurrenceStore;
 import dev.velma.payments.internal.OccurrenceViews;
@@ -136,7 +136,7 @@ public class OccurrenceService {
     }
 
     private static void requireValidSettlement(SettleCommand command) {
-        if (command.target() == OccurrenceStatus.PAID_MANUAL) {
+        if (command.target() == PaymentStatus.PAID_MANUAL) {
             requireValidAmount(command.amount());
             requireValidCurrency(command.currency());
         }

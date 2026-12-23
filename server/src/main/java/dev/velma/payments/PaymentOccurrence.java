@@ -1,6 +1,6 @@
 package dev.velma.payments;
 
-import dev.velma.payments.domain.OccurrenceStatus;
+import dev.velma.payments.domain.PaymentStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -24,7 +24,7 @@ public record PaymentOccurrence(
         UUID id,
         @Nullable UUID serviceId,
         OccurrenceOrigin origin,
-        OccurrenceStatus status,
+        PaymentStatus status,
         @Nullable String title,
         @Nullable BigDecimal amount,
         @Nullable String currency,

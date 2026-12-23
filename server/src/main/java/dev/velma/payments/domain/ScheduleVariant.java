@@ -6,15 +6,15 @@ import org.jspecify.annotations.Nullable;
 /** What an occurrence of a service carries when it is created. */
 public enum ScheduleVariant {
     /** The occurrence has a due date (the period date) and the default amount, and starts as {@code EXPECTED}. */
-    FIXED_DAY(true, OccurrenceStatus.EXPECTED),
+    FIXED_DAY(true, PaymentStatus.EXPECTED),
     /** The occurrence has no due date and no amount, and starts as {@code AWAITING_INVOICE}. */
-    UNTIL_INVOICE(false, OccurrenceStatus.AWAITING_INVOICE);
+    UNTIL_INVOICE(false, PaymentStatus.AWAITING_INVOICE);
 
     private final boolean hasDueDate;
 
-    private final OccurrenceStatus initialStatus;
+    private final PaymentStatus initialStatus;
 
-    ScheduleVariant(boolean hasDueDate, OccurrenceStatus initialStatus) {
+    ScheduleVariant(boolean hasDueDate, PaymentStatus initialStatus) {
         this.hasDueDate = hasDueDate;
         this.initialStatus = initialStatus;
     }
@@ -25,7 +25,7 @@ public enum ScheduleVariant {
     }
 
     /** The state of a freshly materialized occurrence. */
-    public OccurrenceStatus initialStatus() {
+    public PaymentStatus initialStatus() {
         return initialStatus;
     }
 

@@ -1,4 +1,10 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router'
 import { useState } from 'react'
 import type { ReactElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -140,5 +146,20 @@ describe('DataRowTitle', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: 'Czynsz' }))
     expect(clicks).toBe(1)
+  })
+})
+
+describe('DataRowTitle as a link', () => {
+  it('renders a router link to the record', async () => {
+    const root = createRootRoute({
+      component: () => <DataRowTitle to="/target">Czynsz</DataRowTitle>,
+    })
+    const router = createRouter({
+      routeTree: root,
+      history: createMemoryHistory({ initialEntries: ['/'] }),
+    })
+    renderWithProviders(<RouterProvider router={router} />)
+    const link = await screen.findByRole('link', { name: 'Czynsz' })
+    expect(link.getAttribute('href')).toBe('/target')
   })
 })

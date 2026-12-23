@@ -1,7 +1,7 @@
 package dev.velma.payments.internal;
 
 import dev.velma.payments.domain.OccurrenceFacts;
-import dev.velma.payments.domain.OccurrenceStatus;
+import dev.velma.payments.domain.PaymentStatus;
 import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
 import java.util.Collection;
@@ -43,7 +43,7 @@ interface PaymentOccurrenceRepository extends JpaRepository<PaymentOccurrenceEnt
     boolean existsScheduledFromOutside(
             @Param("serviceId") UUID serviceId,
             @Param("from") LocalDate from,
-            @Param("states") Collection<OccurrenceStatus> states);
+            @Param("states") Collection<PaymentStatus> states);
 
     /** Removes the scheduled occurrences of the service from the date on that are still in the given states. */
     @Modifying(flushAutomatically = true)
@@ -53,7 +53,7 @@ interface PaymentOccurrenceRepository extends JpaRepository<PaymentOccurrenceEnt
     int deleteScheduledFrom(
             @Param("serviceId") UUID serviceId,
             @Param("from") LocalDate from,
-            @Param("states") Collection<OccurrenceStatus> states);
+            @Param("states") Collection<PaymentStatus> states);
 
     /** The occurrence of the person with its row locked until the transaction ends ({@code SELECT ... FOR UPDATE}). */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -76,7 +76,7 @@ interface PaymentOccurrenceRepository extends JpaRepository<PaymentOccurrenceEnt
     /** The due occurrences of the person in services that settle themselves, oldest first; the caller limits the page. */
     @Query("select o.id from PaymentOccurrenceEntity o join PaymentServiceEntity s on s.id = o.serviceId"
             + " where o.personId = :personId and s.settleMode = dev.velma.payments.SettleMode.AUTO"
-            + " and o.status = dev.velma.payments.domain.OccurrenceStatus.EXPECTED and o.dueDate <= :today"
+            + " and o.status = dev.velma.payments.domain.PaymentStatus.EXPECTED and o.dueDate <= :today"
             + " order by o.dueDate, o.id")
     List<UUID> findAutoSettleCandidates(
             @Param("personId") UUID personId, @Param("today") LocalDate today, Pageable limit);
@@ -104,8 +104,8 @@ interface PaymentOccurrenceRepository extends JpaRepository<PaymentOccurrenceEnt
             + " + (select count(distinct x.tagId) from PaymentOccurrenceTagEntity x where x.occurrenceId = o.id"
             + " and x.personId = :#{#f.personId} and x.tagId in :#{#f.tagIds}) = :#{#f.tagCount})"
             + " and (:#{#f.hasMethod} = false or (case when o.status in"
-            + " (dev.velma.payments.domain.OccurrenceStatus.PAID_MANUAL,"
-            + " dev.velma.payments.domain.OccurrenceStatus.AUTO_SETTLED) then o.settledMethodId"
+            + " (dev.velma.payments.domain.PaymentStatus.PAID_MANUAL,"
+            + " dev.velma.payments.domain.PaymentStatus.AUTO_SETTLED) then o.settledMethodId"
             + " else coalesce(o.chosenMethodId, s.defaultMethodId) end) = :#{#f.methodId})"
             + " and (:#{#f.hasMode} = false or coalesce(s.settleMode, dev.velma.payments.SettleMode.MANUAL)"
             + " = :#{#f.mode})";
@@ -123,8 +123,8 @@ interface PaymentOccurrenceRepository extends JpaRepository<PaymentOccurrenceEnt
      */
     @Query("select o from PaymentOccurrenceEntity o left join PaymentServiceEntity s on s.id = o.serviceId"
             + " where o.personId = :#{#f.personId} and o.status in"
-            + " (dev.velma.payments.domain.OccurrenceStatus.EXPECTED,"
-            + " dev.velma.payments.domain.OccurrenceStatus.AWAITING_INVOICE)"
+            + " (dev.velma.payments.domain.PaymentStatus.EXPECTED,"
+            + " dev.velma.payments.domain.PaymentStatus.AWAITING_INVOICE)"
             + " and coalesce(o.dueDate, o.expectedDate) <= :upTo"
             + " and coalesce(o.dueDate, o.expectedDate) not between :from and :to"
             + FILTER)
@@ -143,7 +143,7 @@ interface PaymentOccurrenceRepository extends JpaRepository<PaymentOccurrenceEnt
             + FILTER)
     List<OccurrenceFacts> factsInMonths(
             @Param("f") OccurrenceFilter f,
-            @Param("states") Collection<OccurrenceStatus> states,
+            @Param("states") Collection<PaymentStatus> states,
             @Param("from") LocalDate from,
             @Param("to") LocalDate to);
 

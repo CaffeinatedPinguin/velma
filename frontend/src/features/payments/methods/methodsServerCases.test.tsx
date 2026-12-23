@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import i18n from '../../../app/i18n'
 import { Language } from '../../../shared/i18n/language'
 import { apiKey, restoreApi } from '../../../test/apiAdapter'
-import { errorReply, methodPath } from '../../../test/paymentMethodsApi'
+import { card, errorReply, methodPath } from '../../../test/paymentMethodsApi'
 import { change, openEdit, openMethods } from '../../../test/paymentMethodsScreen'
 import { DESKTOP_WIDTH, PHONE_WIDTH, viewport } from '../../../test/viewport'
 
@@ -107,5 +107,30 @@ describe('the phone', () => {
     expect(within(form).getByRole('button', { name: 'Usuń metodę' })).toBeTruthy()
     fireEvent.click(within(form).getByRole('button', { name: 'Zamknij' }))
     expect(screen.queryByRole('region', { name: 'Edytuj metodę' })).toBeNull()
+  })
+})
+
+describe('a method the API reports as used', () => {
+  it('locks the kind, digits, expiry and single-use from the start, the name stays', async () => {
+    const used = card(
+      'used',
+      'Zajęta',
+      { month: 8, year: 2029, expiresOn: '2029-08-31' },
+      { identityLocked: true },
+    )
+    const { requests } = await openMethods([used])
+    const form = await openEdit('Zajęta')
+    expect(within(form).getByText(/Metoda jest w historii płatności/)).toBeTruthy()
+    expect(within(form).getByLabelText<HTMLInputElement>('Ostatnie 4 cyfry').disabled).toBe(true)
+    expect(within(form).getByLabelText<HTMLInputElement>('Ważna do').disabled).toBe(true)
+    expect(within(form).getByRole<HTMLInputElement>('radio', { name: 'Konto' }).disabled).toBe(true)
+    expect(
+      within(form).getByRole<HTMLInputElement>('checkbox', { name: /jednorazowa/ }).disabled,
+    ).toBe(true)
+    change('Nazwa', 'Nowa nazwa', form)
+    fireEvent.click(within(form).getByRole('button', { name: 'Zapisz' }))
+    await waitFor(() => {
+      expect(requests.some((request) => request.method === 'PUT')).toBe(true)
+    })
   })
 })

@@ -22,6 +22,9 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Tag;
@@ -290,6 +293,40 @@ class ServerConventionsTest {
             }
         }
     };
+
+    private static final ArchCondition<JavaClass> HAVE_A_UNIQUE_SIMPLE_NAME =
+            new ArchCondition<>("have a simple name no other API type has") {
+
+                private final Map<String, Integer> uses = new HashMap<>();
+
+                @Override
+                public void init(Collection<JavaClass> all) {
+                    uses.clear();
+                    all.forEach(type -> uses.merge(type.getSimpleName(), 1, Integer::sum));
+                }
+
+                @Override
+                public void check(JavaClass javaClass, ConditionEvents events) {
+                    boolean unique = uses.getOrDefault(javaClass.getSimpleName(), 0) == 1;
+                    String message = javaClass.getName() + " shares its simple name with another API type";
+                    events.add(new SimpleConditionEvent(javaClass, unique, message));
+                }
+            };
+
+    /**
+     * The API schema of a type is named by its simple name, so two types that share it end up as one schema
+     * and a client reads the values of the wrong one.
+     */
+    @ArchTest
+    static final ArchRule apiTypesHaveUniqueSimpleNames = classes()
+            .that()
+            .areEnums()
+            .or()
+            .resideInAPackage("..web..")
+            .and()
+            .areRecords()
+            .should(HAVE_A_UNIQUE_SIMPLE_NAME)
+            .because("the OpenAPI schema is named by the simple name (ADR 0004)");
 
     @ArchTest
     static final ArchRule controllersLiveInAWebSubpackage = classes()

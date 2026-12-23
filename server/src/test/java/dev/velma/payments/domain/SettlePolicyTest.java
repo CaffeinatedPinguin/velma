@@ -15,7 +15,7 @@ class SettlePolicyTest {
     private static Optional<SettleViolation> paid(@Nullable String amount, @Nullable String requested) {
         BigDecimal value = amount == null ? null : new BigDecimal(amount);
         ManualPayment payment = new ManualPayment(value, requested, null, null);
-        return SettlePolicy.check(OccurrenceStatus.EXPECTED, OccurrenceStatus.PAID_MANUAL, payment);
+        return SettlePolicy.check(PaymentStatus.EXPECTED, PaymentStatus.PAID_MANUAL, payment);
     }
 
     @Test
@@ -24,7 +24,7 @@ class SettlePolicyTest {
         Optional<SettleViolation> missing = paid(null, "PLN");
         // when
         Optional<SettleViolation> noPayment =
-                SettlePolicy.check(OccurrenceStatus.EXPECTED, OccurrenceStatus.PAID_MANUAL, null);
+                SettlePolicy.check(PaymentStatus.EXPECTED, PaymentStatus.PAID_MANUAL, null);
         // then
         assertThat(missing).contains(SettleViolation.AMOUNT_REQUIRED);
         assertThat(noPayment).contains(SettleViolation.AMOUNT_REQUIRED);
@@ -61,17 +61,17 @@ class SettlePolicyTest {
         BigDecimal amount = new BigDecimal("10.00");
         // when
         Optional<SettleViolation> none = SettlePolicy.check(
-                OccurrenceStatus.EXPECTED, OccurrenceStatus.PAID_MANUAL, new ManualPayment(amount, null, null, null));
+                PaymentStatus.EXPECTED, PaymentStatus.PAID_MANUAL, new ManualPayment(amount, null, null, null));
         // then
         assertThat(none).contains(SettleViolation.CURRENCY_REQUIRED);
         assertThat(SettlePolicy.check(
-                        OccurrenceStatus.EXPECTED,
-                        OccurrenceStatus.PAID_MANUAL,
+                        PaymentStatus.EXPECTED,
+                        PaymentStatus.PAID_MANUAL,
                         new ManualPayment(amount, null, "EUR", null)))
                 .isEmpty();
         assertThat(SettlePolicy.check(
-                        OccurrenceStatus.EXPECTED,
-                        OccurrenceStatus.PAID_MANUAL,
+                        PaymentStatus.EXPECTED,
+                        PaymentStatus.PAID_MANUAL,
                         new ManualPayment(amount, null, null, "USD")))
                 .isEmpty();
         assertThat(paid("1", "pln")).contains(SettleViolation.CURRENCY_REQUIRED);
@@ -92,14 +92,13 @@ class SettlePolicyTest {
     @Test
     void skippingNeedsNoMoneyAndAutoSettledIsNeverATarget() {
         // given
-        Optional<SettleViolation> skip = SettlePolicy.check(OccurrenceStatus.EXPECTED, OccurrenceStatus.SKIPPED, null);
+        Optional<SettleViolation> skip = SettlePolicy.check(PaymentStatus.EXPECTED, PaymentStatus.SKIPPED, null);
         // when
-        Optional<SettleViolation> auto =
-                SettlePolicy.check(OccurrenceStatus.EXPECTED, OccurrenceStatus.AUTO_SETTLED, null);
+        Optional<SettleViolation> auto = SettlePolicy.check(PaymentStatus.EXPECTED, PaymentStatus.AUTO_SETTLED, null);
         // then
         assertThat(skip).isEmpty();
         assertThat(auto).contains(SettleViolation.TARGET_NOT_ALLOWED);
-        assertThat(SettlePolicy.check(OccurrenceStatus.EXPECTED, OccurrenceStatus.EXPECTED, null))
+        assertThat(SettlePolicy.check(PaymentStatus.EXPECTED, PaymentStatus.EXPECTED, null))
                 .contains(SettleViolation.TARGET_NOT_ALLOWED);
     }
 
@@ -109,14 +108,14 @@ class SettlePolicyTest {
         ManualPayment valid = new ManualPayment(BigDecimal.TEN, "PLN", null, null);
         // when
         Optional<SettleViolation> paidAlready =
-                SettlePolicy.check(OccurrenceStatus.AUTO_SETTLED, OccurrenceStatus.PAID_MANUAL, valid);
+                SettlePolicy.check(PaymentStatus.AUTO_SETTLED, PaymentStatus.PAID_MANUAL, valid);
         // then
         assertThat(paidAlready).contains(SettleViolation.ALREADY_SETTLED);
-        assertThat(SettlePolicy.check(OccurrenceStatus.PAID_MANUAL, OccurrenceStatus.SKIPPED, null))
+        assertThat(SettlePolicy.check(PaymentStatus.PAID_MANUAL, PaymentStatus.SKIPPED, null))
                 .contains(SettleViolation.ALREADY_SETTLED);
-        assertThat(SettlePolicy.check(OccurrenceStatus.SKIPPED, OccurrenceStatus.SKIPPED, null))
+        assertThat(SettlePolicy.check(PaymentStatus.SKIPPED, PaymentStatus.SKIPPED, null))
                 .contains(SettleViolation.ALREADY_SETTLED);
-        assertThat(SettlePolicy.check(OccurrenceStatus.AUTO_SETTLED, OccurrenceStatus.PAID_MANUAL, null))
+        assertThat(SettlePolicy.check(PaymentStatus.AUTO_SETTLED, PaymentStatus.PAID_MANUAL, null))
                 .contains(SettleViolation.AMOUNT_REQUIRED);
     }
 
@@ -126,7 +125,7 @@ class SettlePolicyTest {
         ManualPayment valid = new ManualPayment(BigDecimal.TEN, "PLN", null, null);
         // when
         Optional<SettleViolation> result =
-                SettlePolicy.check(OccurrenceStatus.AWAITING_INVOICE, OccurrenceStatus.PAID_MANUAL, valid);
+                SettlePolicy.check(PaymentStatus.AWAITING_INVOICE, PaymentStatus.PAID_MANUAL, valid);
         // then
         assertThat(result).isEmpty();
     }
@@ -136,23 +135,23 @@ class SettlePolicyTest {
         // given
         LocalDate yesterday = TODAY.minusDays(1);
         // when
-        boolean onTheDay = SettlePolicy.canAutoSettle(OccurrenceStatus.EXPECTED, TODAY, true, TODAY);
+        boolean onTheDay = SettlePolicy.canAutoSettle(PaymentStatus.EXPECTED, TODAY, true, TODAY);
         // then
         assertThat(onTheDay).isTrue();
-        assertThat(SettlePolicy.canAutoSettle(OccurrenceStatus.EXPECTED, yesterday, true, TODAY))
+        assertThat(SettlePolicy.canAutoSettle(PaymentStatus.EXPECTED, yesterday, true, TODAY))
                 .isTrue();
         LocalDate tomorrow = TODAY.plusDays(1);
-        assertThat(SettlePolicy.canAutoSettle(OccurrenceStatus.EXPECTED, tomorrow, true, TODAY))
+        assertThat(SettlePolicy.canAutoSettle(PaymentStatus.EXPECTED, tomorrow, true, TODAY))
                 .isFalse();
-        assertThat(SettlePolicy.canAutoSettle(OccurrenceStatus.EXPECTED, null, true, TODAY))
+        assertThat(SettlePolicy.canAutoSettle(PaymentStatus.EXPECTED, null, true, TODAY))
                 .isFalse();
-        assertThat(SettlePolicy.canAutoSettle(OccurrenceStatus.EXPECTED, TODAY, false, TODAY))
+        assertThat(SettlePolicy.canAutoSettle(PaymentStatus.EXPECTED, TODAY, false, TODAY))
                 .isFalse();
-        assertThat(SettlePolicy.canAutoSettle(OccurrenceStatus.AWAITING_INVOICE, TODAY, true, TODAY))
+        assertThat(SettlePolicy.canAutoSettle(PaymentStatus.AWAITING_INVOICE, TODAY, true, TODAY))
                 .isFalse();
-        assertThat(SettlePolicy.canAutoSettle(OccurrenceStatus.PAID_MANUAL, TODAY, true, TODAY))
+        assertThat(SettlePolicy.canAutoSettle(PaymentStatus.PAID_MANUAL, TODAY, true, TODAY))
                 .isFalse();
-        assertThat(SettlePolicy.canAutoSettle(OccurrenceStatus.SKIPPED, TODAY, true, TODAY))
+        assertThat(SettlePolicy.canAutoSettle(PaymentStatus.SKIPPED, TODAY, true, TODAY))
                 .isFalse();
     }
 

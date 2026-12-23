@@ -8,8 +8,8 @@ import dev.velma.payments.PaymentService;
 import dev.velma.payments.PaymentServiceDraft;
 import dev.velma.payments.ScheduleChange;
 import dev.velma.payments.ServiceFilter;
-import dev.velma.payments.domain.OccurrenceStatus;
 import dev.velma.payments.domain.PaymentScheduleCalculator;
+import dev.velma.payments.domain.PaymentStatus;
 import dev.velma.payments.domain.ScheduleChangePolicy;
 import dev.velma.payments.domain.ScheduleRule;
 import dev.velma.payments.domain.ServiceStatePolicy;
@@ -42,8 +42,8 @@ public class PaymentServiceStore {
     private static final Set<String> SORTABLE_FIELDS = Set.of("title", "type");
 
     /** The states of an occurrence nobody has settled: a renewal may replace such a period of the old service. */
-    private static final Set<OccurrenceStatus> OPEN_STATES =
-            Set.of(OccurrenceStatus.EXPECTED, OccurrenceStatus.AWAITING_INVOICE);
+    private static final Set<PaymentStatus> OPEN_STATES =
+            Set.of(PaymentStatus.EXPECTED, PaymentStatus.AWAITING_INVOICE);
 
     private static final String DEFAULT_METHOD_POINTER = "/defaultMethodId";
 
