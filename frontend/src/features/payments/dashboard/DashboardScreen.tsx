@@ -36,12 +36,15 @@ interface ContentProps {
   readonly query: UseQueryResult<PaymentMonthResponse>
   readonly view: MonthView
   readonly today: string
+  readonly timeZone: string
   readonly nav: MonthNavigation
 }
 
-function Content({ query, view, today, nav }: ContentProps): ReactElement {
+function Content({ query, view, today, timeZone, nav }: ContentProps): ReactElement {
   if (query.data !== undefined) {
-    return <DashboardBody data={query.data} view={view} today={today} nav={nav} />
+    return (
+      <DashboardBody data={query.data} view={view} today={today} timeZone={timeZone} nav={nav} />
+    )
   }
   if (query.isError) {
     return (
@@ -104,7 +107,7 @@ export function DashboardScreen({ timeZone, search }: DashboardScreenProps): Rea
   return (
     <div className={inspectorStyles.layout} data-editor-open={panelOpen ? true : undefined}>
       <div className={inspectorStyles.content}>
-        <Main query={query} view={view} today={today} nav={nav} />
+        <Main query={query} view={view} today={today} timeZone={timeZone} nav={nav} />
       </div>
       {panelOpen ? (
         <div className={inspectorStyles.panel}>

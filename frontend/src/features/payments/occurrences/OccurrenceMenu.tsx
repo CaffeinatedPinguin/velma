@@ -25,8 +25,7 @@ interface OccurrenceMenuProps {
   readonly onSkip: () => void
   readonly onReopen: () => void
   readonly onDelete: () => void
-  /** Left out where the reminder date is not known, as in the rows of a month. */
-  readonly reminder?: ReminderActions | undefined
+  readonly reminder: ReminderActions
 }
 
 /** Set the reminder, or change and cancel the one that is set. */
@@ -54,7 +53,7 @@ function OpenItems(props: Pick<OccurrenceMenuProps, 'onSkip' | 'reminder'>): Rea
   return (
     <>
       <Menu.Item onClick={props.onSkip}>{t('payments.occurrences.actions.skip')}</Menu.Item>
-      {props.reminder === undefined ? null : <ReminderItems {...props.reminder} />}
+      <ReminderItems {...props.reminder} />
     </>
   )
 }

@@ -541,7 +541,8 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
   pomijane, więc włączenie rodzaju albo dodanie dawnej usługi nie zalewa osoby przypomnieniami.
 - „Przypomnij później”: data nie wcześniejsza niż dziś w strefie osoby (400 `REMINDER_DATE_IN_PAST`);
   tylko dla otwartego wystąpienia (zapłata, pominięcie i usunięcie kasują datę i oczekującą dostawę).
-  Przypomnienie nie zależy od ustawień rodzajów.
+  Przypomnienie nie zależy od ustawień rodzajów. Ustawia się je, zmienia i anuluje w szczegółach płatności
+  i w menu wiersza miesiąca (wiersz dashboardu podaje `reminderDate`).
 - `MISSING_INVOICE` ma jeden klucz na usługę i miesiąc; zmiana, która go unieważnia (faktura, rozliczenie),
   kasuje go dopiero, gdy żaden inny okres tego miesiąca nie czeka na fakturę. Dwa okresy usługi ze wspólnym
   skorygowanym terminem mają osobne przypomnienia `DUE_SOON` (klucz zawiera datę okresu).

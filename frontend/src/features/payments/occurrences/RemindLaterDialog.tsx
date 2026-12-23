@@ -10,7 +10,7 @@ import { useSetReminder } from './api/occurrences.queries'
 import type { PaymentOccurrence } from './state'
 
 interface RemindLaterDialogProps {
-  readonly occurrence: PaymentOccurrence
+  readonly occurrence: Pick<PaymentOccurrence, 'id' | 'title' | 'reminderDate'>
   readonly timeZone: string
   readonly onClose: () => void
   /** The reminder was saved. */

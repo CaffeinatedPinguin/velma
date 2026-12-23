@@ -10,8 +10,6 @@ import { daysUntil, formatDayCount } from '../format/days'
 import { PaymentsRoutePath } from '../model'
 import { formatDay, formatInstant, formatInstantDay } from './moments'
 import { safeWebAddress } from '../format/webAddress'
-import { PaymentAttachments } from '../components/PaymentAttachments'
-import { AttachmentOwner } from '../components/paymentAttachments'
 import { isPaid } from './state'
 import type { PaymentOccurrence } from './state'
 import { TransferData } from './TransferData'
@@ -204,8 +202,8 @@ function DetailRows(props: OccurrenceDetailsProps): ReactElement {
 
 /**
  * The content of the details, one screen without tabs: the amount with the days
- * to or after the due date, the transfer data with copy buttons, the details and
- * the place of the attachments. The inspector, the own screen and the sheet share it.
+ * to or after the due date, the transfer data with copy buttons and the details.
+ * The attachments are docked below by the panel. The inspector, the own screen and the sheet share it.
  */
 export function OccurrenceDetails(props: OccurrenceDetailsProps): ReactElement {
   return (
@@ -213,7 +211,6 @@ export function OccurrenceDetails(props: OccurrenceDetailsProps): ReactElement {
       <AmountRow {...props} />
       <TransferData provider={props.occurrence.provider} />
       <DetailRows {...props} />
-      <PaymentAttachments owner={AttachmentOwner.OCCURRENCE} ownerId={props.occurrence.id} />
     </>
   )
 }

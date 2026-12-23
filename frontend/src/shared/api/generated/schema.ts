@@ -2078,6 +2078,11 @@ export interface components {
             period?: string | null;
             /** @description The provider and transfer data of the service; null for a one-off payment */
             provider?: components["schemas"]["ProviderBody"] | null;
+            /**
+             * Format: date
+             * @description The day of "remind me later" of an open payment; null without one
+             */
+            reminderDate?: string | null;
             /** @description The service; null for a one-off payment */
             service?: components["schemas"]["ServiceLinkBody"] | null;
             /** @description How the service settles; null for a one-off payment */

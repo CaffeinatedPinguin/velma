@@ -1,7 +1,7 @@
 import { Button } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import styles from './occurrences.module.css'
+import { PanelFooter } from './PanelShell'
 
 interface FormFooterProps {
   readonly saveLabel: string
@@ -20,13 +20,13 @@ export function FormFooter({
 }: FormFooterProps): ReactElement {
   const { t } = useTranslation()
   return (
-    <div className={styles.footerActions}>
+    <PanelFooter>
       <Button variant="default" onClick={onCancel}>
         {t('common.cancel')}
       </Button>
       <Button type="submit" loading={pending} disabled={disabled || pending}>
         {saveLabel}
       </Button>
-    </div>
+    </PanelFooter>
   )
 }

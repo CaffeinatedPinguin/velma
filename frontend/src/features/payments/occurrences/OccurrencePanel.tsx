@@ -6,11 +6,13 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { OccurrenceOrigin, PaymentStatus } from '../../../shared/api/generated/enums'
 import { useBusinessDate } from '../../../shared/date'
+import { PaymentAttachments } from '../components/PaymentAttachments'
+import { AttachmentOwner } from '../components/paymentAttachments'
 import { CorrectionForm } from './CorrectionForm'
 import { DeleteOccurrenceDialog } from './DeleteOccurrenceDialog'
 import { OccurrenceDetails } from './OccurrenceDetails'
 import { OccurrenceMenu } from './OccurrenceMenu'
-import { PanelShell } from './PanelShell'
+import { PanelFooter, PanelShell } from './PanelShell'
 import { RemindLaterDialog } from './RemindLaterDialog'
 import { SettleDialog } from './SettleDialog'
 import { isOpen } from './state'
@@ -79,14 +81,14 @@ function Footer({ occurrence, onFill, onSettle }: FooterProps): ReactElement | n
     return null
   }
   return (
-    <div className={styles.footerActions}>
+    <PanelFooter>
       {occurrence.status === PaymentStatus.AWAITING_INVOICE ? (
         <Button variant="default" onClick={onFill}>
           {t('payments.occurrences.actions.fill')}
         </Button>
       ) : null}
       <Button onClick={onSettle}>{t('payments.occurrences.actions.settle')}</Button>
-    </div>
+    </PanelFooter>
   )
 }
 
@@ -193,6 +195,19 @@ function HeaderActions(props: PartsProps & { readonly onEdit: () => void }): Rea
   )
 }
 
+/** The attachments and, for an open payment, the buttons: both stay below the scroll area. */
+function PanelBottom(props: FooterProps): ReactElement {
+  const { id } = props.occurrence
+  return (
+    <>
+      <div className={styles.dock}>
+        <PaymentAttachments key={id} owner={AttachmentOwner.OCCURRENCE} ownerId={id} />
+      </div>
+      <Footer {...props} />
+    </>
+  )
+}
+
 /** The details of a loaded occurrence with its menu, its footer and its two dialogs. */
 export function OccurrencePanel(props: OccurrencePanelProps): ReactElement {
   const { t } = useTranslation()
@@ -226,7 +241,7 @@ export function OccurrencePanel(props: OccurrencePanelProps): ReactElement {
         onClose={props.onClose}
         notice={<NoticeAlert actions={actions} />}
         actions={<HeaderActions {...parts} onEdit={edit} />}
-        footer={<Footer occurrence={occurrence} onFill={edit} onSettle={dialogs.openSettle} />}
+        footer={<PanelBottom occurrence={occurrence} onFill={edit} onSettle={dialogs.openSettle} />}
       >
         <OccurrenceDetails occurrence={occurrence} timeZone={timeZone} today={today} />
       </PanelShell>

@@ -19,6 +19,7 @@ interface BodyProps {
   readonly data: PaymentMonthResponse
   readonly view: MonthView
   readonly today: string
+  readonly timeZone: string
   readonly nav: MonthNavigation
 }
 
@@ -43,7 +44,7 @@ function ActionNotice({ notice }: { readonly notice: Notice | null }): ReactElem
   )
 }
 
-function Rows({ data, view, today, nav }: BodyProps): ReactElement {
+function Rows({ data, view, today, timeZone, nav }: BodyProps): ReactElement {
   const [notice, setNotice] = useState<Notice | null>(null)
   const groups = groupRows(data.rows, view.scope === MonthScope.ALL)
   if (groups.length === 0 && data.projections.length === 0) {
@@ -60,6 +61,7 @@ function Rows({ data, view, today, nav }: BodyProps): ReactElement {
         <DashboardTable
           groups={groups}
           today={today}
+          timeZone={timeZone}
           openId={view.open}
           onOpen={(row) => {
             nav.openRow(row.id, false)

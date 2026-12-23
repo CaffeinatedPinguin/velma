@@ -1623,6 +1623,11 @@
               "type" : "null"
             } ]
           },
+          "reminderDate" : {
+            "description" : "The day of \"remind me later\" of an open payment; null without one",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
           "service" : {
             "description" : "The service; null for a one-off payment",
             "oneOf" : [ {

@@ -15,6 +15,7 @@ interface PanelShellProps {
   readonly onSubmit?: (() => void) | undefined
   /** Between the header and the scroll area: a notice or an alert. */
   readonly notice?: ReactNode
+  /** Below the scroll area, so always in view: a `PanelFooter`, with what is docked above it. */
   readonly footer?: ReactNode
   readonly children: ReactNode
 }
@@ -37,10 +38,19 @@ function Body({
   )
 }
 
+/** The bar with the buttons at the bottom of a panel. */
+export function PanelFooter({ children }: { readonly children: ReactNode }): ReactElement {
+  return (
+    <div className={inspectorStyles.footer}>
+      <div className={styles.footerActions}>{children}</div>
+    </div>
+  )
+}
+
 /**
  * The frame of every occurrence panel: header with the title, the status in
- * words, actions and the close button, a scrolling body and a footer outside the
- * scroll. The host (the month view, the own screen) decides where it sits.
+ * words, actions and the close button, a scrolling body and a footer outside
+ * the scroll. The host (the month view, the own screen) decides where it sits.
  */
 export function PanelShell(props: PanelShellProps): ReactElement {
   const { t } = useTranslation()
@@ -74,9 +84,7 @@ export function PanelShell(props: PanelShellProps): ReactElement {
       {props.notice}
       <Body onSubmit={props.onSubmit}>
         <div className={inspectorStyles.scroll}>{props.children}</div>
-        {props.footer === undefined ? null : (
-          <div className={inspectorStyles.footer}>{props.footer}</div>
-        )}
+        {props.footer}
       </Body>
     </section>
   )

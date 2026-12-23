@@ -84,6 +84,9 @@ record PaymentMonthRowBody(
         @Schema(description = "The moment of payment of a paid payment") @Nullable
         Instant paidAt,
 
+        @Schema(description = "The day of \"remind me later\" of an open payment; null without one") @Nullable
+        LocalDate reminderDate,
+
         @Schema(description = "The note") @Nullable String note,
 
         @Schema(description = "The service; null for a one-off payment") @Nullable
@@ -130,6 +133,7 @@ record PaymentMonthRowBody(
                 occurrence.amount(),
                 occurrence.currency(),
                 occurrence.paidAt(),
+                occurrence.reminderDate(),
                 occurrence.note(),
                 service,
                 row.serviceSettleMode(),

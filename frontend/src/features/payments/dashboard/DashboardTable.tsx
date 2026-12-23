@@ -83,6 +83,7 @@ function textsOf(
 interface RowProps {
   readonly row: PaymentMonthRowBody
   readonly today: string
+  readonly timeZone: string
   readonly selected: boolean
   readonly onOpen: (row: PaymentMonthRowBody) => void
   readonly onFill: (row: PaymentMonthRowBody) => void
@@ -176,7 +177,8 @@ function AmountCell({ row, onFill }: Pick<RowProps, 'row' | 'onFill'>): ReactEle
   )
 }
 
-function PaymentRow({ row, today, selected, onOpen, onFill, onNotice }: RowProps): ReactElement {
+function PaymentRow(props: RowProps): ReactElement {
+  const { row, today, selected, onOpen, onFill } = props
   const { t, i18n } = useTranslation()
   const texts = textsOf(t, i18n.language, today, row)
   const late = row.bucket === OccurrenceBucket.OVERDUE
@@ -196,7 +198,7 @@ function PaymentRow({ row, today, selected, onOpen, onFill, onNotice }: RowProps
         <AmountCell row={row} onFill={onFill} />
       </DataCell>
       <DataCell column={KEY_MENU}>
-        <RowMenu row={row} onNotice={onNotice} />
+        <RowMenu row={row} timeZone={props.timeZone} onNotice={props.onNotice} />
       </DataCell>
     </DataRow>
   )
@@ -237,6 +239,7 @@ function GroupSums({ group }: { readonly group: RowGroup }): ReactElement | null
 interface TableProps {
   readonly groups: readonly RowGroup[]
   readonly today: string
+  readonly timeZone: string
   readonly openId: string | null
   readonly onOpen: (row: PaymentMonthRowBody) => void
   readonly onFill: (row: PaymentMonthRowBody) => void
@@ -247,6 +250,7 @@ interface TableProps {
 export function DashboardTable({
   groups,
   today,
+  timeZone,
   openId,
   onOpen,
   onFill,
@@ -268,6 +272,7 @@ export function DashboardTable({
             key={row.id}
             row={row}
             today={today}
+            timeZone={timeZone}
             selected={row.id === openId}
             onOpen={onOpen}
             onFill={onFill}

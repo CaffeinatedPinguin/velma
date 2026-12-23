@@ -273,6 +273,32 @@ class PaymentDashboardIntegrationTest extends SecurityIntegrationTest {
     }
 
     @Test
+    void aRowCarriesTheReminderDayOfAnOpenPayment() throws Exception {
+        // given
+        Person owner = person("dash-" + UUID.randomUUID());
+        Map<String, Object> payment = body("title", "Repair", "amount", 25, "currency", "PLN");
+        MvcResult created = postJson(owner, "/api/v1/payments/occurrences", payment);
+        String id = json(created).path("id").asString();
+        JsonNode before = dashboard(owner, "month", "2026-03");
+
+        // when
+        var request = put("/api/v1/payments/occurrences/" + id + "/reminder")
+                .with(login(owner))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"date\":\"2026-03-12\"}");
+        MvcResult reminded = perform(request);
+
+        // then
+        assertThat(statusOf(reminded)).as(bodyOf(reminded)).isEqualTo(200);
+        JsonNode rowBefore = before.path("rows").path(0);
+        assertThat(nullAt(rowBefore, "reminderDate")).isTrue();
+        JsonNode after = dashboard(owner, "month", "2026-03");
+        JsonNode rowAfter = after.path("rows").path(0);
+        assertThat(textAt(rowAfter, "reminderDate")).isEqualTo("2026-03-12");
+    }
+
+    @Test
     void anOpenPaymentWithoutADateIsListedOnceInTodaysMonthAndCountedAsWaiting() throws Exception {
         // given
         Person owner = fixture();
