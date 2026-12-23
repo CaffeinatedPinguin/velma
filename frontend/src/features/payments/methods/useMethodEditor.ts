@@ -94,7 +94,13 @@ function failureOf(error: unknown): SaveFailure {
 
 /** The fields of the draft a lock puts back to what is stored. */
 function lockedBack(draft: MethodDraft, base: MethodDraft): MethodDraft {
-  return { ...draft, lastFour: base.lastFour, expiry: base.expiry }
+  return {
+    ...draft,
+    type: base.type,
+    lastFour: base.lastFour,
+    expiry: base.expiry,
+    singleUse: base.singleUse,
+  }
 }
 
 interface SaveState {
@@ -197,7 +203,8 @@ export function useMethodEditor({ method, onSaved }: EditorOptions): MethodEdito
     dirty: isMethodDraftDirty(draft, initial),
     pending: save.pending,
     failure: state.failure,
-    locked: state.locked,
+    // The server says up front that a used method keeps its identity; a 409 covers a race.
+    locked: state.locked || method?.identityLocked === true,
     change: (patch) => {
       state.clear()
       setDraft((current) => withOwnDays({ ...current, ...patch }, patch))

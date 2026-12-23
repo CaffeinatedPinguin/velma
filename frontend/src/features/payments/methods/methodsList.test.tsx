@@ -112,3 +112,23 @@ describe('the usage column', () => {
     expect(screen.getByText('Użycie')).toBeTruthy()
   })
 })
+
+describe('a retired single-use card', () => {
+  it('shows when it was used, in the zone and language of the person', async () => {
+    const spent = method({
+      id: 'spent',
+      type: 'CARD',
+      name: 'Zużyta karta',
+      lastFour: '3377',
+      singleUse: true,
+      retired: true,
+      usedAt: '2026-01-02T10:00:00Z',
+    })
+    await openMethods([CASH, spent])
+    fireEvent.click(screen.getByRole('radio', { name: 'Wycofane' }))
+    await screen.findByRole('button', { name: 'Zużyta karta' })
+    expect(
+      within(row('Zużyta karta')).getAllByText(/•••• 3377 · zużyta 2 sty/).length,
+    ).toBeGreaterThan(0)
+  })
+})
