@@ -1,5 +1,5 @@
 import { screen } from '@testing-library/react'
-import type { PaymentOccurrenceResponse } from '../shared/api/generated/types'
+import type { MeResponse, PaymentOccurrenceResponse } from '../shared/api/generated/types'
 import { mockApi } from './apiAdapter'
 import type { ApiReply, ApiRequest, ApiResponder } from './apiAdapter'
 import { errorReply, method, methodsServer } from './paymentMethodsApi'
@@ -53,13 +53,16 @@ export interface OccurrenceServer {
 interface ServerOptions {
   readonly occurrence: PaymentOccurrenceResponse
   readonly overrides?: Overrides
-  readonly language?: 'PL' | 'EN'
+  readonly language?: MeResponse['language']
 }
 
-function settled(
-  current: PaymentOccurrenceResponse,
-  body: Record<string, unknown>,
-): PaymentOccurrenceResponse {
+type Body = Record<string, unknown>
+
+export function servicePath(serviceId: string): string {
+  return `${API}/payments/services/${serviceId}/occurrences`
+}
+
+function settled(current: PaymentOccurrenceResponse, body: Body): PaymentOccurrenceResponse {
   const skipped = body.status === 'SKIPPED'
   return {
     ...current,
@@ -71,6 +74,28 @@ function settled(
   }
 }
 
+function bodyOf(request: ApiRequest): Body {
+  return JSON.parse(String(request.data)) as Body
+}
+
+/** A stateless answer for the routes that do not change the stored payment. */
+function staticReply(request: ApiRequest): ApiReply | undefined {
+  const key = `${request.method} ${request.url}`
+  if (key === `POST ${OCCURRENCES_PATH}`) {
+    return {
+      status: 201,
+      data: { ...occurrence({ id: 'new', origin: 'ONE_OFF' }), ...bodyOf(request) },
+    }
+  }
+  if (request.method === 'POST' && request.url.startsWith(`${API}/payments/services/`)) {
+    return {
+      status: 201,
+      data: { ...occurrence({ id: 'new', origin: 'ADDITIONAL' }), ...bodyOf(request) },
+    }
+  }
+  return key === `GET ${TAGS_PATH}` ? { status: 200, data: tagPage(TAGS) } : undefined
+}
+
 /** One occurrence in memory, with the settle, reopen, correct and delete answers. */
 export function occurrenceServer(options: ServerOptions): OccurrenceServer {
   let current = options.occurrence
@@ -78,45 +103,30 @@ export function occurrenceServer(options: ServerOptions): OccurrenceServer {
     methods: [method({ id: 'cash', name: 'Gotówka' })],
     language: options.language ?? 'PL',
   })
-  const respond: ApiResponder = (request: ApiRequest) => {
-    const key = `${request.method} ${request.url}`
-    const override = options.overrides?.[key]
-    if (override !== undefined) {
-      return override
-    }
-    const body = (): Record<string, unknown> =>
-      JSON.parse(String(request.data)) as Record<string, unknown>
-    if (key === `GET ${occurrencePath(current.id)}`) {
+  const changes: Readonly<Record<string, (request: ApiRequest) => ApiReply>> = {
+    [`GET ${occurrencePath(current.id)}`]: () => ({ status: 200, data: current }),
+    [`POST ${occurrencePath(current.id)}/settle`]: (request) => {
+      current = settled(current, bodyOf(request))
       return { status: 200, data: current }
-    }
-    if (key === `POST ${occurrencePath(current.id)}/settle`) {
-      current = settled(current, body())
-      return { status: 200, data: current }
-    }
-    if (key === `POST ${occurrencePath(current.id)}/reopen`) {
+    },
+    [`POST ${occurrencePath(current.id)}/reopen`]: () => {
       current = { ...current, status: 'EXPECTED', bucket: 'DUE', paidAt: null }
       return { status: 200, data: current }
-    }
-    if (key === `PUT ${occurrencePath(current.id)}`) {
-      current = { ...current, ...body(), status: current.status }
+    },
+    [`PUT ${occurrencePath(current.id)}`]: (request) => {
+      current = { ...current, ...bodyOf(request), status: current.status }
       return { status: 200, data: current }
-    }
-    if (key === `DELETE ${occurrencePath(current.id)}`) {
-      return { status: 204 }
-    }
-    if (key === `POST ${OCCURRENCES_PATH}`) {
-      return { status: 201, data: { ...occurrence({ id: 'new', origin: 'ONE_OFF' }), ...body() } }
-    }
-    if (/^POST .*\/payments\/services\/[^/]+\/occurrences$/.test(key)) {
-      return {
-        status: 201,
-        data: { ...occurrence({ id: 'new', origin: 'ADDITIONAL' }), ...body() },
-      }
-    }
-    if (key === `GET ${TAGS_PATH}`) {
-      return { status: 200, data: tagPage(TAGS) }
-    }
-    return base.respond(request)
+    },
+    [`DELETE ${occurrencePath(current.id)}`]: () => ({ status: 204 }),
+  }
+  const respond: ApiResponder = (request) => {
+    const key = `${request.method} ${request.url}`
+    return (
+      options.overrides?.[key] ??
+      changes[key]?.(request) ??
+      staticReply(request) ??
+      base.respond(request)
+    )
   }
   return { respond, stored: () => current }
 }
