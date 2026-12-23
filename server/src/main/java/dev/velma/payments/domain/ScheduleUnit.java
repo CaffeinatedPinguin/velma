@@ -29,6 +29,11 @@ public enum ScheduleUnit {
         return anchor.plus(amount, chronoUnit);
     }
 
+    /** Whether a period keeps the day of the month of the anchor, clamped in a short month (months and years). */
+    public boolean keepsDayOfMonth() {
+        return monthGranular;
+    }
+
     /** The number of whole units from {@code from} to {@code to}; negative when {@code to} is earlier. */
     long between(LocalDate from, LocalDate to) {
         return chronoUnit.between(from, to);
