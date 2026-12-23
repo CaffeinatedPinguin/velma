@@ -2,6 +2,9 @@
 // screen and no minimum with a precise pointer (theme/base.css).
 export const TOUCH_TARGET_REM = 'var(--app-size-hit-min)'
 
+/** The height of a standalone control: visible with any pointer, 44 px on touch. */
+export const CONTROL_SIZE_REM = 'var(--app-size-control-desktop)'
+
 /** The one mobile breakpoint shared by the shell and the dialog/sheet switch (ADR 0008). */
 export const MOBILE_QUERY = '(max-width: 47.99em)'
 
