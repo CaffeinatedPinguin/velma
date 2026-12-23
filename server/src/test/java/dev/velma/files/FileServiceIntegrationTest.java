@@ -193,6 +193,30 @@ class FileServiceIntegrationTest extends PostgresIntegrationTest {
     }
 
     @Test
+    void detachingAllRemovesOnlyTheFilesOfTheOwner() {
+        // given
+        FileService files = bean(FileService.class);
+        storage();
+        PersonId owner = new PersonId(UUID.randomUUID());
+        PersonId other = new PersonId(UUID.randomUUID());
+        FileUpload ownUpload = upload("own.png", png());
+        FileUpload foreignUpload = upload("foreign.png", png());
+        StoredFile own = files.attach(owner, ownUpload, linked -> {});
+        StoredFile foreign = files.attach(other, foreignUpload, linked -> {});
+        List<UUID> ids = List.of(own.id(), foreign.id());
+
+        // when
+        transaction().executeWithoutResult(status -> files.detachAll(owner, ids));
+
+        // then
+        String foreignKey = foreign.storageKey().toString();
+        Path foreignContent = root().resolve(foreignKey);
+        assertThat(rowsByOwner(owner)).isZero();
+        assertThat(rowsByOwner(other)).isEqualTo(1L);
+        assertThat(foreignContent).exists();
+    }
+
+    @Test
     void anInvalidNameRejectsTheUploadAndClosesTheStream() {
         // given
         FileService files = bean(FileService.class);
