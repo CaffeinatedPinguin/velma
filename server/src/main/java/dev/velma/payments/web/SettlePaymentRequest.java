@@ -2,7 +2,7 @@ package dev.velma.payments.web;
 
 import dev.velma.payments.PaymentLimits;
 import dev.velma.payments.SettleCommand;
-import dev.velma.payments.domain.OccurrenceStatus;
+import dev.velma.payments.domain.PaymentStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -21,7 +21,7 @@ record SettlePaymentRequest(
                 requiredMode = Schema.RequiredMode.REQUIRED,
                 enumAsRef = true)
         @NotNull
-        OccurrenceStatus status,
+        PaymentStatus status,
 
         @Schema(
                 description = "The paid amount of PAID_MANUAL, at least 0; zero is valid; ignored for SKIPPED",

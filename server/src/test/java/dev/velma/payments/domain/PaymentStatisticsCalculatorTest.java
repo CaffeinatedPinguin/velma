@@ -23,27 +23,27 @@ class PaymentStatisticsCalculatorTest {
         return LocalDate.of(year, month, day);
     }
 
-    private static OccurrenceFacts dated(OccurrenceStatus status, @Nullable String amount, int month, int day) {
+    private static OccurrenceFacts dated(PaymentStatus status, @Nullable String amount, int month, int day) {
         LocalDate due = date(2026, month, day);
         return item(NETFLIX, status, amount, "PLN", due, null);
     }
 
     private static OccurrenceFacts awaitingInvoiceOfJanuary() {
         LocalDate period = date(2026, 1, 31);
-        return item(NETFLIX, OccurrenceStatus.AWAITING_INVOICE, null, "PLN", null, period);
+        return item(NETFLIX, PaymentStatus.AWAITING_INVOICE, null, "PLN", null, period);
     }
 
     private static OccurrenceFacts undated() {
-        return item(null, OccurrenceStatus.PAID_MANUAL, "10.00", "PLN", null, null);
+        return item(null, PaymentStatus.PAID_MANUAL, "10.00", "PLN", null, null);
     }
 
     private static OccurrenceFacts outside(LocalDate due) {
-        return item(NETFLIX, OccurrenceStatus.PAID_MANUAL, "10.00", "PLN", due, null);
+        return item(NETFLIX, PaymentStatus.PAID_MANUAL, "10.00", "PLN", due, null);
     }
 
     private static OccurrenceFacts item(
             @Nullable UUID service,
-            OccurrenceStatus status,
+            PaymentStatus status,
             @Nullable String amount,
             String currency,
             @Nullable LocalDate due,
@@ -54,7 +54,7 @@ class PaymentStatisticsCalculatorTest {
 
     private static OccurrenceFacts paid(@Nullable UUID service, String amount, String currency, int month) {
         LocalDate due = LocalDate.of(2026, month, 5);
-        return item(service, OccurrenceStatus.PAID_MANUAL, amount, currency, due, due);
+        return item(service, PaymentStatus.PAID_MANUAL, amount, currency, due, due);
     }
 
     private static void assertKnown(AmountTotal total, String expected) {
@@ -114,11 +114,11 @@ class PaymentStatisticsCalculatorTest {
     void onlySettledAmountsCountAndUnknownOnesAreSeparateNeverZero() {
         // given
         List<OccurrenceFacts> items = List.of(
-                dated(OccurrenceStatus.SKIPPED, "10.00", 1, 5),
-                dated(OccurrenceStatus.EXPECTED, "10.00", 1, 6),
+                dated(PaymentStatus.SKIPPED, "10.00", 1, 5),
+                dated(PaymentStatus.EXPECTED, "10.00", 1, 6),
                 awaitingInvoiceOfJanuary(),
-                dated(OccurrenceStatus.AUTO_SETTLED, null, 1, 7),
-                dated(OccurrenceStatus.PAID_MANUAL, "0.00", 1, 8));
+                dated(PaymentStatus.AUTO_SETTLED, null, 1, 7),
+                dated(PaymentStatus.PAID_MANUAL, "0.00", 1, 8));
         // when
         List<StatisticsTable> tables = PaymentStatisticsCalculator.settledPerMonth(WINDOW, items);
         // then
@@ -134,8 +134,8 @@ class PaymentStatisticsCalculatorTest {
         // given
         LocalDate period = LocalDate.of(2026, 1, 31);
         OccurrenceFacts movedDue =
-                item(NETFLIX, OccurrenceStatus.PAID_MANUAL, "10.00", "PLN", LocalDate.of(2026, 2, 3), period);
-        OccurrenceFacts noDue = item(RENT, OccurrenceStatus.PAID_MANUAL, "20.00", "PLN", null, period);
+                item(NETFLIX, PaymentStatus.PAID_MANUAL, "10.00", "PLN", LocalDate.of(2026, 2, 3), period);
+        OccurrenceFacts noDue = item(RENT, PaymentStatus.PAID_MANUAL, "20.00", "PLN", null, period);
         // when
         List<StatisticsTable> tables = PaymentStatisticsCalculator.settledPerMonth(WINDOW, List.of(movedDue, noDue));
         // then

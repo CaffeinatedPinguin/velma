@@ -9,8 +9,8 @@ import dev.velma.payments.PaymentOccurrence;
 import dev.velma.payments.SettleCommand;
 import dev.velma.payments.SettleMode;
 import dev.velma.payments.domain.ManualPayment;
-import dev.velma.payments.domain.OccurrenceStatus;
 import dev.velma.payments.domain.PaymentAmounts;
+import dev.velma.payments.domain.PaymentStatus;
 import dev.velma.payments.domain.SettlePolicy;
 import dev.velma.payments.domain.SettleViolation;
 import dev.velma.tags.TagService;
@@ -97,7 +97,7 @@ public class OccurrenceStore {
 
     private Optional<PaymentOccurrence> settleOnce(PersonId owner, UUID id, SettleCommand command, Instant now) {
         OccurrenceRoute route = routeOf(owner, id);
-        boolean paying = command.target() == OccurrenceStatus.PAID_MANUAL;
+        boolean paying = command.target() == PaymentStatus.PAID_MANUAL;
         boolean explicit = paying && command.methodId() != null;
         UUID wanted = !paying ? null : explicit ? command.methodId() : route.suggestedMethodId();
         PaymentMethodEntity method = wanted == null ? null : lockMethod(owner, wanted, explicit);
@@ -209,7 +209,7 @@ public class OccurrenceStore {
         PaymentServiceEntity service = lockServiceOf(owner, route);
         PaymentOccurrenceEntity occurrence = lockOccurrence(owner, id);
         BigDecimal amount = correction.amount() == null ? null : PaymentAmounts.normalize(correction.amount());
-        if (amount == null && occurrence.getStatus() == OccurrenceStatus.PAID_MANUAL) {
+        if (amount == null && occurrence.getStatus() == PaymentStatus.PAID_MANUAL) {
             throw ApiException.atField(PaymentError.OCCURRENCE_AMOUNT_REQUIRED, AMOUNT_POINTER);
         }
         String currency = correction.currency() != null ? correction.currency() : occurrence.getCurrency();

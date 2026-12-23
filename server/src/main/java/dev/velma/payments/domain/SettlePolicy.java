@@ -21,7 +21,7 @@ public final class SettlePolicy {
      * @return the first violation, or empty when the settlement is allowed
      */
     public static Optional<SettleViolation> check(
-            OccurrenceStatus current, OccurrenceStatus target, @Nullable ManualPayment payment) {
+            PaymentStatus current, PaymentStatus target, @Nullable ManualPayment payment) {
         Optional<SettleViolation> request = checkRequest(target, payment);
         if (request.isPresent()) {
             return request;
@@ -35,11 +35,11 @@ public final class SettlePolicy {
      * the amount stays as it was, also when unknown.
      */
     public static boolean canAutoSettle(
-            OccurrenceStatus status, @Nullable LocalDate dueDate, boolean serviceIsAuto, LocalDate today) {
-        return serviceIsAuto && status == OccurrenceStatus.EXPECTED && dueDate != null && !dueDate.isAfter(today);
+            PaymentStatus status, @Nullable LocalDate dueDate, boolean serviceIsAuto, LocalDate today) {
+        return serviceIsAuto && status == PaymentStatus.EXPECTED && dueDate != null && !dueDate.isAfter(today);
     }
 
-    private static Optional<SettleViolation> checkRequest(OccurrenceStatus target, @Nullable ManualPayment payment) {
+    private static Optional<SettleViolation> checkRequest(PaymentStatus target, @Nullable ManualPayment payment) {
         return switch (target) {
             case SKIPPED -> Optional.empty();
             case PAID_MANUAL -> checkPayment(payment);

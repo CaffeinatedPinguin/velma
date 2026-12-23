@@ -5,7 +5,7 @@ import dev.velma.payments.OccurrenceOrigin;
 import dev.velma.payments.PaymentOccurrence;
 import dev.velma.payments.SettleMode;
 import dev.velma.payments.domain.OccurrenceBucket;
-import dev.velma.payments.domain.OccurrenceStatus;
+import dev.velma.payments.domain.PaymentStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -29,7 +29,7 @@ record PaymentOccurrenceResponse(
         OccurrenceOrigin origin,
 
         @Schema(description = "The stored state", requiredMode = Schema.RequiredMode.REQUIRED, enumAsRef = true)
-        OccurrenceStatus status,
+        PaymentStatus status,
 
         @Schema(
                 description = "The title of the payment; the title of its service for a scheduled one",

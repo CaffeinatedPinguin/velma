@@ -20,7 +20,7 @@ import dev.velma.payments.ServiceReminders;
 import dev.velma.payments.ServiceType;
 import dev.velma.payments.SettleCommand;
 import dev.velma.payments.SettleMode;
-import dev.velma.payments.domain.OccurrenceStatus;
+import dev.velma.payments.domain.PaymentStatus;
 import dev.velma.payments.domain.ScheduleRule;
 import dev.velma.payments.domain.ScheduleUnit;
 import dev.velma.payments.domain.ScheduleVariant;
@@ -237,7 +237,7 @@ class PaymentOccurrenceConcurrencyTest extends SecurityIntegrationTest {
                                             person,
                                             target,
                                             new SettleCommand(
-                                                    OccurrenceStatus.PAID_MANUAL,
+                                                    PaymentStatus.PAID_MANUAL,
                                                     new BigDecimal("5"),
                                                     "PLN",
                                                     null,
@@ -368,7 +368,7 @@ class PaymentOccurrenceConcurrencyTest extends SecurityIntegrationTest {
     }
 
     private static SettleCommand paid(String amount) {
-        return new SettleCommand(OccurrenceStatus.PAID_MANUAL, new BigDecimal(amount), "PLN", null, null, null);
+        return new SettleCommand(PaymentStatus.PAID_MANUAL, new BigDecimal(amount), "PLN", null, null, null);
     }
 
     private String statusOf(UUID occurrence) {
