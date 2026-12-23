@@ -1,7 +1,6 @@
 package dev.velma.payments.internal;
 
 import dev.velma.identity.PersonId;
-import dev.velma.payments.PaymentError;
 import dev.velma.payments.PaymentOccurrence;
 import dev.velma.payments.PaymentService;
 import dev.velma.payments.PaymentServiceDraft;
@@ -11,7 +10,6 @@ import dev.velma.payments.domain.ScheduleRule;
 import dev.velma.web.PageQuery;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -33,6 +31,8 @@ public class PaymentServiceStore {
     private static final Set<String> SORTABLE_FIELDS = Set.of("title", "type");
 
     private final PaymentServiceRepository services;
+
+    private final PaymentServiceLoader serviceLoader;
 
     private final PaymentOccurrenceRepository occurrences;
 
@@ -63,13 +63,11 @@ public class PaymentServiceStore {
         Page<PaymentServiceEntity> page = services.findPage(owner.value(), states, pageable);
         List<UUID> ids =
                 page.getContent().stream().map(PaymentServiceEntity::getId).toList();
-        Map<UUID, List<UUID>> tagIds = tags.tagIdsByService(owner, ids);
-        return page.map(entity -> listed(entity, tagIds));
-    }
-
-    private static PaymentService listed(PaymentServiceEntity entity, Map<UUID, List<UUID>> tagIds) {
-        List<UUID> own = tagIds.getOrDefault(entity.getId(), List.of());
-        return PaymentServiceMapper.toService(entity, own);
+        var tagIds = tags.tagIdsByService(owner, ids);
+        return page.map(entity -> {
+            List<UUID> own = tagIds.getOrDefault(entity.getId(), List.of());
+            return PaymentServiceMapper.toService(entity, own);
+        });
     }
 
     /** Replaces the fields of the service; see {@link ServiceUpdates#update}. */
@@ -95,9 +93,7 @@ public class PaymentServiceStore {
     /** The history page of a service, newest first. */
     @Transactional(readOnly = true)
     public Page<PaymentOccurrence> history(PersonId owner, UUID id, Pageable pageable) {
-        if (services.findByIdAndPersonId(id, owner.value()).isEmpty()) {
-            throw PaymentError.PAYMENT_SERVICE_NOT_FOUND.exception();
-        }
+        serviceLoader.visible(owner, id);
         return occurrences.findHistory(id, owner.value(), pageable).map(PaymentServiceMapper::toOccurrence);
     }
 }

@@ -1,7 +1,6 @@
 package dev.velma.tasks.internal;
 
 import dev.velma.identity.PersonId;
-import dev.velma.tasks.TaskError;
 import dev.velma.web.ApiException;
 import dev.velma.web.CommonError;
 import java.util.List;
@@ -21,25 +20,16 @@ public class TaskAttachmentStore {
 
     private final TaskListGuard taskListGuard;
 
-    /** Requires that the task exists and belongs to the person. */
-    private void requireTask(PersonId owner, UUID taskId) {
-        if (tasks.findByIdAndPersonId(taskId, owner.value()).isEmpty()) {
-            throw TaskError.TASK_NOT_FOUND.exception();
-        }
-    }
-
     /** Requires that the task exists, belongs to the person and is not archived. */
     @Transactional(readOnly = true)
     public void requireActiveTask(PersonId owner, UUID taskId) {
-        TaskEntity task =
-                tasks.findByIdAndPersonId(taskId, owner.value()).orElseThrow(TaskError.TASK_NOT_FOUND::exception);
-        TaskListGuard.requireNotArchived(task);
+        taskListGuard.visibleActive(owner, taskId);
     }
 
     /** The attached file ids of the task of the person, oldest link first. */
     @Transactional(readOnly = true)
     public List<UUID> fileIdsOf(PersonId owner, UUID taskId) {
-        requireTask(owner, taskId);
+        taskListGuard.visible(owner, taskId);
         return tasks.findAttachmentFileIdsByTaskIdAndPersonId(taskId, owner.value());
     }
 
@@ -50,16 +40,14 @@ public class TaskAttachmentStore {
     @Transactional
     public void link(PersonId owner, UUID taskId, UUID fileId) {
         taskListGuard.lock(owner);
-        TaskEntity task = tasks.findByIdAndPersonIdForUpdate(taskId, owner.value())
-                .orElseThrow(TaskError.TASK_NOT_FOUND::exception);
-        TaskListGuard.requireNotArchived(task);
+        taskListGuard.lockedActive(owner, taskId);
         attachments.saveAndFlush(new TaskAttachmentEntity(owner, taskId, fileId));
     }
 
     /** Requires that the file is linked to this task of the person; otherwise a not-found error. */
     @Transactional(readOnly = true)
     public void requireLinked(PersonId owner, UUID taskId, UUID fileId) {
-        requireTask(owner, taskId);
+        taskListGuard.visible(owner, taskId);
         if (attachments
                 .findByTaskIdAndFileIdAndPersonId(taskId, fileId, owner.value())
                 .isEmpty()) {

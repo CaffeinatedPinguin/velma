@@ -31,7 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class OccurrenceViews {
 
-    private final PaymentOccurrenceRepository occurrences;
+    private final OccurrenceLocks locks;
 
     private final PaymentServiceRepository services;
 
@@ -40,9 +40,7 @@ public class OccurrenceViews {
     /** The details of the person's occurrence, or a not-found error; {@code today} is the day in the person's zone. */
     @Transactional(readOnly = true)
     public OccurrenceDetails of(PersonId owner, UUID id, LocalDate today) {
-        PaymentOccurrenceEntity entity = occurrences
-                .findByIdAndPersonId(id, owner.value())
-                .orElseThrow(PaymentError.OCCURRENCE_NOT_FOUND::exception);
+        PaymentOccurrenceEntity entity = locks.visible(owner, id);
         UUID serviceId = entity.getServiceId();
         PaymentServiceEntity service = serviceId == null
                 ? null

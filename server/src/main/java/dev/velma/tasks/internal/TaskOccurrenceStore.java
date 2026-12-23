@@ -30,6 +30,8 @@ public class TaskOccurrenceStore {
 
     private final TaskRepository tasks;
 
+    private final TaskListGuard taskListGuard;
+
     private final TaskOccurrenceStatusRepository statuses;
 
     private final TaskOccurrenceMapper mapper;
@@ -106,15 +108,7 @@ public class TaskOccurrenceStore {
     }
 
     private TaskEntity lockedRecurringTask(PersonId owner, UUID taskId, LocalDate date) {
-        TaskEntity task = tasks.findByIdAndPersonIdForUpdate(taskId, owner.value())
-                .orElseThrow(() -> {
-                    log.info(
-                            "Rejected an occurrence change: task {} of person {} does not exist.",
-                            taskId,
-                            owner.value());
-                    return TaskError.TASK_NOT_FOUND.exception();
-                });
-        TaskListGuard.requireNotArchived(task);
+        TaskEntity task = taskListGuard.lockedActive(owner, taskId);
         Recurrence recurrence = task.getRecurrence();
         if (recurrence == null) {
             log.info("Rejected an occurrence change: task {} of person {} does not repeat.", taskId, owner.value());

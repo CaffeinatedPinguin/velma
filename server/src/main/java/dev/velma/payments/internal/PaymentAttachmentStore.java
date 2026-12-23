@@ -1,7 +1,6 @@
 package dev.velma.payments.internal;
 
 import dev.velma.identity.PersonId;
-import dev.velma.payments.PaymentError;
 import dev.velma.payments.domain.PaymentStatus;
 import dev.velma.web.ApiException;
 import dev.velma.web.CommonError;
@@ -23,9 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class PaymentAttachmentStore {
 
-    private final PaymentServiceRepository services;
+    private final PaymentServiceLoader serviceLoader;
 
-    private final PaymentOccurrenceRepository occurrences;
+    private final OccurrenceLocks locks;
 
     private final PaymentServiceAttachmentRepository serviceLinks;
 
@@ -33,16 +32,12 @@ public class PaymentAttachmentStore {
 
     @Transactional(readOnly = true)
     public void requireService(PersonId owner, UUID serviceId) {
-        if (services.findByIdAndPersonId(serviceId, owner.value()).isEmpty()) {
-            throw PaymentError.PAYMENT_SERVICE_NOT_FOUND.exception();
-        }
+        serviceLoader.visible(owner, serviceId);
     }
 
     @Transactional(readOnly = true)
     public void requireOccurrence(PersonId owner, UUID occurrenceId) {
-        if (occurrences.findByIdAndPersonId(occurrenceId, owner.value()).isEmpty()) {
-            throw PaymentError.OCCURRENCE_NOT_FOUND.exception();
-        }
+        locks.visible(owner, occurrenceId);
     }
 
     @Transactional(readOnly = true)
@@ -60,27 +55,16 @@ public class PaymentAttachmentStore {
     /** Links the stored file to the service in the caller's transaction, under the lock of the service row. */
     @Transactional
     public void linkService(PersonId owner, UUID serviceId, UUID fileId) {
-        if (services.findLockedByIdAndPersonId(serviceId, owner.value()).isEmpty()) {
-            throw PaymentError.PAYMENT_SERVICE_NOT_FOUND.exception();
-        }
+        serviceLoader.locked(owner, serviceId);
         serviceLinks.saveAndFlush(new PaymentServiceAttachmentEntity(owner, serviceId, fileId));
     }
 
     /** Links the stored file to the occurrence under the locks of its service (when any) and of its row. */
     @Transactional
     public void linkOccurrence(PersonId owner, UUID occurrenceId, UUID fileId) {
-        OccurrenceRoute route = occurrences
-                .routeOf(occurrenceId, owner.value())
-                .orElseThrow(PaymentError.OCCURRENCE_NOT_FOUND::exception);
-        UUID serviceId = route.serviceId();
-        if (serviceId != null) {
-            if (services.findLockedByIdAndPersonId(serviceId, owner.value()).isEmpty()) {
-                throw PaymentError.OCCURRENCE_NOT_FOUND.exception();
-            }
-        }
-        if (occurrences.findLockedByIdAndPersonId(occurrenceId, owner.value()).isEmpty()) {
-            throw PaymentError.OCCURRENCE_NOT_FOUND.exception();
-        }
+        OccurrenceRoute route = locks.routeOf(owner, occurrenceId);
+        locks.lockServiceOf(owner, route);
+        locks.lockOccurrence(owner, occurrenceId);
         occurrenceLinks.saveAndFlush(new PaymentOccurrenceAttachmentEntity(owner, occurrenceId, fileId));
     }
 

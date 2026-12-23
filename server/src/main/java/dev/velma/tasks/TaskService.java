@@ -85,10 +85,7 @@ public class TaskService {
         requireValidZone(valid);
         var effectiveZone = profiles.effectiveZone(person);
         TaskStore.Update command = new TaskStore.Update(valid, effectiveZone.getId(), kanbanColumnId);
-        TaskStore.UpdateResult result = store.update(person, id, command).orElseThrow(() -> {
-            log.info("Rejected an update: task {} of person {} does not exist.", id, person.value());
-            return TaskError.TASK_NOT_FOUND.exception();
-        });
+        TaskStore.UpdateResult result = store.update(person, id, command);
         Task updated = result.task();
         if (result.recurrenceChanged()) {
             log.info(
@@ -137,15 +134,10 @@ public class TaskService {
     }
 
     /**
-     * Logs an actual state change and a missing task, so a repeated call leaves no line behind but a
-     * rejected one is not silent. The store drops the pending reminders in the same transaction.
+     * Logs an actual state change, so a repeated call leaves no line behind; a missing task is logged by
+     * the store loader. The store drops the pending reminders in the same transaction.
      */
-    private Task changed(Optional<TaskStore.StateChange> result, PersonId person, UUID id, StateAction action) {
-        if (result.isEmpty()) {
-            log.info("Rejected a state change ({}): task {} of person {} does not exist.", action, id, person.value());
-            throw TaskError.TASK_NOT_FOUND.exception();
-        }
-        TaskStore.StateChange change = result.orElseThrow();
+    private Task changed(TaskStore.StateChange change, PersonId person, UUID id, StateAction action) {
         if (change.changed()) {
             log.info("{} task {} of person {}.", action, id, person.value());
         }

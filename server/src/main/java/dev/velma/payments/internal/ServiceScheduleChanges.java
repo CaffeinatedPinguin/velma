@@ -1,7 +1,6 @@
 package dev.velma.payments.internal;
 
 import dev.velma.identity.PersonId;
-import dev.velma.payments.PaymentError;
 import dev.velma.payments.PaymentService;
 import dev.velma.payments.ScheduleChange;
 import dev.velma.payments.domain.ScheduleChangePolicy;
@@ -21,6 +20,8 @@ class ServiceScheduleChanges {
 
     private final PaymentServiceRepository services;
 
+    private final PaymentServiceLoader serviceLoader;
+
     private final ServiceRules rules;
 
     private final Materializer materializer;
@@ -38,7 +39,7 @@ class ServiceScheduleChanges {
      */
     @Transactional
     PaymentService change(PersonId owner, UUID id, ScheduleChange change, LocalDate today) {
-        PaymentServiceEntity entity = locked(owner, id);
+        PaymentServiceEntity entity = serviceLoader.locked(owner, id);
         materializer.materializeLocked(entity, today);
         boolean renewed = services.existsByRenewedFromIdAndPersonId(id, owner.value());
         LocalDate end = entity.generationEnd(renewed);
@@ -53,10 +54,5 @@ class ServiceScheduleChanges {
         entity.touch(clock.instant());
         services.flush();
         return PaymentServiceMapper.toService(entity, tags.tagIdsOf(entity));
-    }
-
-    private PaymentServiceEntity locked(PersonId owner, UUID id) {
-        return services.findLockedByIdAndPersonId(id, owner.value())
-                .orElseThrow(PaymentError.PAYMENT_SERVICE_NOT_FOUND::exception);
     }
 }

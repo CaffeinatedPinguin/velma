@@ -24,6 +24,8 @@ class ServiceCreation {
 
     private final PaymentServiceRepository services;
 
+    private final PaymentServiceLoader serviceLoader;
+
     private final PaymentOccurrenceRepository occurrences;
 
     private final ServiceRules rules;
@@ -56,7 +58,7 @@ class ServiceCreation {
         ScheduleRule rule = renewal.rule();
         LocalDate today = renewal.today();
         rules.lockDefaultMethod(owner, draft.defaultMethodId());
-        PaymentServiceEntity old = locked(owner, id);
+        PaymentServiceEntity old = serviceLoader.locked(owner, id);
         rules.requireUsableMethod(owner, draft.defaultMethodId(), null);
         if (services.existsByRenewedFromIdAndPersonId(id, owner.value())) {
             throw PaymentError.PAYMENT_SERVICE_ALREADY_RENEWED.exception();
@@ -83,10 +85,5 @@ class ServiceCreation {
         services.saveAndFlush(created);
         tags.replace(owner, created.getId(), draft.tagIds());
         return PaymentServiceMapper.toService(created, draft.tagIds());
-    }
-
-    private PaymentServiceEntity locked(PersonId owner, UUID id) {
-        return services.findLockedByIdAndPersonId(id, owner.value())
-                .orElseThrow(PaymentError.PAYMENT_SERVICE_NOT_FOUND::exception);
     }
 }

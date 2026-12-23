@@ -23,6 +23,8 @@ class ServiceUpdates {
 
     private final PaymentServiceRepository services;
 
+    private final PaymentServiceLoader serviceLoader;
+
     private final ServiceRules rules;
 
     private final PaymentServiceTags tags;
@@ -38,7 +40,7 @@ class ServiceUpdates {
     @Transactional
     PaymentService update(PersonId owner, UUID id, PaymentServiceDraft draft) {
         rules.lockDefaultMethod(owner, draft.defaultMethodId());
-        PaymentServiceEntity entity = locked(owner, id);
+        PaymentServiceEntity entity = serviceLoader.locked(owner, id);
         rules.requireUsableMethod(owner, draft.defaultMethodId(), entity.getDefaultMethodId());
         boolean renewed = services.existsByRenewedFromIdAndPersonId(id, owner.value());
         if (renewed && !Objects.equals(draft.endDate(), entity.getEndDate())) {
@@ -60,17 +62,12 @@ class ServiceUpdates {
     /** Deletes the service with its occurrences and tag assignments; a service with a renewal stays. */
     @Transactional
     void delete(PersonId owner, UUID id) {
-        PaymentServiceEntity entity = locked(owner, id);
+        PaymentServiceEntity entity = serviceLoader.locked(owner, id);
         if (services.existsByRenewedFromIdAndPersonId(id, owner.value())) {
             throw PaymentError.PAYMENT_SERVICE_HAS_RENEWAL.exception();
         }
         cleanup.beforeDelete(owner, id);
         services.delete(entity);
         services.flush();
-    }
-
-    private PaymentServiceEntity locked(PersonId owner, UUID id) {
-        return services.findLockedByIdAndPersonId(id, owner.value())
-                .orElseThrow(PaymentError.PAYMENT_SERVICE_NOT_FOUND::exception);
     }
 }

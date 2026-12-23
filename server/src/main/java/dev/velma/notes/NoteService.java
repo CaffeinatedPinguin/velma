@@ -98,10 +98,7 @@ public class NoteService {
      */
     public Note update(PersonId person, UUID id, NoteDraft draft) {
         NoteDraft valid = requireValid(draft);
-        Note updated = store.update(person, id, valid).orElseThrow(() -> {
-            log.info("Rejected an update: note {} of person {} does not exist.", id, person.value());
-            return NoteError.NOTE_NOT_FOUND.exception();
-        });
+        Note updated = store.update(person, id, valid);
         int tagCount = updated.tagIds().size();
         log.info("Updated note {} of person {} with {} tags.", updated.id(), person.value(), tagCount);
         return updated;
@@ -109,10 +106,7 @@ public class NoteService {
 
     /** Moves the note to a list or the Inbox; an archived note refuses the move. */
     public Note moveToList(PersonId person, UUID id, @Nullable UUID listId) {
-        Note moved = store.moveToList(person, id, listId).orElseThrow(() -> {
-            log.info("Rejected a note move: note {} of person {} does not exist.", id, person.value());
-            return NoteError.NOTE_NOT_FOUND.exception();
-        });
+        Note moved = store.moveToList(person, id, listId);
         log.info("Moved note {} of person {} to list {}.", id, person.value(), listId);
         return moved;
     }
@@ -122,10 +116,7 @@ public class NoteService {
         if (change == null || !change.isValid()) {
             throw new ApiException(NoteError.NOTE_FLAGS_INVALID);
         }
-        Note changed = store.changeFlags(person, id, change).orElseThrow(() -> {
-            log.info("Rejected a flag change: note {} of person {} does not exist.", id, person.value());
-            return NoteError.NOTE_NOT_FOUND.exception();
-        });
+        Note changed = store.changeFlags(person, id, change);
         log.info("Changed flags of note {} of person {}.", id, person.value());
         return changed;
     }
@@ -142,10 +133,7 @@ public class NoteService {
         if (append.requestId() == null) {
             throw ApiException.atField(CommonError.VALIDATION_FAILED, REQUEST_ID_POINTER);
         }
-        AppendResult result = store.append(person, id, append).orElseThrow(() -> {
-            log.info("Rejected an append: note {} of person {} does not exist.", id, person.value());
-            return NoteError.NOTE_NOT_FOUND.exception();
-        });
+        AppendResult result = store.append(person, id, append);
         log.info("Appended to note {} of person {} at {}.", id, person.value(), result.appendedContentStart());
         return result;
     }

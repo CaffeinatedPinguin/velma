@@ -1,7 +1,6 @@
 package dev.velma.payments.internal;
 
 import dev.velma.identity.PersonId;
-import dev.velma.payments.PaymentError;
 import dev.velma.payments.domain.MaterializationPlanner;
 import dev.velma.payments.domain.MaterializationRequest;
 import java.time.LocalDate;
@@ -25,6 +24,8 @@ public class Materializer {
 
     private final PaymentServiceRepository services;
 
+    private final PaymentServiceLoader serviceLoader;
+
     private final PaymentOccurrenceRepository occurrences;
 
     /**
@@ -35,8 +36,7 @@ public class Materializer {
      */
     @Transactional
     public int materialize(PersonId person, UUID serviceId, LocalDate today) {
-        PaymentServiceEntity locked = services.findLockedByIdAndPersonId(serviceId, person.value())
-                .orElseThrow(PaymentError.PAYMENT_SERVICE_NOT_FOUND::exception);
+        PaymentServiceEntity locked = serviceLoader.locked(person, serviceId);
         return materializeLocked(locked, today);
     }
 

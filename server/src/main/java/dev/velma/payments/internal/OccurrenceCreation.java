@@ -25,7 +25,7 @@ class OccurrenceCreation {
 
     private final PaymentOccurrenceTagRepository occurrenceTags;
 
-    private final PaymentServiceRepository services;
+    private final PaymentServiceLoader serviceLoader;
 
     private final TagService tags;
 
@@ -50,8 +50,7 @@ class OccurrenceCreation {
     @Transactional
     PaymentOccurrence createAdditional(PersonId owner, UUID serviceId, OccurrenceDraft draft) {
         methods.requireChoosable(owner, draft.methodId());
-        PaymentServiceEntity service = services.findLockedByIdAndPersonId(serviceId, owner.value())
-                .orElseThrow(PaymentError.PAYMENT_SERVICE_NOT_FOUND::exception);
+        PaymentServiceEntity service = serviceLoader.locked(owner, serviceId);
         OccurrenceFields fields = fieldsOf(draft, service.getCurrency());
         PaymentOccurrenceEntity created =
                 occurrences.saveAndFlush(PaymentOccurrenceEntity.additional(owner, serviceId, fields));
