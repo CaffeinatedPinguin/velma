@@ -1945,10 +1945,10 @@ export interface components {
             /** @description The method the payment was settled with when paid, otherwise the chosen one, otherwise the default of the service */
             method?: components["schemas"]["ServiceMethodBody"] | null;
             /**
-             * @description The dashboard month, yyyy-MM: the month of the due date, otherwise of the period
+             * @description The dashboard month, yyyy-MM: the month of the due date, otherwise of the period; null for an undated payment
              * @example 2027-01
              */
-            month: string;
+            month?: string | null;
             /** @description The note */
             note?: string | null;
             /** @description Where the payment comes from */
@@ -1979,6 +1979,8 @@ export interface components {
             tags: components["schemas"]["ServiceTagBody"][];
             /** @description The title of the payment; the title of its service for a scheduled one */
             title: string;
+            /** @description Whether the payment is open and has neither a due date nor a period, so it belongs to no month: it is listed only in the view of today's month, after the dated rows, and counted as waiting for an invoice, but never in a month sum or the progress */
+            undated: boolean;
         };
         PaymentOccurrenceResponse: {
             /** @description The amount; null when unknown, never zero for unknown */

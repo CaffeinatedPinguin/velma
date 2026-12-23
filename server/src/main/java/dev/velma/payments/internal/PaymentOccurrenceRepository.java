@@ -153,4 +153,17 @@ interface PaymentOccurrenceRepository extends JpaRepository<PaymentOccurrenceEnt
             + " and o.serviceId is not null")
     List<ServicePeriod> periodsBetween(
             @Param("personId") UUID personId, @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    /**
+     * The open payments that belong to no month: no due date and no period (a one-off or additional payment
+     * without a date). They are listed in the view of today's month and counted as waiting for an invoice.
+     */
+    @Query("select o from PaymentOccurrenceEntity o left join PaymentServiceEntity s on s.id = o.serviceId"
+            + " where o.personId = :#{#f.personId} and o.status in"
+            + " (dev.velma.payments.domain.PaymentStatus.EXPECTED,"
+            + " dev.velma.payments.domain.PaymentStatus.AWAITING_INVOICE)"
+            + " and o.dueDate is null and o.expectedDate is null"
+            + FILTER
+            + " order by o.createdAt, o.id")
+    List<PaymentOccurrenceEntity> undatedOpen(@Param("f") OccurrenceFilter f);
 }
