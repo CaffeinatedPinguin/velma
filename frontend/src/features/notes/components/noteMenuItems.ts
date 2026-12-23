@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { NoteResponse } from '../../../shared/api/generated/types'
-import { NoteFlag } from '../model'
+import { NoteFlag, isEncrypted } from '../model'
 import type { NoteActions } from './noteActions'
 import type { NoteMenuItem } from './NoteMenu'
 
@@ -28,9 +28,13 @@ export function useNoteMenuItems(note: NoteResponse, actions: NoteActions): Note
     menuItem('pin', pinLabel, false, () => {
       actions.onPatch(note, NoteFlag.PINNED, !note.pinned)
     }),
-    menuItem('append', t('notes.actions.append'), false, () => {
-      actions.onAppend(note)
-    }),
+    ...(isEncrypted(note)
+      ? []
+      : [
+          menuItem('append', t('notes.actions.append'), false, () => {
+            actions.onAppend(note)
+          }),
+        ]),
     menuItem('move', t('notes.actions.move'), false, () => {
       actions.onMove(note)
     }),

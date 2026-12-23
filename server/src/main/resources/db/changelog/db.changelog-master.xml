@@ -48,4 +48,6 @@
   <include file="db/changelog/changes/0037-payment-occurrence.xml"/>
   <include file="db/changelog/changes/0038-payment-method-spent.xml"/>
   <include file="db/changelog/changes/0039-payment-attachment-reminder.xml"/>
+  <include file="db/changelog/changes/0040-vault-key.xml"/>
+  <include file="db/changelog/changes/0041-encrypted-note-list.xml"/>
 </databaseChangeLog>

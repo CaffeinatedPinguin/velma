@@ -208,3 +208,8 @@
 .moveTarget:disabled {
   color: var(--app-color-text-muted);
 }
+
+.lockMark {
+  margin-inline-end: 0.375rem;
+  vertical-align: -0.125rem;
+}

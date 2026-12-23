@@ -21,6 +21,15 @@ import {
   recentCutoff,
 } from '../model'
 import type { NoteListFilters, NoteScope } from '../model'
+import {
+  isEncryptedList,
+  isEncryptedNote,
+  isUnknownList,
+  rememberLists,
+  reveal,
+  revealAll,
+  seal,
+} from './sealing'
 
 const NOTES_PATH = operationPath('listNotes', {})
 const NOTE_LISTS_PATH = operationPath('getNoteLists', {})
@@ -79,7 +88,13 @@ export async function fetchNotesPage(
   }
   const response = await serverClient.get<PageResponseNoteResponse | null>(NOTES_PATH, { params })
 
-  return response.data ?? { items: [], page, size, totalElements: 0, totalPages: 0 }
+  const found = response.data
+
+  if (found === null) {
+    return { items: [], page, size, totalElements: 0, totalPages: 0 }
+  }
+
+  return { ...found, items: await revealAll(found.items) }
 }
 
 /** Loads every page; used by the global append picker. */
@@ -102,13 +117,21 @@ export async function listAllNotes(
 export async function getNote(id: string): Promise<NoteResponse> {
   const response = await serverClient.get<NoteResponse>(operationPath('getNote', { id }))
 
-  return response.data
+  return reveal(response.data)
+}
+
+export async function learnList(listId: string | null | undefined): Promise<void> {
+  if (isUnknownList(listId)) {
+    await listNoteLists()
+  }
 }
 
 export async function createNote(request: NoteRequest): Promise<NoteResponse> {
-  const response = await serverClient.post<NoteResponse>(operationPath('createNote', {}), request)
+  await learnList(request.listId)
+  const body = await seal(request, isEncryptedList(request.listId))
+  const response = await serverClient.post<NoteResponse>(operationPath('createNote', {}), body)
 
-  return response.data
+  return reveal(response.data)
 }
 
 export interface UpdateNoteInput {
@@ -119,10 +142,10 @@ export interface UpdateNoteInput {
 export async function updateNote(input: UpdateNoteInput): Promise<NoteResponse> {
   const response = await serverClient.put<NoteResponse>(
     operationPath('updateNote', { id: input.id }),
-    input.request,
+    await seal(input.request, isEncryptedNote(input.id)),
   )
 
-  return response.data
+  return reveal(response.data)
 }
 
 export interface NoteFlagInput {
@@ -139,7 +162,7 @@ export async function patchNoteFlags(input: NoteFlagInput): Promise<NoteResponse
     body,
   )
 
-  return response.data
+  return reveal(response.data)
 }
 
 export interface AppendNoteInput {
@@ -195,6 +218,8 @@ export async function listNoteLists(): Promise<NoteListResponse[]> {
 
     lists.push(...next.items)
   }
+
+  rememberLists(lists)
 
   return lists
 }

@@ -5,6 +5,7 @@ import dev.velma.identity.PersonService;
 import dev.velma.notes.NoteError;
 import dev.velma.notes.NoteList;
 import dev.velma.notes.NoteListDraft;
+import dev.velma.vault.PrivateAccess;
 import dev.velma.web.PageQuery;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,16 +33,25 @@ public class NoteListStore {
 
     private static final Sort DEFAULT_SORT = Sort.by(Sort.Order.asc("position"));
 
+    private static final Sort KIND_SORT = Sort.by(Sort.Order.asc("encrypted"));
+
     private final NoteListRepository lists;
 
     private final NoteRepository notes;
 
     private final PersonService persons;
 
+    private final PrivateAccess access;
+
     @Transactional
     public NoteList create(PersonId owner, NoteListDraft draft) {
         persons.lock(owner);
-        int position = (int) lists.countByPersonId(owner.value()) + FIRST_POSITION;
+        if (draft.encrypted() && !access.granted()) {
+            throw NoteError.PRIVATE_SESSION_REQUIRED.exception();
+        }
+
+        long sameKind = lists.countByPersonIdAndEncrypted(owner.value(), draft.encrypted());
+        int position = (int) sameKind + FIRST_POSITION;
         NoteListEntity saved = lists.saveAndFlush(new NoteListEntity(owner, draft, position));
 
         return NoteListMapper.toNoteList(saved);
@@ -50,18 +60,22 @@ public class NoteListStore {
     @Transactional
     public Optional<NoteList> rename(PersonId owner, UUID id, NoteListDraft draft) {
         persons.lock(owner);
-        return lists.findByIdAndPersonId(id, owner.value()).map(entity -> {
-            entity.rename(draft);
-            lists.flush();
+        return lists.findByIdAndPersonId(id, owner.value())
+                .filter(this::isShown)
+                .map(entity -> {
+                    entity.rename(draft);
+                    lists.flush();
 
-            return NoteListMapper.toNoteList(entity);
-        });
+                    return NoteListMapper.toNoteList(entity);
+                });
     }
 
     @Transactional
     public boolean delete(PersonId owner, UUID id) {
         persons.lock(owner);
-        Optional<NoteListEntity> found = lists.findByIdAndPersonIdForUpdate(id, owner.value());
+        Optional<NoteListEntity> found =
+                lists.findByIdAndPersonIdForUpdate(id, owner.value()).filter(this::isShown);
+
         if (found.isEmpty()) {
             return false;
         }
@@ -71,9 +85,10 @@ public class NoteListStore {
             throw NoteError.NOTE_LIST_NOT_EMPTY.exception();
         }
 
-        lists.delete(found.orElseThrow());
+        NoteListEntity list = found.orElseThrow();
+        lists.delete(list);
         lists.flush();
-        List<NoteListEntity> remaining = lists.findAllByPersonIdOrderByPositionAsc(owner.value());
+        List<NoteListEntity> remaining = sameKind(owner, list.isEncrypted());
         renumber(remaining);
         lists.flush();
 
@@ -83,12 +98,13 @@ public class NoteListStore {
     @Transactional
     public List<NoteList> move(PersonId owner, UUID id, int targetPosition) {
         persons.lock(owner);
-        List<NoteListEntity> stored = lists.findAllByPersonIdOrderByPositionAsc(owner.value());
+        NoteListEntity found = lists.findByIdAndPersonId(id, owner.value())
+                .filter(this::isShown)
+                .orElseThrow(NoteError.NOTE_LIST_NOT_FOUND::exception);
+
+        List<NoteListEntity> stored = sameKind(owner, found.isEncrypted());
         List<NoteListEntity> ordered = new ArrayList<>(stored);
         int current = indexOf(ordered, id);
-        if (current < 0) {
-            throw NoteError.NOTE_LIST_NOT_FOUND.exception();
-        }
 
         NoteListEntity moving = ordered.remove(current);
         int target = insertIndex(targetPosition, ordered.size());
@@ -101,13 +117,27 @@ public class NoteListStore {
 
     @Transactional(readOnly = true)
     public Optional<NoteList> find(PersonId owner, UUID id) {
-        return lists.findByIdAndPersonId(id, owner.value()).map(NoteListMapper::toNoteList);
+        return lists.findByIdAndPersonId(id, owner.value())
+                .filter(this::isShown)
+                .map(NoteListMapper::toNoteList);
     }
 
     @Transactional(readOnly = true)
     public Page<NoteList> page(PersonId owner, PageQuery query) {
         Pageable pageable = pageableOf(query);
-        return lists.findAllByPersonId(owner.value(), pageable).map(NoteListMapper::toNoteList);
+        Page<NoteListEntity> page = access.granted()
+                ? lists.findAllByPersonId(owner.value(), pageable)
+                : lists.findAllByPersonIdAndEncryptedFalse(owner.value(), pageable);
+
+        return page.map(NoteListMapper::toNoteList);
+    }
+
+    private boolean isShown(NoteListEntity list) {
+        return !list.isEncrypted() || access.granted();
+    }
+
+    private List<NoteListEntity> sameKind(PersonId owner, boolean encrypted) {
+        return lists.findAllByPersonIdAndEncryptedOrderByPositionAsc(owner.value(), encrypted);
     }
 
     private static int indexOf(List<NoteListEntity> ordered, UUID id) {
@@ -140,6 +170,8 @@ public class NoteListStore {
         Pageable pageable = query.toPageable(SORTABLE_FIELDS);
         Sort sort = pageable.getSort().isSorted() ? pageable.getSort() : DEFAULT_SORT;
 
-        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort);
+        Sort grouped = KIND_SORT.and(sort);
+
+        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), grouped);
     }
 }

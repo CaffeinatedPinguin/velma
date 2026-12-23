@@ -29,8 +29,11 @@ export const ErrorCode = {
   NOT_ACCEPTABLE: 'not_acceptable',
   NOT_FOUND: 'not_found',
   NOTE_ARCHIVED: 'note_archived',
+  NOTE_CIPHER_INVALID: 'note_cipher_invalid',
   NOTE_CONTENT_INVALID: 'note_content_invalid',
+  NOTE_ENCRYPTION_MISMATCH: 'note_encryption_mismatch',
   NOTE_FLAGS_INVALID: 'note_flags_invalid',
+  NOTE_HAS_ATTACHMENTS: 'note_has_attachments',
   NOTE_LIST_NAME_INVALID: 'note_list_name_invalid',
   NOTE_LIST_NOT_EMPTY: 'note_list_not_empty',
   NOTE_LIST_NOT_FOUND: 'note_list_not_found',
@@ -79,6 +82,7 @@ export const ErrorCode = {
   PAYMENT_SERVICE_METHOD_SINGLE_USE: 'payment_service_method_single_use',
   PAYMENT_SERVICE_NOT_FOUND: 'payment_service_not_found',
   PAYMENT_SERVICE_TITLE_INVALID: 'payment_service_title_invalid',
+  PRIVATE_SESSION_REQUIRED: 'private_session_required',
   PUSHOVER_NOT_CONFIGURED: 'pushover_not_configured',
   PUSHOVER_TEST_FAILED: 'pushover_test_failed',
   RECURRENCE_NOT_ALLOWED_FOR_MULTI_DAY_RANGE: 'recurrence_not_allowed_for_multi_day_range',
@@ -115,6 +119,8 @@ export const ErrorCode = {
   UNSUPPORTED_MEDIA_TYPE: 'unsupported_media_type',
   VALID_TIME_ZONE: 'valid_time_zone',
   VALIDATION_FAILED: 'validation_failed',
+  VAULT_ALREADY_SET: 'vault_already_set',
+  VAULT_NOT_SET: 'vault_not_set',
 } as const
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode]

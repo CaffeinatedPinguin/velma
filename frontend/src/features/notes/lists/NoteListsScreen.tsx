@@ -1,10 +1,11 @@
+import { useLockCount } from '../../vault'
 import { Alert, Button, Group, Stack, Text, Title } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import type { UseQueryResult } from '@tanstack/react-query'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { NoteListResponse } from '../../../shared/api/generated/types'
-import { MOBILE_QUERY, TOUCH_TARGET_REM } from '../../../shared/ui'
+import { MOBILE_QUERY, TOUCH_TARGET_REM, HeaderSlot } from '../../../shared/ui'
 import { useNoteLists } from '../api/notes.queries'
 import { sortNoteLists } from '../model'
 import { MoveDirection, NoteListsStatus, PRECISE_POINTER_QUERY } from './model'
@@ -45,6 +46,7 @@ function ScreenHeader({
       <div className={`app-page-header ${styles.header ?? ''}`}>
         <Title order={1}>{t('notes.lists.heading')}</Title>
         <Button onClick={onCreate}>{t('notes.nav.newList')}</Button>
+        <HeaderSlot />
       </div>
       {notice === null ? null : <Alert color="red">{notice}</Alert>}
     </>
@@ -159,10 +161,17 @@ function useNoteListsModel(options: NoteListsScreenOptions) {
   }
 }
 
-export function NoteListsScreen({
+export function NoteListsScreen(options: NoteListsScreenOptions = {}): ReactElement {
+  // A lock closes the open dialogs of the catalog.
+  const locks = useLockCount()
+
+  return <NoteListsCatalog key={locks} {...options} />
+}
+
+function NoteListsCatalog({
   newListFromSearch = false,
   onNewListClosed = () => undefined,
-}: NoteListsScreenOptions = {}): ReactElement {
+}: NoteListsScreenOptions): ReactElement {
   const model = useNoteListsModel({ newListFromSearch, onNewListClosed })
   const redirectAfterDelete = useNoteListDeleteRedirect()
   const onDeleted = (): void => {

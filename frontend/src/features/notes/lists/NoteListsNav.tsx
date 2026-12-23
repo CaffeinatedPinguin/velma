@@ -1,5 +1,5 @@
 import { Anchor, Button, NavLink, Skeleton } from '@mantine/core'
-import { IconPlus } from '@tabler/icons-react'
+import { IconLock, IconPlus } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -19,16 +19,20 @@ interface NavEntryProps {
   readonly label: string
   readonly active: boolean
   readonly touch: boolean
+  readonly encrypted?: boolean | undefined
   readonly onNavigate?: (() => void) | undefined
 }
 
-function NavEntry({ to, label, active, touch, onNavigate }: NavEntryProps): ReactElement {
+function NavEntry(props: NavEntryProps): ReactElement {
+  const { to, label, active, touch, encrypted, onNavigate } = props
+
   return (
     <NavLink
       component={Link}
       to={to}
       active={active}
       label={label}
+      leftSection={encrypted === true ? <IconLock size="0.875rem" aria-hidden /> : null}
       style={touch ? { minHeight: TOUCH_TARGET_REM } : undefined}
       {...(onNavigate === undefined ? {} : { onClick: onNavigate })}
     />
@@ -146,6 +150,7 @@ export function NoteListsNav({ pathname, touch, onNavigate }: NoteListsNavProps)
             key={list.id}
             to={href}
             label={list.name}
+            encrypted={list.encrypted}
             active={pathname === href}
             touch={touch}
             onNavigate={onNavigate}

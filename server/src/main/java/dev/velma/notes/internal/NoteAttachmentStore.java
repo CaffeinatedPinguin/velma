@@ -26,7 +26,8 @@ public class NoteAttachmentStore {
     /** Requires that the note exists, belongs to the person and is not archived. */
     @Transactional(readOnly = true)
     public void requireActiveNote(PersonId owner, UUID noteId) {
-        loader.visibleActive(owner, noteId);
+        NoteEntity note = loader.visibleActive(owner, noteId);
+        loader.requireReadable(note);
     }
 
     /** The attached file ids of the note of the person, oldest link first. */
@@ -43,7 +44,8 @@ public class NoteAttachmentStore {
     @Transactional
     public void link(PersonId owner, UUID noteId, UUID fileId) {
         persons.lock(owner);
-        loader.lockedActive(owner, noteId);
+        NoteEntity note = loader.lockedActive(owner, noteId);
+        loader.requireReadable(note);
         attachments.saveAndFlush(new NoteAttachmentEntity(owner, noteId, fileId));
     }
 

@@ -16,6 +16,8 @@ import java.lang.annotation.Target;
     @ApiResponse(responseCode = "200", description = "The note with its new list assignment."),
     @ApiResponse(responseCode = "400", description = "The listId field is missing or invalid."),
     @ApiResponse(responseCode = "404", description = "The note or the target note list was not found."),
-    @ApiResponse(responseCode = "409", description = "The note is archived.")
+    @ApiResponse(
+            responseCode = "409",
+            description = "The note is archived, has attachments, or the text does not match the list.")
 })
 @interface MoveNoteToListOperation {}

@@ -1,3 +1,4 @@
+import { useVaultHold } from '../../vault'
 import type { SyntheticEvent } from 'react'
 import { useState } from 'react'
 import type { NoteRequest } from '../../../shared/api/generated/types'
@@ -12,6 +13,8 @@ import { useCreateNote } from '../api/notes.queries'
 export function useQuickAddNote(listId: string | null): QuickAddModel<NoteRequest> {
   const create = useCreateNote()
   const [text, setText] = useState('')
+
+  useVaultHold(text.trim() !== '')
 
   const send = (request: NoteRequest): void => {
     if (create.isPending) {

@@ -1,0 +1,5 @@
+export { LockButton } from './components/LockButton'
+export { SessionWatcher } from './components/SessionWatcher'
+export { VaultSettings } from './components/VaultSettings'
+export { openWithSession, sealWithSession, subscribeSession, currentSession } from './session'
+export { useLockCount, useVaultHold, useVaultSession } from './useVaultSession'

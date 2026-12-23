@@ -2,6 +2,7 @@ package dev.velma.notes.internal;
 
 import dev.velma.identity.PersonId;
 import dev.velma.notes.NoteError;
+import dev.velma.vault.PrivateAccess;
 import dev.velma.web.ApiException;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -25,9 +26,13 @@ class NoteLoader {
 
     private final NoteListRepository lists;
 
+    private final PrivateAccess access;
+
     /** The note of the owner under its row lock, or NOTE_NOT_FOUND. */
     NoteEntity locked(PersonId owner, UUID id) {
-        return notes.findByIdAndPersonIdForUpdate(id, owner.value()).orElseThrow(() -> missing(owner, id));
+        return notes.findByIdAndPersonIdForUpdate(id, owner.value())
+                .filter(this::isShown)
+                .orElseThrow(() -> missing(owner, id));
     }
 
     /** The note of the owner under its row lock, or NOTE_NOT_FOUND / NOTE_ARCHIVED. */
@@ -40,7 +45,9 @@ class NoteLoader {
 
     /** The note of the owner without a lock, or NOTE_NOT_FOUND. */
     NoteEntity visible(PersonId owner, UUID id) {
-        return notes.findByIdAndPersonId(id, owner.value()).orElseThrow(() -> missing(owner, id));
+        return notes.findByIdAndPersonId(id, owner.value())
+                .filter(this::isShown)
+                .orElseThrow(() -> missing(owner, id));
     }
 
     /** The note of the owner without a lock, or NOTE_NOT_FOUND / NOTE_ARCHIVED. */
@@ -51,15 +58,34 @@ class NoteLoader {
         return note;
     }
 
-    /** Requires that the list exists and belongs to the owner, locking its row; a null list is the Inbox. */
-    void requireList(PersonId owner, @Nullable UUID listId) {
+    /**
+     * Requires that the list exists, belongs to the owner and may be seen, locking its row, and
+     * tells whether it is encrypted. A null list is the Inbox, which never is.
+     */
+    boolean requireList(PersonId owner, @Nullable UUID listId) {
         if (listId == null) {
-            return;
+            return false;
         }
 
-        if (lists.findByIdAndPersonIdForUpdate(listId, owner.value()).isEmpty()) {
-            log.debug("Rejected a note write: list {} of person {} does not exist.", listId, owner.value());
-            throw ApiException.atField(NoteError.NOTE_LIST_NOT_FOUND, LIST_POINTER);
+        NoteListEntity list = lists.findByIdAndPersonIdForUpdate(listId, owner.value())
+                .filter(found -> !found.isEncrypted() || access.granted())
+                .orElseThrow(() -> {
+                    log.debug("Rejected a note write: list {} of person {} does not exist.", listId, owner.value());
+                    return ApiException.atField(NoteError.NOTE_LIST_NOT_FOUND, LIST_POINTER);
+                });
+
+        return list.isEncrypted();
+    }
+
+    /** Whether the note may appear at all in the current request. */
+    boolean isShown(NoteEntity note) {
+        return !note.isEncrypted() || access.granted();
+    }
+
+    /** Refuses a write that only a readable note accepts, such as an append or a file. */
+    void requireReadable(NoteEntity note) {
+        if (note.isEncrypted()) {
+            throw NoteError.NOTE_ENCRYPTION_MISMATCH.exception();
         }
     }
 

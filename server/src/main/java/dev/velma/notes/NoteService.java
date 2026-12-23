@@ -23,13 +23,9 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class NoteService {
 
-    private static final String TITLE_POINTER = "/title";
-
     private static final String CONTENT_POINTER = "/content";
 
     private static final String REQUEST_ID_POINTER = "/requestId";
-
-    private static final String TAGS_POINTER = "/tagIds";
 
     private final NoteStore store;
 
@@ -41,7 +37,7 @@ public class NoteService {
 
     /** Creates a note in the active state with the title, content and tags of the draft. */
     public Note create(PersonId person, NoteDraft draft) {
-        NoteDraft valid = requireValid(draft);
+        NoteDraft valid = NoteTextRules.requireValid(draft);
         Note created = store.create(person, valid);
         int tagCount = created.tagIds().size();
         log.info("Created note {} of person {} with {} tags.", created.id(), person.value(), tagCount);
@@ -112,20 +108,12 @@ public class NoteService {
      * the store decides that under the same lock an append or another edit takes.
      */
     public Note update(PersonId person, UUID id, NoteDraft draft) {
-        NoteDraft valid = requireValid(draft);
+        NoteDraft valid = NoteTextRules.requireValid(draft);
         Note updated = store.update(person, id, valid);
         int tagCount = updated.tagIds().size();
         log.info("Updated note {} of person {} with {} tags.", updated.id(), person.value(), tagCount);
 
         return updated;
-    }
-
-    /** Moves the note to a list or the Inbox; an archived note refuses the move. */
-    public Note moveToList(PersonId person, UUID id, @Nullable UUID listId) {
-        Note moved = store.moveToList(person, id, listId);
-        log.info("Moved note {} of person {} to list {}.", id, person.value(), listId);
-
-        return moved;
     }
 
     /** Changes exactly one flag; an archived note can still be pinned, restored, read or deleted. */
@@ -178,31 +166,6 @@ public class NoteService {
         if (filter.listId() != null && Boolean.TRUE.equals(filter.inbox())) {
             log.debug("Rejected a note filter: the list and the inbox are both set.");
             throw new ApiException(NoteError.INVALID_NOTE_FILTER);
-        }
-    }
-
-    private static NoteDraft requireValid(NoteDraft draft) {
-        requireValidContent(draft.content());
-        @Nullable String title = draft.title();
-        if (title != null && title.codePointCount(0, title.length()) > NoteDraft.TITLE_MAX_LENGTH) {
-            log.debug("Rejected a note draft: the title is longer than {} characters.", NoteDraft.TITLE_MAX_LENGTH);
-            throw ApiException.atField(NoteError.NOTE_TITLE_INVALID, TITLE_POINTER);
-        }
-
-        int tagCount = draft.tagIds().size();
-        if (tagCount > NoteDraft.TAG_MAX_COUNT) {
-            log.debug("Rejected a note draft: {} tags exceed the limit of {}.", tagCount, NoteDraft.TAG_MAX_COUNT);
-            throw ApiException.atField(NoteError.NOTE_TAGS_INVALID, TAGS_POINTER);
-        }
-
-        return draft;
-    }
-
-    private static void requireValidContent(String content) {
-        int length = content.codePointCount(0, content.length());
-        if (content.isBlank() || length > NoteDraft.CONTENT_MAX_LENGTH) {
-            log.debug("Rejected the note content: blank is {}, length is {}.", content.isBlank(), length);
-            throw ApiException.atField(NoteError.NOTE_CONTENT_INVALID, CONTENT_POINTER);
         }
     }
 

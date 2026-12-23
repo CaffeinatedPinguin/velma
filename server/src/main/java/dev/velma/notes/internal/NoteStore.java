@@ -11,7 +11,6 @@ import dev.velma.notes.NoteFlagChange;
 import dev.velma.web.ApiException;
 import java.time.Clock;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -47,34 +46,20 @@ public class NoteStore {
     @Transactional
     public Note create(PersonId owner, NoteDraft draft) {
         persons.lock(owner);
-        loader.requireList(owner, draft.listId());
+        boolean encrypted = loader.requireList(owner, draft.listId());
+        requireForm(encrypted, draft.cipherText());
         List<UUID> tagIds = draft.tagIds();
         noteTags.requireOwned(owner, tagIds);
-        NoteEntity saved = notes.saveAndFlush(new NoteEntity(owner, draft));
+        NoteEntity saved = notes.saveAndFlush(new NoteEntity(owner, draft, encrypted));
         noteTags.replace(owner, saved.getId(), tagIds);
 
         return NoteMapper.toNote(saved, tagIds);
     }
 
-    /**
-     * Changes only the list of the note under the list and note row locks; a repeat with the same
-     * list changes nothing. An archived note refuses the move.
-     */
-    @Transactional
-    public Note moveToList(PersonId owner, UUID id, @Nullable UUID listId) {
-        persons.lock(owner);
-        NoteEntity entity = loader.lockedActive(owner, id);
-        loader.requireList(owner, listId);
-        if (!Objects.equals(entity.getListId(), listId)) {
-            entity.moveToList(listId);
-            entity.touch(clock.instant());
-            notes.flush();
-        } else {
-            log.debug("Note {} of person {} is already in the requested list; nothing changes.", id, owner.value());
+    private static void requireForm(boolean encrypted, @Nullable String cipherText) {
+        if (encrypted != (cipherText != null)) {
+            throw NoteError.NOTE_ENCRYPTION_MISMATCH.exception();
         }
-
-        List<UUID> tagIds = noteTags.tagIdsOf(owner, id);
-        return NoteMapper.toNote(entity, tagIds);
     }
 
     /**
@@ -86,6 +71,7 @@ public class NoteStore {
     public Note update(PersonId owner, UUID id, NoteDraft draft) {
         persons.lock(owner);
         NoteEntity entity = loader.lockedActive(owner, id);
+        requireForm(entity.isEncrypted(), draft.cipherText());
         List<UUID> tagIds = draft.tagIds();
         noteTags.requireOwned(owner, tagIds);
         entity.apply(draft);
@@ -98,12 +84,14 @@ public class NoteStore {
 
     @Transactional(readOnly = true)
     public Optional<Note> find(PersonId owner, UUID id) {
-        return notes.findByIdAndPersonId(id, owner.value()).map(entity -> {
-            UUID noteId = entity.getId();
-            List<UUID> tagIds = noteTags.tagIdsOf(owner, noteId);
+        return notes.findByIdAndPersonId(id, owner.value())
+                .filter(loader::isShown)
+                .map(entity -> {
+                    UUID noteId = entity.getId();
+                    List<UUID> tagIds = noteTags.tagIdsOf(owner, noteId);
 
-            return NoteMapper.toNote(entity, tagIds);
-        });
+                    return NoteMapper.toNote(entity, tagIds);
+                });
     }
 
     /** Changes exactly one flag; an archived note can still be pinned, restored or read. */
@@ -133,6 +121,7 @@ public class NoteStore {
     @Transactional
     public AppendResult append(PersonId owner, UUID id, NoteAppend append) {
         NoteEntity entity = loader.locked(owner, id);
+        loader.requireReadable(entity);
         String hash = append.contentHash();
         UUID requestId = append.requestId();
         Optional<NoteAppendEntity> previous = appends.findByNoteIdAndRequestIdAndPersonId(id, requestId, owner.value());

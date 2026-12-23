@@ -1,3 +1,4 @@
+import { HeaderSlot } from '../../../shared/ui'
 import { Alert, Button, Stack, Text, Title } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import type { UseQueryResult } from '@tanstack/react-query'
@@ -92,6 +93,7 @@ function TagsPageHeader({ notice, onCreate }: TagsPageHeaderProps): ReactElement
       <div className={`app-page-header ${styles.header ?? ''}`}>
         <Title order={1}>{t('tags.heading')}</Title>
         <Button onClick={onCreate}>{t('tags.newTag')}</Button>
+        <HeaderSlot />
       </div>
       <Text className={styles.subtitle}>{t('tags.subtitle')}</Text>
       {notice === null ? null : <Alert color="red">{notice}</Alert>}

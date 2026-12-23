@@ -110,6 +110,23 @@ pól są robocze i ostatecznie ustala je kontrakt `api/openapi/public.json`.
 - „Doklej” przyjmuje tekst wpisany w polu albo od razu dopisuje zawartość schowka. Gdy
   przeglądarka nie pozwala odczytać schowka, przycisk schowka jest wyłączony z wyjaśnieniem.
 
+### Szyfrowane listy i sesja prywatna
+
+- Listę przy tworzeniu można oznaczyć jako **szyfrowaną** (tylko przy odblokowanej sesji); rodzaju
+  nie da się zmienić. Przeglądarka szyfruje tytuły i treści jej notatek
+  ([0014](../decisions/0014-private-session.md)).
+- **Sesja prywatna:** jedno hasło na osobę (co najmniej 4 znaki), osobne od hasła konta.
+  Odblokowanie ikoną kłódki na 5, 15, 30 albo 60 minut; odliczanie, „Przedłuż”, „Zablokuj”,
+  ostrzeżenie w ostatniej minucie. Niezapisany szkic opóźnia blokadę po czasie. Odświeżenie, nowa
+  karta i wylogowanie wymagają ponownego hasła.
+- Bez odblokowania szyfrowanych list i ich notatek nie ma w katalogu, „Wszystkich”, archiwum,
+  wyszukiwarce ani licznikach tagów; po ID jest 404. Tokeny API nie widzą ich nigdy.
+- Notatka szyfrowana nie ma plików ani „Doklej” i nie jest przeszukiwana. Notatki z plikami nie da
+  się przenieść do szyfrowanej listy. Wejście do szyfrowanej listy i wyjście z niej wymaga
+  potwierdzenia w „Przenieś do…”.
+- Ustawienia: zmiana hasła (wymaga obecnego) i usunięcie danych szyfrowanych wraz z hasłem (bez
+  hasła, po wpisaniu słowa potwierdzenia). Zapomnianego hasła nie da się odzyskać.
+
 ## 5. Wyszukiwanie
 
 - `GET /api/v1/search?q=` z `q` o długości 1–200 znaków; pusty `q` zwraca puste sekcje, a dłuższy

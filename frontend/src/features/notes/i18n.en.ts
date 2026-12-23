@@ -12,6 +12,10 @@ export const enNotes = {
     note_list_not_empty: 'A note list with notes cannot be deleted.',
     invalid_note_filter: 'The note filter is invalid.',
     append_request_conflict: 'This append request was already used with different content.',
+    note_has_attachments: 'This note has files. Remove them to move it to an encrypted list.',
+    note_encryption_mismatch: 'This action is not available for an encrypted note.',
+    note_cipher_invalid: 'The encrypted text is invalid.',
+    private_session_required: 'Unlock the private session.',
     name_required: 'Provide the list name.',
     name_too_long: 'The name is too long: at most {{max}} characters.',
   },
@@ -29,6 +33,8 @@ export const enNotes = {
   lists: {
     heading: 'My lists',
     cardTitle: 'Lists',
+    encrypted: 'Encrypted',
+    encryptedHint: 'The kind of a list cannot change later. Its notes cannot have files.',
     dragHint: 'Drag ⋮⋮ to change the order',
     dragHandle: 'Drag list “{{name}}”',
     drag: {
@@ -64,6 +70,12 @@ export const enNotes = {
     notFound: 'The note list was not found.',
   },
   move: {
+    encryptTitle: 'Encrypt the note?',
+    encryptText:
+      'The note goes to “{{name}}”. The readable title, text and append history leave the server.',
+    decryptTitle: 'Decrypt the note?',
+    decryptText: 'In “{{name}}” the server receives the readable title and text of the note.',
+    confirm: 'Move',
     title: 'Move note',
     label: 'Move to',
     error: 'Could not move the note.',

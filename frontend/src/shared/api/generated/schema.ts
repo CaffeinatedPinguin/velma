@@ -1167,13 +1167,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vault": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the wrapped private session key */
+        get: operations["getVault"];
+        /** Change the private session password */
+        put: operations["replaceVault"];
+        /** Set the private session password */
+        post: operations["createVault"];
+        /** Delete the encrypted data and the private session password */
+        delete: operations["deleteVault"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vault/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record an unlock or a lock of the private session */
+        post: operations["recordVaultEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         ApiException: {
             /** @enum {string} */
-            code: "file_too_large" | "file_type_not_allowed" | "file_name_invalid" | "note_not_found" | "note_archived" | "note_content_invalid" | "note_title_invalid" | "note_tags_invalid" | "note_flags_invalid" | "note_list_not_found" | "note_list_name_invalid" | "note_list_position_invalid" | "note_list_not_empty" | "invalid_note_filter" | "append_request_conflict" | "notification_encryption_unavailable" | "pushover_not_configured" | "pushover_test_failed" | "payment_method_not_found" | "payment_method_name_invalid" | "payment_method_field_not_allowed" | "payment_method_expiry_incomplete" | "payment_reminder_override_invalid" | "payment_method_in_use" | "payment_method_retired" | "payment_method_single_use_spent" | "payment_method_single_use_default" | "payment_service_not_found" | "payment_service_title_invalid" | "payment_service_currency_required" | "payment_provider_url_invalid" | "payment_service_end_date_required" | "payment_service_end_before_start" | "payment_service_method_retired" | "payment_service_method_single_use" | "payment_date_out_of_range" | "payment_schedule_too_long" | "schedule_change_not_allowed" | "payment_service_already_renewed" | "payment_service_has_renewal" | "payment_service_end_locked" | "payment_renewal_anchor_invalid" | "payment_renewal_conflicts_with_history" | "occurrence_not_found" | "occurrence_already_settled" | "occurrence_changed" | "occurrence_not_settled" | "occurrence_not_one_off" | "occurrence_title_invalid" | "occurrence_target_not_allowed" | "occurrence_amount_required" | "occurrence_amount_invalid" | "occurrence_currency_required" | "reminder_date_in_past" | "occurrence_moment_out_of_range" | "search_query_invalid" | "invalid_credentials" | "local_username_taken" | "credential_conflict" | "password_change_required" | "invalid_password" | "password_mismatch" | "tag_not_found" | "tag_name_taken" | "tag_name_invalid" | "task_list_not_found" | "task_list_name_invalid" | "task_list_position_invalid" | "kanban_column_not_found" | "kanban_column_name_invalid" | "kanban_column_position_invalid" | "kanban_column_not_in_list" | "task_list_not_empty" | "task_not_found" | "task_archived" | "task_not_active" | "task_not_reorderable" | "task_position_invalid" | "task_title_invalid" | "task_description_invalid" | "task_zone_invalid" | "task_tags_too_many" | "invalid_task_filter" | "invalid_schedule" | "invalid_schedule_range" | "recurrence_requires_schedule" | "recurrence_not_allowed_for_multi_day_range" | "recurrence_weekdays_anchor_invalid" | "invalid_occurrence_window" | "occurrence_not_in_series" | "task_not_recurring" | "occurrence_status_invalid" | "invalid_reminder" | "reminder_requires_schedule" | "reminder_not_allowed_for_range" | "token_not_found" | "token_name_invalid" | "token_expiry_invalid" | "bad_request" | "validation_failed" | "invalid_body" | "unknown_field" | "invalid_sort" | "valid_time_zone" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "not_acceptable" | "unsupported_media_type" | "payload_too_large" | "too_many_requests" | "internal_error";
+            code: "file_too_large" | "file_type_not_allowed" | "file_name_invalid" | "note_not_found" | "note_archived" | "note_content_invalid" | "note_title_invalid" | "note_tags_invalid" | "note_flags_invalid" | "note_list_not_found" | "note_list_name_invalid" | "note_list_position_invalid" | "note_list_not_empty" | "invalid_note_filter" | "append_request_conflict" | "note_encryption_mismatch" | "note_has_attachments" | "note_cipher_invalid" | "private_session_required" | "notification_encryption_unavailable" | "pushover_not_configured" | "pushover_test_failed" | "payment_method_not_found" | "payment_method_name_invalid" | "payment_method_field_not_allowed" | "payment_method_expiry_incomplete" | "payment_reminder_override_invalid" | "payment_method_in_use" | "payment_method_retired" | "payment_method_single_use_spent" | "payment_method_single_use_default" | "payment_service_not_found" | "payment_service_title_invalid" | "payment_service_currency_required" | "payment_provider_url_invalid" | "payment_service_end_date_required" | "payment_service_end_before_start" | "payment_service_method_retired" | "payment_service_method_single_use" | "payment_date_out_of_range" | "payment_schedule_too_long" | "schedule_change_not_allowed" | "payment_service_already_renewed" | "payment_service_has_renewal" | "payment_service_end_locked" | "payment_renewal_anchor_invalid" | "payment_renewal_conflicts_with_history" | "occurrence_not_found" | "occurrence_already_settled" | "occurrence_changed" | "occurrence_not_settled" | "occurrence_not_one_off" | "occurrence_title_invalid" | "occurrence_target_not_allowed" | "occurrence_amount_required" | "occurrence_amount_invalid" | "occurrence_currency_required" | "reminder_date_in_past" | "occurrence_moment_out_of_range" | "search_query_invalid" | "invalid_credentials" | "local_username_taken" | "credential_conflict" | "password_change_required" | "invalid_password" | "password_mismatch" | "tag_not_found" | "tag_name_taken" | "tag_name_invalid" | "task_list_not_found" | "task_list_name_invalid" | "task_list_position_invalid" | "kanban_column_not_found" | "kanban_column_name_invalid" | "kanban_column_position_invalid" | "kanban_column_not_in_list" | "task_list_not_empty" | "task_not_found" | "task_archived" | "task_not_active" | "task_not_reorderable" | "task_position_invalid" | "task_title_invalid" | "task_description_invalid" | "task_zone_invalid" | "task_tags_too_many" | "invalid_task_filter" | "invalid_schedule" | "invalid_schedule_range" | "recurrence_requires_schedule" | "recurrence_not_allowed_for_multi_day_range" | "recurrence_weekdays_anchor_invalid" | "invalid_occurrence_window" | "occurrence_not_in_series" | "task_not_recurring" | "occurrence_status_invalid" | "invalid_reminder" | "reminder_requires_schedule" | "reminder_not_allowed_for_range" | "token_not_found" | "token_name_invalid" | "token_expiry_invalid" | "vault_not_set" | "vault_already_set" | "bad_request" | "validation_failed" | "invalid_body" | "unknown_field" | "invalid_sort" | "valid_time_zone" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "not_acceptable" | "unsupported_media_type" | "payload_too_large" | "too_many_requests" | "internal_error";
             detail: string;
             errors: {
                 code: string;
@@ -1410,6 +1447,15 @@ export interface components {
             temporaryPassword: string;
             username: string;
         };
+        NewNoteListRequest: {
+            /** @description Whether the notes of the list are encrypted; absent means no */
+            encrypted?: boolean | null;
+            /**
+             * @description The note list name; edges are trimmed
+             * @example Praca
+             */
+            name: string;
+        };
         NewOneOffPaymentRequest: {
             /**
              * @description The amount, at least 0 with two decimals; empty means unknown, never zero
@@ -1557,11 +1603,17 @@ export interface components {
             sizeBytes: number;
         };
         NoteListAssignmentRequest: {
+            /** @description The encrypted text, only when the note enters an encrypted list */
+            cipherText?: string | null;
+            /** @description The readable content, only when the note leaves an encrypted list */
+            content?: string | null;
             /**
              * Format: uuid
              * @description The target note list; null means the Inbox
              */
             listId: string | null;
+            /** @description The readable title, only when the note leaves an encrypted list */
+            title?: string | null;
         };
         NoteListPositionRequest: {
             /**
@@ -1579,6 +1631,8 @@ export interface components {
             name: string;
         };
         NoteListResponse: {
+            /** @description Whether the notes of the list are encrypted */
+            encrypted: boolean;
             /**
              * Format: uuid
              * @description The note list id
@@ -1601,8 +1655,10 @@ export interface components {
             pinned: boolean;
         };
         NoteRequest: {
-            /** @description The plain-text content, stored exactly as sent including whitespace */
-            content: string;
+            /** @description The encrypted title and content of a note of an encrypted list */
+            cipherText?: string | null;
+            /** @description The plain-text content, stored exactly as sent including whitespace; absent for a note of an encrypted list */
+            content?: string | null;
             /**
              * Format: uuid
              * @description The note list on creation; a missing value means the Inbox
@@ -1615,7 +1671,9 @@ export interface components {
         NoteResponse: {
             /** @description Whether the note is archived */
             archived: boolean;
-            /** @description The stored plain-text content */
+            /** @description The encrypted title and content; null for a readable note */
+            cipherText?: string | null;
+            /** @description The stored plain-text content; empty for an encrypted note */
             content: string;
             /**
              * Format: date-time
@@ -3076,6 +3134,35 @@ export interface components {
         TimeZoneSource: "PERSON" | "DEFAULT";
         /** @enum {string} */
         TokenScope: "READ" | "WRITE";
+        VaultEventRequest: {
+            /**
+             * @description What happened
+             * @enum {string}
+             */
+            event: "UNLOCKED" | "LOCKED_BY_USER" | "LOCKED_BY_TIMEOUT";
+        };
+        VaultKeyRequest: {
+            /**
+             * Format: int32
+             * @description The PBKDF2 iteration count
+             */
+            iterations: number;
+            /** @description The base64 salt of the password key */
+            salt: string;
+            /** @description The versioned wrapped data key */
+            wrappedKey: string;
+        };
+        VaultKeyResponse: {
+            /**
+             * Format: int32
+             * @description The PBKDF2 iteration count
+             */
+            iterations: number;
+            /** @description The base64 salt of the password key */
+            salt: string;
+            /** @description The versioned wrapped data key */
+            wrappedKey: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -3746,7 +3833,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NoteListRequest"];
+                "application/json": components["schemas"]["NewNoteListRequest"];
             };
         };
         responses: {
@@ -3777,7 +3864,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ApiException"];
                 };
             };
-            /** @description Access is denied. */
+            /** @description An encrypted list needs an unlocked private session. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4654,7 +4741,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ApiException"];
                 };
             };
-            /** @description The note is archived. */
+            /** @description The note is archived, has attachments, or the text does not match the list. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8907,6 +8994,245 @@ export interface operations {
             };
             /** @description The task was not found. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    getVault: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The wrapped key. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VaultKeyResponse"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description No password is set. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    replaceVault: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VaultKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description The key is replaced. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The key is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description No password is set. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    createVault: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VaultKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description The key is stored. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The key is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description A password is already set. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    deleteVault: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Everything encrypted is gone. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+        };
+    };
+    recordVaultEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VaultEventRequest"];
+            };
+        };
+        responses: {
+            /** @description The event is stored. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The event is unknown. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Authentication is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiException"];
+                };
+            };
+            /** @description Access is denied. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

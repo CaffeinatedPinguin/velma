@@ -13,10 +13,11 @@ record NoteRequest(
         String title,
 
         @Schema(
-                description = "The plain-text content, stored exactly as sent including whitespace",
-                requiredMode = Schema.RequiredMode.REQUIRED,
+                description = "The plain-text content, stored exactly as sent including whitespace;"
+                        + " absent for a note of an encrypted list",
                 minLength = 1,
                 maxLength = NoteDraft.CONTENT_MAX_LENGTH)
+        @Nullable
         String content,
 
         @ArraySchema(schema = @Schema(description = "The ids of the person's tags"), maxItems = NoteDraft.TAG_MAX_COUNT)
@@ -24,9 +25,15 @@ record NoteRequest(
         List<UUID> tagIds,
 
         @Schema(description = "The note list on creation; a missing value means the Inbox") @Nullable
-        UUID listId) {
+        UUID listId,
+
+        @Schema(
+                description = "The encrypted title and content of a note of an encrypted list",
+                maxLength = NoteDraft.CIPHER_MAX_LENGTH)
+        @Nullable
+        String cipherText) {
 
     NoteDraft toDraft() {
-        return new NoteDraft(title, content == null ? "" : content, tagIds, listId);
+        return new NoteDraft(title, content == null ? "" : content, tagIds, listId, cipherText);
     }
 }

@@ -2,10 +2,13 @@ import type { UseMutationResult } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ApiException } from '../../../shared/api'
+import { ErrorCode } from '../../../shared/api/generated/enums'
 import type { NoteRequest, NoteResponse } from '../../../shared/api/generated/types'
-import { useCreateNote, useUpdateNote } from '../api/notes.queries'
+import { useCreateNote, useNoteLists, useUpdateNote } from '../api/notes.queries'
+import type { CrossingTarget } from '../lists/CrossingConfirm'
 import { useMoveNote } from '../lists/noteLists.queries'
-import { isNoteListId, normalizeNoteTitle } from '../model'
+import { isEncrypted, isNoteListId, normalizeNoteTitle } from '../model'
 import type { NoteDraftValues } from '../model'
 
 interface NoteSaveOptions {
@@ -20,6 +23,10 @@ interface NoteSaveOptions {
 }
 
 export interface NoteSaveModel {
+  /** Set while a save that encrypts or decrypts the note waits for the confirmation. */
+  readonly crossing: CrossingTarget | null
+  readonly confirmCrossing: () => void
+  readonly cancelCrossing: () => void
   readonly pending: boolean
   readonly saveError: string | null
   readonly canSubmit: boolean
@@ -28,7 +35,7 @@ export interface NoteSaveModel {
 
 interface SaveCallbacks {
   readonly onSuccess: (saved: NoteResponse) => void
-  readonly onError: () => void
+  readonly onError: (error: Error) => void
 }
 
 function runMutation<TVariables>(
@@ -43,9 +50,9 @@ function runMutation<TVariables>(
       inFlight.current = false
       callbacks.onSuccess(saved)
     },
-    onError: () => {
+    onError: (error) => {
       inFlight.current = false
-      callbacks.onError()
+      callbacks.onError(error)
     },
   })
 }
@@ -64,61 +71,127 @@ function noteBody(values: NoteDraftValues, listId?: string | null): NoteRequest 
   return listId === undefined ? body : { ...body, listId }
 }
 
-/** An update keeps the list, so a changed list is a second request after it. */
-function useStoredNoteSave(options: NoteSaveOptions) {
+/**
+ * An update keeps the list, so a changed list is a second request. A note on its
+ * way into an encrypted list moves first: the edited text must not be sent
+ * readable on the way.
+ */
+function useStoredNoteSave(options: NoteSaveOptions, encrypting: boolean) {
   const update = useUpdateNote()
   const move = useMoveNote()
   const save = (note: NoteResponse, callbacks: SaveCallbacks, inFlight: RefObject<boolean>) => {
     const { listId, values, contentChanged, listChanged } = options
-    const moveNote = (): void => {
-      runMutation(move, { id: note.id, listId: validListId(listId) }, callbacks, inFlight)
+    const then = (next: () => void): SaveCallbacks => ({ ...callbacks, onSuccess: next })
+    const moveNote = (done: SaveCallbacks): void => {
+      runMutation(move, { id: note.id, listId: validListId(listId) }, done, inFlight)
+    }
+    const updateNote = (done: SaveCallbacks): void => {
+      runMutation(update, { id: note.id, request: noteBody(values) }, done, inFlight)
     }
 
     if (!contentChanged) {
-      moveNote()
-
-      return
+      moveNote(callbacks)
+    } else if (!listChanged) {
+      updateNote(callbacks)
+    } else if (encrypting) {
+      moveNote(
+        then(() => {
+          updateNote(callbacks)
+        }),
+      )
+    } else {
+      updateNote(
+        then(() => {
+          moveNote(callbacks)
+        }),
+      )
     }
-
-    const request = { id: note.id, request: noteBody(values) }
-    const next = listChanged ? { ...callbacks, onSuccess: moveNote } : callbacks
-
-    runMutation(update, request, next, inFlight)
   }
 
   return { save, pending: update.isPending || move.isPending }
 }
 
-export function useNoteSave(options: NoteSaveOptions): NoteSaveModel {
+/** The confirmation a save needs when it changes what the server can read. */
+function useCrossing({ note, listId, listChanged }: NoteSaveOptions) {
   const { t } = useTranslation()
-  const createMutation = useCreateNote()
-  const stored = useStoredNoteSave(options)
+  const lists = useNoteLists()
+  const [asking, setAsking] = useState(false)
+  const list = lists.data?.find((item) => item.id === listId)
+  const encrypted = list?.encrypted === true
+  const needed = note !== null && listChanged && encrypted !== isEncrypted(note)
+  const target = { name: list?.name ?? t('notes.detail.inboxName'), encrypted }
+
+  return {
+    needed,
+    encrypting: needed && encrypted,
+    target: asking ? target : null,
+    ask: (): void => {
+      setAsking(true)
+    },
+    close: (): void => {
+      setAsking(false)
+    },
+  }
+}
+
+function useSaveError() {
+  const { t } = useTranslation()
   const [saveError, setSaveError] = useState<string | null>(null)
+
+  return {
+    saveError,
+    clear: (): void => {
+      setSaveError(null)
+    },
+    fail: (error: Error): void => {
+      const attached =
+        error instanceof ApiException && error.code === ErrorCode.NOTE_HAS_ATTACHMENTS
+
+      setSaveError(t(attached ? 'notes.error.note_has_attachments' : 'notes.editor.saveError'))
+    },
+  }
+}
+
+export function useNoteSave(options: NoteSaveOptions): NoteSaveModel {
+  const createMutation = useCreateNote()
+  const crossing = useCrossing(options)
+  const stored = useStoredNoteSave(options, crossing.encrypting)
+  const { saveError, clear, fail } = useSaveError()
   const inFlight = useRef(false)
   const { note, listId, values, canSave, onSaved } = options
   const pending = createMutation.isPending || stored.pending
+
+  const send = (): void => {
+    crossing.close()
+    clear()
+    const callbacks: SaveCallbacks = { onSuccess: onSaved, onError: fail }
+
+    if (note === null) {
+      runMutation(createMutation, noteBody(values, validListId(listId)), callbacks, inFlight)
+    } else {
+      stored.save(note, callbacks, inFlight)
+    }
+  }
 
   const submit = (): void => {
     if (!canSave || pending || inFlight.current) {
       return
     }
 
-    setSaveError(null)
-    const callbacks: SaveCallbacks = {
-      onSuccess: onSaved,
-      onError: () => {
-        setSaveError(t('notes.editor.saveError'))
-      },
+    if (crossing.needed) {
+      crossing.ask()
+    } else {
+      send()
     }
-
-    if (note === null) {
-      runMutation(createMutation, noteBody(values, validListId(listId)), callbacks, inFlight)
-
-      return
-    }
-
-    stored.save(note, callbacks, inFlight)
   }
 
-  return { pending, saveError, canSubmit: canSave && !pending, submit }
+  return {
+    pending,
+    saveError,
+    canSubmit: canSave && !pending,
+    submit,
+    crossing: crossing.target,
+    confirmCrossing: send,
+    cancelCrossing: crossing.close,
+  }
 }

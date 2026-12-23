@@ -97,3 +97,10 @@
     margin-inline-start: 0.5rem;
   }
 }
+
+.headerSlot {
+  display: inline-flex;
+  flex: none;
+  align-self: center;
+  margin-inline-start: auto;
+}

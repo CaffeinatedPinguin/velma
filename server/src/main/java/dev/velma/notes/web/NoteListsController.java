@@ -34,7 +34,7 @@ final class NoteListsController {
 
     @CreateNoteListOperation
     @PostMapping(path = NoteListPaths.NOTE_LISTS, consumes = NoteListPaths.JSON, produces = NoteListPaths.JSON)
-    ResponseEntity<NoteListResponse> createNoteList(@RequestBody NoteListRequest request, CurrentUser user) {
+    ResponseEntity<NoteListResponse> createNoteList(@RequestBody NewNoteListRequest request, CurrentUser user) {
         var list = noteLists.create(personIdOf(user), request.toDraft());
         UUID id = list.id();
         var location = NoteListPaths.locationOf(id);

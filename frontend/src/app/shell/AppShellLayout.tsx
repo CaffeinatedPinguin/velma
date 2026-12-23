@@ -2,7 +2,7 @@ import { AppShell, Group } from '@mantine/core'
 import { useDisclosure, useMediaQuery } from '@mantine/hooks'
 import { Outlet, useRouterState } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLogout, useMe, useSessionIdentityGuard } from '../../features/auth'
 import {
   GlobalAppendDialog,
@@ -13,8 +13,9 @@ import {
 } from '../../features/notes'
 import { DesktopSearch } from '../../features/search'
 import { TaskCreateEditor } from '../../features/tasks'
+import { LockButton, SessionWatcher, currentSession, subscribeSession } from '../../features/vault'
 import { RoutePath } from '../../shared/routing/paths'
-import { DiscardChangesDialog } from '../../shared/ui'
+import { DiscardChangesDialog, HeaderSlotProvider } from '../../shared/ui'
 import { DesktopAddAction, DesktopSidebar } from './DesktopShell'
 import { MobileNavSheet } from './MobileNavSheet'
 import { MobileFooter, MoreSheet } from './MobileShell'
@@ -80,12 +81,25 @@ interface ShellHeaderProps {
   readonly onAppendNote: () => void
 }
 
+function HeaderLock(): ReactElement | null {
+  const me = useMe()
+
+  return me.data === undefined ? null : <LockButton personId={me.data.id} />
+}
+
 function ShellHeader({ onAddTask, onAddNote, onAppendNote }: ShellHeaderProps): ReactElement {
   return (
     <AppShell.Header className={styles.header}>
       <Group h="100%" w="100%" justify="space-between" wrap="nowrap">
         <DesktopSearch />
-        <DesktopAddAction onAddTask={onAddTask} onAddNote={onAddNote} onAppendNote={onAppendNote} />
+        <Group gap="xs" wrap="nowrap">
+          <HeaderLock />
+          <DesktopAddAction
+            onAddTask={onAddTask}
+            onAddNote={onAddNote}
+            onAppendNote={onAppendNote}
+          />
+        </Group>
       </Group>
     </AppShell.Header>
   )
@@ -168,7 +182,9 @@ function ShellMain({ chrome }: ShellMainProps): ReactElement {
           onDirtyChange={chrome.setTaskDirty}
         >
           <div className={styles.content}>
-            <Outlet />
+            <HeaderSlotProvider value={chrome.isMobile ? <HeaderLock /> : null}>
+              <Outlet />
+            </HeaderSlotProvider>
           </div>
         </TaskCreateEditor>
       </NoteCreateHost>
@@ -213,6 +229,20 @@ function useShellChrome(): ShellChrome {
       logout.mutate()
     },
   }
+}
+
+/** The global note editors are not part of a notes screen, so a lock closes them here. */
+function useCloseNoteEditorsOnLock({ closeNote, closeAppend }: ShellChrome): void {
+  useEffect(
+    () =>
+      subscribeSession(() => {
+        if (currentSession() === null) {
+          closeNote()
+          closeAppend()
+        }
+      }),
+    [closeNote, closeAppend],
+  )
 }
 
 function DesktopChrome({ chrome }: { readonly chrome: ShellChrome }): ReactElement | null {
@@ -270,9 +300,13 @@ export function AppShellLayout(): ReactElement {
   // This is a SPA without SSR: read the media query in the first render instead
   // of rendering the desktop variant until an effect flips the layout.
   const chrome = useShellChrome()
+  const me = useMe()
+
+  useCloseNoteEditorsOnLock(chrome)
 
   return (
     <>
+      <SessionWatcher personId={me.data?.id} />
       <AppShell
         layout={chrome.isMobile ? 'default' : 'alt'}
         padding="md"

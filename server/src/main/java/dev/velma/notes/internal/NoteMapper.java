@@ -25,7 +25,8 @@ final class NoteMapper {
                 entity.isPinned(),
                 entity.isArchived(),
                 entity.getCreatedAt(),
-                entity.getUpdatedAt());
+                entity.getUpdatedAt(),
+                entity.getCipherText());
     }
 
     String writeSnapshot(Note note) {

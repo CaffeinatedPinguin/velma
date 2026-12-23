@@ -27,6 +27,8 @@ zapadły w grill-me 2026-11-30.
   do zapisu — `created_at` nadaje audyt przy INSERT, a rekord zwracany przez moduł czyta go z encji.
   Jedyny wyjątek to dziennik tylko do dopisywania `SecurityEventEntity` z własnym `occurred_at`;
   wyjątek jest nazwany w regule ArchUnit.
+- Encje, które przeglądarka może zaszyfrować, dziedziczą po
+  `dev.velma.persistence.SealableEntity` ([0014](0014-private-session.md)).
 - Relacje JPA (`@OneToMany`, `@ManyToOne`, `@ManyToMany`) tylko między encjami jednego modułu.
   Między modułami wyłącznie skalarne id (`person_id`, `tag_id`, `file_id`). Klucze obce w bazie
   mogą łączyć tabele różnych modułów; kasowanie relacji robi `ON DELETE CASCADE`.

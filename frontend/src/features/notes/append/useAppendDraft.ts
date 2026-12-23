@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useVaultHold } from '../../vault'
 import { newAppendRequestId } from '../model'
 
 export interface AppendDraft {
@@ -25,6 +26,8 @@ function emptyState(): DraftState {
  */
 export function useAppendDraft(): AppendDraft {
   const [state, setState] = useState<DraftState>(emptyState)
+
+  useVaultHold(state.text !== '')
 
   return {
     text: state.text,

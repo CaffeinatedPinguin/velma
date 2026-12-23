@@ -3,13 +3,15 @@ import type { QueryClient, UseMutationResult } from '@tanstack/react-query'
 import { ApiException, isNotFoundException } from '../../../shared/api'
 import { ErrorCode } from '../../../shared/api/generated/enums'
 import type {
+  CreateNoteListRequest,
   CreateNoteListResponse,
-  NoteListRequest,
   NoteListResponse,
   NoteResponse,
   UpdateNoteListResponse,
 } from '../../../shared/api/generated/types'
 import { noteDetailQueryKey, noteListsQueryKey, notesQueryKey } from '../api/notes.queries'
+import { currentSession } from '../../vault'
+import { sortNoteLists } from '../model'
 import { reorderNoteListsToPosition } from './model'
 import {
   createNoteList,
@@ -46,7 +48,7 @@ function refreshWhenMissing(queryClient: QueryClient, error: Error): void {
 export function useCreateNoteList(): UseMutationResult<
   CreateNoteListResponse,
   Error,
-  NoteListRequest
+  CreateNoteListRequest
 > {
   const queryClient = useQueryClient()
 
@@ -87,10 +89,22 @@ export function useDeleteNoteList(): UseMutationResult<void, Error, string> {
   })
 }
 
+/** An answer with encrypted lists that arrives after a lock must not show them again. */
+function hidden(lists: readonly NoteListResponse[]): boolean {
+  return currentSession() === null && lists.some((list) => list.encrypted)
+}
+
 function applyMoveResult(queryClient: QueryClient, data: NoteListResponse[] | undefined): void {
-  if (Array.isArray(data)) {
-    queryClient.setQueryData(noteListsQueryKey, data)
+  if (!Array.isArray(data) || hidden(data)) {
+    return
   }
+
+  const current = queryClient.getQueryData<NoteListResponse[]>(noteListsQueryKey) ?? []
+  const moved = new Set(data.map((list) => list.id))
+  const kind = data[0]?.encrypted === true
+  const others = current.filter((list) => !moved.has(list.id) && list.encrypted !== kind)
+
+  queryClient.setQueryData(noteListsQueryKey, sortNoteLists([...others, ...data]))
 }
 
 export function useMoveNoteList(): UseMutationResult<
@@ -120,7 +134,7 @@ export function useMoveNoteList(): UseMutationResult<
       applyMoveResult(queryClient, data)
     },
     onError: (error, _input, context) => {
-      if (context?.previous !== undefined) {
+      if (context?.previous !== undefined && !hidden(context.previous)) {
         queryClient.setQueryData(noteListsQueryKey, context.previous)
       }
 

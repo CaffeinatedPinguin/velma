@@ -1,6 +1,7 @@
 import { Button, Text, Title } from '@mantine/core'
 import { IconPlus } from '@tabler/icons-react'
 import type { ReactElement, ReactNode } from 'react'
+import { HeaderSlot } from './HeaderSlot'
 import { TooltipActionIcon } from './TooltipActionIcon'
 import { TOUCH_TARGET_REM } from './tokens'
 import styles from './page.module.css'
@@ -57,6 +58,7 @@ export function PageHeader({
         )}
         {titleAction}
         {add === undefined ? null : <AddAction {...add} />}
+        <HeaderSlot />
       </div>
       {action === undefined && add === undefined ? null : (
         <div className={styles.screenHeaderAction}>

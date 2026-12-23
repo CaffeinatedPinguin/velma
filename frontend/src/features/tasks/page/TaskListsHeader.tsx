@@ -1,3 +1,4 @@
+import { HeaderSlot } from '../../../shared/ui'
 import { Alert, Button, Title } from '@mantine/core'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -16,6 +17,7 @@ export function TaskListsHeader({ notice, onCreate }: TaskListsHeaderProps): Rea
       <div className={`app-page-header ${styles.header ?? ''}`}>
         <Title order={1}>{t('tasks.heading')}</Title>
         <Button onClick={onCreate}>{t('tasks.newList')}</Button>
+        <HeaderSlot />
       </div>
       {notice === null ? null : <Alert color="red">{notice}</Alert>}
     </>

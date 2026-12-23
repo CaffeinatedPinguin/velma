@@ -21,6 +21,8 @@ zachowania ekranu zaczyna się od zmiany makiety ([0008-frontend.md](../decision
 ## 2. Gęstość i cele dotyku
 
 - Przyciski edytora na desktopie: **32 px** wizualnie. Przyciski standardowe: 36 px.
+- Okna dialogowe i arkusze: pasek tytułu **34 px** (jak nagłówek sekcji listy), przyciski **32 px**, także na telefonie,
+  gdzie pole dotyku nadal ma 44 px (decyzja właściciela 2026-12-23).
 - Cele dotyku: **≥ 44 × 44 px** na telefonie (`pointer: coarse` i < 768 px). Wizualny element może być mniejszy,
   ale obszar trafienia nie może zachodzić na sąsiednie akcje ani być obcięty przez rodzica.
 - Telefon: pola tekstowe 16 px (iOS nie powiększa widoku), wiersze listy co najmniej 56 px.

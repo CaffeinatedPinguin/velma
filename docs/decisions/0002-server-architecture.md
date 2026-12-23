@@ -44,7 +44,8 @@ w grill-me 2026-11-30.
 | `notifications` | port `NotificationChannel`, `LogNotificationChannel`, kanał Pushover z kluczami osoby szyfrowanymi po stronie serwera, tabela dostaw z roszczeniem, zadania dostaw i retencji, anulowanie oczekujących dostaw po prefiksie klucza | web, identity, background, persistence |
 | `files` | port `FileStorage` + `LocalDiskFileStorage`, metadane plików, wzorzec załącznika | web, identity, persistence |
 | `tags` | katalog tagów osoby, port `TagUsage` i suma liczników użycia | web, identity, persistence |
-| `notes` | notatki, dopisywanie, flagi, załączniki notatek, `TagUsage` dla notatek | web, tags, identity, persistence, files |
+| `notes` | notatki, dopisywanie, flagi, załączniki notatek, szyfrowane listy, `TagUsage` i `EncryptedData` dla notatek | web, tags, identity, persistence, files, vault |
+| `vault` | sesja prywatna: zaszyfrowany klucz osoby, widoczność szyfrowanych danych (`PrivateAccess`), port `EncryptedData`, zdarzenia odblokowania i blokady | web, identity, persistence, audit |
 | `tasks` | listy zadań osoby (Skrzynka jako lista wirtualna); zadania z harmonogramem i `TagUsage` dla zadań; powtarzanie, wystąpienia, kolumny kanban, przypomnienia i załączniki zadań | web, identity, persistence, tags, files, notifications, background |
 | `payments` | metody, usługi, wystąpienia, materializacja, auto-rozliczenie, dashboard, prognoza, przypomnienia, ustawienia, załączniki, `TagUsage` dla płatności | web, identity, persistence, tags, files, notifications, background |
 | `search` | wyszukiwanie złożone z publicznych operacji modułów | web, notes, tasks, tags |
@@ -95,7 +96,7 @@ notes/
 ### Porty (interfejsy)
 - Interfejs jest dozwolony tylko jako:
   - port z listy: `NotificationChannel`, `FileStorage`, `BackgroundTask`,
-    `TagUsage`, `RateLimiter`;
+    `TagUsage`, `RateLimiter`, `EncryptedData`;
   - repozytorium Spring Data;
   - typ z co najmniej dwiema implementacjami już teraz.
 - Zegar: `java.time.Clock` z JDK jako bean, bez własnego interfejsu. Czas tylko ze wstrzykniętego
@@ -105,6 +106,8 @@ notes/
 - **`TagUsage`** (pakiet główny `tags`): licznik użyć tagów w jednym module. Implementują go
   `notes`, `tasks` i `payments`, każdy jednym zapytaniem zwracającym liczbę użyć na id tagu dla
   osoby; `tags` sumuje wyniki wszystkich implementacji.
+- **`EncryptedData`** (pakiet główny `vault`): usunięcie wszystkich zaszyfrowanych rekordów osoby
+  w jednym module; implementuje go `notes`.
 - **`RateLimiter`** (pakiet główny `security`): port limitera żądań z kluczem per token; obecna
   implementacja trzyma okno w pamięci procesu i kluczuje po id tokenu (ADR 0005).
 
@@ -147,9 +150,9 @@ notes/
   błędów wymagających uwagi.
 - Zmiany danych użytkownika trafiają tylko do logów aplikacji (bez audytu w bazie,
   [0005](0005-auth-and-security.md)).
-- Format jak w wakey: lokalnie tekst ze wzorcem, w którym treść wiadomości przechodzi przez
-  `%replace` Logbacka zamieniający znaki sterujące i znaki kierunkowe Unicode; w obrazie
-  `LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs` (jedna linia JSON). Bez własnego sanitizera.
+- Zwykły tekst ze wzorcem, lokalnie i w obrazie (bez JSON): treść wiadomości przechodzi przez
+  `%replace` Logbacka zamieniający znaki sterujące i znaki kierunkowe Unicode. Bez własnego
+  sanitizera.
 
 ### Limity połączeń z bazą
 - `spring.datasource.hikari.connection-init-sql` ustawia przy każdym połączeniu

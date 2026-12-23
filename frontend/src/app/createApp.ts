@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import type { RouterHistory } from '@tanstack/react-router'
 import { RoutePath } from '../shared/routing/paths'
 import { expiredLoginSearch } from '../shared/routing/sessionNavigation'
+import { followPrivateSession } from './privateSessionCache'
 import { createQueryClient, SessionEndReason } from './queryClient'
 import { createAppRouter } from './router'
 import type { AppRouter } from './router'
@@ -42,6 +43,8 @@ export function createApp(history?: RouterHistory): App {
       navigateToLogin(router)
     }
   })
+
+  followPrivateSession(queryClient)
   const router = createAppRouter(queryClient, history)
 
   holder.router = router

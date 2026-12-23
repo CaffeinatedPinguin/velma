@@ -20,6 +20,11 @@ interface NoteTagRepository extends JpaRepository<NoteTagEntity, UUID> {
     @Query("select new dev.velma.notes.internal.NoteUsageCount(assignment.tagId, count(assignment))"
             + " from NoteTagEntity assignment"
             + " where assignment.personId = :personId and assignment.tagId in :tagIds"
+            + " and (:encrypted = true or assignment.noteId in"
+            + " (select note.id from NoteEntity note where note.personId = :personId and note.cipherText is null))"
             + " group by assignment.tagId")
-    List<NoteUsageCount> usageCounts(@Param("personId") UUID personId, @Param("tagIds") Collection<UUID> tagIds);
+    List<NoteUsageCount> usageCounts(
+            @Param("personId") UUID personId,
+            @Param("tagIds") Collection<UUID> tagIds,
+            @Param("encrypted") boolean encrypted);
 }

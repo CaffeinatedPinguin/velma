@@ -3,6 +3,7 @@ package dev.velma.notes.internal;
 import dev.velma.identity.PersonId;
 import dev.velma.notes.Note;
 import dev.velma.notes.NoteFilter;
+import dev.velma.vault.PrivateAccess;
 import dev.velma.web.PageQuery;
 import java.util.List;
 import java.util.UUID;
@@ -20,10 +21,16 @@ public class NotePageStore {
 
     private final NoteTagRepository assignments;
 
+    private final PrivateAccess access;
+
     @Transactional(readOnly = true)
     public Page<Note> page(PersonId owner, NoteFilter filter, PageQuery query) {
         var pageable = NotePageRequest.of(query);
         var specification = NoteSpecifications.matching(owner.value(), filter);
+        if (!access.granted()) {
+            specification = specification.and(NoteSpecifications.readable());
+        }
+
         Page<NoteEntity> page = notes.findAll(specification, pageable);
         var tagIds = NoteTags.forPage(assignments, owner, page.getContent());
 

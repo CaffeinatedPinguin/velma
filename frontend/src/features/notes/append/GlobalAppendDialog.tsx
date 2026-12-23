@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import type { NoteAppendResponse, NoteResponse } from '../../../shared/api/generated/types'
 import { AppDialog } from '../../../shared/ui'
 import { useAppendChoices } from '../api/notes.queries'
-import { notePreview, noteTitleText } from '../model'
+import { notePreview, noteTitleText, isEncrypted } from '../model'
 import styles from '../notes.module.css'
 import { NoteAppendForm } from './NoteAppendForm'
 
@@ -51,6 +51,7 @@ function AppendChoicesState({
 }): ReactElement {
   const { t } = useTranslation()
   const choices = useAppendChoices()
+  const appendable = choices.data?.filter((note) => !isEncrypted(note)) ?? []
 
   if (choices.isPending) {
     return <Skeleton height="3rem" />
@@ -71,11 +72,11 @@ function AppendChoicesState({
     )
   }
 
-  if (choices.data.length === 0) {
+  if (appendable.length === 0) {
     return <Text size="sm">{t('notes.append.noNotes')}</Text>
   }
 
-  return <NoteChoices notes={choices.data} onSelect={onSelect} />
+  return <NoteChoices notes={appendable} onSelect={onSelect} />
 }
 
 /** The global "Doklej do notatki" action: pick an active note, then append text. */

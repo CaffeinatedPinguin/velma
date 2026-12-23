@@ -121,6 +121,9 @@ w grill-me 2026-11-30 (D4, D5, D16, D17, D20).
   się udało; lokalne odrzucenie callbacku i błąd dostawcy mają ten sam powód), `LOCAL` i
   `BAD_CREDENTIALS` dla logowania kontem lokalnym, `USER_REQUEST` dla wylogowania, `ONE_SESSION`
   i `OTHER_SESSIONS` dla unieważnienia sesji oraz `CSRF_REJECTED` i `FORBIDDEN` dla odmowy dostępu.
+- Odblokowanie i blokada sesji prywatnej to zdarzenia `PRIVATE_SESSION_UNLOCKED` i
+  `PRIVATE_SESSION_LOCKED` (`USER_ACTION` albo `TIMEOUT`), zgłaszane przez przeglądarkę
+  ([0014](0014-private-session.md)).
 - Zmiany danych użytkownika idą tylko do logów aplikacji.
 - Błąd zapisu audytu nie zmienia odpowiedzi 401/403.
 

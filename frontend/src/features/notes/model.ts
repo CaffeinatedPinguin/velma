@@ -108,8 +108,20 @@ export function noteListPath(listId: string): string {
 }
 
 /** The management catalog ordered by the server's dense 1-based positions. */
-export function sortNoteLists<T extends { readonly position: number }>(lists: readonly T[]): T[] {
-  return [...lists].sort((left, right) => left.position - right.position)
+/** An encrypted note has no attachments and takes no appends. */
+export function isEncrypted(note: { readonly cipherText?: string | null | undefined }): boolean {
+  return typeof note.cipherText === 'string'
+}
+
+/** Encrypted lists come after the others; each kind has its own positions. */
+export function sortNoteLists<
+  T extends { readonly position: number; readonly encrypted?: boolean },
+>(lists: readonly T[]): T[] {
+  return [...lists].sort(
+    (left, right) =>
+      Number(left.encrypted === true) - Number(right.encrypted === true) ||
+      left.position - right.position,
+  )
 }
 
 export function recentCutoff(now = Date.now()): string {
