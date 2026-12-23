@@ -5,7 +5,7 @@ import { SETTLE_PAYMENT_REQUEST_NOTE_MAX_LENGTH } from '../../../shared/api/gene
 import { FormArea, makeBinder, serverMessage } from './binder'
 import { FormField } from './failures'
 import { AmountField, CurrencyField, DateField, NoteField } from './Fields'
-import { MethodSelect } from './MethodSelect'
+import { MethodSelect } from '../components/MethodSelect'
 import type { SettleTextKey } from './settleModel'
 import type { SettleFormModel } from './useSettleForm'
 import styles from './occurrences.module.css'
@@ -47,7 +47,6 @@ function MethodDayRow({ model }: SettleFieldsProps): ReactElement {
     <div className={styles.fieldGrid}>
       <MethodSelect
         label={label('method')}
-        noneLabel={label('methodNone')}
         value={model.draft.methodId}
         error={serverMessage(t, FormArea.SETTLE, model.serverErrors.method)}
         onChange={(methodId) => {

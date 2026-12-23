@@ -12,7 +12,7 @@ import { FormField } from './failures'
 import { AmountField, CurrencyField, DateField, NoteField } from './Fields'
 import { FormAlert } from './FormAlert'
 import { FormFooter } from './FormFooter'
-import { MethodSelect } from './MethodSelect'
+import { MethodSelect } from '../components/MethodSelect'
 import { PanelShell } from './PanelShell'
 import { PaymentKindFields } from './PaymentKindFields'
 import { PaymentKind } from './paymentFormModel'
@@ -132,7 +132,6 @@ function DueMethodRow({ model }: { readonly model: PaymentFormModel }): ReactEle
       />
       <MethodSelect
         label={label('method')}
-        noneLabel={label('methodNone')}
         value={model.draft.methodId}
         error={serverMessage(t, FormArea.PAYMENT, model.serverErrors.method)}
         onChange={(methodId) => {

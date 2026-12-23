@@ -110,17 +110,17 @@ describe('an additional payment', () => {
   })
 })
 
-describe('the kind of the payment', () => {
-  async function chooseService(title: string): Promise<void> {
-    fireEvent.click(screen.getByRole('radio', { name: 'Do usługi' }))
-    const picker = screen.getByRole<HTMLInputElement>('combobox', { name: 'Usługa' })
-    await waitFor(() => {
-      expect(picker.disabled).toBe(false)
-    })
-    fireEvent.click(picker)
-    fireEvent.click(await screen.findByRole('option', { name: title }))
-  }
+async function chooseService(title: string): Promise<void> {
+  fireEvent.click(screen.getByRole('radio', { name: 'Do usługi' }))
+  const picker = screen.getByRole<HTMLInputElement>('combobox', { name: 'Usługa' })
+  await waitFor(() => {
+    expect(picker.disabled).toBe(false)
+  })
+  fireEvent.click(picker)
+  fireEvent.click(await screen.findByRole('option', { name: title }))
+}
 
+describe('the kind of the payment', () => {
   it('offers the switch only when the caller does not fix a service', () => {
     renderForm()
     expect(screen.getByRole('radio', { name: 'Jednorazowa' })).toBeTruthy()
@@ -137,7 +137,9 @@ describe('the kind of the payment', () => {
     expect(await screen.findByText('Wybierz usługę.')).toBeTruthy()
     expect(requests.some((request) => request.method === 'POST')).toBe(false)
   })
+})
 
+describe('the currency of the kind', () => {
   it('takes the currency of the service when none was typed and keeps the common fields', async () => {
     const { requests, onSaved } = renderForm()
     fireEvent.change(screen.getByLabelText('Tytuł'), { target: { value: 'Dopłata' } })

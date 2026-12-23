@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next'
 import { dayjs } from '../../../shared/date/dayjs'
-import type { ServiceMethodBody, ServiceScheduleBody } from '../../../shared/api/generated/types'
+import type { ServiceScheduleBody } from '../../../shared/api/generated/types'
 import { daysUntil, formatDayCount } from '../format/days'
 import { ScheduleUnit, ScheduleVariant } from './model'
 
@@ -48,14 +48,4 @@ export function nextDueText(
     return `${days} · ${shortDate(next.date, language, today)}`
   }
   return next.variant === ScheduleVariant.UNTIL_INVOICE ? t('payments.services.untilInvoice') : null
-}
-
-/** "Przelew" or "Karta ••4242". */
-export function methodLabel(
-  t: TFunction,
-  method: Pick<ServiceMethodBody, 'name' | 'lastFour'>,
-): string {
-  return method.lastFour === null || method.lastFour === undefined
-    ? method.name
-    : `${method.name} ${t('payments.services.cardDigits', { lastFour: method.lastFour })}`
 }

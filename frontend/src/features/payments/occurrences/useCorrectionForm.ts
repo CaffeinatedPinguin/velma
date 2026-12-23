@@ -12,8 +12,8 @@ import type { CorrectDraft, CorrectErrors } from './correctModel'
 import type { Failure, ServerFieldErrors } from './failures'
 import type { PaymentOccurrence } from './state'
 import { useFormFailure } from './useFormFailure'
-import { useShownFields } from './useShownFields'
-import type { ShownFields } from './useShownFields'
+import { useShownFields } from '../../../shared/ui'
+import type { ShownFields } from '../../../shared/ui'
 
 export interface CorrectionModel {
   readonly draft: CorrectDraft

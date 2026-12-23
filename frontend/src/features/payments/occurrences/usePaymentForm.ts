@@ -16,8 +16,8 @@ import {
 import type { PaymentDraft, PaymentErrors } from './paymentFormModel'
 import type { PaymentOccurrence } from './state'
 import { useFormFailure } from './useFormFailure'
-import { useShownFields } from './useShownFields'
-import type { ShownFields } from './useShownFields'
+import { useShownFields } from '../../../shared/ui'
+import type { ShownFields } from '../../../shared/ui'
 
 export interface PaymentFormModel {
   readonly draft: PaymentDraft
@@ -76,25 +76,22 @@ function initialOf(options: Options): PaymentDraft {
   return { ...initialPaymentDraft(currency, fixed), currencyTyped: false }
 }
 
-export function usePaymentForm(options: Options): PaymentFormModel {
-  const [initial] = useState(() => initialOf(options))
-  const [draft, setDraft] = useState(initial)
-  const failure = useFormFailure()
-  const shown = useShownFields()
-  const sender = useSender(options.serviceId)
-  const errors = validatePayment(draft, options.serviceId !== undefined)
+interface Changes {
+  readonly change: PaymentFormModel['change']
+  readonly setKind: PaymentFormModel['setKind']
+  readonly setService: PaymentFormModel['setService']
+}
+
+/** The ways the draft changes; each one drops the failure of the last send. */
+function useChanges(
+  setDraft: (next: (current: PaymentDraft) => PaymentDraft) => void,
+  clearFailure: () => void,
+): Changes {
   const update = (next: (current: PaymentDraft) => PaymentDraft): void => {
-    failure.clear()
+    clearFailure()
     setDraft(next)
   }
   return {
-    draft,
-    errors,
-    shown,
-    serverErrors: failure.serverErrors,
-    dirty: isPaymentDraftDirty(draft, initial),
-    pending: sender.pending,
-    failure: failure.banner,
     change: (patch) => {
       update((current) => ({
         ...current,
@@ -108,6 +105,26 @@ export function usePaymentForm(options: Options): PaymentFormModel {
     setService: (id, currency) => {
       update((current) => withService(current, id, currency))
     },
+  }
+}
+
+export function usePaymentForm(options: Options): PaymentFormModel {
+  const [initial] = useState(() => initialOf(options))
+  const [draft, setDraft] = useState(initial)
+  const failure = useFormFailure()
+  const shown = useShownFields()
+  const sender = useSender(options.serviceId)
+  const errors = validatePayment(draft, options.serviceId !== undefined)
+  const changes = useChanges(setDraft, failure.clear)
+  return {
+    ...changes,
+    draft,
+    errors,
+    shown,
+    serverErrors: failure.serverErrors,
+    dirty: isPaymentDraftDirty(draft, initial),
+    pending: sender.pending,
+    failure: failure.banner,
     submit: () => {
       if (!isPaymentValid(errors)) {
         shown.showAll()

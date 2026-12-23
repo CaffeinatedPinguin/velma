@@ -9,7 +9,7 @@ import { MoneyText } from '../components/MoneyText'
 import { daysUntil, formatDayCount } from '../format/days'
 import { PaymentsRoutePath } from '../model'
 import { formatDay, formatInstant, formatInstantDay } from './moments'
-import { safeProviderUrl } from './providerUrl'
+import { safeWebAddress } from '../format/webAddress'
 import { AttachmentsSlot } from './slots'
 import { isPaid } from './state'
 import type { PaymentOccurrence } from './state'
@@ -101,7 +101,7 @@ function methodOf(occurrence: PaymentOccurrence): string | null {
 function ProviderRows({ occurrence }: { readonly occurrence: PaymentOccurrence }): ReactElement {
   const { t } = useTranslation()
   const provider = occurrence.provider
-  const site = safeProviderUrl(provider?.url)
+  const site = safeWebAddress(provider?.url)
   const label = (key: string): string => t(`payments.occurrences.details.${key}`)
   return (
     <>

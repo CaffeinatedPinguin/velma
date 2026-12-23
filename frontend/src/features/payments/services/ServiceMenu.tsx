@@ -65,47 +65,55 @@ const ICONS = {
   [Action.DELETE]: IconTrash,
 } as const
 
-function ActionDialog({
-  action,
-  service,
-  today,
-  nav,
-  onClose,
-}: Omit<MenuProps, 'onAddPayment'> & {
-  readonly action: Action
-  readonly onClose: () => void
-}): ReactElement | null {
-  const dateDialog = (kind: EndDialogKind): ReactElement => (
-    <EndDateDialog service={service} kind={kind} today={today} onClose={onClose} />
+type DialogProps = Omit<MenuProps, 'onAddPayment'> & { readonly onClose: () => void }
+
+function RenewAction({ service, today, nav, onClose }: DialogProps): ReactElement {
+  return (
+    <RenewDialog
+      service={service}
+      today={today}
+      onClose={onClose}
+      onRenewed={(renewed) => {
+        nav.go({ kind: ServiceTargetKind.DETAIL, id: renewed.id })
+      }}
+    />
   )
-  switch (action) {
+}
+
+function DeleteAction({ service, nav, onClose }: DialogProps): ReactElement {
+  return (
+    <DeleteServiceDialog
+      service={service}
+      onClose={onClose}
+      onDeleted={() => {
+        nav.go({ kind: ServiceTargetKind.NONE })
+      }}
+    />
+  )
+}
+
+function ActionDialog(props: DialogProps & { readonly action: Action }): ReactElement | null {
+  const { service, today, onClose } = props
+  switch (props.action) {
     case Action.ADD_PAYMENT:
       return null
     case Action.RENEW:
+      return <RenewAction {...props} />
+    case Action.CANCEL_RENEWAL:
       return (
-        <RenewDialog
+        <EndDateDialog
           service={service}
+          kind={EndDialogKind.CANCEL_RENEWAL}
           today={today}
           onClose={onClose}
-          onRenewed={(renewed) => {
-            nav.go({ kind: ServiceTargetKind.DETAIL, id: renewed.id })
-          }}
         />
       )
-    case Action.CANCEL_RENEWAL:
-      return dateDialog(EndDialogKind.CANCEL_RENEWAL)
     case Action.END:
-      return dateDialog(EndDialogKind.END)
-    case Action.DELETE:
       return (
-        <DeleteServiceDialog
-          service={service}
-          onClose={onClose}
-          onDeleted={() => {
-            nav.go({ kind: ServiceTargetKind.NONE })
-          }}
-        />
+        <EndDateDialog service={service} kind={EndDialogKind.END} today={today} onClose={onClose} />
       )
+    case Action.DELETE:
+      return <DeleteAction {...props} />
   }
 }
 

@@ -152,15 +152,50 @@ export function ServiceDetails({ service, timeZone, nav }: DetailsProps): ReactE
   )
 }
 
+function DetailsTabs({
+  service,
+  today,
+}: {
+  readonly service: PaymentServiceResponse
+  readonly today: string
+}): ReactElement {
+  const { t } = useTranslation()
+  const [tab, setTab] = useState<string>(ServiceTab.DATA)
+  return (
+    <div className={inspectorStyles.scroll}>
+      <InspectorTabs
+        label={t('payments.services.details.tabs')}
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          {
+            value: ServiceTab.DATA,
+            label: t('payments.services.tab.data'),
+            panel: <ServiceDataTab service={service} today={today} />,
+          },
+          {
+            value: ServiceTab.HISTORY,
+            label: t('payments.services.tab.history'),
+            // Mounted only when opened: reading the history generates the due periods.
+            panel:
+              tab === ServiceTab.HISTORY ? (
+                <ServiceHistoryTab serviceId={service.id} today={today} />
+              ) : null,
+          },
+          ...documentTabs(),
+        ]}
+      />
+    </div>
+  )
+}
+
 function DetailsView({
   service,
   timeZone,
   nav,
   onAddPayment,
 }: DetailsProps & { readonly onAddPayment: () => void }): ReactElement {
-  const { t } = useTranslation()
   const today = useBusinessDate(timeZone)
-  const [tab, setTab] = useState<string>(ServiceTab.DATA)
   const section = useOpenFocus()
   return (
     <section
@@ -170,30 +205,7 @@ function DetailsView({
       aria-label={service.title}
     >
       <DetailsHeader service={service} today={today} nav={nav} onAddPayment={onAddPayment} />
-      <div className={inspectorStyles.scroll}>
-        <InspectorTabs
-          label={t('payments.services.details.tabs')}
-          value={tab}
-          onChange={setTab}
-          tabs={[
-            {
-              value: ServiceTab.DATA,
-              label: t('payments.services.tab.data'),
-              panel: <ServiceDataTab service={service} today={today} />,
-            },
-            {
-              value: ServiceTab.HISTORY,
-              label: t('payments.services.tab.history'),
-              // Mounted only when opened: reading the history generates the due periods.
-              panel:
-                tab === ServiceTab.HISTORY ? (
-                  <ServiceHistoryTab serviceId={service.id} today={today} />
-                ) : null,
-            },
-            ...documentTabs(),
-          ]}
-        />
-      </div>
+      <DetailsTabs service={service} today={today} />
     </section>
   )
 }
