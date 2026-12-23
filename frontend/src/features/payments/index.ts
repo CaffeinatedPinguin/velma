@@ -24,6 +24,7 @@ export {
   serviceHref,
 } from './model'
 export { DashboardScreen } from './dashboard/DashboardScreen'
+export type { MonthSearch } from './dashboard/monthSearch'
 export { MethodsScreen } from './methods/MethodsScreen'
 export {
   paymentMethodsQueryKey,
@@ -48,3 +49,4 @@ export { ServiceTargetKind } from './services/model'
 export { ServicesScreen } from './services/ServicesScreen'
 export { SettleScreen } from './settle/SettleScreen'
 export { StatisticsScreen } from './statistics/StatisticsScreen'
+export type { StatisticsSearch } from './statistics/StatisticsScreen'
